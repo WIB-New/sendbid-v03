@@ -45,7 +45,7 @@ export function PINPad({ pin, onChange, length = 6, testIDPrefix = "pinpad" }: P
               // v13 — Spec utilisateur : chiffres LISIBLES, contrastés.
               // On force la couleur en noir foncé pour éviter l'héritage d'un thème
               // sombre/sourd qui rendait les touches presque invisibles.
-              <TText weight="extraBold" color="#0F172A" style={{ fontSize: 28 }}>
+              <TText weight="extraBold" color="#0F172A" style={{ fontSize: 22 }}>
                 {k}
               </TText>
             )}

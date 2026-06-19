@@ -129,13 +129,13 @@ export default function RootLayout() {
       // /kyc, /notifications, /transfer/[id], /beneficiaries, /disputes etc. depuis Paybid
       // était systématiquement rerouté vers /paybid/(tabs) → "plante" perçu par l'utilisateur.
       const PAYBID_ALLOWED_SHARED_PREFIXES = [
-        "profile-",          // profile-account, profile-settings, profile-loyalty, profile-help, profile-rgpd
+        "profile-",
         "personal-info",
         "kyc",
         "notifications",
         "chat",
         "wallet",
-        "transfer",          // transfer/[id] (détail) + transfer/receipt
+        "transfer",
         "beneficiaries",
         "disputes",
         "loyalty",
@@ -147,8 +147,14 @@ export default function RootLayout() {
         "security",
         "promo",
         "search",
-        "_sitemap",          // expo-router internal
-        "+not-found",        // expo-router internal
+        // v15 — Routes Profil > Aide & Récompenses (item Paybid 12/06/2026)
+        "contact",
+        "support",
+        "legal",
+        "referral",
+        "ratings",
+        "_sitemap",
+        "+not-found",
       ];
       const top = segments[0];
       const isAllowedShared = top && PAYBID_ALLOWED_SHARED_PREFIXES.some(
