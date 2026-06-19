@@ -5,7 +5,7 @@ import { HubScreen, HubItem } from "../src/components/HubScreen";
 export default function ProfileHelp() {
   useLocale((st) => st.locale);
   const items: HubItem[] = [
-    { icon: "call-outline", label: "Nous contacter", description: "Support téléphonique, email, chat", route: "/contact", tint: "#022a6b" },
+    { icon: "call-outline", label: "Nous contacter", description: "Support téléphonique, email, chat", route: "/contact", tint: "#54280f" },
     { icon: "chatbubbles-outline", label: "FAQ (Questions fréquentes)", description: "Réponses aux questions les plus fréquentes", route: "/support", tint: "#8B5CF6" },
     { icon: "warning-outline", label: "Litiges et réclamations", description: "Ouvrir un litige, suivre une réclamation", route: "/disputes", tint: "#EF4444" },
     { icon: "folder-open-outline", label: "Ressources (documents légaux)", description: "CGU, CGV, Confidentialité, RGPD", route: "/legal", tint: "#10B981" },

@@ -153,6 +153,9 @@ export default function RootLayout() {
         "legal",
         "referral",
         "ratings",
+        // v16 — routes Profil supplémentaires (item Paybid 19/06/2026)
+        "preferences",
+        "notifications-settings",
         "_sitemap",
         "+not-found",
       ];
