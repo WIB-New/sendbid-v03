@@ -15,6 +15,21 @@ import { colors, spacing, radii } from "../theme";
 import { useThemeTokens } from "../themeContext";
 import { TText } from "./TText";
 import { SendBidLogo } from "./Logo";
+import Constants from "expo-constants";
+
+// v14 — Spec utilisateur : sur l'APK Paybid, les bandeaux "hero" des écrans
+// partagés (Profil, Paramètres, Niveau, Support, etc.) doivent être en MARRON
+// du thème (#54280f) et non en bleu navy (`imperial`). On détecte le variant
+// au moment du build via expoConfig.extra.appVariant.
+const IS_PAYBID = (() => {
+  try {
+    const cfg: any = Constants.expoConfig || (Constants as any).manifest || {};
+    return cfg?.extra?.appVariant === "paybid";
+  } catch {
+    return false;
+  }
+})();
+const PAYBID_HERO_GRADIENT: [string, string, string] = ["#54280f", "#54280f", "#3D1C0A"];
 
 type Props = {
   children: React.ReactNode;
@@ -142,7 +157,7 @@ export function Screen({
     return (
       <View style={{ flex: 1, backgroundColor: bg || tokens.neutrals.background }}>
         <LinearGradient
-          colors={heroColors || (tokens.gradients.imperial as any)}
+          colors={heroColors || (IS_PAYBID ? PAYBID_HERO_GRADIENT : (tokens.gradients.imperial as any))}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroBand}

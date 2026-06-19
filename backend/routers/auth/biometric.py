@@ -1,5 +1,6 @@
 """Auth submodule (split from auth.py)."""
 import logging
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional
 
