@@ -5,6 +5,7 @@
  * - L'icône bouclier dans le header (cf. (tabs)/index.tsx) ré-ouvre la popup à tout moment.
  * - La bannière persistante de rappel a été retirée (remplacée par l'icône header).
  */
+import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +16,12 @@ import { api } from "../api";
 import { useAuth } from "../store";
 import { useVerifPopup } from "../uiState";
 import { colors, spacing, radii } from "../theme";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 const FIRST_LOGIN_TRIGGER_MS = 30 * 1000;
 const SPLASH_DURATION_MS = 3500;
@@ -68,7 +75,7 @@ export default function FirstLoginVerificationGuard() {
       {/* === Splash "Vérification de sécurité" === */}
       <Modal visible={splashOpen} transparent animationType="fade" onRequestClose={hideSplash}>
         <View style={styles.splashBackdrop}>
-          <LinearGradient colors={["#54280f", "#54280f", "#3D1C0A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.splashSheet}>
+          <LinearGradient colors={[APP_PRIMARY_NAVY, APP_PRIMARY_NAVY, APP_PRIMARY_DARK]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.splashSheet}>
             <View style={styles.splashIconWrap}>
               <Ionicons name="shield-checkmark" size={48} color="white" />
             </View>

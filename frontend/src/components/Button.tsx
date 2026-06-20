@@ -1,9 +1,16 @@
+import Constants from "expo-constants";
 import React from "react";
 import { TouchableOpacity, ActivityIndicator, View, StyleSheet, ViewStyle, TextStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { radii, shadows, spacing, fontSize } from "../theme";
 import { useThemeTokens } from "../themeContext";
 import { TText } from "./TText";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 type Variant = "primary" | "secondary" | "biometric" | "ghost" | "danger" | "outline";
 

@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Modal, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -6,6 +7,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { TText } from "./TText";
 import { colors, spacing, radii } from "../theme";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 type KycLevel = { key: string; title: string; desc: string; icon: any; color: string; bg: string; route: string };
 
@@ -71,7 +78,7 @@ export function KycPopup({ userId, kycTier }: { userId?: string; kycTier?: numbe
     <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
       <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpen(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-          <LinearGradient colors={["#3D1C0A", "#54280f"]} style={styles.hero}>
+          <LinearGradient colors={[APP_PRIMARY_DARK, APP_PRIMARY_NAVY]} style={styles.hero}>
             <View style={styles.handle} />
             <Ionicons name="shield-checkmark" size={40} color="#60A5FA" />
             <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: 8 }}>

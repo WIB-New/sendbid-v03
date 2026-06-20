@@ -7,6 +7,7 @@
  * - Reste monté tant que la procédure n'est pas achevée (ou interrompue via X).
  * - Bouton X = demande de confirmation avant fermeture.
  */
+import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,6 +19,12 @@ import { api, apiError } from "../api";
 import { useAuth } from "../store";
 import { colors, spacing, radii } from "../theme";
 import { useThemedColors } from "../themeContext";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 type Props = { visible: boolean; onClose: (completed: boolean) => void };
 
@@ -180,7 +187,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: themed.neutrals.surface }]}>
           {/* === Header avec gradient bleu === */}
-          <LinearGradient colors={["#54280f", "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerGradient}>
+          <LinearGradient colors={[APP_PRIMARY_NAVY, "#3B82F6"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.headerGradient}>
             <View style={styles.headerInner}>
               <View style={styles.headerIconCircle}>
                 <Ionicons name="shield-checkmark" size={22} color="white" />
@@ -217,7 +224,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   <View style={[styles.sectionDot, { backgroundColor: "#3B82F6" }]}>
                     <Ionicons name="mail" size={16} color="white" />
                   </View>
-                  <TText variant="caption" weight="extraBold" color="#54280f" style={{ marginLeft: 8, letterSpacing: 0.4 }}>
+                  <TText variant="caption" weight="extraBold" color=APP_PRIMARY_NAVY style={{ marginLeft: 8, letterSpacing: 0.4 }}>
                     ÉTAPE 1 — EMAIL
                   </TText>
                 </View>

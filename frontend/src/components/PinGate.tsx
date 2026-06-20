@@ -15,6 +15,7 @@
  * - Sinon (ou en fallback), demande un PIN à 6 chiffres → POST /auth/verify-pin
  * - Verrouille en cas d'échecs répétés (côté backend : 5 essais → lock 15min)
  */
+import Constants from "expo-constants";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -32,6 +33,12 @@ import { Button } from "./Button";
 import { PINPad } from "./PINPad";
 import { api, apiError } from "../api";
 import { colors, spacing, radii } from "../theme";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 const BIO_TOKEN_KEY = "sb_biometric_token";
 const isWeb = Platform.OS === "web";
@@ -160,7 +167,7 @@ export function PinGate({
 
           <View style={styles.header}>
             <View style={styles.lockIcon}>
-              <Ionicons name="shield-checkmark" size={26} color="#54280f" />
+              <Ionicons name="shield-checkmark" size={26} color=APP_PRIMARY_NAVY />
             </View>
             {/* v12 — Spec utilisateur : lisibilité maximale du titre et du sous-titre.
                 On force ici les couleurs en noir/gris foncé explicites pour ne pas dépendre
@@ -190,8 +197,8 @@ export function PinGate({
               style={styles.bioRow}
               activeOpacity={0.7}
             >
-              <Ionicons name="finger-print" size={20} color="#54280f" />
-              <TText variant="caption" weight="extraBold" color="#54280f" style={{ marginLeft: 8 }}>
+              <Ionicons name="finger-print" size={20} color=APP_PRIMARY_NAVY />
+              <TText variant="caption" weight="extraBold" color=APP_PRIMARY_NAVY style={{ marginLeft: 8 }}>
                 Utiliser la biométrie
               </TText>
             </TouchableOpacity>
@@ -203,7 +210,7 @@ export function PinGate({
             onPress={submitPin}
             loading={loading}
             disabled={pin.length !== 6 || loading}
-            style={{ marginTop: spacing.lg, backgroundColor: "#54280f" }}
+            style={{ marginTop: spacing.lg, backgroundColor: APP_PRIMARY_NAVY }}
           />
 
           <TouchableOpacity
@@ -244,7 +251,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#54280f1A",
+    backgroundColor: "#022a6b1A",
     alignItems: "center",
     justifyContent: "center",
   },

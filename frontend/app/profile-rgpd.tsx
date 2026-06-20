@@ -1,8 +1,13 @@
+import Constants from "expo-constants";
 import React from "react";
 import { t, useLocale } from "../src/i18n";
 import { Platform, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
+
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+
 
 export default function ProfileRgpd() {
   useLocale((st) => st.locale);
@@ -25,7 +30,7 @@ export default function ProfileRgpd() {
       icon: "download-outline",
       label: "Export des données",
       description: "Recevez une archive de toutes vos données par email",
-      tint: "#54280f",
+      tint: APP_PRIMARY_NAVY,
       onPress: async () => {
         try { await import("../src/api").then(({ api }) => api.post("/auth/rgpd/export").catch(() => null)); } catch {}
         showAlert("Votre demande d'export RGPD a été enregistrée. Vous recevrez votre archive sous 48h par email.");

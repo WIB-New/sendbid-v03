@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import React from "react";
 import { t, useLocale } from "../src/i18n";
 import { Alert, Platform } from "react-native";
@@ -5,6 +6,10 @@ import { useRouter } from "expo-router";
 import { useAuth } from "../src/store";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
 import { api } from "../src/api";
+
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+
 
 export default function ProfileAccount() {
   useLocale((st) => st.locale);
@@ -33,7 +38,7 @@ export default function ProfileAccount() {
   };
 
   const items: HubItem[] = [
-    { icon: "person-circle-outline", label: "Mes informations personnelles", description: "Nom, email, téléphone, adresse", route: "/personal-info", tint: "#54280f" },
+    { icon: "person-circle-outline", label: "Mes informations personnelles", description: "Nom, email, téléphone, adresse", route: "/personal-info", tint: APP_PRIMARY_NAVY },
     isCorporate
       ? { icon: "business-outline", label: "Vérification KYC Entreprise", description: "Statuts, registre, bénéficiaires effectifs", route: "/kyc/corporate", tint: "#8B5CF6" }
       : { icon: "shield-checkmark-outline", label: "Vérification KYC", description: "Identité, justificatifs, niveaux KYC", route: "/kyc", tint: "#10B981" },

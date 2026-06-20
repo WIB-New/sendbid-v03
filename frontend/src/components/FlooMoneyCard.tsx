@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Modal, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -7,6 +8,12 @@ import { TText } from "./TText";
 import { SendBidLogo } from "./Logo";
 import { PINPad } from "./PINPad";
 import { api } from "../api";
+
+// v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
+const APP_PRIMARY_DARK = APP_VARIANT === "paybid" ? "#3D1C0A" : "#011645";
+
 
 type Props = {
   balance: number;
@@ -77,7 +84,7 @@ export function FlooMoneyCard({ balance, currency, fullName, profileId, compact 
   return (
     <>
       <LinearGradient
-        colors={["#54280f", "#54280f"]}
+        colors={[APP_PRIMARY_NAVY, APP_PRIMARY_NAVY]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.cardCompact, shadows.lg]}
