@@ -21,6 +21,17 @@ import { paybidColors } from "./paybidTheme";
 import { paybidDarkColors } from "./paybidDarkTheme";
 import { useAuth } from "./store";
 import { api } from "./api";
+import Constants from "expo-constants";
+
+// v17 — Spec utilisateur : sur l'APK Paybid, useThemeTokens() doit retourner
+// les couleurs Paybid (marron) au lieu de SendBid (navy).
+// On détecte le variant au build via expoConfig.extra.appVariant.
+const IS_PAYBID = (() => {
+  try {
+    const cfg: any = Constants.expoConfig || (Constants as any).manifest || {};
+    return cfg?.extra?.appVariant === "paybid";
+  } catch { return false; }
+})();
 
 export type ThemeMode = "light" | "dark" | "system";
 
@@ -72,7 +83,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isDark = mode === "dark" || (mode === "system" && systemScheme === "dark");
-  const tokens = (isDark ? darkColors : lightColors) as typeof lightColors;
+  // v17 — En APK Paybid on retourne les couleurs Paybid pour que tous les écrans
+  // partagés (Profil, Sécurité, KYC, Wallet, etc.) basculent en marron sans modif locale.
+  const tokens = (IS_PAYBID
+    ? (isDark ? paybidDarkColors : paybidColors)
+    : (isDark ? darkColors : lightColors)
+  ) as typeof lightColors;
 
   const setMode = async (m: ThemeMode) => {
     setModeState(m);

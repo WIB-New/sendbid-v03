@@ -68,7 +68,7 @@ export default function FirstLoginVerificationGuard() {
       {/* === Splash "Vérification de sécurité" === */}
       <Modal visible={splashOpen} transparent animationType="fade" onRequestClose={hideSplash}>
         <View style={styles.splashBackdrop}>
-          <LinearGradient colors={["#022a6b", "#052080", "#011645"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.splashSheet}>
+          <LinearGradient colors={["#54280f", "#54280f", "#3D1C0A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.splashSheet}>
             <View style={styles.splashIconWrap}>
               <Ionicons name="shield-checkmark" size={48} color="white" />
             </View>

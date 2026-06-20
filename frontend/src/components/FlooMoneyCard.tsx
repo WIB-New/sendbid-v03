@@ -77,7 +77,7 @@ export function FlooMoneyCard({ balance, currency, fullName, profileId, compact 
   return (
     <>
       <LinearGradient
-        colors={["#022a6b", "#052080"]}
+        colors={["#54280f", "#54280f"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.cardCompact, shadows.lg]}
