@@ -224,7 +224,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   <View style={[styles.sectionDot, { backgroundColor: "#3B82F6" }]}>
                     <Ionicons name="mail" size={16} color="white" />
                   </View>
-                  <TText variant="caption" weight="extraBold" color=APP_PRIMARY_NAVY style={{ marginLeft: 8, letterSpacing: 0.4 }}>
+                  <TText variant="caption" weight="extraBold" color={APP_PRIMARY_NAVY} style={{ marginLeft: 8, letterSpacing: 0.4 }}>
                     ÉTAPE 1 — EMAIL
                   </TText>
                 </View>

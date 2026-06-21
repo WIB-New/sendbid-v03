@@ -167,7 +167,7 @@ export function PinGate({
 
           <View style={styles.header}>
             <View style={styles.lockIcon}>
-              <Ionicons name="shield-checkmark" size={26} color=APP_PRIMARY_NAVY />
+              <Ionicons name="shield-checkmark" size={26} color={APP_PRIMARY_NAVY} />
             </View>
             {/* v12 — Spec utilisateur : lisibilité maximale du titre et du sous-titre.
                 On force ici les couleurs en noir/gris foncé explicites pour ne pas dépendre
@@ -197,8 +197,8 @@ export function PinGate({
               style={styles.bioRow}
               activeOpacity={0.7}
             >
-              <Ionicons name="finger-print" size={20} color=APP_PRIMARY_NAVY />
-              <TText variant="caption" weight="extraBold" color=APP_PRIMARY_NAVY style={{ marginLeft: 8 }}>
+              <Ionicons name="finger-print" size={20} color={APP_PRIMARY_NAVY} />
+              <TText variant="caption" weight="extraBold" color={APP_PRIMARY_NAVY} style={{ marginLeft: 8 }}>
                 Utiliser la biométrie
               </TText>
             </TouchableOpacity>
