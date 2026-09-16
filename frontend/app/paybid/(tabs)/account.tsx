@@ -101,7 +101,7 @@ export default function PaybidAccount() {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
             <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>
-              {isSuperAgent ? "TOTAL ESPÈCES (toutes caisses)" : "ESPÈCES EN CAISSE"}
+              {isSuperAgent ? "TOTAL FONDS DE CAISSE (toutes caisses)" : "FONDS DE CAISSE"}
             </TText>
             <TouchableOpacity onPress={() => setShowBalance((v) => !v)} style={{ marginLeft: 8 }}>
               <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.78)" />
@@ -189,8 +189,8 @@ export default function PaybidAccount() {
         <View style={styles.agencyContainer}>
           <AgencyBtn icon="arrow-down-circle" color="#10B981" label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
           <AgencyBtn icon="arrow-up-circle" color="#EF4444" label="Décaisser" hint="Payer retrait ou transfert" onPress={() => router.push("/paybid/agency/cashout" as any)} />
-          <AgencyBtn icon="business" color="#F59E0B" label="Verser au siège" hint="Reverser le float" onPress={() => router.push("/paybid/float" as any)} />
-          <AgencyBtn icon="document-text" color="#022a6b" label="Déclarer espèces" hint="Nouvelle entrée caisse" onPress={() => router.push("/paybid/cash" as any)} />
+          <AgencyBtn icon="business" color="#F59E0B" label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
+          <AgencyBtn icon="document-text" color="#022a6b" label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
         </View>
 
         {/* Mes opérations (transferts) */}

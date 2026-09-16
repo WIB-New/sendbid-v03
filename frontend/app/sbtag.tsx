@@ -9,23 +9,35 @@ import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import * as MediaLibrary from "expo-media-library";
+import Constants from "expo-constants";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { useAuth } from "../src/store";
-import { colors, spacing, radii } from "../src/theme";
+import { spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+
+// SBTag v3 — Phase 3 Message 676 :
+//  • Thème dynamique via useThemedColors() : bleu Sendbid ou marron Paybid
+//  • Pay link dynamique selon variant (sendbid.app vs paybid.app)
+//  • Nom d'app dynamique (SBTag / PBTag) selon variant
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
+const IS_PAYBID = APP_VARIANT === "paybid";
+const APP_NAME = IS_PAYBID ? "PAYBID" : "SENDBID";
+const APP_DOMAIN = IS_PAYBID ? "paybid.app" : "sendbid.app";
+const TAG_LABEL = IS_PAYBID ? "Mon PBTag" : "Mon SBTag";
+const TAG_SHORT = IS_PAYBID ? "PBTag" : "SBTag";
+
 export default function SBTagPage() {
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const [showInfo, setShowInfo] = useState(false);
-  // v2 (Lot 1.8) — ref vers le composant QR pour pouvoir exporter en PNG
   const qrRef = useRef<any>(null);
 
   if (!user) return null;
 
   const sbtag = user.profile_id || "SB000000";
-  const payLink = `https://sendbid.app/pay/${sbtag}`;
+  const payLink = `https://${APP_DOMAIN}/pay/${sbtag}`;
   const initials = (user.full_name || "U")
     .split(" ")
     .filter(Boolean)
@@ -37,8 +49,8 @@ export default function SBTagPage() {
   const onShare = async () => {
     try {
       await Share.share({
-        title: "Mon SBTag SENDBID",
-        message: `Envoyez-moi de l'argent via SENDBID — mon SBTag : ${sbtag}\nLien : ${payLink}`,
+        title: `${TAG_LABEL} ${APP_NAME}`,
+        message: `Envoyez-moi de l'argent via ${APP_NAME} — mon ${TAG_SHORT} : ${sbtag}\nLien : ${payLink}`,
       });
     } catch {}
   };
@@ -48,11 +60,6 @@ export default function SBTagPage() {
     Alert.alert("Copié", "Le lien de paiement a été copié dans le presse-papiers.");
   };
 
-  // v2 (Lot 1.8) — VRAI téléchargement du QR :
-  //  - récupère la dataURL PNG du SVG via QRCode.getRef().toDataURL(...)
-  //  - sur web : déclenche un download via un <a download>
-  //  - sur native : sauvegarde dans la galerie via MediaLibrary
-  //  - fallback partage si saisie permission impossible
   const onDownload = async () => {
     try {
       if (Platform.OS === "web") {
@@ -65,35 +72,33 @@ export default function SBTagPage() {
           const dataUrl = `data:image/png;base64,${b64}`;
           const a = document.createElement("a");
           a.href = dataUrl;
-          a.download = `sbtag-${sbtag}.png`;
+          a.download = `${TAG_SHORT.toLowerCase()}-${sbtag}.png`;
           document.body.appendChild(a); a.click(); a.remove();
         });
         return;
       }
-      // NATIF
       const ref = qrRef.current;
       if (!ref?.toDataURL) {
         return onShare();
       }
       ref.toDataURL(async (b64: string) => {
-        const uri = `${FileSystem.cacheDirectory}sbtag-${sbtag}.png`;
+        const uri = `${FileSystem.cacheDirectory}${TAG_SHORT.toLowerCase()}-${sbtag}.png`;
         await FileSystem.writeAsStringAsync(uri, b64, { encoding: FileSystem.EncodingType.Base64 });
         try {
           const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync();
           if (status === "granted") {
             await MediaLibrary.saveToLibraryAsync(uri);
-            Alert.alert("Enregistré", "Le QR code SBTag a été enregistré dans votre galerie.");
+            Alert.alert("Enregistré", `Le QR code ${TAG_SHORT} a été enregistré dans votre galerie.`);
             return;
           }
-          // Si refusé : on tombe sur Sharing (le user peut choisir Drive, Mail, etc.)
           if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, { dialogTitle: "Enregistrer mon QR SBTag", mimeType: "image/png" });
+            await Sharing.shareAsync(uri, { dialogTitle: `Enregistrer mon QR ${TAG_SHORT}`, mimeType: "image/png" });
           } else if (!canAskAgain) {
             Alert.alert("Permission refusée", "Autorisez l'accès aux médias dans les paramètres pour enregistrer le QR.");
           }
         } catch {
           if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(uri, { dialogTitle: "Enregistrer mon QR SBTag", mimeType: "image/png" });
+            await Sharing.shareAsync(uri, { dialogTitle: `Enregistrer mon QR ${TAG_SHORT}`, mimeType: "image/png" });
           }
         }
       });
@@ -102,18 +107,21 @@ export default function SBTagPage() {
     }
   };
 
-  // v2 (Lot 1.8) — Scanner = vraie caméra (page dédiée /qrscan).
   const onScan = () => router.push("/qrscan" as any);
 
+  // Couleur d'accent secondaire pour le pill/avatar (vert pour Sendbid, ocre pour Paybid)
+  const ACCENT = IS_PAYBID ? "#EAB308" : "#04d46f";
+  const ACCENT_DARK = IS_PAYBID ? "#B45309" : "#04ba28";
+
   return (
-    <View style={styles.bg}>
-      <LinearGradient colors={["#022a6b", "#052080"]} style={styles.hero}>
+    <View style={[styles.bg, { backgroundColor: colors.primary.base }]}>
+      <LinearGradient colors={[colors.primary.base, colors.primary.dark] as any} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={20} color="white" />
             </TouchableOpacity>
-            <TText variant="title" weight="extraBold" color="white">Mon SBTag</TText>
+            <TText variant="title" weight="extraBold" color="white">{TAG_LABEL}</TText>
             <TouchableOpacity onPress={() => setShowInfo(true)} style={styles.iconBtn}>
               <Ionicons name="information-circle-outline" size={22} color="white" />
             </TouchableOpacity>
@@ -121,18 +129,18 @@ export default function SBTagPage() {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={styles.card} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[styles.card, { backgroundColor: colors.neutrals.background }]} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
         {/* Avatar + nom */}
         <View style={styles.avatarBox}>
-          <LinearGradient colors={["#04d46f", "#04ba28"]} style={styles.avatarCircle}>
+          <LinearGradient colors={[ACCENT, ACCENT_DARK] as any} style={[styles.avatarCircle, { shadowColor: ACCENT_DARK }]}>
             <TText variant="title" weight="extraBold" color="white">{initials}</TText>
           </LinearGradient>
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 10 }}>
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 10 }} color={colors.neutrals.textPrimary}>
             {user.full_name}
           </TText>
-          <View style={styles.sbtagPill}>
-            <Ionicons name="pricetag" size={14} color="#022a6b" />
-            <TText variant="caption" weight="extraBold" color="#022a6b" style={{ marginLeft: 6, letterSpacing: 1 }}>
+          <View style={[styles.sbtagPill, { backgroundColor: colors.primary.base + "22" }]}>
+            <Ionicons name="pricetag" size={14} color={colors.primary.base} />
+            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 1 }}>
               @{sbtag}
             </TText>
           </View>
@@ -140,16 +148,16 @@ export default function SBTagPage() {
 
         {/* Texte explicatif */}
         <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12, marginBottom: spacing.lg, paddingHorizontal: spacing.md }}>
-          Votre SBTag est votre identifiant unique SENDBID. Partagez-le pour recevoir des paiements ou scanner celui d&apos;un proche pour lui envoyer de l&apos;argent.
+          Votre {TAG_SHORT} est votre identifiant unique {APP_NAME}. Partagez-le pour recevoir des paiements ou scanner celui d&apos;un proche pour lui envoyer de l&apos;argent.
         </TText>
 
         {/* QR code */}
-        <View style={styles.qrBox}>
-          <View style={styles.qrInner}>
+        <View style={[styles.qrBox, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
+          <View style={[styles.qrInner, { borderColor: colors.primary.base + "22" }]}>
             <QRCode
               value={payLink}
               size={200}
-              color="#022a6b"
+              color={colors.primary.base}
               backgroundColor="white"
               getRef={(c) => { qrRef.current = c; }}
             />
@@ -167,30 +175,30 @@ export default function SBTagPage() {
 
         {/* Actions principales */}
         <View style={styles.actionsRow}>
-          <ActionBtn testID="sbtag-share" icon="share-social-outline" label="Partager" color="#022a6b" onPress={onShare} />
-          <ActionBtn testID="sbtag-download" icon="download-outline" label="Télécharger" color="#04d46f" onPress={onDownload} />
-          <ActionBtn testID="sbtag-scan" icon="scan-outline" label="Scanner" color="#052080" onPress={onScan} />
+          <ActionBtn testID="sbtag-share" icon="share-social-outline" label="Partager" color={colors.primary.base} colors={colors} onPress={onShare} />
+          <ActionBtn testID="sbtag-download" icon="download-outline" label="Télécharger" color={ACCENT_DARK} colors={colors} onPress={onDownload} />
+          <ActionBtn testID="sbtag-scan" icon="scan-outline" label="Scanner" color={colors.primary.dark} colors={colors} onPress={onScan} />
         </View>
 
         {/* Actions secondaires */}
-        <TouchableOpacity testID="sbtag-request" style={styles.bigBtn} onPress={onShare}>
-          <View style={[styles.bigIcon, { backgroundColor: "#04d46f" }]}>
+        <TouchableOpacity testID="sbtag-request" style={[styles.bigBtn, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]} onPress={onShare}>
+          <View style={[styles.bigIcon, { backgroundColor: ACCENT_DARK }]}>
             <Ionicons name="arrow-down-circle" size={22} color="white" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <TText weight="extraBold">Demander un paiement</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary}>Partagez votre SBTag pour recevoir de l&apos;argent</TText>
+            <TText weight="extraBold" color={colors.neutrals.textPrimary}>Demander un paiement</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>Partagez votre {TAG_SHORT} pour recevoir de l&apos;argent</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>
 
-        <TouchableOpacity testID="sbtag-send" style={styles.bigBtn} onPress={() => router.push("/wallet/p2p" as any)}>
-          <View style={[styles.bigIcon, { backgroundColor: "#022a6b" }]}>
+        <TouchableOpacity testID="sbtag-send" style={[styles.bigBtn, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]} onPress={() => router.push("/wallet/p2p" as any)}>
+          <View style={[styles.bigIcon, { backgroundColor: colors.primary.base }]}>
             <Ionicons name="paper-plane" size={22} color="white" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <TText weight="extraBold">Envoyer un paiement</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary}>Saisissez un SBTag, email ou téléphone</TText>
+            <TText weight="extraBold" color={colors.neutrals.textPrimary}>Envoyer un paiement</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>Saisissez un {TAG_SHORT}, email ou téléphone</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>
@@ -199,18 +207,18 @@ export default function SBTagPage() {
       {/* Info modal */}
       <Modal visible={showInfo} transparent animationType="fade" onRequestClose={() => setShowInfo(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalBg} onPress={() => setShowInfo(false)}>
-          <View style={styles.modalCard}>
-            <Ionicons name="information-circle" size={32} color="#022a6b" style={{ alignSelf: "center" }} />
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>
-              Qu&apos;est-ce que le SBTag ?
+          <View style={[styles.modalCard, { backgroundColor: colors.neutrals.surface }]}>
+            <Ionicons name="information-circle" size={32} color={colors.primary.base} style={{ alignSelf: "center" }} />
+            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }} color={colors.neutrals.textPrimary}>
+              Qu&apos;est-ce que le {TAG_SHORT} ?
             </TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 10, lineHeight: 18 }}>
-              Le SBTag est votre identifiant unique SENDBID (ex : @{sbtag}). Il remplace votre numéro de téléphone ou votre email pour recevoir des paiements de manière simple et sécurisée.{"\n\n"}
+              Le {TAG_SHORT} est votre identifiant unique {APP_NAME} (ex : @{sbtag}). Il remplace votre numéro de téléphone ou votre email pour recevoir des paiements de manière simple et sécurisée.{"\n\n"}
               • Partagez-le par message ou réseaux sociaux{"\n"}
               • Présentez le QR code pour un paiement en personne{"\n"}
               • Aucune information bancaire n&apos;est exposée
             </TText>
-            <Button title="Compris" onPress={() => setShowInfo(false)} style={{ marginTop: spacing.lg, backgroundColor: "#022a6b" }} />
+            <Button title="Compris" onPress={() => setShowInfo(false)} style={{ marginTop: spacing.lg, backgroundColor: colors.primary.base }} />
           </View>
         </TouchableOpacity>
       </Modal>
@@ -218,35 +226,35 @@ export default function SBTagPage() {
   );
 }
 
-function ActionBtn({ testID, icon, label, color, onPress }: { testID: string; icon: any; label: string; color: string; onPress: () => void }) {
+function ActionBtn({ testID, icon, label, color, colors, onPress }: { testID: string; icon: any; label: string; color: string; colors: any; onPress: () => void }) {
   return (
-    <TouchableOpacity testID={testID} onPress={onPress} style={styles.actionBtn} activeOpacity={0.85}>
+    <TouchableOpacity testID={testID} onPress={onPress} style={[styles.actionBtn, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]} activeOpacity={0.85}>
       <View style={[styles.actionIcon, { backgroundColor: color }]}>
         <Ionicons name={icon} size={20} color="white" />
       </View>
-      <TText variant="label" weight="extraBold" align="center" style={{ marginTop: 6 }}>{label}</TText>
+      <TText variant="label" weight="extraBold" align="center" style={{ marginTop: 6 }} color={colors.neutrals.textPrimary}>{label}</TText>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "#022a6b" },
+  bg: { flex: 1 },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl + 8 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
   avatarBox: { alignItems: "center", marginTop: spacing.sm },
-  avatarCircle: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", elevation: 4, shadowColor: "#04ba28", shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-  sbtagPill: { flexDirection: "row", alignItems: "center", backgroundColor: "#04d46f33", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, marginTop: 8 },
-  qrBox: { backgroundColor: "white", borderRadius: radii.xl, padding: spacing.lg, alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border },
-  qrInner: { padding: 12, backgroundColor: "white", borderRadius: radii.lg, borderWidth: 2, borderColor: "#022a6b22" },
+  avatarCircle: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", elevation: 4, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  sbtagPill: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, marginTop: 8 },
+  qrBox: { borderRadius: radii.xl, padding: spacing.lg, alignItems: "center", borderWidth: 1 },
+  qrInner: { padding: 12, backgroundColor: "white", borderRadius: radii.lg, borderWidth: 2 },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 4, paddingHorizontal: 12 },
   actionsRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: spacing.lg },
-  actionBtn: { flex: 1, alignItems: "center", backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, paddingVertical: spacing.md },
+  actionBtn: { flex: 1, alignItems: "center", borderRadius: radii.xl, borderWidth: 1, paddingVertical: spacing.md },
   actionIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  bigBtn: { flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginTop: spacing.md },
+  bigBtn: { flexDirection: "row", alignItems: "center", borderRadius: radii.xl, borderWidth: 1, padding: spacing.md, marginTop: spacing.md },
   bigIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", padding: spacing.lg },
-  modalCard: { width: "100%", maxWidth: 380, backgroundColor: "white", borderRadius: radii.xxl, padding: spacing.lg },
+  modalCard: { width: "100%", maxWidth: 380, borderRadius: radii.xxl, padding: spacing.lg },
 });

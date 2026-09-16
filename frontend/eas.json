@@ -23,6 +23,30 @@
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
+    "preview-ios-sendbid": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": true,
+        "resourceClass": "m-medium"
+      },
+      "env": {
+        "APP_VARIANT": "sendbid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_APP_VARIANT": "sendbid"
+      }
+    },
+    "preview-ios-paybid": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": true,
+        "resourceClass": "m-medium"
+      },
+      "env": {
+        "APP_VARIANT": "paybid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_APP_VARIANT": "paybid"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": { "buildType": "apk" },

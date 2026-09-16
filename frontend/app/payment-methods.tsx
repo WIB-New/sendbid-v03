@@ -12,11 +12,11 @@ import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 
-// v7 — Refonte UX :
-// - 3 sections claires : Cartes bancaires / Portefeuilles mobiles / PayPal
-// - Chaque section : titre + items enregistrés + lien d'ajout dédié
-// - Grille d'opérateurs supprimée : sélection désormais dans un modal au moment de l'ajout
-// - Différenciation visuelle forte par section (gradient header + bordure latérale colorée)
+// v8 — Refonte accordéon (Phase 2 Message 676) :
+//  • 3 sections repliables (Cartes / Portefeuilles mobiles / PayPal)
+//  • Chaque section affiche 2 éléments par défaut + bouton « Voir tout » vers /payment-methods/list?type=…
+//  • Header sticky avec totaux par type
+//  • Ajout inline conservé (modal MoMo + PIN)
 
 const MOBILE_PROVIDERS = [
   { id: "orange_money", name: "Orange Money", colors: ["#FF7900", "#F59E0B"], shortName: "Orange" },
@@ -24,6 +24,8 @@ const MOBILE_PROVIDERS = [
   { id: "mtn_momo", name: "MTN MoMo", colors: ["#FFCC00", "#F59E0B"], shortName: "MTN" },
   { id: "moov_money", name: "Moov Money", colors: ["#0066CC", "#003D80"], shortName: "Moov" },
 ];
+
+const PREVIEW_COUNT = 2;
 
 const showAlert = (title: string, msg?: string) => {
   if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
@@ -48,17 +50,19 @@ export default function PaymentMethods() {
   const themed = useThemedColors();
   const router = useRouter();
   const [methods, setMethods] = useState<any[]>([]);
+  // Accordéon : sections ouvertes par défaut
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({ cards: true, momo: true, paypal: true });
 
-  // Modal d'ajout Mobile Money (sélection opérateur + numéro + PIN obligatoire — Lot 3.7)
+  // Modal d'ajout Mobile Money (conservé)
   const [momoModalOpen, setMomoModalOpen] = useState(false);
   const [pickedProvider, setPickedProvider] = useState<any>(null);
-  const [momoName, setMomoName] = useState("");          // v8 — nom & prénom titulaire du compte MoMo
+  const [momoName, setMomoName] = useState("");
   const [momoPhone, setMomoPhone] = useState("");
-  const [momoPinModal, setMomoPinModal] = useState(false); // v8 — popup PIN avant enregistrement
+  const [momoPinModal, setMomoPinModal] = useState(false);
   const [momoPinCode, setMomoPinCode] = useState("");
   const [momoPinErr, setMomoPinErr] = useState<string | null>(null);
   const [momoLoading, setMomoLoading] = useState(false);
-  const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null); // v8 — mise en évidence visuelle
+  const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try { const r = await api.get("/payment-methods"); setMethods(r.data || []); } catch {}
@@ -69,12 +73,13 @@ export default function PaymentMethods() {
   const momos = methods.filter((m) => m.type === "momo");
   const paypals = methods.filter((m) => m.type === "paypal");
 
+  const toggleSection = (key: string) => setOpenSections((s) => ({ ...s, [key]: !s[key] }));
+
   const submitMomo = async () => {
     if (!pickedProvider || !momoPhone.trim() || !momoName.trim()) {
       showAlert("Champ requis", "Renseignez votre nom & prénom, votre numéro et sélectionnez un opérateur.");
       return;
     }
-    // v8 (Lot 3.7) — Le PIN est obligatoire avant d'enregistrer un nouveau MoMo
     setMomoPinErr(null); setMomoPinCode("");
     setMomoPinModal(true);
   };
@@ -83,17 +88,14 @@ export default function PaymentMethods() {
     if (momoPinCode.length !== 6) { setMomoPinErr("Le PIN doit comporter 6 chiffres."); return; }
     setMomoLoading(true); setMomoPinErr(null);
     try {
-      // 1) Vérifie le PIN auprès du backend (endpoint /auth/verify-pin)
       await api.post("/auth/verify-pin", { pin: momoPinCode });
-      // 2) Crée le moyen de paiement
       const { data } = await api.post("/payment-methods", {
         type: "momo",
         provider: pickedProvider.id,
         label: pickedProvider.name,
-        full_name: momoName.trim(),  // v8 — titulaire du compte
+        full_name: momoName.trim(),
         phone: momoPhone.trim(),
       });
-      // 3) Highlight + reset + reload
       setMomoPinModal(false);
       setMomoModalOpen(false);
       setPickedProvider(null);
@@ -127,9 +129,129 @@ export default function PaymentMethods() {
     try { await api.delete(`/payment-methods/${m.id}`); load(); } catch {}
   };
 
+  // Helpers de rendu par section
+  const renderCardItem = (c: any, i: number, list: any[]) => (
+    <View key={c.id} style={[styles.cRow, { backgroundColor: themed.neutrals.surface }, i < list.length - 1 && { borderBottomWidth: 1, borderBottomColor: themed.neutrals.border }]}>
+      <View style={[styles.cIcon, { backgroundColor: themed.primary.base }]}>
+        <Ionicons name="card" size={18} color="white" />
+      </View>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{c.label || "Carte"} •••• {c.last4 || "—"}</TText>
+        <TText variant="label" color={themed.neutrals.textSecondary}>Expire {c.exp_month || "—"}/{c.exp_year || "—"}</TText>
+      </View>
+      <TouchableOpacity testID={`rm-card-${c.id}`} onPress={() => remove(c)} style={[styles.roundBtnLight, { backgroundColor: themed.overlays.errorSoft }]}>
+        <Ionicons name="trash-outline" size={16} color="#EF4444" />
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderMomoItem = (m: any, i: number, list: any[]) => {
+    const provider = MOBILE_PROVIDERS.find((p) => p.id === m.provider);
+    const isHighlighted = recentlyAddedId === m.id;
+    return (
+      <View
+        key={m.id}
+        style={[styles.cRow, { backgroundColor: themed.neutrals.surface }, i < list.length - 1 && { borderBottomWidth: 1, borderBottomColor: themed.neutrals.border },
+          isHighlighted && { backgroundColor: "#FEF3C7", borderLeftWidth: 4, borderLeftColor: "#F59E0B" }]}
+      >
+        <LinearGradient colors={(provider?.colors || ["#F59E0B", "#D97706"]) as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cIcon}>
+          <Ionicons name="phone-portrait" size={16} color="white" />
+        </LinearGradient>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{m.label || provider?.name || m.provider}</TText>
+          <TText variant="label" color={themed.neutrals.textSecondary}>{m.phone || "—"}</TText>
+        </View>
+        <TouchableOpacity testID={`rm-momo-${m.id}`} onPress={() => remove(m)} style={[styles.roundBtnLight, { backgroundColor: themed.overlays.errorSoft }]}>
+          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderPaypalItem = (p: any, i: number, list: any[]) => (
+    <View key={p.id} style={[styles.cRow, { backgroundColor: themed.neutrals.surface }, i < list.length - 1 && { borderBottomWidth: 1, borderBottomColor: themed.neutrals.border }]}>
+      <View style={[styles.cIcon, { backgroundColor: "#003087" }]}>
+        <Ionicons name="logo-paypal" size={18} color="white" />
+      </View>
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{p.label || "PayPal"}</TText>
+        <TText variant="label" color={themed.neutrals.textSecondary}>{p.email || "—"}</TText>
+      </View>
+      <TouchableOpacity testID={`rm-paypal-${p.id}`} onPress={() => remove(p)} style={[styles.roundBtnLight, { backgroundColor: themed.overlays.errorSoft }]}>
+        <Ionicons name="trash-outline" size={16} color="#EF4444" />
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderSection = (opts: {
+    key: string; title: string; count: number; icon: any; accent: string;
+    items: any[]; renderItem: (m: any, i: number, list: any[]) => React.ReactNode;
+    onAdd: () => void; addLabel: string; addTestID: string;
+    emptyIcon: any; emptyText: string;
+  }) => {
+    const isOpen = openSections[opts.key];
+    const preview = opts.items.slice(0, PREVIEW_COUNT);
+    const hasMore = opts.items.length > PREVIEW_COUNT;
+    return (
+      <View style={[styles.section, { backgroundColor: themed.neutrals.surface, borderColor: themed.neutrals.border, borderLeftColor: opts.accent }]}>
+        <TouchableOpacity onPress={() => toggleSection(opts.key)} style={styles.sectionHead} activeOpacity={0.7}>
+          <View style={[styles.groupIcon, { backgroundColor: opts.accent }]}>
+            <Ionicons name={opts.icon} size={18} color="white" />
+          </View>
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{opts.title}</TText>
+            <TText variant="label" color={themed.neutrals.textSecondary}>
+              {opts.count} enregistré{opts.count > 1 ? "s" : ""}
+            </TText>
+          </View>
+          <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={20} color={themed.neutrals.textSecondary} />
+        </TouchableOpacity>
+
+        {isOpen && (
+          <>
+            <View style={[styles.itemsList, { backgroundColor: themed.neutrals.background, borderColor: themed.neutrals.border }]}>
+              {opts.items.length === 0 ? (
+                <View style={styles.emptyRow}>
+                  <Ionicons name={opts.emptyIcon} size={28} color={themed.neutrals.textTertiary} />
+                  <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 6 }}>{opts.emptyText}</TText>
+                </View>
+              ) : preview.map((m, i) => opts.renderItem(m, i, preview))}
+            </View>
+
+            {hasMore && (
+              <TouchableOpacity
+                testID={`see-all-${opts.key}`}
+                onPress={() => router.push({ pathname: "/payment-methods/list", params: { type: opts.key } } as any)}
+                style={styles.seeAllBtn}
+                activeOpacity={0.8}
+              >
+                <TText variant="caption" weight="extraBold" color={opts.accent}>
+                  Voir tout ({opts.count})
+                </TText>
+                <Ionicons name="chevron-forward" size={16} color={opts.accent} style={{ marginLeft: 4 }} />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              testID={opts.addTestID}
+              onPress={opts.onAdd}
+              style={[styles.addLink, { borderColor: opts.accent + "40" }]}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add-circle" size={18} color={opts.accent} />
+              <TText variant="caption" weight="extraBold" color={opts.accent} style={{ marginLeft: 8 }}>
+                {opts.addLabel}
+              </TText>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+    );
+  };
+
   return (
-    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      <LinearGradient colors={["#022a6b", "#052080"]} style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: themed.primary.base }}>
+      <LinearGradient colors={[themed.primary.base, themed.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
@@ -157,181 +279,41 @@ export default function PaymentMethods() {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={styles.card} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
-        {/* ================== SECTION 1 — CARTES BANCAIRES ================== */}
-        <View style={[styles.section, { borderLeftColor: "#022a6b" }]}>
-          <View style={styles.sectionHead}>
-            <View style={[styles.groupIcon, { backgroundColor: "#022a6b" }]}>
-              <Ionicons name="card" size={18} color="white" />
-            </View>
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <TText variant="body" weight="extraBold">Cartes bancaires</TText>
-              <TText variant="label" color={themed.neutrals.textSecondary}>
-                {cards.length} enregistrée{cards.length > 1 ? "s" : ""}
-              </TText>
-            </View>
-          </View>
+      <ScrollView style={[styles.card, { backgroundColor: themed.neutrals.background }]} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
+        {renderSection({
+          key: "cards", title: "Cartes bancaires", count: cards.length,
+          icon: "card", accent: themed.primary.base,
+          items: cards, renderItem: renderCardItem,
+          onAdd: () => router.push("/payment-methods/add-card" as any),
+          addLabel: "Ajouter une carte bancaire", addTestID: "add-card",
+          emptyIcon: "card-outline", emptyText: "Aucune carte enregistrée",
+        })}
 
-          {/* Liste des cartes */}
-          <View style={styles.itemsList}>
-            {cards.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <Ionicons name="card-outline" size={28} color={themed.neutrals.textTertiary} />
-                <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucune carte enregistrée</TText>
-              </View>
-            ) : cards.map((c, i) => (
-              <View key={c.id} style={[styles.cRow, i < cards.length - 1 && styles.cRowBorder]}>
-                <View style={[styles.cIcon, { backgroundColor: "#022a6b" }]}>
-                  <Ionicons name="card" size={18} color="white" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="extraBold">{c.label || "Carte"} •••• {c.last4 || "—"}</TText>
-                  <TText variant="label" color={themed.neutrals.textSecondary}>Expire {c.exp_month || "—"}/{c.exp_year || "—"}</TText>
-                </View>
-                <TouchableOpacity testID={`rm-card-${c.id}`} onPress={() => remove(c)} style={styles.roundBtnLight}>
-                  <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
+        {renderSection({
+          key: "momo", title: "Portefeuilles mobiles", count: momos.length,
+          icon: "phone-portrait", accent: "#F59E0B",
+          items: momos, renderItem: renderMomoItem,
+          onAdd: () => { setPickedProvider(null); setMomoPhone(""); setMomoModalOpen(true); },
+          addLabel: "Ajouter un compte mobile money", addTestID: "add-momo",
+          emptyIcon: "phone-portrait-outline", emptyText: "Aucun compte mobile money enregistré",
+        })}
 
-          {/* Lien d'ajout */}
-          <TouchableOpacity
-            testID="add-card"
-            onPress={() => router.push("/payment-methods/add-card" as any)}
-            style={[styles.addLink, { borderColor: "#022a6b" + "40" }]}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add-circle" size={18} color="#022a6b" />
-            <TText variant="caption" weight="extraBold" color="#022a6b" style={{ marginLeft: 8 }}>
-              Ajouter une carte bancaire
-            </TText>
-          </TouchableOpacity>
-        </View>
-
-        {/* ================== SECTION 2 — PORTEFEUILLES MOBILES ================== */}
-        <View style={[styles.section, { borderLeftColor: "#F59E0B" }]}>
-          <View style={styles.sectionHead}>
-            <View style={[styles.groupIcon, { backgroundColor: "#F59E0B" }]}>
-              <Ionicons name="phone-portrait" size={18} color="white" />
-            </View>
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <TText variant="body" weight="extraBold">Portefeuilles mobiles</TText>
-              <TText variant="label" color={themed.neutrals.textSecondary}>
-                {momos.length} enregistré{momos.length > 1 ? "s" : ""}
-              </TText>
-            </View>
-          </View>
-
-          {/* Liste des comptes mobile money enregistrés */}
-          <View style={styles.itemsList}>
-            {momos.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <Ionicons name="phone-portrait-outline" size={28} color={themed.neutrals.textTertiary} />
-                <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun compte mobile money enregistré</TText>
-              </View>
-            ) : momos.map((m, i) => {
-              const provider = MOBILE_PROVIDERS.find((p) => p.id === m.provider);
-              const isHighlighted = recentlyAddedId === m.id; // v8 Lot 3.7 — mise en évidence du nouveau MoMo
-              return (
-                <View
-                  key={m.id}
-                  style={[
-                    styles.cRow,
-                    i < momos.length - 1 && styles.cRowBorder,
-                    isHighlighted && { backgroundColor: "#FEF3C7", borderLeftWidth: 4, borderLeftColor: "#F59E0B" },
-                  ]}
-                >
-                  <LinearGradient
-                    colors={(provider?.colors || ["#F59E0B", "#D97706"]) as any}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.cIcon}
-                  >
-                    <Ionicons name="phone-portrait" size={16} color="white" />
-                  </LinearGradient>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText variant="body" weight="extraBold">{m.label || provider?.name || m.provider}</TText>
-                    <TText variant="label" color={themed.neutrals.textSecondary}>{m.phone || "—"}</TText>
-                  </View>
-                  <TouchableOpacity testID={`rm-momo-${m.id}`} onPress={() => remove(m)} style={styles.roundBtnLight}>
-                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
-          </View>
-
-          {/* Lien d'ajout */}
-          <TouchableOpacity
-            testID="add-momo"
-            onPress={() => { setPickedProvider(null); setMomoPhone(""); setMomoModalOpen(true); }}
-            style={[styles.addLink, { borderColor: "#F59E0B" + "40" }]}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add-circle" size={18} color="#F59E0B" />
-            <TText variant="caption" weight="extraBold" color="#F59E0B" style={{ marginLeft: 8 }}>
-              Ajouter un compte mobile money
-            </TText>
-          </TouchableOpacity>
-        </View>
-
-        {/* ================== SECTION 3 — PAYPAL ================== */}
-        <View style={[styles.section, { borderLeftColor: "#003087" }]}>
-          <View style={styles.sectionHead}>
-            <View style={[styles.groupIcon, { backgroundColor: "#003087" }]}>
-              <Ionicons name="logo-paypal" size={18} color="white" />
-            </View>
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <TText variant="body" weight="extraBold">PayPal</TText>
-              <TText variant="label" color={themed.neutrals.textSecondary}>
-                {paypals.length} enregistré{paypals.length > 1 ? "s" : ""}
-              </TText>
-            </View>
-          </View>
-
-          <View style={styles.itemsList}>
-            {paypals.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <Ionicons name="logo-paypal" size={28} color={themed.neutrals.textTertiary} />
-                <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun compte PayPal enregistré</TText>
-              </View>
-            ) : paypals.map((p, i) => (
-              <View key={p.id} style={[styles.cRow, i < paypals.length - 1 && styles.cRowBorder]}>
-                <View style={[styles.cIcon, { backgroundColor: "#003087" }]}>
-                  <Ionicons name="logo-paypal" size={18} color="white" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="extraBold">{p.label || "PayPal"}</TText>
-                  <TText variant="label" color={themed.neutrals.textSecondary}>{p.email || "—"}</TText>
-                </View>
-                <TouchableOpacity testID={`rm-paypal-${p.id}`} onPress={() => remove(p)} style={styles.roundBtnLight}>
-                  <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-
-          <TouchableOpacity
-            testID="add-paypal"
-            onPress={addPaypal}
-            style={[styles.addLink, { borderColor: "#003087" + "40" }]}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="add-circle" size={18} color="#003087" />
-            <TText variant="caption" weight="extraBold" color="#003087" style={{ marginLeft: 8 }}>
-              Ajouter un compte Paypal
-            </TText>
-          </TouchableOpacity>
-        </View>
+        {renderSection({
+          key: "paypal", title: "PayPal", count: paypals.length,
+          icon: "logo-paypal", accent: "#003087",
+          items: paypals, renderItem: renderPaypalItem,
+          onAdd: addPaypal,
+          addLabel: "Ajouter un compte Paypal", addTestID: "add-paypal",
+          emptyIcon: "logo-paypal", emptyText: "Aucun compte PayPal enregistré",
+        })}
       </ScrollView>
 
       {/* === Modal d'ajout Mobile Money === */}
       <Modal visible={momoModalOpen} transparent animationType="slide" onRequestClose={() => setMomoModalOpen(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setMomoModalOpen(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.modalSheet} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
-            <View style={styles.modalHandle} />
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Ajouter un compte mobile money</TText>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
+            <View style={[styles.modalHandle, { backgroundColor: themed.neutrals.border }]} />
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }} color={themed.neutrals.textPrimary}>Ajouter un compte mobile money</TText>
             <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
               Choisissez votre opérateur et saisissez votre numéro associé.
             </TText>
@@ -350,6 +332,7 @@ export default function PaymentMethods() {
                     onPress={() => setPickedProvider(p)}
                     style={[
                       styles.providerOpt,
+                      { backgroundColor: themed.neutrals.background, borderColor: themed.neutrals.border },
                       active && { borderColor: p.colors[0], borderWidth: 2, backgroundColor: p.colors[0] + "12" },
                       already && { opacity: 0.4 },
                     ]}
@@ -359,7 +342,7 @@ export default function PaymentMethods() {
                     <LinearGradient colors={p.colors as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.providerIcon}>
                       <Ionicons name="phone-portrait" size={18} color="white" />
                     </LinearGradient>
-                    <TText variant="label" weight="extraBold" style={{ marginTop: 6, fontSize: 11 }} numberOfLines={1}>
+                    <TText variant="label" weight="extraBold" style={{ marginTop: 6, fontSize: 11 }} numberOfLines={1} color={themed.neutrals.textPrimary}>
                       {p.shortName}
                     </TText>
                     {already ? (
@@ -372,7 +355,6 @@ export default function PaymentMethods() {
 
             {pickedProvider ? (
               <View style={{ marginTop: spacing.md }}>
-                {/* v8 Lot 3.7 — Nom & prénom titulaire du compte */}
                 <Input
                   label="Votre nom et prénom enregistrés à votre compte"
                   value={momoName}
@@ -407,12 +389,12 @@ export default function PaymentMethods() {
         </TouchableOpacity>
       </Modal>
 
-      {/* v8 Lot 3.7 — Popup PIN obligatoire pour confirmer l'ajout d'un MoMo */}
+      {/* Popup PIN */}
       <Modal visible={momoPinModal} transparent animationType="fade" onRequestClose={() => setMomoPinModal(false)}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { maxWidth: 360, alignSelf: "center", marginBottom: 0 }]}>
+          <View style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface, maxWidth: 360, alignSelf: "center", marginBottom: 0 }]}>
             <Ionicons name="lock-closed" size={32} color={themed.primary.base} style={{ alignSelf: "center" }} />
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Confirmez avec votre PIN</TText>
+            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }} color={themed.neutrals.textPrimary}>Confirmez avec votre PIN</TText>
             <TText variant="caption" color={themed.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.md }}>
               Saisissez votre code PIN à 6 chiffres pour finaliser l&apos;ajout de votre compte {pickedProvider?.name || "MoMo"}.
             </TText>
@@ -445,15 +427,12 @@ const styles = StyleSheet.create({
   summaryItem: { alignItems: "center", flex: 1 },
   summaryDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.25)" },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
 
-  // Section card unifiée avec bordure latérale colorée selon le type
   section: {
-    backgroundColor: colors.neutrals.surface,
     borderRadius: radii.xl,
     borderWidth: 1,
-    borderColor: colors.neutrals.border,
     borderLeftWidth: 4,
     padding: spacing.md,
     marginBottom: spacing.lg,
@@ -466,15 +445,22 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
   groupIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
 
-  itemsList: { backgroundColor: colors.neutrals.background, borderRadius: radii.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.neutrals.border },
+  itemsList: { borderRadius: radii.lg, overflow: "hidden", borderWidth: 1 },
   emptyRow: { padding: spacing.lg, alignItems: "center" },
-  cRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, backgroundColor: colors.neutrals.surface },
-  cRowBorder: { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
+  cRow: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   cIcon: { width: 40, height: 40, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  roundBtnLight: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.overlays.errorSoft },
+  roundBtnLight: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+
+  seeAllBtn: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+  },
 
   addLink: {
-    marginTop: 10,
+    marginTop: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -485,10 +471,8 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
 
-  // Modal
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
   modalSheet: {
-    backgroundColor: colors.neutrals.surface,
     borderTopLeftRadius: radii.xxl,
     borderTopRightRadius: radii.xxl,
     paddingHorizontal: spacing.lg,
@@ -496,16 +480,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     maxHeight: "82%",
   },
-  modalHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.neutrals.border, marginBottom: 12 },
+  modalHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginBottom: 12 },
   providersRow: { flexDirection: "row", gap: 8 },
   providerOpt: {
     flex: 1,
     alignItems: "center",
     paddingVertical: 12, paddingHorizontal: 6,
-    backgroundColor: colors.neutrals.background,
     borderRadius: radii.xl,
     borderWidth: 1.5,
-    borderColor: colors.neutrals.border,
   },
   providerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
 });

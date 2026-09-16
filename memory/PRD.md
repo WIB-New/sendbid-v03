@@ -74,3 +74,23 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 
 ## Innovation business
 **Système d'enchères inversé** unique : agents se concurrencent en temps réel sur les frais (1-5%), réduit les coûts client + accélère la remise. Combiné avec parrainage (+5€/filleul) et fidélité multi-tier (Bronze→Platinum).
+
+## Session 16/09/2026 — Message 676 (Phases 1→4)
+- **Phase 1 ✅ Seeding massif** : `/app/backend/scripts/seed_data.py` — 80 users multi-pays (FR/BE/CH/CA/US/SN/CI/ML/BF/CM/MA/NG/GH/BJ/TG), 300 transferts avec statuts variés (COMPLETED/READY_FOR_PICKUP/PROCESSING/BIDDING/EXPIRED/…), 15 agents Paybid dont 3 super-agents avec 2-3 sous-caisses chacun, 263 bénéficiaires, 911 wallet_tx, 16 disputes, 697 chat_messages 3-parties. Comptes démos additionnels : `user1..80@sendbid.demo` / `Demo@2026!`, `agent1..15@paybid.demo` / `Agent@2026!`.
+- **Phase 2 ✅ Refonte UI Sendbid** :
+  - `beneficiaries.tsx` : drapeaux nationaux, regroupement automatique par pays (accordéon si >6), badge coloré du mode de remise, thème dynamique
+  - `payment-methods.tsx` : 3 sections repliables (Cartes / MoMo / PayPal), preview 2 items + bouton « Voir tout » vers `/payment-methods/list?type=…`
+  - `payment-methods/list.tsx` : nouvel écran dédié pour la vue exhaustive par type
+- **Phase 3 ✅ Ajustements Paybid** :
+  - `sbtag.tsx` : thème dynamique (marron pour Paybid), nom `PBTag`/`SBTag` selon variant, pay link `paybid.app`/`sendbid.app`
+  - `paybid/cash-recharge.tsx` : Mobile Money retiré (uniquement Virement bancaire + Dépôt espèces)
+  - `paybid/(tabs)/account.tsx` : « ESPÈCES EN CAISSE » → « FONDS DE CAISSE », « Verser au siège » → « Règlement au siège », « Déclarer espèces » → « Déclaration d'espèces »
+- **Phase 4 ⏳ Builds iOS** : `eas.json` enrichi de `preview-ios-sendbid` et `preview-ios-paybid` (simulator profile — sans credentials Apple). Builds lancés en parallèle sur EAS (IDs `8fc69538` Sendbid, `0b2f5a1d` Paybid). Suivi sur https://expo.dev/accounts/albertfas/projects/sendbid/builds
+- **Tests** : 11/11 pytest PASS (iteration_23) — aucune régression backend
+
+## Backlog (session suivante)
+- Push Notifications Firebase (nécessite build natif)
+- Niveaux Agents (Bronze/Argent/Or/Platine) — champ `agent_level` seedé mais UI non implémentée
+- Biométrie native (FaceID/Fingerprint) en fallback PIN
+- IPA iOS internal distribution (nécessite Apple Developer Program 99$/an + credentials interactifs)
+

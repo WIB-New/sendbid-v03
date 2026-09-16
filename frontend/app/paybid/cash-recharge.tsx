@@ -19,7 +19,8 @@ import { formatMoney } from "../../src/utils/money";
 export default function PaybidCashRecharge() {
   const router = useRouter();
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<"bank" | "cash" | "momo">("bank");
+  // Phase 3 (Message 676) — Retrait de "Mobile Money" : uniquement virement bancaire ou dépôt espèces au siège
+  const [method, setMethod] = useState<"bank" | "cash">("bank");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -61,13 +62,15 @@ export default function PaybidCashRecharge() {
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 0.8, marginBottom: 6, marginTop: 12 }}>MÉTHODE DE VERSEMENT</TText>
           <View style={{ gap: 8 }}>
             {([
-              { v: "bank" as const, l: "Virement bancaire", i: "business" as const },
-              { v: "cash" as const, l: "Dépôt espèces au siège", i: "cash" as const },
-              { v: "momo" as const, l: "Mobile Money", i: "phone-portrait" as const },
+              { v: "bank" as const, l: "Virement bancaire", i: "business" as const, hint: "Depuis votre compte bancaire vers le compte du siège" },
+              { v: "cash" as const, l: "Dépôt espèces au siège", i: "cash" as const, hint: "Remise en main propre à la caisse centrale" },
             ]).map((o) => (
               <TouchableOpacity key={o.v} onPress={() => setMethod(o.v)} style={[styles.methodRow, method === o.v && { borderColor: paybidColors.primary.base, backgroundColor: paybidColors.overlays.primarySoft }]}>
                 <Ionicons name={o.i} size={20} color={paybidColors.primary.base} />
-                <TText weight="semiBold" style={{ marginLeft: 10, flex: 1 }}>{o.l}</TText>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <TText weight="semiBold">{o.l}</TText>
+                  <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>{o.hint}</TText>
+                </View>
                 {method === o.v ? <Ionicons name="checkmark-circle" size={20} color={paybidColors.primary.base} /> : null}
               </TouchableOpacity>
             ))}
