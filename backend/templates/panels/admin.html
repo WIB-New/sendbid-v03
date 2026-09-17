@@ -3,28 +3,40 @@
 {% block page_subtitle %}Données en temps réel de la plateforme SendFloo.{% endblock %}
 
 {% block sidebar_nav %}
-  <a href="{{ url_prefix }}/admin" class="{% if section == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Tableau de bord</a>
-  <a href="{{ url_prefix }}/admin/users" class="{% if section == 'users' %}active{% endif %}"><span class="nav-icon">👥</span>Utilisateurs</a>
-  <a href="{{ url_prefix }}/admin/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
-  <a href="{{ url_prefix }}/admin/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
-  <a href="{{ url_prefix }}/admin/auctions" class="{% if section == 'auctions' %}active{% endif %}"><span class="nav-icon">⚡</span>Enchères live</a>
-  <a href="{{ url_prefix }}/admin/wallets" class="{% if section == 'wallets' %}active{% endif %}"><span class="nav-icon">💳</span>Wallets</a>
-  <a href="{{ url_prefix }}/admin/audit" class="{% if section == 'audit' %}active{% endif %}"><span class="nav-icon">📜</span>Audit logs</a>
+  {% set sr = sidebar_role_path or role or 'admin' %}
+  <a href="{{ url_prefix }}/{{ sr }}" class="{% if section == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Tableau de bord</a>
+  {% if sr == 'agency' %}
+    <a href="{{ url_prefix }}/agency/guichets" class="{% if section == 'guichets' %}active{% endif %}"><span class="nav-icon">🏦</span>Guichets</a>
+    <a href="{{ url_prefix }}/agency/operations" class="{% if section == 'operations' %}active{% endif %}"><span class="nav-icon">🔁</span>Opérations</a>
+    <a href="{{ url_prefix }}/agency/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+  {% else %}
+    <a href="{{ url_prefix }}/{{ sr }}/users" class="{% if section == 'users' %}active{% endif %}"><span class="nav-icon">👥</span>Utilisateurs</a>
+    <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
+    <a href="{{ url_prefix }}/{{ sr }}/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+    <a href="{{ url_prefix }}/{{ sr }}/auctions" class="{% if section == 'auctions' %}active{% endif %}"><span class="nav-icon">⚡</span>Enchères live</a>
+    <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><span class="nav-icon">💳</span>Wallets</a>
+    <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><span class="nav-icon">📜</span>Audit logs</a>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
   {% if section == 'dashboard' or not section %}
     <div class="stats">
-      <div class="stat"><div class="stat-label">Utilisateurs</div><div class="stat-value">{{ kpis.users.total }}</div><div class="stat-sub up">↗ +{{ kpis.users.new_30d or 0 }} sur 30j</div></div>
-      <div class="stat"><div class="stat-label">Agents actifs</div><div class="stat-value">{{ kpis.agents.active }}</div><div class="stat-sub">{{ kpis.agents.pending }} en attente</div></div>
-      <div class="stat"><div class="stat-label">Transferts totaux</div><div class="stat-value">{{ kpis.transfers.total }}</div><div class="stat-sub up">{{ kpis.transfers.completed }} complétés</div></div>
-      <div class="stat"><div class="stat-label">En cours</div><div class="stat-value">{{ kpis.transfers.in_progress }}</div><div class="stat-sub">temps moyen 3min</div></div>
-      <div class="stat"><div class="stat-label">Volume €</div><div class="stat-value">{{ '{:,.0f}'.format(kpis.transfers.volume_eur).replace(',', ' ') }} €</div><div class="stat-sub">cumulé</div></div>
-      <div class="stat"><div class="stat-label">Float déclaré</div><div class="stat-value">{{ '{:,.0f}'.format(kpis.float.total_declared).replace(',', ' ') }}</div><div class="stat-sub">multi-devises EUR equiv.</div></div>
+      {% if kpis %}
+      <div class="stat"><div class="stat-label">Utilisateurs</div><div class="stat-value">{{ kpis.users.total if kpis.users else '—' }}</div><div class="stat-sub up">↗ +{{ (kpis.users or {}).new_30d or 0 }} sur 30j</div></div>
+      <div class="stat"><div class="stat-label">Agents actifs</div><div class="stat-value">{{ (kpis.agents or {}).active or '—' }}</div><div class="stat-sub">{{ (kpis.agents or {}).pending or 0 }} en attente</div></div>
+      <div class="stat"><div class="stat-label">Transferts totaux</div><div class="stat-value">{{ (kpis.transfers or {}).total or '—' }}</div><div class="stat-sub up">{{ (kpis.transfers or {}).completed or 0 }} complétés</div></div>
+      <div class="stat"><div class="stat-label">En cours</div><div class="stat-value">{{ (kpis.transfers or {}).in_progress or 0 }}</div><div class="stat-sub">temps moyen 3min</div></div>
+      <div class="stat"><div class="stat-label">Volume €</div><div class="stat-value">{{ '{:,.0f}'.format((kpis.transfers or {}).volume_eur or 0).replace(',', ' ') }} €</div><div class="stat-sub">cumulé</div></div>
+      <div class="stat"><div class="stat-label">Float / Fonds de caisse</div><div class="stat-value">{{ '{:,.0f}'.format((kpis.float or {}).total_declared or kpis.cash_total or 0).replace(',', ' ') }}</div><div class="stat-sub">multi-devises EUR equiv.</div></div>
+      {% endif %}
+      {% if kpis and kpis.guichets_total is defined %}
+      <div class="stat"><div class="stat-label">Guichets rattachés</div><div class="stat-value">{{ kpis.guichets_total }}</div><div class="stat-sub up">{{ kpis.guichets_available or 0 }} disponibles</div></div>
+      {% endif %}
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>Derniers transferts</h2><a href="{{ url_prefix }}/admin/transfers" class="btn btn-ghost">Voir tout →</a></div>
+      <div class="card-header"><h2>Derniers transferts</h2><a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers" class="btn btn-ghost">Voir tout →</a></div>
       {% if recent_transfers %}
         <table>
           <thead><tr><th>ID</th><th>Expéditeur</th><th>Destination</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
@@ -32,7 +44,7 @@
             {% for t in recent_transfers %}
               <tr>
                 <td><code style="font-size:12px; color:var(--text-muted)">{{ t.id[:8] if t.id else '—' }}</code></td>
-                <td>{{ t.sender_name or t.user_id[:8] if t.user_id else '—' }}</td>
+                <td>{{ t.sender_name or (t.user_id[:8] if t.user_id else '—') }}</td>
                 <td>{{ t.destination_country or '—' }} · {{ t.destination_city or '' }}</td>
                 <td><b>{{ '{:,.2f}'.format(t.send_amount or 0).replace(',', ' ') }} €</b></td>
                 <td><span class="pill pill-{{ t.status }}">{{ t.status or 'N/A' }}</span></td>
@@ -46,8 +58,9 @@
       {% endif %}
     </div>
 
+    {% if recent_agents is defined %}
     <div class="card">
-      <div class="card-header"><h2>Agents récents</h2><a href="{{ url_prefix }}/admin/agents" class="btn btn-ghost">Gérer →</a></div>
+      <div class="card-header"><h2>Agents récents</h2><a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/agents" class="btn btn-ghost">Gérer →</a></div>
       {% if recent_agents %}
         <table>
           <thead><tr><th>Nom</th><th>Pays / Ville</th><th>Statut</th><th>KYC</th><th>Note</th><th>Date</th></tr></thead>
@@ -68,36 +81,60 @@
         <div class="empty"><div class="emoji">👥</div>Aucun agent enregistré.</div>
       {% endif %}
     </div>
+    {% endif %}
+
   {% elif section == 'users' %}
     <div class="card">
-      <div class="card-header"><h2>Tous les utilisateurs ({{ users|length }})</h2></div>
+      <div class="card-header">
+        <h2>Tous les utilisateurs ({{ users|length }})</h2>
+        <div class="hint">Actions : ajuster solde, gérer KYC{% if role == 'superadmin' %}, forcer KYC 3, supprimer{% endif %}.</div>
+      </div>
       <table>
-        <thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>KYC</th><th>Créé</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>KYC</th><th>Créé</th><th>Actions</th></tr></thead>
         <tbody>
           {% for u in users %}
-            <tr><td><b>{{ u.full_name or '—' }}</b></td><td>{{ u.email or '—' }}</td><td>{{ u.phone or '—' }}</td><td><span class="pill pill-neutral">{{ u.role or 'user' }}</span></td><td>{{ u.kyc_tier or 'T0' }}</td><td style="color:var(--text-muted); font-size:13px">{{ (u.created_at or '')[:10] }}</td></tr>
+            <tr>
+              <td><b>{{ u.full_name or '—' }}</b><br><small style="color:var(--text-muted)">{{ u.id[:8] }}</small></td>
+              <td>{{ u.email or '—' }}<br><small style="color:var(--text-muted)">{{ u.phone or '' }}</small></td>
+              <td><span class="pill pill-neutral">{{ u.role or 'user' }}</span></td>
+              <td>T{{ u.kyc_tier or 0 }} <span class="pill pill-{{ u.kyc_status }}">{{ u.kyc_status or 'pending' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (u.created_at or '')[:10] }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="adminAction('adjust-wallet', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">💳 Solde</button>
+                <button class="btn btn-sm" onclick="adminAction('kyc-update', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🛡️ KYC</button>
+                <button class="btn btn-sm btn-warn" onclick="adminAction('suspend-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">⛔ Susp.</button>
+                {% if role == 'superadmin' %}
+                  <button class="btn btn-sm btn-danger" onclick="adminAction('delete-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🗑️ Supp.</button>
+                {% endif %}
+              </td>
+            </tr>
           {% else %}
             <tr><td colspan="6"><div class="empty"><div class="emoji">👥</div>Aucun utilisateur.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+
   {% elif section == 'agents' %}
     <div class="card">
       <div class="card-header"><h2>Tous les agents ({{ agents|length }})</h2></div>
       <table>
-        <thead><tr><th>Nom</th><th>Email</th><th>Pays / Ville</th><th>Statut</th><th>Tier</th><th>Note</th><th>Transferts</th><th>Disponible</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Pays / Ville</th><th>Statut</th><th>Niveau</th><th>Note</th><th>Tx</th><th>Dispo</th><th>Actions</th></tr></thead>
         <tbody>
           {% for a in agents %}
             <tr>
-              <td><b>{{ a.full_name or '—' }}</b></td>
-              <td>{{ a.email or '—' }}</td>
+              <td><b>{{ a.full_name or '—' }}</b><br><small style="color:var(--text-muted)">{{ (a.id or '')[:8] }}</small></td>
               <td>{{ a.country or '—' }} · {{ a.city or '—' }}</td>
               <td><span class="pill pill-{{ a.status }}">{{ a.status or 'N/A' }}</span></td>
-              <td>{{ a.tier or 'silver' }}</td>
+              <td>{{ a.agent_level or 'Bronze' }}</td>
               <td>{{ '{:.1f}'.format(a.rating or 0) }} ★</td>
               <td>{{ a.transfers_count or 0 }}</td>
-              <td>{% if a.available %}🟢 En ligne{% else %}🔴 Hors ligne{% endif %}</td>
+              <td>{% if a.available %}🟢{% else %}🔴{% endif %}</td>
+              <td>
+                <button class="btn btn-sm" onclick="agentAction('approve', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">✅ Approuver</button>
+                <button class="btn btn-sm btn-warn" onclick="agentAction('suspend', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">⏸️ Suspendre</button>
+                <button class="btn btn-sm btn-warn" onclick="agentAction('reactivate', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">▶️ Réactiver</button>
+              </td>
             </tr>
           {% else %}
             <tr><td colspan="8"><div class="empty"><div class="emoji">👨‍💼</div>Aucun agent.</div></td></tr>
@@ -105,21 +142,27 @@
         </tbody>
       </table>
     </div>
+
   {% elif section == 'transfers' %}
     <div class="card">
       <div class="card-header"><h2>Tous les transferts ({{ transfers|length }})</h2></div>
       <table>
-        <thead><tr><th>ID</th><th>Expéditeur</th><th>Bénéficiaire</th><th>Destination</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
+        <thead><tr><th>ID</th><th>Expéditeur</th><th>Bénéficiaire</th><th>Destination</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody>
           {% for t in transfers %}
             <tr>
               <td><code style="font-size:12px">{{ t.id[:8] if t.id else '—' }}</code></td>
-              <td>{{ t.sender_name or '—' }}</td>
+              <td>{{ t.sender_name or ((t.user_id or '')[:8]) or '—' }}</td>
               <td>{{ (t.beneficiary or {}).full_name or (t.beneficiary or {}).name or '—' }}</td>
               <td>{{ t.destination_country or '—' }} · {{ t.destination_city or '' }}</td>
               <td><b>{{ '{:,.2f}'.format(t.send_amount or 0).replace(',', ' ') }} €</b></td>
               <td><span class="pill pill-{{ t.status }}">{{ t.status or 'N/A' }}</span></td>
-              <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')">🔄 Forcer statut</button>
+                {% if role == 'superadmin' %}
+                  <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')">🗑️ Supp.</button>
+                {% endif %}
+              </td>
             </tr>
           {% else %}
             <tr><td colspan="7"><div class="empty"><div class="emoji">💸</div>Aucun transfert.</div></td></tr>
@@ -127,6 +170,7 @@
         </tbody>
       </table>
     </div>
+
   {% elif section == 'auctions' %}
     <div class="card">
       <div class="card-header"><h2>⚡ Enchères en cours ({{ auctions|length }})</h2></div>
@@ -139,7 +183,7 @@
               <td><b>{{ '{:,.2f}'.format(a.send_amount or 0).replace(',', ' ') }} €</b></td>
               <td>{{ a.destination_country or '—' }} · {{ a.destination_city or '' }}</td>
               <td>{{ (a.bids or [])|length }}</td>
-              <td>{% if a.bids %}{{ '{:.2f}'.format((a.bids|min(attribute='bid_fee_percent')).bid_fee_percent if a.bids else 0) }}%{% else %}—{% endif %}</td>
+              <td>—</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (a.created_at or '')[:16].replace('T', ' ') }}</td>
             </tr>
           {% else %}
@@ -148,19 +192,25 @@
         </tbody>
       </table>
     </div>
+
   {% elif section == 'wallets' %}
     <div class="card">
       <div class="card-header"><h2>Wallets ({{ wallets|length }})</h2></div>
       <table>
-        <thead><tr><th>Utilisateur</th><th>Email</th><th>Balance EUR</th><th>Devises</th><th>Dernière activité</th></tr></thead>
+        <thead><tr><th>Utilisateur</th><th>Email</th><th>Balance EUR</th><th>Dernière activité</th><th>Actions</th></tr></thead>
         <tbody>
           {% for w in wallets %}
             <tr>
               <td><b>{{ w.user_name or '—' }}</b></td>
               <td>{{ w.user_email or '—' }}</td>
               <td><b>{{ '{:,.2f}'.format(w.balance or 0).replace(',', ' ') }} €</b></td>
-              <td>{{ (w.currencies or ['EUR'])|join(', ') }}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (w.updated_at or '')[:10] }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="adminAction('adjust-wallet', '{{ w.user_id }}', '{{ (w.user_name or w.user_email or '')|escape }}')">💳 Ajuster</button>
+                {% if role == 'superadmin' %}
+                  <button class="btn btn-sm btn-danger" onclick="adminAction('reset-wallet', '{{ w.user_id }}', '{{ (w.user_name or w.user_email or '')|escape }}')">🔥 Reset</button>
+                {% endif %}
+              </td>
             </tr>
           {% else %}
             <tr><td colspan="5"><div class="empty"><div class="emoji">💳</div>Aucun wallet.</div></td></tr>
@@ -168,19 +218,269 @@
         </tbody>
       </table>
     </div>
+
   {% elif section == 'audit' %}
     <div class="card">
-      <div class="card-header"><h2>📜 Mouvements de fonds (reconciliation)</h2></div>
+      <div class="card-header"><h2>📜 Journal d'audit admin</h2><button class="btn btn-ghost" onclick="loadAuditLog()">🔄 Rafraîchir</button></div>
+      <table id="audit-log-table">
+        <thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Raison</th></tr></thead>
+        <tbody id="audit-log-body">
+          <tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:20px">Cliquez sur « Rafraîchir » pour charger les 100 dernières actions.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'guichets' %}
+    <div class="card">
+      <div class="card-header"><h2>🏦 Guichets rattachés à votre agence ({{ guichets|length }})</h2></div>
       <table>
-        <thead><tr><th>Type</th><th>Devise</th><th>Total</th><th>Occurrences</th></tr></thead>
+        <thead><tr><th>Libellé</th><th>Ville</th><th>Espèces</th><th>Capacité</th><th>Note</th><th>Dispo</th></tr></thead>
         <tbody>
-          {% for m in movements %}
-            <tr><td><span class="pill pill-neutral">{{ m.type }}</span></td><td>{{ m.currency }}</td><td><b>{{ '{:,.2f}'.format(m.total or 0).replace(',', ' ') }}</b></td><td>{{ m.count }}</td></tr>
+          {% for g in guichets %}
+            <tr>
+              <td><b>{{ g.label or g.full_name or '—' }}</b></td>
+              <td>{{ g.city or '—' }}</td>
+              <td><b>{{ '{:,.0f}'.format(g.cash_balance or 0).replace(',', ' ') }} {{ g.cash_currency or 'XOF' }}</b></td>
+              <td>{{ '{:,.0f}'.format(g.cash_capacity or 0).replace(',', ' ') }}</td>
+              <td>{{ '{:.1f}'.format(g.rating or 0) }} ★</td>
+              <td>{% if g.available %}🟢{% else %}🔴{% endif %}</td>
+            </tr>
           {% else %}
-            <tr><td colspan="4"><div class="empty"><div class="emoji">📜</div>Aucun mouvement enregistré.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji">🏦</div>Aucun guichet rattaché.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
+
+  {% elif section == 'operations' %}
+    <div class="card">
+      <div class="card-header"><h2>🔁 Opérations récentes du réseau ({{ operations|length }})</h2></div>
+      <table>
+        <thead><tr><th>Date</th><th>Guichet</th><th>Type</th><th>Devise</th><th>Montant</th></tr></thead>
+        <tbody>
+          {% for o in operations %}
+            <tr>
+              <td style="color:var(--text-muted); font-size:13px">{{ (o.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td><code style="font-size:12px">{{ (o.agent_id or '')[:8] }}</code></td>
+              <td><span class="pill pill-neutral">{{ o.type }}</span></td>
+              <td>{{ o.currency }}</td>
+              <td><b>{{ '{:+,.2f}'.format(o.amount_signed or 0).replace(',', ' ') }}</b></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji">🔁</div>Aucune opération enregistrée.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  {# === MODALS + JS ACTIONS (Message 676 Point 5) === #}
+  {% if user %}
+  <div id="admin-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:white; border-radius:12px; padding:24px; max-width:480px; width:100%;">
+      <h3 id="modal-title" style="margin:0 0 12px">Action</h3>
+      <p id="modal-subtitle" style="color:var(--text-muted); margin:0 0 16px; font-size:14px"></p>
+      <div id="modal-fields"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px">
+        <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+        <button class="btn btn-primary" id="modal-confirm">Confirmer</button>
+      </div>
+      <div id="modal-status" style="margin-top:10px; font-size:13px"></div>
+    </div>
+  </div>
+
+  <style>
+    .btn-sm { padding: 4px 10px; font-size: 12px; margin: 2px; border-radius: 6px; }
+    .btn-danger { background: #EF4444; color: white; border: 1px solid #DC2626; cursor: pointer; }
+    .btn-warn { background: #F59E0B; color: white; border: 1px solid #D97706; cursor: pointer; }
+    .btn-primary { background: var(--role-color); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-sm { background: #E2E8F0; color: #1E293B; border: 1px solid #CBD5E1; cursor: pointer; }
+    .btn-sm:hover { background: #CBD5E1; }
+    #admin-modal input, #admin-modal select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; margin-top: 8px; font-size: 14px; }
+    #admin-modal label { font-size: 13px; font-weight: 600; color: #334155; display: block; margin-top: 12px; }
+    .hint { color: var(--text-muted); font-size: 12px; }
+  </style>
+
+  <script>
+    const API_BASE = window.location.origin + (window.location.pathname.startsWith('/api/web/') ? '/api' : '/api');
+    const CURRENT_ROLE = "{{ role or 'admin' }}";
+    let currentActionCtx = null;
+
+    function openModal(title, subtitle, fieldsHTML, onConfirm) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-subtitle').innerText = subtitle;
+      document.getElementById('modal-fields').innerHTML = fieldsHTML;
+      document.getElementById('modal-status').innerText = '';
+      const btn = document.getElementById('modal-confirm');
+      btn.onclick = onConfirm;
+      document.getElementById('admin-modal').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('admin-modal').style.display = 'none';
+      currentActionCtx = null;
+    }
+    function setStatus(msg, isError) {
+      const el = document.getElementById('modal-status');
+      el.innerText = msg;
+      el.style.color = isError ? '#DC2626' : '#059669';
+    }
+    async function apiCall(method, path, body) {
+      const r = await fetch(API_BASE + path, {
+        method,
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'include',
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      let data = null;
+      try { data = await r.json(); } catch(e) {}
+      if (!r.ok) throw new Error((data && (data.detail || data.error)) || 'HTTP ' + r.status);
+      return data;
+    }
+
+    function adminAction(action, userId, userName) {
+      if (action === 'adjust-wallet') {
+        openModal('Ajuster le solde wallet', userName + ' — Delta signé, ex : +50.00 ou -20.50',
+          `<label>Montant delta (EUR)</label><input type="number" id="f-delta" placeholder="0.00" step="0.01" />
+           <label>Raison</label><input type="text" id="f-reason" placeholder="ex: crédit promo, régularisation..." />`,
+          async () => {
+            try {
+              const delta = parseFloat(document.getElementById('f-delta').value);
+              const reason = document.getElementById('f-reason').value.trim();
+              if (isNaN(delta) || !reason) return setStatus('Montant + raison obligatoires', true);
+              const res = await apiCall('POST', '/admin-ops/wallet/adjust', {user_id: userId, delta, currency: 'EUR', reason});
+              setStatus(`OK — solde : ${res.old_balance} → ${res.new_balance} EUR`, false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'kyc-update') {
+        openModal('Mettre à jour KYC', userName,
+          `<label>Tier</label><select id="f-tier"><option value="0">T0</option><option value="1">T1</option><option value="2" selected>T2</option><option value="3">T3</option></select>
+           <label>Statut</label><select id="f-status"><option value="verified" selected>verified</option><option value="pending">pending</option><option value="rejected">rejected</option></select>
+           <label>Raison</label><input type="text" id="f-reason" placeholder="Décision KYC" />`,
+          async () => {
+            try {
+              const tier = parseInt(document.getElementById('f-tier').value);
+              const status = document.getElementById('f-status').value;
+              const reason = document.getElementById('f-reason').value.trim() || 'no reason';
+              const res = await apiCall('POST', '/admin-ops/kyc/update', {user_id: userId, tier, status, reason});
+              setStatus('OK — KYC mis à jour', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'suspend-user') {
+        openModal('Suspendre le compte', userName,
+          `<label>Raison</label><input type="text" id="f-reason" placeholder="Motif de suspension" />`,
+          async () => {
+            try {
+              const reason = document.getElementById('f-reason').value.trim() || 'admin';
+              await apiCall('POST', '/admin-ops/user/update', {user_id: userId, suspended: true, reason});
+              setStatus('Compte suspendu', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'delete-user') {
+        openModal('⚠️ Suppression définitive', userName + ' — cette action est IRRÉVERSIBLE',
+          `<label>Tapez "SUPPRIMER" pour confirmer</label><input type="text" id="f-confirm" />
+           <label>Raison</label><input type="text" id="f-reason" />`,
+          async () => {
+            try {
+              if (document.getElementById('f-confirm').value !== 'SUPPRIMER') return setStatus('Tapez SUPPRIMER exactement', true);
+              const reason = document.getElementById('f-reason').value.trim() || 'admin';
+              await apiCall('DELETE', '/superadmin-ops/user/' + userId + '?reason=' + encodeURIComponent(reason));
+              setStatus('Utilisateur supprimé', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'reset-wallet') {
+        openModal('🔥 Reset absolu du solde', userName + ' — remet à une valeur cible (super-admin uniquement)',
+          `<label>Nouvelle valeur (EUR)</label><input type="number" id="f-value" step="0.01" value="0" />
+           <label>Raison</label><input type="text" id="f-reason" />`,
+          async () => {
+            try {
+              const delta = parseFloat(document.getElementById('f-value').value);
+              const reason = document.getElementById('f-reason').value.trim() || 'admin reset';
+              await apiCall('POST', '/superadmin-ops/wallet/reset', {user_id: userId, delta, currency: 'EUR', reason});
+              setStatus('OK — solde reset', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      }
+    }
+
+    function agentAction(action, agentId, name) {
+      const labels = {approve: '✅ Approuver', suspend: '⏸️ Suspendre', reactivate: '▶️ Réactiver', reject: '❌ Refuser'};
+      openModal(labels[action] + ' agent', name,
+        `<label>Raison</label><input type="text" id="f-reason" placeholder="Motif de la modération" />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim() || 'moderation';
+            await apiCall('POST', '/admin/agents/moderate', {agent_id: agentId, action, reason});
+            setStatus('OK', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function transferAction(action, transferId) {
+      if (action === 'override') {
+        openModal('Forcer le statut d\\'un transfert', 'ID: ' + transferId.slice(0,8),
+          `<label>Nouveau statut</label><select id="f-status">
+             <option value="COMPLETED">COMPLETED</option>
+             <option value="CANCELLED_ADMIN">CANCELLED_ADMIN</option>
+             <option value="FROZEN">FROZEN</option>
+             <option value="EXPIRED">EXPIRED</option>
+             <option value="FAILED">FAILED</option>
+             <option value="READY_FOR_PICKUP">READY_FOR_PICKUP</option>
+           </select>
+           <label>Raison</label><input type="text" id="f-reason" placeholder="Motif de l'override" />`,
+          async () => {
+            try {
+              const new_status = document.getElementById('f-status').value;
+              const reason = document.getElementById('f-reason').value.trim() || 'admin override';
+              await apiCall('POST', '/admin-ops/transfer/override-status', {transfer_id: transferId, new_status, reason});
+              setStatus('OK — statut mis à jour', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'delete') {
+        openModal('⚠️ Suppression définitive transfert', 'ID: ' + transferId.slice(0,8),
+          `<label>Tapez "SUPPRIMER"</label><input type="text" id="f-confirm" />
+           <label>Raison</label><input type="text" id="f-reason" />`,
+          async () => {
+            try {
+              if (document.getElementById('f-confirm').value !== 'SUPPRIMER') return setStatus('Tapez SUPPRIMER', true);
+              const reason = document.getElementById('f-reason').value.trim() || 'admin';
+              await apiCall('DELETE', '/superadmin-ops/transfer/' + transferId + '?reason=' + encodeURIComponent(reason));
+              setStatus('Transfert supprimé', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      }
+    }
+
+    async function loadAuditLog() {
+      try {
+        const res = await apiCall('GET', '/admin-ops/audit-log?limit=100');
+        const body = document.getElementById('audit-log-body');
+        if (!res.items || res.items.length === 0) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--text-muted)">Aucune action journalisée.</td></tr>';
+          return;
+        }
+        body.innerHTML = res.items.map(a => `
+          <tr>
+            <td style="font-size:12px; color:var(--text-muted)">${(a.created_at || '').slice(0,19).replace('T',' ')}</td>
+            <td><b>${a.actor_email || '—'}</b><br><small>${a.actor_role || ''}</small></td>
+            <td><span class="pill pill-neutral">${a.action}</span></td>
+            <td><code style="font-size:11px">${a.target_type}/${(a.target_id || '').slice(0,8)}</code></td>
+            <td style="font-size:13px">${a.reason || '—'}</td>
+          </tr>`).join('');
+      } catch (e) {
+        document.getElementById('audit-log-body').innerHTML = `<tr><td colspan="5" style="color:#DC2626; text-align:center; padding:20px">Erreur: ${e.message}</td></tr>`;
+      }
+    }
+
+    // Auto-load audit log if we're on the audit page
+    if ("{{ section }}" === "audit") { setTimeout(loadAuditLog, 300); }
+  </script>
   {% endif %}
 {% endblock %}

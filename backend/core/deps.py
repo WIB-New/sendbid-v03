@@ -2,16 +2,41 @@
 from datetime import datetime, timedelta
 from typing import Optional
 import jwt
-from fastapi import Header, HTTPException
+from fastapi import Header, HTTPException, Cookie
 
 from .db import db, now_utc, iso
 from .security import decode_token, verify_password
 
 
-async def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
-    if not authorization or not authorization.lower().startswith("bearer "):
+# ---- v13 Point 5 (Message 676) ----
+# On accepte désormais AUSSI le cookie de session des panels web
+# (`sb_web_session_admin`, `sb_web_session_superadmin`, etc.) pour permettre
+# aux boutons d'action des templates HTML admin d'appeler les endpoints
+# `/api/admin-ops/*` sans avoir à ré-authentifier via un formulaire caché.
+# L'ordre de résolution est : header Bearer → cookies session admin.
+async def get_current_user(
+    authorization: Optional[str] = Header(None),
+    sb_web_session_admin: Optional[str] = Cookie(None),
+    sb_web_session_superadmin: Optional[str] = Cookie(None),
+    sb_web_session_partner: Optional[str] = Cookie(None),
+    sb_web_session_agency: Optional[str] = Cookie(None),
+    sb_web_session_agent: Optional[str] = Cookie(None),
+    sb_web_session_superagent: Optional[str] = Cookie(None),
+) -> dict:
+    token: Optional[str] = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+    else:
+        # Fallback : premier cookie de session panel disponible
+        for c in (
+            sb_web_session_superadmin, sb_web_session_admin, sb_web_session_partner,
+            sb_web_session_agency, sb_web_session_agent, sb_web_session_superagent,
+        ):
+            if c:
+                token = c
+                break
+    if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    token = authorization.split(" ", 1)[1].strip()
     try:
         payload = decode_token(token)
     except jwt.ExpiredSignatureError:

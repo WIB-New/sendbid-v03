@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } f
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
@@ -152,7 +153,19 @@ export default function Transfers() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold">{item.beneficiary?.full_name || "—"}</TText>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>{item.destination_country} • {item.delivery_mode?.toUpperCase()}{item.vip_delivery ? " • VIP" : ""}</TText>
-                <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
+                <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+                  <StatusChip status={item.status} />
+                  {item.agent_snapshot?.agent_level ? (
+                    <AgentLevelBadge
+                      level={item.agent_snapshot.agent_level}
+                      rating={item.agent_snapshot.rating || 0}
+                      transfersCount={item.agent_snapshot.transfers_count || 0}
+                      agentId={item.agent_snapshot.id || item.agent_id}
+                      autoDetect
+                      compact
+                    />
+                  ) : null}
+                </View>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} EUR</TText>

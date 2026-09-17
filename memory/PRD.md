@@ -126,3 +126,31 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 - Compte demo `agency@paybid.app / Agency@123!` ajouté
 - URLs preview : `/api/web/{admin,superadmin,partner,agency,agent,superagent}`
 - Tests : 16/16 pytest PASS (iteration_24)
+
+
+## Session 17/09/2026 — Post-Message 676 (Panels + Historique + Level-up)
+
+### Task 1 ✅ Cookie-based auth admin-ops
+- `core/deps.py` : `get_current_user` accepte désormais Bearer OU cookies panel (`sb_web_session_{admin,superadmin,partner,agency,agent,superagent}`)
+
+### Task 2 ✅ Panels HTML enrichis
+- Template `admin.html` : boutons Actions (💳 Solde, 🛡️ KYC, ⛔ Susp., 🗑️ Supp., ✅ Approuver, 🔄 Forcer statut, 🔥 Reset)
+- Modal générique + fetch() vers `/api/admin-ops/*` avec `credentials: include`
+- Sections `guichets` + `operations` pour Agence
+- Journal d'audit rechargeable
+
+### Task 3 ✅ Badges niveau dans historique client
+- `AgentLevelBadge` dans `transfer/[id].tsx` (ActorRow) + `(tabs)/transfers.tsx` (chaque ligne)
+- Lit `tx.agent_snapshot.agent_level`
+
+### Task 4 ✅ Animation level-up
+- Props `agentId` + `autoDetect` + `highlight` sur `AgentLevelBadge`
+- Persiste dernier niveau vu (AsyncStorage) → pulse 8s + badge NEW rouge en cas de promotion
+- Activé sur profil Paybid + rows historique client
+
+### Tests
+- 19/19 pytest PASS (iteration 25) — backend + panels + cookie auth + E2E
+- Builds finaux : 2 APK Android v12 + 2 iOS Simulator = **FINISHED** ✅ tous téléchargeables
+
+### Backlog
+- ⚠️ CSRF sur `/api/admin-ops/*` (recommandation testing agent, non-bloquant)

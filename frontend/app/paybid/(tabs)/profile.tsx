@@ -232,6 +232,8 @@ export default function PaybidProfile() {
                     level={agent?.agent_level}
                     rating={agent?.rating || 0}
                     transfersCount={agent?.transfers_count || 0}
+                    agentId={agent?.id || user?.id}
+                    autoDetect
                   />
                   <View style={styles.kycChipDark}>
                     <Ionicons

@@ -6,6 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { VerticalProgress, type ProgressStep } from "../../src/components/VerticalProgress";
@@ -388,6 +389,8 @@ export default function TransferDetail() {
                 sub={tx.agent_snapshot?.city || (tx.status === "BIDDING" ? "Sélection en cours" : "—")}
                 color="#F59E0B"
                 rating={tx.agent_snapshot?.rating}
+                agentLevel={tx.agent_snapshot?.agent_level}
+                transfersCount={tx.agent_snapshot?.transfers_count}
               />
             </>
           ) : null}
@@ -517,7 +520,7 @@ export default function TransferDetail() {
   );
 }
 
-function ActorRow({ label, name, sub, color, rating }: { label: string; name: string; sub: string; color: string; rating?: number }) {
+function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount }: { label: string; name: string; sub: string; color: string; rating?: number; agentLevel?: string; transfersCount?: number }) {
   return (
     <View style={styles.actorRow}>
       <View style={[styles.actorAvatar, { backgroundColor: color + "22", borderColor: color }]}>
@@ -526,7 +529,12 @@ function ActorRow({ label, name, sub, color, rating }: { label: string; name: st
       <View style={{ flex: 1, marginLeft: 12 }}>
         <TText variant="label" weight="extraBold" color={colors.neutrals.textTertiary} style={{ letterSpacing: 1 }}>{label}</TText>
         <TText variant="body" weight="extraBold">{name}</TText>
-        <TText variant="label" color={colors.neutrals.textSecondary}>{sub}</TText>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+          <TText variant="label" color={colors.neutrals.textSecondary}>{sub}</TText>
+          {label === "AGENT" && (agentLevel || (rating !== undefined && transfersCount !== undefined)) ? (
+            <AgentLevelBadge level={agentLevel} rating={rating || 0} transfersCount={transfersCount || 0} compact />
+          ) : null}
+        </View>
       </View>
       {rating ? (
         <View style={styles.ratingChip}>
