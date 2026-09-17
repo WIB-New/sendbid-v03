@@ -1,0 +1,53 @@
+{
+  "summary": "Iteration 26 CSV export backend tests — 18/18 PASS after applying a defensive datetime-serialization fix in /app/backend/routers/admin_ops.py (export_users_csv AND export_transfers_csv). Both /api/admin-ops/export/transfers.csv and /api/admin-ops/export/users.csv validated with filters, auth (bearer + cookie fallback + 403 for client + 401 unauth), UTF-8 BOM, headers (Content-Type text/csv, Content-Disposition attachment, X-Row-Count), row-level filter verification, limit validation (422 at 99999), and audit-log persistence (export.transfers_csv / export.users_csv entries). Iter25 regression 19/19 still PASS.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "GET /api/admin-ops/export/users.csv (and latent risk on transfers.csv)",
+        "issue": "TypeError: 'datetime.datetime' object is not subscriptable at admin_ops.py:383 (users) — u.get('created_at') can return a datetime (not a string) for some records, breaking the `[:19]` slice. Same pattern was latent in export_transfers_csv (created_at/completed_at). Reproduced with filters kyc_status=verified and country=FR. FIXED defensively by converting datetime → iso() string before slicing.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "GET /api/admin-ops/export/*.csv",
+        "issue": "Route uses StreamingResponse but builds the entire CSV in memory first (io.StringIO), then wraps in iter([buf.getvalue()]). Not truly streaming — at limit=50000 this can allocate large memory. Consider using an async generator that yields writer.writerow-per-batch."
+      },
+      {
+        "endpoint": "GET /api/admin-ops/export/transfers.csv?date_to=YYYY-MM-DD",
+        "issue": "Line 255 uses conditional expression precedence: `date_to + 'T23:59:59Z' if len(date_to) == 10 else date_to` — this evaluates as `date_to + ('T23:59:59Z' if len(date_to)==10 else date_to)`, so a non-10-char value becomes date_to+date_to (concatenation). Only correct when the value is exactly 10 chars; other lengths silently produce a garbage $lte string. Should be wrapped in parentheses: `(date_to + 'T23:59:59Z') if len(date_to) == 10 else date_to`."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter26_csv_export.py",
+    "/app/test_reports/pytest/iter26_csv_export_results.xml"
+  ],
+  "action_items": [
+    "REVIEW my defensive fix in /app/backend/routers/admin_ops.py (both export_users_csv and export_transfers_csv) that normalizes datetime → iso string before slicing.",
+    "Fix the operator-precedence bug at admin_ops.py:255 in the date_to handling (wrap in parentheses).",
+    "Consider making CSV export a true streaming generator (yield header + rows in chunks) instead of buffering with StringIO for the max 50000 row case.",
+    "Root cause: users collection stores `created_at` inconsistently (some ISO strings, some datetime). Consider normalizing at write time (always iso()) OR always coerce at read time. The bug was hidden until kyc_status/country filters returned records with datetime created_at."
+  ],
+  "critical_code_review_comments": [
+    "admin_ops.py export routes: mixed created_at types across MongoDB collection indicates inconsistent write path — recommend audit of insert sites for users/transfers to enforce iso() serialization.",
+    "Operator precedence bug on line 255 (date_to handling) is a real correctness issue: `a + b if cond else c` groups as `a + (b if cond else c)` in Python. Only accidentally works because callers pass 10-char dates.",
+    "StreamingResponse used but content is fully materialized in memory before iter() — misleading pattern (not real streaming)."
+  ],
+  "updated_files": [
+    "/app/backend/routers/admin_ops.py (defensive datetime→iso conversion in export_users_csv and export_transfers_csv)",
+    "/app/backend/tests/test_iter26_csv_export.py (new)"
+  ],
+  "success_rate": {"backend": "100% (18/18 after fix; 3/18 failing before)", "frontend": "not tested (backend-only request)"},
+  "seed_data_creation": "None — used pre-seeded superadmin/admin/client accounts.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iteration 26 adds two CSV export endpoints under /api/admin-ops/export/{transfers,users}.csv with rich filters, UTF-8 BOM, semicolon delimiter, X-Row-Count header, and audit-log entries (action=export.transfers_csv / export.users_csv). Auth via Bearer OR cookie (sb_web_session_admin/superadmin). One real bug was found and defensively patched: some Mongo docs store `created_at` as datetime and `[:19]` slicing crashed with TypeError. Also flagged: (a) operator-precedence bug at admin_ops.py:255 in date_to handling, (b) fake streaming (whole CSV in memory). All 18 iter26 tests + 19 iter25 regression tests pass. Test file: /app/backend/tests/test_iter26_csv_export.py. JUnit: /app/test_reports/pytest/iter26_csv_export_results.xml.",
+  "rca_of_issue": "3 initial failures (tests 14, 15, 16) all shared the same 500 error caused by /api/admin-ops/export/users.csv. Backend traceback pointed to admin_ops.py:383: `(u.get('created_at') or '')[:19]` — TypeError because created_at was a datetime.datetime (not a str). The users collection contains a mix of ISO-string and datetime for created_at; unfiltered/role=user queries happened to return string-only docs, hence tests 4-13 passed. Filter kyc_status=verified and country=FR pulled in docs with datetime created_at, triggering the crash. Fix: coerce datetime via iso() helper before slicing. Same defensive treatment applied to export_transfers_csv where the same latent risk existed."
+}

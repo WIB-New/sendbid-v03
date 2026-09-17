@@ -15,7 +15,10 @@ Toutes les mutations sont journalisées dans la collection `admin_audit_log`.
 """
 from datetime import datetime
 from typing import Optional, List
-from fastapi import APIRouter, Depends, HTTPException
+import csv
+import io
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from core.db import db, now_utc, iso
@@ -213,6 +216,190 @@ async def admin_audit_log(user: dict = Depends(get_current_user), limit: int = 1
     await _require_admin(user)
     items = await db.admin_audit_log.find({}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit)
     return {"items": items, "count": len(items)}
+
+
+# =====================================================================
+# CSV EXPORT (comptabilité)
+# =====================================================================
+
+@router.get("/export/transfers.csv")
+async def export_transfers_csv(
+    user: dict = Depends(get_current_user),
+    status: Optional[str] = Query(None, description="Filtre statut (COMPLETED, BIDDING, EXPIRED, ...)"),
+    destination_country: Optional[str] = Query(None, description="Code pays ISO destination (SN, CI, ...)"),
+    date_from: Optional[str] = Query(None, description="Date ISO min (ex 2026-01-01)"),
+    date_to: Optional[str] = Query(None, description="Date ISO max (ex 2026-12-31)"),
+    min_amount: Optional[float] = Query(None, description="Montant EUR min"),
+    max_amount: Optional[float] = Query(None, description="Montant EUR max"),
+    delivery_mode: Optional[str] = Query(None, description="cash | bank | momo"),
+    agent_id: Optional[str] = Query(None, description="Filtrer par agent payeur"),
+    limit: int = Query(5000, ge=1, le=50000, description="Nombre maximum de lignes"),
+):
+    """Export CSV filtré des transferts pour la comptabilité.
+
+    Colonnes : id, date, expéditeur, bénéficiaire, pays, ville, mode, montant envoyé,
+    devise dest., montant reçu, taux FX, frais %, frais €, commission agent,
+    part société, statut, agent, agent_profile_id, code retrait, complété_le.
+    Rôles autorisés : admin + super_admin.
+    """
+    await _require_admin(user)
+
+    q: dict = {}
+    if status: q["status"] = status
+    if destination_country: q["destination_country"] = destination_country.upper()
+    if delivery_mode: q["delivery_mode"] = delivery_mode.lower()
+    if agent_id: q["agent_id"] = agent_id
+    if date_from or date_to:
+        q["created_at"] = {}
+        if date_from: q["created_at"]["$gte"] = date_from
+        if date_to: q["created_at"]["$lte"] = (date_to + "T23:59:59Z") if len(date_to) == 10 else date_to
+    if min_amount is not None or max_amount is not None:
+        q["send_amount"] = {}
+        if min_amount is not None: q["send_amount"]["$gte"] = min_amount
+        if max_amount is not None: q["send_amount"]["$lte"] = max_amount
+
+    cursor = db.transfers.find(q, {"_id": 0}).sort("created_at", -1).limit(limit)
+    transfers = await cursor.to_list(limit)
+
+    # Journal d'audit
+    filters_summary = {k: v for k, v in {
+        "status": status, "destination_country": destination_country,
+        "date_from": date_from, "date_to": date_to,
+        "min_amount": min_amount, "max_amount": max_amount,
+        "delivery_mode": delivery_mode, "agent_id": agent_id, "limit": limit,
+    }.items() if v is not None}
+    await _log_action(user, "export.transfers_csv", "transfers", f"count={len(transfers)}",
+                      after={"filters": filters_summary, "row_count": len(transfers)},
+                      reason=f"Export CSV comptabilité ({len(transfers)} lignes)")
+
+    # Génération CSV en mémoire
+    buf = io.StringIO()
+    buf.write("\ufeff")  # BOM pour compatibilité Excel/UTF-8
+    writer = csv.writer(buf, delimiter=";", quotechar='"', quoting=csv.QUOTE_MINIMAL)
+    writer.writerow([
+        "ID", "Date création", "Date completion",
+        "Expéditeur ID", "Bénéficiaire nom", "Bénéficiaire téléphone",
+        "Pays destination", "Ville destination",
+        "Mode remise", "Montant envoyé (EUR)", "Devise destination", "Montant reçu",
+        "Taux FX", "Frais %", "Frais montant (EUR)", "Total facturé (EUR)",
+        "Commission agent (EUR)", "Part société (EUR)",
+        "Statut", "Agent nom", "Agent profile ID", "Agent niveau",
+        "Code retrait", "VIP",
+        "Motif", "Source des fonds",
+    ])
+    for t in transfers:
+        b = t.get("beneficiary") or {}
+        snap = t.get("agent_snapshot") or {}
+        sb = t.get("selected_bid") or {}
+        comm = sb.get("commission") or {}
+        _ca = t.get("created_at")
+        _co = t.get("completed_at")
+        if isinstance(_ca, datetime):
+            _ca = iso(_ca)
+        if isinstance(_co, datetime):
+            _co = iso(_co)
+        writer.writerow([
+            t.get("id", ""),
+            (_ca or "")[:19],
+            (_co or "")[:19],
+            t.get("user_id", ""),
+            b.get("full_name", ""),
+            b.get("phone", ""),
+            t.get("destination_country", ""),
+            b.get("city", "") or t.get("destination_city", ""),
+            (t.get("delivery_mode") or "").upper(),
+            f"{float(t.get('send_amount') or 0):.2f}",
+            t.get("destination_currency", ""),
+            f"{float(t.get('receive_amount') or 0):.2f}",
+            f"{float(t.get('fx_rate') or 0):.4f}",
+            f"{float(t.get('fee_percent') or 0):.2f}",
+            f"{float(t.get('fee_amount') or 0):.2f}",
+            f"{float(t.get('total_amount') or 0):.2f}",
+            f"{float(comm.get('agent_net') or 0):.2f}",
+            f"{float(comm.get('company_share') or 0):.2f}",
+            t.get("status", ""),
+            snap.get("full_name", ""),
+            snap.get("profile_id", ""),
+            snap.get("agent_level", ""),
+            t.get("withdrawal_code", "") or "",
+            "Oui" if t.get("vip_delivery") else "",
+            t.get("purpose", ""),
+            t.get("source_of_funds", ""),
+        ])
+
+    buf.seek(0)
+    filename = f"transferts_{now_utc().strftime('%Y%m%d_%H%M%S')}.csv"
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Row-Count": str(len(transfers)),
+        },
+    )
+
+
+@router.get("/export/users.csv")
+async def export_users_csv(
+    user: dict = Depends(get_current_user),
+    role: Optional[str] = Query(None),
+    kyc_status: Optional[str] = Query(None),
+    country: Optional[str] = Query(None),
+    limit: int = Query(5000, ge=1, le=50000),
+):
+    """Export CSV des utilisateurs (admin/superadmin uniquement)."""
+    await _require_admin(user)
+    q: dict = {}
+    if role: q["role"] = role
+    if kyc_status: q["kyc_status"] = kyc_status
+    if country: q["country"] = country.upper()
+
+    users = await db.users.find(q, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).limit(limit).to_list(limit)
+
+    # Enrichir avec le solde EUR
+    user_ids = [u.get("id") for u in users if u.get("id")]
+    wallets_map = {}
+    if user_ids:
+        async for w in db.wallets.find({"user_id": {"$in": user_ids}, "currency": "EUR"}, {"_id": 0, "user_id": 1, "balance": 1}):
+            wallets_map[w["user_id"]] = w.get("balance", 0)
+
+    await _log_action(user, "export.users_csv", "users", f"count={len(users)}",
+                      after={"row_count": len(users)},
+                      reason=f"Export CSV users ({len(users)} lignes)")
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf, delimiter=";", quotechar='"', quoting=csv.QUOTE_MINIMAL)
+    writer.writerow([
+        "ID", "Profile ID", "Nom complet", "Email", "Téléphone",
+        "Rôle", "Pays", "Ville", "KYC tier", "KYC statut",
+        "Email vérifié", "Téléphone vérifié", "Fidélité",
+        "Solde EUR", "Date création",
+    ])
+    for u in users:
+        _ca = u.get("created_at")
+        if isinstance(_ca, datetime):
+            _ca_str = iso(_ca)
+        else:
+            _ca_str = _ca or ""
+        writer.writerow([
+            u.get("id", ""), u.get("profile_id", ""),
+            u.get("full_name", ""), u.get("email", ""), u.get("phone", ""),
+            u.get("role", "user"), u.get("country", ""), u.get("city", ""),
+            u.get("kyc_tier", 0), u.get("kyc_status", ""),
+            "Oui" if u.get("email_verified") else "Non",
+            "Oui" if u.get("phone_verified") else "Non",
+            u.get("loyalty_level", ""),
+            f"{float(wallets_map.get(u.get('id'), 0) or 0):.2f}",
+            _ca_str[:19],
+        ])
+    buf.seek(0)
+    filename = f"users_{now_utc().strftime('%Y%m%d_%H%M%S')}.csv"
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "X-Row-Count": str(len(users))},
+    )
 
 
 # =====================================================================
