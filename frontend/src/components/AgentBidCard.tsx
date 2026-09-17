@@ -3,6 +3,7 @@ import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, shadows } from "../theme";
 import { TText } from "./TText";
+import { AgentLevelBadge } from "./AgentLevelBadge";
 
 type Bid = {
   id: string;
@@ -13,6 +14,8 @@ type Bid = {
   agent_distance_km: number;
   bid_fee_percent: number;
   eta_minutes: number;
+  agent_level?: string;
+  agent_transfers_count?: number;
 };
 
 export function AgentBidCard({ bid, onAccept, isBest }: { bid: Bid; onAccept: () => void; isBest?: boolean }) {
@@ -23,10 +26,16 @@ export function AgentBidCard({ bid, onAccept, isBest }: { bid: Bid; onAccept: ()
           <Ionicons name="person" size={22} color={colors.neutrals.textSecondary} />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
             <TText variant="body" weight="bold" numberOfLines={1}>
               {bid.agent_name}
             </TText>
+            <AgentLevelBadge
+              level={bid.agent_level}
+              rating={bid.agent_rating}
+              transfersCount={bid.agent_transfers_count || 0}
+              compact
+            />
             {isBest && (
               <View style={styles.bestBadge}>
                 <TText variant="label" weight="bold" color="white">

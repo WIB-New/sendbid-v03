@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
+import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { api, wsUrl } from "../../src/api";
@@ -469,9 +470,17 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
           <Ionicons name="person" size={20} color={colors.primary.base} />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1}>
-            @{bid?.agent_pseudonym || bid?.agent_name || "Agent"}
-          </TText>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+              @{bid?.agent_pseudonym || bid?.agent_name || "Agent"}
+            </TText>
+            <AgentLevelBadge
+              level={bid?.agent_level}
+              rating={rating}
+              transfersCount={completed}
+              compact
+            />
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>{bid?.agent_profile_id || `PB${(bid?.agent_id || "").slice(0, 6).toUpperCase()}`}</TText>
             <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginHorizontal: 6 }}>•</TText>

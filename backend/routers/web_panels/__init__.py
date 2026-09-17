@@ -12,5 +12,7 @@ from . import auth_panel    # noqa: E402, F401
 from . import admin         # noqa: E402, F401
 from . import superadmin    # noqa: E402, F401
 from . import partner       # noqa: E402, F401
+from . import agency        # noqa: E402, F401  (Message 676 Point 5)
+from . import agent_admin   # noqa: E402, F401
 
 __all__ = ["router"]

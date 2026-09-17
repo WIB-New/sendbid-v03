@@ -194,13 +194,21 @@ export function PinGate({
             <TouchableOpacity
               testID="pingate-biometric"
               onPress={tryBiometric}
-              style={styles.bioRow}
-              activeOpacity={0.7}
+              style={styles.bioButton}
+              activeOpacity={0.85}
             >
-              <Ionicons name="finger-print" size={20} color={APP_PRIMARY_NAVY} />
-              <TText variant="caption" weight="extraBold" color={APP_PRIMARY_NAVY} style={{ marginLeft: 8 }}>
-                Utiliser la biométrie
-              </TText>
+              <View style={styles.bioIconBig}>
+                <Ionicons name="finger-print" size={30} color="white" />
+              </View>
+              <View style={{ marginLeft: 14, flex: 1 }}>
+                <TText variant="body" weight="extraBold" color="#0F172A">
+                  Déverrouillage rapide
+                </TText>
+                <TText variant="caption" weight="semiBold" color="#475569" style={{ marginTop: 2 }}>
+                  Face ID / Empreinte digitale
+                </TText>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
             </TouchableOpacity>
           ) : null}
 
@@ -261,6 +269,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 10,
     marginTop: spacing.sm,
+  },
+  bioButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    marginTop: spacing.md,
+    backgroundColor: "#F1F5F9",
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  bioIconBig: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: APP_PRIMARY_NAVY,
+    alignItems: "center",
+    justifyContent: "center",
   },
   cancelRow: { alignItems: "center", paddingVertical: 14, marginTop: 4 },
 });

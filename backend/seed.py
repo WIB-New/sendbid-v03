@@ -45,11 +45,13 @@ async def seed_demo_data():
             "role": "admin", "created_at": iso(now_utc()),
         })
 
-    # Extra admin roles (super_admin, partner_admin, super_agent)
+    # Extra admin roles (super_admin, partner_admin, super_agent, agency_manager)
     extra_admins = [
         {"email": "superadmin@sendbid.app", "pwd": "SuperAdmin@123!", "role": "super_admin", "name": "Super-Admin SENDBID", "pid": "SBSUPER"},
         {"email": "partner@sendbid.app",    "pwd": "Partner@123!",    "role": "partner_admin", "name": "Partenaire Demo",    "pid": "SBPART"},
         {"email": "superagent@sendbid.app", "pwd": "Super@123!",      "role": "super_agent",   "name": "Super-Agent Demo",   "pid": "SBSAGT"},
+        # NOUVEAU — Point 5 Message 676 : compte manager d'agence (rôle agent_admin) qui pilote un réseau d'agences+guichets
+        {"email": "agency@paybid.app",      "pwd": "Agency@123!",     "role": "agent_admin",   "name": "Manager Agence Demo","pid": "PBAGCY"},
     ]
     for a in extra_admins:
         existing = await db.users.find_one({"email": a["email"]})

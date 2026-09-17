@@ -94,3 +94,35 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 - Biométrie native (FaceID/Fingerprint) en fallback PIN
 - IPA iOS internal distribution (nécessite Apple Developer Program 99$/an + credentials interactifs)
 
+
+
+## Session 16/09/2026 (suite) — Points 1→5 confirmés utilisateur
+
+### Point 1 ✅ Test visuel (Bénéficiaires + Moyens de paiement)
+- Screenshots confirmés : drapeaux nationaux affichés, regroupement par pays (accordéon BE), badges Espèces colorés, header 3 compteurs, sections cartes/momo/paypal repliables
+
+### Point 2 ✅ Badges Niveaux Agents (Bronze/Argent/Or/Platine)
+- `AgentLevelBadge.tsx` refactoré en libellés FR
+- Intégré dans : `paybid/(tabs)/profile.tsx` (hero) + `AgentBidCard.tsx` + `transfer/auction.tsx`
+- Backend `auction.py` : broadcast `agent_level` + `agent_transfers_count` dans chaque bid WS
+- Seuils : Bronze <50 tx OU rating <4.0 · Argent 50-199 & ≥4.2 · Or 200-999 & ≥4.5 · Platine ≥1000 & ≥4.7
+
+### Point 3 ✅ Biométrie native (fallback PIN)
+- PinGate.tsx : bouton bio renforcé (grande icône + "Déverrouillage rapide") 
+- Login.tsx : prompt d'onboarding post-PIN "Activer FaceID ?" (une seule fois via AsyncStorage)
+- Flow backend déjà en place : `/auth/biometric-enable`, `/auth/biometric-login`
+
+### Point 4 ⏳ Builds mobiles complets
+- iOS Simulator (Sendbid + Paybid) : **FINISHED** ✅
+  - Sendbid : `Im07gKAEVF4iT893pTsNaAgup9OaBtbyCayu5SkOYww.tar.gz`
+  - Paybid : `ETzvZTeEefm4DalE2CRGyYgrYLOZPkoKKOSllnFMjjA.tar.gz`
+- Android APK v12 (Sendbid + Paybid) : IN_PROGRESS avec toutes les nouveautés Points 1→5
+
+### Point 5 ✅ Panels Admin/Super-Admin/Agence
+- `/api/admin-ops/*` (admin+super_admin) : dashboard, kyc/update, wallet/adjust, user/update, transfer/override-status, beneficiary/delete, audit-log
+- `/api/superadmin-ops/*` (super_admin exclusif) : DELETE user, DELETE transfer, grant-kyc, wallet/reset, system-stats
+- Panel HTML `/api/web/agency` (rôle agent_admin)
+- Audit log complet dans `admin_audit_log`
+- Compte demo `agency@paybid.app / Agency@123!` ajouté
+- URLs preview : `/api/web/{admin,superadmin,partner,agency,agent,superagent}`
+- Tests : 16/16 pytest PASS (iteration_24)

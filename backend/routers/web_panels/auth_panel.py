@@ -2,7 +2,7 @@
 import logging
 from typing import Optional
 
-from fastapi import Request, Form
+from fastapi import Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db, now_utc, iso, clean_doc
@@ -12,6 +12,7 @@ from . import router, templates
 from .utils import (
     _safe_date, _current_year, _url_prefix, _u, _marketing_ctx,
     _resolve_session, _panel_base_ctx, _login_page, _admin_kpis,
+    ALLOWED_ROLES_BY_PANEL, COOKIE_PREFIX,
 )
 
 

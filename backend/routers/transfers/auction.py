@@ -198,6 +198,8 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     "agent_profile_id": agent.get("profile_id"),
                     "agent_avatar": agent.get("avatar_url"),
                     "agent_rating": agent.get("rating", 4.5),
+                    "agent_level": agent.get("agent_level"),
+                    "agent_transfers_count": agent.get("transfers_count", 0),
                     "agent_city": agent.get("city"),
                     "same_city": (agent.get("city") or "").lower() == target_city,
                     "agent_distance_km": round(random.uniform(0.5, 12.0) if (agent.get("city") or "").lower() == target_city else random.uniform(8, 50.0), 1),

@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from core.db import db, now_utc, iso, clean_doc
-from core.security import verify_password, create_access_token
+from core.security import verify_password, create_access_token, decode_token
 
 # templates est défini dans __init__.py et ré-importé ici. On ne le ré-instancie pas.
 from . import router, templates
@@ -24,6 +24,7 @@ ALLOWED_ROLES_BY_PANEL = {
     "partner": {"partner_admin", "super_admin"},
     "agent": {"agent", "super_agent"},
     "superagent": {"super_agent"},
+    "agency": {"agent_admin", "super_agent", "super_admin"},  # Point 5 Message 676
 }
 
 ROLE_COLORS = {
@@ -32,6 +33,7 @@ ROLE_COLORS = {
     "superagent": ("#7C3AED", "#5B21B6"),  # violet \u00e9lectrique
     "partner": ("#047857", "#064E3B"),     # vert pin
     "superadmin": ("#C9A227", "#8B6914"),  # moutarde dor\u00e9e
+    "agency": ("#54280f", "#3D1C0A"),       # marron Paybid
 }
 
 ROLE_DISPLAY = {
@@ -40,6 +42,7 @@ ROLE_DISPLAY = {
     "partner": "Partenaire",
     "agent": "Agent",
     "superagent": "Super-Agent",
+    "agency": "Gestionnaire d'Agence",
 }
 
 
@@ -132,9 +135,9 @@ def _panel_base_ctx(request: Request, role: str, user: Optional[dict] = None, **
 
 
 def _login_page(request: Request, role: str) -> HTMLResponse:
-    # superadmin/partner réutilisent le template admin.html (mêmes UI)
+    # superadmin/partner/agency réutilisent le template admin.html (mêmes UI)
     template_role = role
-    if role in ("superadmin", "partner"):
+    if role in ("superadmin", "partner", "agency"):
         template_role = "admin"
     return templates.TemplateResponse(f"panels/{template_role}.html", _panel_base_ctx(request, role, user=None))
 

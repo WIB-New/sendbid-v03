@@ -113,6 +113,30 @@ export default function Login() {
     const target = routeForRole(postLoginUser);
     if (typeof target === "string") router.replace(target);
     else router.replace(target);
+
+    // Onboarding biométrique : proposé UNE FOIS si le device supporte + user n'a pas encore activé
+    try {
+      if (bioAvailable && !bioToken && Platform.OS !== "web") {
+        const seen = await AsyncStorage.getItem("bio_prompt_seen");
+        if (!seen) {
+          await AsyncStorage.setItem("bio_prompt_seen", "1");
+          setTimeout(() => {
+            Alert.alert(
+              "Déverrouillage rapide 🔓",
+              "Activer Face ID / Empreinte digitale pour vous connecter d'un simple regard/toucher à chaque prochaine ouverture ?",
+              [
+                { text: "Plus tard", style: "cancel" },
+                {
+                  text: "Activer",
+                  onPress: () => router.push("/security" as any),
+                },
+              ],
+            );
+          }, 800);
+        }
+      }
+    } catch {}
+
     setPostLoginUser(null);
   };
 

@@ -228,6 +228,11 @@ export default function PaybidProfile() {
                   </TText>
                 </View>
                 <View style={styles.userMeta}>
+                  <AgentLevelBadge
+                    level={agent?.agent_level}
+                    rating={agent?.rating || 0}
+                    transfersCount={agent?.transfers_count || 0}
+                  />
                   <View style={styles.kycChipDark}>
                     <Ionicons
                       name="shield-checkmark"
@@ -704,6 +709,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginTop: 10,
     gap: 6,
+    flexWrap: "wrap",
+    alignItems: "center",
   },
   kycChipDark: {
     flexDirection: "row",
