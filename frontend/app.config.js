@@ -28,6 +28,7 @@ module.exports = ({ config }) => ({
     //     Firebase Console enregistre com.sendbid.app et com.paybid.app — on s'aligne.
     bundleIdentifier: isPaybid ? "com.paybid.app" : "com.sendbid.app",
     infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
       NSCameraUsageDescription: isPaybid
         ? "Scanner le QR / code client à la remise des fonds"
         : "Scanner les QR codes de transfert",
@@ -37,6 +38,8 @@ module.exports = ({ config }) => ({
         : "Suivre votre transfert VIP en temps réel",
       NSContactsUsageDescription: "Sélectionner un bénéficiaire dans vos contacts",
       NSFaceIDUsageDescription: "Connexion biométrique sécurisée",
+    },
+    entitlements: {
     },
     config: {
       googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY || "",

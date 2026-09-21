@@ -6,17 +6,20 @@
   "build": {
     "preview-sendbid": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "APP_VARIANT": "sendbid",
-        "_doc_backend_url": "URL backend ciblée par l'APK. https://sendfloo.sendbid.app est ACTUELLEMENT INJOIGNABLE (HTTP 000), donc on pointe sur la preview Emergent qui est ALIGNÉE sur le code en cours. À remplacer par l'URL VPS Dokploy (https://api.sendfloo.sendbid.app) une fois le backend déployé en prod.",
         "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
     "preview-paybid": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "APP_VARIANT": "paybid",
         "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
@@ -47,9 +50,57 @@
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
+    "adhoc-ios-sendbid": {
+      "distribution": "internal",
+      "ios": {
+        "resourceClass": "m-medium",
+        "enterpriseProvisioning": "adhoc"
+      },
+      "env": {
+        "APP_VARIANT": "sendbid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_APP_VARIANT": "sendbid"
+      }
+    },
+    "adhoc-ios-paybid": {
+      "distribution": "internal",
+      "ios": {
+        "resourceClass": "m-medium",
+        "enterpriseProvisioning": "adhoc"
+      },
+      "env": {
+        "APP_VARIANT": "paybid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_APP_VARIANT": "paybid"
+      }
+    },
+    "store-ios-sendbid": {
+      "distribution": "store",
+      "ios": {
+        "resourceClass": "m-medium"
+      },
+      "env": {
+        "APP_VARIANT": "sendbid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_APP_VARIANT": "sendbid"
+      }
+    },
+    "store-ios-paybid": {
+      "distribution": "store",
+      "ios": {
+        "resourceClass": "m-medium"
+      },
+      "env": {
+        "APP_VARIANT": "paybid",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_APP_VARIANT": "paybid"
+      }
+    },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "APP_VARIANT": "sendbid",
         "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
@@ -58,7 +109,9 @@
     },
     "production-sendbid": {
       "distribution": "store",
-      "android": { "buildType": "app-bundle" },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "APP_VARIANT": "sendbid",
         "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
@@ -67,7 +120,9 @@
     },
     "production-paybid": {
       "distribution": "store",
-      "android": { "buildType": "app-bundle" },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "APP_VARIANT": "paybid",
         "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
@@ -75,5 +130,13 @@
       }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "APPLE_APP_STORE_CONNECT_ID_TO_FILL",
+        "appleId": "albertfas@yahoo.fr",
+        "appleTeamId": "9WJ3KYG945"
+      }
+    }
+  }
 }
