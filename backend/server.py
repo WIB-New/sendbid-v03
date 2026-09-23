@@ -9,6 +9,7 @@ from fastapi import APIRouter, FastAPI, Request, HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from core.config import ALLOWED_ORIGINS, IS_PROD
+from core.csrf_middleware import CSRFMiddleware
 from core.db import db, now_utc, iso
 from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels
 from seed import seed_demo_data
@@ -26,6 +27,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# CSRF — protects /api/web/* HTML panels only (mobile API keeps stateless JWT flow)
+app.add_middleware(CSRFMiddleware)
 
 # Mount HTTP routers under /api
 api = APIRouter(prefix="/api")

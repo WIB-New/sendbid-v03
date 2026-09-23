@@ -55,6 +55,7 @@ async def seed_demo_data():
     ]
     for a in extra_admins:
         existing = await db.users.find_one({"email": a["email"]})
+        partner_zones = ["SN", "ML", "BF"] if a["role"] == "partner_admin" else []
         if not existing:
             await db.users.insert_one({
                 "id": gen_id(), "profile_id": a["pid"], "email": a["email"], "phone": "+33000000001",
@@ -66,10 +67,13 @@ async def seed_demo_data():
                 "avatar_url": None, "language": "fr", "theme": "light",
                 "notif_prefs": {"push": True, "email": True, "sms": False},
                 "role": a["role"], "created_at": iso(now_utc()),
+                "partner_zones": partner_zones,
             })
         else:
             # Force role alignment (always safe). Password ONLY in dev to allow rotation in prod.
             update_set = {"role": a["role"]}
+            if partner_zones:
+                update_set["partner_zones"] = partner_zones
             if not IS_PROD:
                 update_set["password_hash"] = hash_password(a["pwd"])
             await db.users.update_one(

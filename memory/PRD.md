@@ -154,3 +154,51 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 
 ### Backlog
 - ⚠️ CSRF sur `/api/admin-ops/*` (recommandation testing agent, non-bloquant)
+
+
+## Session juin 2026 — Push, Partner UI, CSRF, Dokploy VPS
+
+### Task 1 ✅ Réactivation `expo-notifications`
+- Package `expo-notifications@0.32.17` déjà présent — plugin ajouté dans `app.config.js` avec icône dynamique (couleur Sendbid/Paybid)
+- `src/push.ts` réécrit : projectId lu depuis `Constants.expoConfig.extra.eas.projectId`, endpoint `/api/notifications/register-token`, alias rétrocompatible `registerForPushAndSync`
+- Doc APNs complète : `/app/docs/PUSH_NOTIFICATIONS_APNS.md` (setup Apple Developer, upload Expo dashboard, alternative CLI, tests, dépannage)
+
+### Task 2 ✅ Web panel Partenaire
+- `/app/backend/routers/web_panels/partner.py` : dashboard + 4 sections (`agents`, `agencies`, `transfers`, `disputes`) scoped par `user.partner_zones`
+- Actions POST : approuver / suspendre / rejeter un agent de sa zone (403 hors zone)
+- Sidebar dédié dans `admin.html` (nav conditionnelle `role == 'partner'`)
+- Sections `agencies` et `disputes` ajoutées au template avec forms CSRF-safe
+- Seed enrichie : `partner_zones = ["SN", "ML", "BF"]` pour `partner@sendbid.app`
+
+### Task 3 ✅ Protection CSRF Web Panels
+- `core/csrf_middleware.py` : **pure ASGI middleware** (pas BaseHTTPMiddleware — évite bug encode/starlette#1438)
+- Double-submit-cookie : `sb_csrf` (SameSite=Lax, non-httpOnly, 12h)
+- Bloque POST/PUT/PATCH/DELETE sur `/api/web/*` sans token valide (403)
+- Mobile API (`/api/*`) non impactée (JWT Bearer)
+- Toutes les forms login/logout et actions Partenaire embarquent `<input name="csrf_token">`
+
+### Task 4 ✅ Complétion Arabe (i18n)
+- `/app/frontend/src/i18n/ar.ts` étendu de 61 → **264 clés** (parité complète avec fr.ts / en.ts)
+
+### Task 5 ✅ Déploiement Dokploy sur VPS OVH
+- Serveur Ubuntu 26.04 (`51.254.221.7`) opérationnel :
+  - Docker Engine 29.8.1 installé
+  - UFW configuré (22 / 80 / 443 / 3000)
+  - Dokploy healthy (`http://51.254.221.7:3000`)
+  - Traefik reverse proxy actif (ports 80/443)
+- Scripts fournis :
+  - `deploy/install-dokploy-ubuntu.sh` (idempotent, gère unattended-upgrades)
+  - `docker-compose.yml` multi-services (MongoDB self-hosted + backend + sendbid-frontend + paybid-frontend)
+  - `deploy/.env.production.example` (toutes variables prod)
+  - `deploy/DEPLOY-DOKPLOY.md` (guide DNS + UI Dokploy step-by-step)
+
+### Tests
+- 18/18 pytest PASS (iteration 28) — CSRF middleware + Partner panel + notifications endpoint
+- Bug JSONResponse tronqué corrigé (pure ASGI middleware)
+
+### Prochaines étapes (utilisateur)
+- Configurer DNS `sendbid.app` / `api.sendbid.app` / `paybid.sendbid.app` vers `51.254.221.7`
+- Créer compte admin Dokploy sur `http://51.254.221.7:3000`
+- Déployer via docker-compose.yml en remplissant les variables `.env`
+- Uploader clé APNs `.p8` sur dashboard Expo pour builds iOS Store
+- Migration i18n complète (39 fichiers) — non commencée, à planifier

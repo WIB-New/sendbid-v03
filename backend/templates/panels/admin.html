@@ -9,6 +9,11 @@
     <a href="{{ url_prefix }}/agency/guichets" class="{% if section == 'guichets' %}active{% endif %}"><span class="nav-icon">🏦</span>Guichets</a>
     <a href="{{ url_prefix }}/agency/operations" class="{% if section == 'operations' %}active{% endif %}"><span class="nav-icon">🔁</span>Opérations</a>
     <a href="{{ url_prefix }}/agency/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+  {% elif sr == 'partner' %}
+    <a href="{{ url_prefix }}/partner/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
+    <a href="{{ url_prefix }}/partner/agencies" class="{% if section == 'agencies' %}active{% endif %}"><span class="nav-icon">🏦</span>Agences</a>
+    <a href="{{ url_prefix }}/partner/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+    <a href="{{ url_prefix }}/partner/disputes" class="{% if section == 'disputes' %}active{% endif %}"><span class="nav-icon">⚖️</span>Litiges</a>
   {% else %}
     <a href="{{ url_prefix }}/{{ sr }}/users" class="{% if section == 'users' %}active{% endif %}"><span class="nav-icon">👥</span>Utilisateurs</a>
     <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
@@ -134,9 +139,28 @@
               <td>{{ a.transfers_count or 0 }}</td>
               <td>{% if a.available %}🟢{% else %}🔴{% endif %}</td>
               <td>
-                <button class="btn btn-sm" onclick="agentAction('approve', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">✅ Approuver</button>
-                <button class="btn btn-sm btn-warn" onclick="agentAction('suspend', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">⏸️ Suspendre</button>
-                <button class="btn btn-sm btn-warn" onclick="agentAction('reactivate', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">▶️ Réactiver</button>
+                {% if role == 'partner' %}
+                  {% if a.status != 'approved' %}
+                  <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/approve" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm" type="submit">✅ Approuver</button>
+                  </form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/suspend" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-warn" type="submit">⏸️ Suspendre</button>
+                  </form>
+                  {% if a.status == 'pending_verification' %}
+                  <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/reject" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn btn-sm btn-danger" type="submit">❌ Rejeter</button>
+                  </form>
+                  {% endif %}
+                {% else %}
+                  <button class="btn btn-sm" onclick="agentAction('approve', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">✅ Approuver</button>
+                  <button class="btn btn-sm btn-warn" onclick="agentAction('suspend', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">⏸️ Suspendre</button>
+                  <button class="btn btn-sm btn-warn" onclick="agentAction('reactivate', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">▶️ Réactiver</button>
+                {% endif %}
               </td>
             </tr>
           {% else %}
@@ -234,6 +258,69 @@
         <thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Raison</th></tr></thead>
         <tbody id="audit-log-body">
           <tr><td colspan="5" style="color:var(--text-muted); text-align:center; padding:20px">Cliquez sur « Rafraîchir » pour charger les 100 dernières actions.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'agencies' %}
+    <div class="card">
+      <div class="card-header">
+        <h2>🏦 Agences de ma zone ({{ agencies|length }})</h2>
+        {% if zones %}<div class="hint">Zones : {{ zones|join(', ') }}</div>{% endif %}
+      </div>
+      <table>
+        <thead><tr><th>Nom</th><th>Pays / Ville</th><th>Type</th><th>Statut</th><th>Note</th><th>Tx</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for a in agencies %}
+            <tr>
+              <td><b>{{ a.full_name or '—' }}</b><br><small style="color:var(--text-muted)">{{ (a.id or '')[:8] }}</small></td>
+              <td>{{ a.country or '—' }} · {{ a.city or '—' }}</td>
+              <td><span class="pill pill-neutral">{{ a.agent_type or '—' }}</span></td>
+              <td><span class="pill pill-{{ a.status }}">{{ a.status or 'N/A' }}</span></td>
+              <td>{{ '{:.1f}'.format(a.rating or 0) }} ★</td>
+              <td>{{ a.transfers_count or 0 }}</td>
+              <td>
+                {% if a.status != 'approved' %}
+                <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/approve" style="display:inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="btn btn-sm" type="submit">✅ Approuver</button>
+                </form>
+                {% endif %}
+                {% if a.status == 'approved' %}
+                <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/suspend" style="display:inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="btn btn-sm btn-warn" type="submit">⏸️ Suspendre</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7"><div class="empty"><div class="emoji">🏦</div>Aucune agence dans votre zone.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'disputes' %}
+    <div class="card">
+      <div class="card-header">
+        <h2>⚖️ Litiges de ma zone ({{ disputes|length }})</h2>
+        {% if zones %}<div class="hint">Première ligne d'arbitrage · escalade Admin sous 24h</div>{% endif %}
+      </div>
+      <table>
+        <thead><tr><th>Transfert</th><th>Ouvert par</th><th>Motif</th><th>Statut</th><th>Ouvert le</th></tr></thead>
+        <tbody>
+          {% for d in disputes %}
+            <tr>
+              <td><code style="font-size:12px">{{ (d.transfer_id or '')[:10] }}</code></td>
+              <td>{{ (d.opened_by or '')[:8] }}</td>
+              <td>{{ d.reason or d.category or '—' }}</td>
+              <td><span class="pill pill-{{ d.status or 'open' }}">{{ d.status or 'open' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (d.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert dans votre zone.</div></td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>

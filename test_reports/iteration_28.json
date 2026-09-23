@@ -1,0 +1,46 @@
+{
+  "summary": "Backend-only testing of CSRF middleware (/api/web/*), Partner web panel (zone-scoped SN/ML/BF) and notifications register/unregister-token. 18/18 pytest cases pass. However a CRITICAL underlying bug was discovered in the CSRF middleware: BaseHTTPMiddleware + await request.body() causes uvicorn to raise `RuntimeError: Unexpected message received: http.request` from starlette's own wrapped_receive whenever the downstream endpoint returns a JSONResponse (e.g. HTTPException). The status/headers reach the client but the response body is truncated ('transfer closed with 31 bytes remaining to read'). Login/logout with HTMLResponse+RedirectResponse are unaffected because their bodies are pre-buffered.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/web/partner/agents/{id}/approve (and any /api/web/* POST that raises HTTPException)",
+        "issue": "CSRFMiddleware reads the request body via await request.body() inside BaseHTTPMiddleware.dispatch. This confuses starlette's own wrapped_receive (starlette/middleware/base.py:58) once the downstream JSONResponse begins to stream: uvicorn logs `RuntimeError: Unexpected message received: http.request` and closes the connection with `content-length: 31` but 0 bytes of body. Real browsers/clients get an empty error body; keep-alive HTTP sessions get ConnectionReset/IncompleteRead on subsequent requests. Reference: /app/backend/core/csrf_middleware.py:39-70",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_csrf_partner_notifs.py",
+    "/app/test_reports/pytest/iter28_csrf_partner_results.xml"
+  ],
+  "action_items": [
+    "Fix CSRF middleware body-injection bug: either (a) refactor CSRFMiddleware from BaseHTTPMiddleware to a pure ASGI middleware that consumes and re-emits the receive channel correctly, or (b) skip body reading when Content-Type is not a form (rely on X-CSRF-Token header for JSON/other bodies) and use the built-in starlette form parsing only *after* verifying the header. Recommended pattern: wrap `receive` at the ASGI level (like Starlette's CORSMiddleware) so no message is lost.",
+    "As a stop-gap, the current mitigation (returning http.disconnect on 2nd _receive call) reduces occurrence but does NOT fix the case where downstream raises HTTPException → JSONResponse — starlette's wrapped_receive still fires the error and truncates the body.",
+    "Consider adding a health test for HTTPException responses under /api/web/* to catch regressions."
+  ],
+  "critical_code_review_comments": [
+    "core/csrf_middleware.py:45 — `await request.body()` inside BaseHTTPMiddleware.dispatch is a known-broken pattern in Starlette (encode/starlette#1438). Downstream JSONResponse bodies get truncated.",
+    "core/csrf_middleware.py returns HTMLResponse for 403 but mobile clients under /api/web/* may prefer JSON — currently accepted as this scope is HTML panels only.",
+    "routers/web_panels/partner.py — approve/suspend/reject handlers correctly enforce zone scoping (country ∈ partner_zones) → 403 on out-of-zone. Verified with Cameroon agent (CM) vs zones [SN, ML, BF]."
+  ],
+  "updated_files": [
+    "/app/backend/core/csrf_middleware.py  — added `_sent` guard in _receive to return http.disconnect on subsequent calls (partial mitigation).",
+    "/app/backend/tests/test_csrf_partner_notifs.py — new pytest suite (18 tests)."
+  ],
+  "success_rate": {
+    "backend": "100% (18/18 pytest cases pass)",
+    "frontend": "not tested (backend-only scope)"
+  },
+  "seed_data_creation": "None. Partner user partner@sendbid.app / Partner@123! with partner_zones=[SN,ML,BF] confirmed already seeded. Reused existing CM agent from seed for out-of-zone 403 assertion.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The 18 pytest cases in /app/backend/tests/test_csrf_partner_notifs.py exercise: (1) CSRF cookie + hidden input on /api/web/admin GET, (2) 403 on missing/invalid csrf_token on admin login POST, (3) 303 + session cookie on valid csrf_token, (4) mobile /api/auth/login and /api/wallet remain unaffected by CSRF, (5) Partner panel full flow (login, dashboard sidebar labels 'Agents/Agences/Transferts/Litiges', 4 subpages, out-of-zone approve → 403, logout requires CSRF), (6) notifications register/unregister-token with Expo token + auth requirement. NB: `/api/auth/login` payload key is `identifier` (not `email`). `/api/wallet` (no /balance) returns wallet balance. `/api/admin/agents` returns {items: [...]}. The out-of-zone 403 test uses raw http.client because the ChunkedEncodingError from the middleware bug breaks `requests` when parsing the truncated 403 body.",
+  "rca_of_issue": "Reproduction: `curl -sv -X POST http://localhost:8001/api/web/partner/agents/<CM_agent_id>/approve -b 'sb_web_session_partner=<jwt>; sb_csrf=<t>' -d 'csrf_token=<t>'` returns HTTP/1.1 403 with content-length:31 but body is empty and connection is aborted. Backend log shows `RuntimeError: Unexpected message received: http.request` originating in starlette/middleware/base.py:58 (wrapped_receive). Root cause: CSRFMiddleware is a BaseHTTPMiddleware that consumes `request.body()` inside dispatch; starlette's BaseHTTPMiddleware wraps `receive` in its own queue-backed function, and once the endpoint's downstream Response streams via listen_for_disconnect, wrapped_receive re-pulls a message that has already been consumed and raises. Mitigation applied: pre-generate an http.disconnect on second `_receive` call in our own middleware — this stops HTMLResponse/RedirectResponse crashes (login/logout now clean) but does NOT fix JSONResponse (HTTPException) because the wrapped_receive raise happens inside starlette code, not in our _receive. Definitive fix: convert CSRFMiddleware to a pure ASGI middleware (`async def __call__(self, scope, receive, send)`) that transparently buffers the incoming body messages and forwards them; then no state escapes the ASGI layer."
+}

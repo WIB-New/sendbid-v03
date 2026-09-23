@@ -1,33 +1,241 @@
-"""Web panels submodule (split from web_panels.py)."""
+"""Web panel — Partenaire (`/api/web/partner/*`).
+
+Vue restreinte à la zone (`user.zone` ou `user.partner_zones`) du partenaire.
+Le partenaire supervise agences et agents mobiles de sa zone, valide les KYC
+Tier 2, et arbitre les premiers niveaux de litiges.
+"""
+import datetime as _dt
 import logging
 from typing import Optional
 
-from fastapi import Request, Form
+from fastapi import Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from core.db import db, now_utc, iso, clean_doc
-from core.security import verify_password, create_access_token
+from core.db import db, now_utc, iso
 
 from . import router, templates
 from .utils import (
     _safe_date, _current_year, _url_prefix, _u, _marketing_ctx,
-    _resolve_session, _panel_base_ctx, _login_page, _admin_kpis,
+    _resolve_session, _panel_base_ctx, _login_page,
 )
 
 
 logger = logging.getLogger("sendbid.web_panels.partner")
 
 
+def _partner_zones(user: dict) -> list[str]:
+    """Return the list of zones the partner is responsible for."""
+    zones = user.get("partner_zones") or []
+    if isinstance(zones, str):
+        zones = [zones]
+    single = user.get("zone") or user.get("partner_zone")
+    if single and single not in zones:
+        zones = list(zones) + [single]
+    return [z for z in zones if z]
+
+
+def _agents_scope(user: dict) -> dict:
+    zones = _partner_zones(user)
+    return {"country": {"$in": zones}} if zones else {}
+
+
+def _transfers_scope(user: dict) -> dict:
+    zones = _partner_zones(user)
+    if not zones:
+        return {}
+    return {"$or": [
+        {"destination_country": {"$in": zones}},
+        {"send_country": {"$in": zones}},
+    ]}
+
+
+async def _partner_kpis(user: dict) -> dict:
+    ag_scope = _agents_scope(user)
+    tr_scope = _transfers_scope(user)
+    users_scope: dict = {"country": {"$in": _partner_zones(user)}} if _partner_zones(user) else {}
+
+    total_agents = await db.agents.count_documents(ag_scope)
+    active_agents = await db.agents.count_documents({**ag_scope, "status": "approved", "available": True})
+    pending_agents = await db.agents.count_documents({**ag_scope, "status": "pending_verification"})
+    total_agencies = await db.agents.count_documents({**ag_scope, "agent_type": {"$in": ["super_agent", "agency"]}})
+    total_users = await db.users.count_documents(users_scope) if users_scope else await db.users.count_documents({})
+    total_transfers = await db.transfers.count_documents(tr_scope)
+    completed = await db.transfers.count_documents({**tr_scope, "status": "COMPLETED"} if tr_scope else {"status": "COMPLETED"})
+    in_progress = await db.transfers.count_documents(
+        {**tr_scope, "status": {"$in": ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"]}}
+        if tr_scope else {"status": {"$in": ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"]}}
+    )
+    vol = 0.0
+    match_vol: dict = {**tr_scope, "status": "COMPLETED"} if tr_scope else {"status": "COMPLETED"}
+    async for x in db.transfers.aggregate([
+        {"$match": match_vol},
+        {"$group": {"_id": None, "v": {"$sum": "$send_amount"}}},
+    ]):
+        vol = float(x.get("v") or 0)
+    return {
+        "users": {"total": total_users, "new_30d": 0},
+        "agents": {"total": total_agents, "active": active_agents, "pending": pending_agents},
+        "agencies": {"total": total_agencies},
+        "transfers": {"total": total_transfers, "completed": completed, "in_progress": in_progress, "volume_eur": round(vol, 2)},
+        "zones": _partner_zones(user),
+        "float": {"total_declared": 0},
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dashboard
+# ─────────────────────────────────────────────────────────────────────────────
 @router.get("/web/partner", response_class=HTMLResponse)
 async def partner_dashboard(request: Request):
     user = await _resolve_session("partner", request)
     if not user:
         return _login_page(request, "partner")
-    # KPIs limités au périmètre partenaire (V1 : mêmes KPIs)
-    kpis = await _admin_kpis()
-    recent_transfers = await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(10)
-    recent_agents = await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(8)
-    ctx = _panel_base_ctx(request, "partner", user, section="dashboard",
-                          kpis=kpis, recent_transfers=recent_transfers, recent_agents=recent_agents)
-    ctx["sidebar_role_path"] = "partner"
+    kpis = await _partner_kpis(user)
+    tr_scope = _transfers_scope(user)
+    ag_scope = _agents_scope(user)
+    recent_transfers = await db.transfers.find(tr_scope, {"_id": 0}).sort("created_at", -1).to_list(10)
+    recent_agents = await db.agents.find(ag_scope, {"_id": 0}).sort("created_at", -1).to_list(8)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="dashboard",
+        kpis=kpis, recent_transfers=recent_transfers, recent_agents=recent_agents,
+        zones=_partner_zones(user),
+    )
     return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Agents & Agences de la zone
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/web/partner/agents", response_class=HTMLResponse)
+async def partner_agents(request: Request, status: Optional[str] = None):
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    q: dict = _agents_scope(user)
+    if status:
+        q["status"] = status
+    agents = await db.agents.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="agents",
+        section_title=f"Agents ({', '.join(_partner_zones(user)) or 'toutes zones'})",
+        agents=agents, zones=_partner_zones(user), filter_status=status,
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.get("/web/partner/agencies", response_class=HTMLResponse)
+async def partner_agencies(request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    q = {**_agents_scope(user), "agent_type": {"$in": ["super_agent", "agency"]}}
+    agencies = await db.agents.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="agencies",
+        section_title="Agences de ma zone",
+        agencies=agencies, zones=_partner_zones(user),
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Transferts de la zone
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/web/partner/transfers", response_class=HTMLResponse)
+async def partner_transfers(request: Request, status: Optional[str] = None):
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    q: dict = _transfers_scope(user) or {}
+    if status:
+        q["status"] = status
+    transfers = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="transfers",
+        section_title="Transferts de ma zone",
+        transfers=transfers, zones=_partner_zones(user), filter_status=status,
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Litiges (disputes) de la zone
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/web/partner/disputes", response_class=HTMLResponse)
+async def partner_disputes(request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    zones = _partner_zones(user)
+    q: dict = {}
+    if zones:
+        # jointure via transfer.destination_country
+        transfer_ids = [t["id"] async for t in db.transfers.find(
+            {"$or": [{"destination_country": {"$in": zones}}, {"send_country": {"$in": zones}}]},
+            {"id": 1},
+        ).limit(500)]
+        q["transfer_id"] = {"$in": transfer_ids} if transfer_ids else {"$in": []}
+    disputes = await db.disputes.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="disputes",
+        section_title="Litiges de ma zone",
+        disputes=disputes, zones=zones,
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Actions : approuver / suspendre / rejeter un agent de la zone
+# ─────────────────────────────────────────────────────────────────────────────
+@router.post("/web/partner/agents/{agent_id}/approve", response_class=HTMLResponse)
+async def partner_approve_agent(agent_id: str, request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    zones = _partner_zones(user)
+    agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
+    if not agent:
+        raise HTTPException(404, "Agent introuvable")
+    if zones and agent.get("country") not in zones:
+        raise HTTPException(403, "Hors de votre zone")
+    await db.agents.update_one(
+        {"id": agent_id},
+        {"$set": {"status": "approved", "approved_at": iso(now_utc()), "approved_by": user["id"]}},
+    )
+    return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)
+
+
+@router.post("/web/partner/agents/{agent_id}/suspend", response_class=HTMLResponse)
+async def partner_suspend_agent(agent_id: str, request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    zones = _partner_zones(user)
+    agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
+    if not agent:
+        raise HTTPException(404, "Agent introuvable")
+    if zones and agent.get("country") not in zones:
+        raise HTTPException(403, "Hors de votre zone")
+    await db.agents.update_one(
+        {"id": agent_id},
+        {"$set": {"status": "suspended", "suspended_at": iso(now_utc()), "suspended_by": user["id"], "available": False}},
+    )
+    return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)
+
+
+@router.post("/web/partner/agents/{agent_id}/reject", response_class=HTMLResponse)
+async def partner_reject_agent(agent_id: str, request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    zones = _partner_zones(user)
+    agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
+    if not agent:
+        raise HTTPException(404, "Agent introuvable")
+    if zones and agent.get("country") not in zones:
+        raise HTTPException(403, "Hors de votre zone")
+    await db.agents.update_one(
+        {"id": agent_id},
+        {"$set": {"status": "rejected", "rejected_at": iso(now_utc()), "rejected_by": user["id"]}},
+    )
+    return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)

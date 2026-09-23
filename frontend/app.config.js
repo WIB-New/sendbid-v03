@@ -91,6 +91,14 @@ module.exports = ({ config }) => ({
     "expo-local-authentication",
     "expo-localization",
     [
+      "expo-notifications",
+      {
+        icon: "./assets/images/notification-icon.png",
+        color: isPaybid ? "#B1581E" : "#00147E",
+        defaultChannel: "default",
+      },
+    ],
+    [
       "expo-splash-screen",
       {
         image: "./assets/images/splash-icon.png",

@@ -1,32 +1,65 @@
 version: "3.8"
 
 # =================================================================
-# Dokploy SENDBID/PAYBID — Docker Compose (audité 12/06/2026)
+# Dokploy SENDBID / PAYBID — Docker Compose (juin 2026)
 #
-# IMPORTANT : Aucune valeur en dur. Toutes les variables sont injectées
-# par Dokploy via l'interface (Service > Environment Variables).
-# Format obligatoire : ${VARIABLE_NAME} ou ${VARIABLE_NAME:-default}
+# Cible : VPS OVH Ubuntu 26.04 avec Dokploy + Traefik.
 #
-# Si une variable est OPTIONNELLE (clef d'intégration externe), elle
-# utilise la forme ${VAR:-} pour que le conteneur démarre même sans elle.
+# Domaines attendus (à créer en DNS chez le registrar) :
+#   sendbid.app          → frontend Sendbid (client)
+#   www.sendbid.app      → alias frontend Sendbid
+#   paybid.sendbid.app   → frontend Paybid (agent)
+#   api.sendbid.app      → backend FastAPI + Web Panels
+#
+# Toutes les variables sont injectées par Dokploy (Service > Environment).
+# Voir /app/deploy/.env.production.example pour la liste complète.
 # =================================================================
 
 services:
+  # ─────────────────────────────────────────────────────────────────
+  # MongoDB — base de données self-hosted (persistant sur volume)
+  # ─────────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-sendbid_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: ${DB_NAME:-sendbid}
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    networks:
+      - dokploy-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping').ok", "--quiet"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # ─────────────────────────────────────────────────────────────────
+  # Backend FastAPI + Web Panels HTML + Websockets
+  # ─────────────────────────────────────────────────────────────────
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
     environment:
       # ── Core (OBLIGATOIRE) ──
-      MONGO_URL: ${MONGO_URL}
+      MONGO_URL: ${MONGO_URL:-mongodb://${MONGO_ROOT_USER:-sendbid_admin}:${MONGO_ROOT_PASSWORD}@mongo:27017/${DB_NAME:-sendbid}?authSource=admin}
       DB_NAME: ${DB_NAME:-sendbid}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       JWT_SECRET: ${JWT_SECRET}
       QR_HMAC_SECRET: ${QR_HMAC_SECRET}
-      PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://api.sendfloo.sendbid.app}
+      CSRF_SECRET: ${CSRF_SECRET:-${JWT_SECRET}}
+      PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://api.sendbid.app}
 
-      # ── Admin & comptes de démo (OBLIGATOIRE) ──
+      # ── Comptes de démo/admin (OBLIGATOIRE au premier boot) ──
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       DEMO_CLIENT_EMAIL: ${DEMO_CLIENT_EMAIL}
@@ -34,31 +67,30 @@ services:
       DEMO_CLIENT_PIN: ${DEMO_CLIENT_PIN}
 
       # ── CORS ──
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://sendbid.app,https://www.sendbid.app,https://paybid.sendbid.app}
 
-      # ── Stripe (paiements) ──
+      # ── Stripe ──
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
 
-      # ── Twilio (SMS / OTP) ──
+      # ── Twilio (SMS/OTP) ──
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       TWILIO_FROM_PHONE: ${TWILIO_FROM_PHONE:-}
 
-      # ── SendGrid (email transactionnel) ──
+      # ── SendGrid ──
       SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
       SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-noreply@sendbid.app}
       SENDGRID_FROM_NAME: ${SENDGRID_FROM_NAME:-SENDBID}
 
-      # ── PayPal (payouts) ──
-      # NB : le code utilise PAYPAL_SECRET (pas PAYPAL_CLIENT_SECRET).
+      # ── PayPal ──
       PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID:-}
       PAYPAL_SECRET: ${PAYPAL_SECRET:-}
       PAYPAL_MODE: ${PAYPAL_MODE:-live}
       PAYPAL_PAYOUTS_ENABLED: ${PAYPAL_PAYOUTS_ENABLED:-false}
 
-      # ── Firebase (push notifications) ──
+      # ── Firebase push ──
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-/app/secrets/firebase-service-account.json}
 
       # ── KYC DIDIT ──
@@ -68,16 +100,16 @@ services:
       # ── Google Maps ──
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
 
-      # ── Forex API (taux de change) ──
+      # ── Forex ──
       FOREX_API_BASE: ${FOREX_API_BASE:-}
       FOREX_API_KEY: ${FOREX_API_KEY:-}
 
-      # ── CinetPay (paiements Afrique de l'Ouest) ──
+      # ── CinetPay ──
       CINETPAY_API_KEY: ${CINETPAY_API_KEY:-}
       CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
       CINETPAY_MODE: ${CINETPAY_MODE:-PROD}
 
-      # ── Emergent LLM Universal Key (optionnel) ──
+      # ── Emergent LLM ──
       EMERGENT_LLM_KEY: ${EMERGENT_LLM_KEY:-}
 
     expose:
@@ -91,24 +123,25 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-api.rule=Host(`api.sendfloo.sendbid.app`)
+      # HTTPS
+      - traefik.http.routers.sendbid-api.rule=Host(`api.sendbid.app`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
     networks:
       - dokploy-network
 
-  # =================================================================
-  # FRONTEND — Expo Web build statique servi par nginx
-  # =================================================================
-  frontend:
+  # ─────────────────────────────────────────────────────────────────
+  # Frontend SENDBID (client) — Expo Web statique servi par nginx
+  # ─────────────────────────────────────────────────────────────────
+  sendbid-frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        EXPO_PUBLIC_BACKEND_URL: ${EXPO_PUBLIC_BACKEND_URL:-https://api.sendfloo.sendbid.app}
+        EXPO_PUBLIC_BACKEND_URL: ${EXPO_PUBLIC_BACKEND_URL:-https://api.sendbid.app}
         EXPO_PUBLIC_STRIPE_PK: ${EXPO_PUBLIC_STRIPE_PK:-}
-        EXPO_PUBLIC_APP_VARIANT: ${EXPO_PUBLIC_APP_VARIANT:-sendbid}
+        EXPO_PUBLIC_APP_VARIANT: sendbid
         GOOGLE_MAPS_IOS_API_KEY: ${GOOGLE_MAPS_IOS_API_KEY:-}
         GOOGLE_MAPS_ANDROID_API_KEY: ${GOOGLE_MAPS_ANDROID_API_KEY:-}
     restart: always
@@ -117,10 +150,36 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-frontend.rule=Host(`sendfloo.sendbid.app`)
-      - traefik.http.routers.sendbid-frontend.entrypoints=websecure
-      - traefik.http.routers.sendbid-frontend.tls.certresolver=letsencrypt
-      - traefik.http.services.sendbid-frontend.loadbalancer.server.port=80
+      - traefik.http.routers.sendbid-web.rule=Host(`sendbid.app`) || Host(`www.sendbid.app`)
+      - traefik.http.routers.sendbid-web.entrypoints=websecure
+      - traefik.http.routers.sendbid-web.tls.certresolver=letsencrypt
+      - traefik.http.services.sendbid-web.loadbalancer.server.port=80
+    networks:
+      - dokploy-network
+
+  # ─────────────────────────────────────────────────────────────────
+  # Frontend PAYBID (agent) — même code, APP_VARIANT=paybid
+  # ─────────────────────────────────────────────────────────────────
+  paybid-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        EXPO_PUBLIC_BACKEND_URL: ${EXPO_PUBLIC_BACKEND_URL:-https://api.sendbid.app}
+        EXPO_PUBLIC_STRIPE_PK: ${EXPO_PUBLIC_STRIPE_PK:-}
+        EXPO_PUBLIC_APP_VARIANT: paybid
+        GOOGLE_MAPS_IOS_API_KEY: ${GOOGLE_MAPS_IOS_API_KEY:-}
+        GOOGLE_MAPS_ANDROID_API_KEY: ${GOOGLE_MAPS_ANDROID_API_KEY:-}
+    restart: always
+    expose:
+      - "80"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.paybid-web.rule=Host(`paybid.sendbid.app`)
+      - traefik.http.routers.paybid-web.entrypoints=websecure
+      - traefik.http.routers.paybid-web.tls.certresolver=letsencrypt
+      - traefik.http.services.paybid-web.loadbalancer.server.port=80
     networks:
       - dokploy-network
 
@@ -128,3 +187,7 @@ networks:
   dokploy-network:
     external: true
     name: dokploy-network
+
+volumes:
+  mongo_data:
+  mongo_config:

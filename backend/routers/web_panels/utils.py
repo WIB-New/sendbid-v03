@@ -1,6 +1,7 @@
 """Web panels — shared utilities (split from web_panels.py)."""
 import datetime as _dt
 import logging
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -83,12 +84,28 @@ def _u(request: Request, path: str) -> str:
     return _url_prefix(request) + path
 
 
+def _get_csrf_token(request: Request) -> str:
+    """Return the current CSRF token (from cookie) or generate a new one and
+    stash it on ``request.state`` so the middleware writes it to the response.
+    """
+    existing = request.cookies.get("sb_csrf")
+    if existing and len(existing) >= 20:
+        return existing
+    pending = getattr(request.state, "csrf_token", None)
+    if pending:
+        return pending
+    token = secrets.token_urlsafe(32)
+    request.state.csrf_token = token
+    return token
+
+
 def _marketing_ctx(request: Request, active: str = "", extra: Optional[dict] = None) -> dict:
     ctx = {
         "request": request,
         "active": active,
         "current_year": _current_year(),
         "url_prefix": _url_prefix(request),
+        "csrf_token": _get_csrf_token(request),
     }
     if extra:
         ctx.update(extra)
@@ -129,6 +146,7 @@ def _panel_base_ctx(request: Request, role: str, user: Optional[dict] = None, **
         "user": user,
         "current_year": _current_year(),
         "url_prefix": _url_prefix(request),
+        "csrf_token": _get_csrf_token(request),
     }
     ctx.update(extra)
     return ctx
