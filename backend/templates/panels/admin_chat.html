@@ -1,0 +1,92 @@
+{% extends "panels/_base.html" %}
+{% block content %}
+<style>
+.chat-shell { max-width: 780px; margin: 0 auto; padding: 12px; }
+.chat-head { display:flex; align-items:center; gap:12px; padding: 14px 16px;
+             background: var(--surface-2, #fafafa); border-radius: 12px;
+             border: 1px solid var(--border, #e5e7eb); margin-bottom: 12px; }
+.chat-pills { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+.pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill-sender { background:#e0f2fe; color:#075985; }
+.pill-agent  { background:#fef3c7; color:#92400e; }
+.pill-beneficiary { background:#dcfce7; color:#166534; }
+.pill-admin  { background:#fce7f3; color:#831843; }
+.chat-body { background: #fff; border: 1px solid var(--border, #e5e7eb);
+             border-radius: 12px; padding: 12px; max-height: 55vh; overflow-y: auto; }
+.msg { padding: 8px 12px; margin: 6px 0; border-radius: 12px; max-width: 78%;
+       word-wrap: break-word; font-size: 14px; }
+.msg-sender { background: #e0f2fe; color: #075985; align-self: flex-start; }
+.msg-agent  { background: #fef3c7; color: #92400e; align-self: flex-end; }
+.msg-admin  { background: #fce7f3; color: #831843; align-self: flex-end;
+              border: 2px dashed #ec489a; }
+.msg-row { display:flex; }
+.msg-row.right { justify-content: flex-end; }
+.msg-meta { font-size: 11px; opacity: .7; margin-top: 2px; }
+.chat-composer { display:flex; gap:8px; margin-top:10px; }
+.chat-composer input { flex:1; padding: 12px 14px; border: 1px solid var(--border, #d1d5db);
+                        border-radius: 10px; font-size: 14px; }
+.chat-composer button { background: #ec489a; color: #fff; border: 0; padding: 12px 20px;
+                        border-radius: 10px; font-weight: 700; cursor:pointer; }
+.chat-composer button:hover { background: #db2777; }
+.back-link { color: var(--muted, #64748b); text-decoration: none; font-size: 14px; }
+.back-link:hover { color: var(--fg, #0f172a); }
+.status-badge { padding: 3px 8px; border-radius: 6px; font-size: 11px;
+                background: #f1f5f9; color: #334155; font-weight: 600; }
+</style>
+
+<div class="chat-shell">
+  <a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers" class="back-link">← Retour aux transferts</a>
+
+  <div class="chat-head">
+    <div>
+      <div style="font-size:16px; font-weight:700;">💬 Chat 3 parties — Transfert {{ transfer.id[:8] }}</div>
+      <div style="font-size:13px; opacity:.7; margin-top:2px;">
+        <span class="status-badge">{{ transfer.status }}</span> ·
+        {{ (transfer.beneficiary or {}).full_name or '—' }} ·
+        {{ '{:,.2f}'.format(transfer.send_amount or 0) }} € → {{ transfer.destination_country }}
+      </div>
+    </div>
+    <div class="chat-pills">
+      <span class="pill pill-sender">👤 {{ participants.sender.name }}</span>
+      <span class="pill pill-agent">🏢 {{ participants.agent.name }}</span>
+      <span class="pill pill-beneficiary">🎁 {{ participants.beneficiary.name }}</span>
+      <span class="pill pill-admin">🛡️ Support ({{ user.email or 'Admin' }})</span>
+    </div>
+  </div>
+
+  <div class="chat-body" id="chat-body">
+    {% for m in messages %}
+      <div class="msg-row {% if m.role in ['agent','admin'] %}right{% endif %}">
+        <div class="msg msg-{{ m.role }}">
+          <div>{{ m.content }}</div>
+          <div class="msg-meta">{{ m.author_name or m.role }} · {{ m.created_at[:16] if m.created_at else '' }}</div>
+        </div>
+      </div>
+    {% else %}
+      <div style="text-align:center; padding: 30px; color:#94a3b8;">
+        Aucun message pour le moment.
+      </div>
+    {% endfor %}
+  </div>
+
+  <form method="POST" action="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ transfer.id }}/chat"
+        class="chat-composer">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <input type="text" name="content" placeholder="Message du support (visible par le client et l'agent)…"
+           required autofocus maxlength="500" />
+    <button type="submit">Envoyer</button>
+  </form>
+
+  <div style="margin-top:10px; text-align:center; font-size:12px; color:#94a3b8;">
+    Actualisation manuelle — rechargez la page pour voir les nouveaux messages.
+  </div>
+</div>
+
+<script>
+// Auto-scroll to bottom of chat
+document.addEventListener('DOMContentLoaded', function () {
+  var body = document.getElementById('chat-body');
+  if (body) body.scrollTop = body.scrollHeight;
+});
+</script>
+{% endblock %}

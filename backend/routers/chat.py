@@ -81,8 +81,16 @@ async def post_chat(transfer_id: str, payload: ChatMessageIn, user: dict = Depen
         "created_at": iso(now_utc()),
     }
     await db.chat_messages.insert_one(dict(msg))
-    # Simuler une réponse agent uniquement si c'est le sender qui écrit ET que le chat est entre sender et agent assigné
+    # Simuler une réponse agent UNIQUEMENT si l'agent assigné est un agent
+    # simulateur (pas de user_id → aucune personne physique ne peut répondre).
+    # Si un vrai agent (avec user_id) est en ligne, on laisse le vrai chat suivre.
     if my_role == "sender":
+        agent_id = t.get("agent_id")
+        if agent_id:
+            _agent = await db.agents.find_one({"id": agent_id}, {"_id": 0, "user_id": 1})
+            if _agent and _agent.get("user_id"):
+                # Vrai agent connecté — pas de bot fake reply
+                return clean_doc(dict(msg))
         asyncio.create_task(_simulate_agent_reply(transfer_id, t.get("agent_snapshot")))
     return clean_doc(dict(msg))
 

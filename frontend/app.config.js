@@ -12,7 +12,7 @@ module.exports = ({ config }) => ({
   ...config,
   name: isPaybid ? "PAYBID" : "SENDBID",
   slug: "sendbid",
-  owner: "albertfas",
+  // owner: will be set automatically by EAS
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
@@ -113,7 +113,7 @@ module.exports = ({ config }) => ({
   extra: {
     appVariant: variant,
     eas: {
-      projectId: "7730c3d8-f109-491e-97fb-d55ab47b8bda",
+      projectId: "f790e279-6da4-4e36-9680-318aa40dac33",
     },
   },
 });

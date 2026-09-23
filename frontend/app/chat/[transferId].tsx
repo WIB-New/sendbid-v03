@@ -194,6 +194,11 @@ export default function ChatScreen() {
         <ParticipantPill role="sender" name={participants.sender?.name} active={myRole === "sender"} />
         <ParticipantPill role="agent" name={participants.agent?.name} active={myRole === "agent"} />
         <ParticipantPill role="beneficiary" name={participants.beneficiary?.name} active={myRole === "beneficiary"} />
+        {/* Show a Support pill whenever an admin has already posted a message,
+            or whenever the current user IS the admin (visibility of self). */}
+        {(myRole === "admin" || messages.some((m) => m.role === "admin")) ? (
+          <ParticipantPill role="admin" name={"Support"} active={myRole === "admin"} />
+        ) : null}
       </View>
 
       <KeyboardAvoidingView

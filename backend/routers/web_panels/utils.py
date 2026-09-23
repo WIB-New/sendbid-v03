@@ -104,10 +104,18 @@ def _get_csrf_token(request: Request) -> str:
 
 
 def _marketing_ctx(request: Request, active: str = "", extra: Optional[dict] = None, variant: Optional[str] = None) -> dict:
+    v = variant or "portal"  # 'portal' | 'sendbid' | 'paybid'
+    # nav_base : préfixe de silo pour toutes les navigations internes
+    nav_base = ""
+    if v == "sendbid":
+        nav_base = "/sendbid"
+    elif v == "paybid":
+        nav_base = "/paybid"
     ctx = {
         "request": request,
         "active": active,
-        "variant": variant or "portal",  # 'portal' | 'sendbid' | 'paybid'
+        "variant": v,
+        "nav_base": nav_base,
         "current_year": _current_year(),
         "url_prefix": _url_prefix(request),
         "csrf_token": _get_csrf_token(request),

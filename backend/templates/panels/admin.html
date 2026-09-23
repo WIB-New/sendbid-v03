@@ -190,6 +190,7 @@
               <td><b>{{ '{:,.2f}'.format(t.send_amount or 0).replace(',', ' ') }} €</b></td>
               <td><span class="pill pill-{{ t.status }}">{{ t.status or 'N/A' }}</span></td>
               <td>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ t.id }}/chat">💬 Chat</a>
                 <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')">🔄 Forcer statut</button>
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')">🗑️ Supp.</button>

@@ -1,8 +1,11 @@
 {% extends 'partials/base.html' %}
-{% block title %}Télécharger — SENDBID + PAYBID{% endblock %}
+{% block title %}Télécharger — {% if variant == 'sendbid' %}SENDBID{% elif variant == 'paybid' %}PAYBID{% else %}SENDBID + PAYBID{% endif %}{% endblock %}
 {% block extra_css %}
   .dl-hero { padding: 80px 24px 40px; background: radial-gradient(ellipse at top, rgba(4,212,111,0.2), transparent 60%), var(--bg); text-align: center; }
-  .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; }
+  {% if variant == 'paybid' %}
+  .dl-hero { background: radial-gradient(ellipse at top, rgba(255,165,0,0.2), transparent 60%), var(--bg); }
+  {% endif %}
+  .dl-grid { display: grid; grid-template-columns: {% if variant == 'portal' %}1fr 1fr{% else %}1fr{% endif %}; gap: 32px; margin-top: 48px; max-width: {% if variant != 'portal' %}600px{% else %}100%{% endif %}; margin-left:auto; margin-right:auto; }
   @media (max-width: 880px) { .dl-grid { grid-template-columns: 1fr; } }
   .dl-card { background: var(--surface); padding: 48px 40px; border-radius: 24px; border: 1px solid var(--border); text-align: center; }
   .dl-icon-wrap { width: 88px; height: 88px; border-radius: 22px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 44px; color: white; }
@@ -25,64 +28,86 @@
 {% block body %}
 <section class="dl-hero">
   <div class="container">
-    <span class="eyebrow">📱 Applications mobiles</span>
-    <h1 class="serif">L'app, partout où vous êtes</h1>
-    <p class="lead" style="margin-top:16px">Deux apps, deux usages. Choisissez selon votre profil : client (Sendbid) ou agent (Paybid).</p>
+    <span class="eyebrow {% if variant == 'paybid' %}orange{% endif %}">📱 Application mobile</span>
+    <h1 class="serif">
+      {% if variant == 'sendbid' %}Envoyez, c'est déjà arrivé.
+      {% elif variant == 'paybid' %}Encaissez, dès aujourd'hui.
+      {% else %}L'app, partout où vous êtes{% endif %}
+    </h1>
+    <p class="lead" style="margin-top:16px">
+      {% if variant == 'sendbid' %}Sendbid vous ouvre les meilleurs taux du marché grâce à l'enchère inverse. Téléchargez et envoyez votre premier transfert en 60 secondes.
+      {% elif variant == 'paybid' %}Paybid transforme votre trésorerie en revenus. Recevez les missions, proposez sous le plafond client, encaissez la commission.
+      {% else %}Deux apps, deux usages. Choisissez selon votre profil : client (Sendbid) ou agent (Paybid).{% endif %}
+    </p>
   </div>
 </section>
 
 <section class="section" style="padding-top:0">
   <div class="container">
     <div class="dl-grid">
-      <!-- SENDBID -->
+      {% if variant != 'paybid' %}
       <div class="dl-card">
         <div class="dl-icon-wrap dl-icon-sendbid">💸</div>
         <h2 class="serif">SENDBID</h2>
         <p><b>Pour les expéditeurs.</b><br>Envoyez de l'argent au meilleur taux via l'enchère inverse temps réel.</p>
+        {% if apk_sendbid_url %}
+        <a href="{{ apk_sendbid_url }}" class="btn btn-primary btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger APK Android (direct)</a>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Version test · installation directe sans Play Store</div>
+        {% endif %}
         <div class="store-btns">
           <a href="https://apps.apple.com/app/sendbid/id0" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🍎</span><div><span class="small">Télécharger sur</span><span class="big">App Store</span></div>
+            <span class="ic">🍎</span><div><span class="small">Bientôt sur</span><span class="big">App Store</span></div>
           </a>
           <a href="https://play.google.com/store/apps/details?id=com.sendbid.app" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🤖</span><div><span class="small">Disponible sur</span><span class="big">Google Play</span></div>
+            <span class="ic">🤖</span><div><span class="small">Bientôt sur</span><span class="big">Google Play</span></div>
           </a>
         </div>
         <div class="rating">
           <span class="stars">★★★★★</span> 4,8/5 · 12 400+ avis · Gratuit
         </div>
       </div>
+      {% endif %}
 
-      <!-- PAYBID -->
+      {% if variant != 'sendbid' %}
       <div class="dl-card" style="border-color:rgba(255,165,0,0.3)">
         <div class="dl-icon-wrap dl-icon-paybid">🏪</div>
         <h2 class="serif">PAYBID</h2>
         <p><b>Pour les agents pro.</b><br>Recevez les missions, proposez sous le plafond client, encaissez.</p>
+        {% if apk_paybid_url %}
+        <a href="{{ apk_paybid_url }}" class="btn btn-paybid btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger APK Android (direct)</a>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Version test · installation directe sans Play Store</div>
+        {% endif %}
         <div class="store-btns">
           <a href="https://apps.apple.com/app/paybid/id0" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🍎</span><div><span class="small">Télécharger sur</span><span class="big">App Store</span></div>
+            <span class="ic">🍎</span><div><span class="small">Bientôt sur</span><span class="big">App Store</span></div>
           </a>
           <a href="https://play.google.com/store/apps/details?id=com.paybid.app" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🤖</span><div><span class="small">Disponible sur</span><span class="big">Google Play</span></div>
+            <span class="ic">🤖</span><div><span class="small">Bientôt sur</span><span class="big">Google Play</span></div>
           </a>
         </div>
         <div class="rating">
           <span class="stars" style="color:var(--orange)">★★★★★</span> 4,7/5 · Note agents · 7 jours d'essai gratuit
         </div>
       </div>
+      {% endif %}
     </div>
 
     <div class="qr-section">
       <h3 style="font-family: 'Playfair Display'; font-size: 26px; margin-bottom: 8px">Scannez pour télécharger</h3>
       <p class="lead">Ouvrez l'appareil photo de votre smartphone et scannez.</p>
       <div style="display:flex; gap:32px; justify-content:center; flex-wrap:wrap">
+        {% if variant != 'paybid' %}
         <div>
-          <div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fapi.sendbid.app%2Fdownload%23sendbid" alt="QR SENDBID"></div>
+          <div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fapi.sendbid.app%2Fsendbid%2Fdownload" alt="QR SENDBID"></div>
           <div style="font-weight:700; color:var(--emerald)">💸 SENDBID (Client)</div>
         </div>
+        {% endif %}
+        {% if variant != 'sendbid' %}
         <div>
-          <div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fapi.sendbid.app%2Fdownload%23paybid" alt="QR PAYBID"></div>
+          <div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https%3A%2F%2Fapi.sendbid.app%2Fpaybid%2Fdownload" alt="QR PAYBID"></div>
           <div style="font-weight:700; color:var(--orange)">🏪 PAYBID (Agent)</div>
         </div>
+        {% endif %}
       </div>
     </div>
   </div>

@@ -113,7 +113,7 @@
 
 <nav class="nav">
   <div class="nav-inner">
-    <a href="{{ url_prefix }}/" class="logo">
+    <a href="{{ url_prefix }}{% if variant != 'portal' %}{{ nav_base }}{% endif %}" class="logo">
       <span class="logo-dual">
         {% if variant == 'paybid' %}
           <span class="logo-mark pb">P</span>
@@ -135,18 +135,23 @@
     </a>
     <button class="burger" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
     <div class="nav-links" id="navLinks">
-      <a href="{{ url_prefix }}/" class="{% if active == 'home' %}active{% endif %}">Accueil</a>
-      {% if variant != 'paybid' %}
-      <a href="{{ url_prefix }}/sendbid" class="{% if active == 'sendbid' %}active{% endif %}">💸 Sendbid</a>
+      {% if variant == 'portal' %}
+        <a href="{{ url_prefix }}/" class="{% if active == 'home' %}active{% endif %}">Accueil</a>
+        <a href="{{ url_prefix }}/sendbid" class="{% if active == 'sendbid' %}active{% endif %}">💸 Sendbid</a>
+        <a href="{{ url_prefix }}/paybid" class="{% if active == 'paybid' %}active{% endif %}">🏪 Paybid</a>
+        <a href="{{ url_prefix }}/features" class="{% if active == 'features' %}active{% endif %}">Fonctionnalités</a>
+        <a href="{{ url_prefix }}/pricing" class="{% if active == 'pricing' %}active{% endif %}">Tarifs</a>
+        <a href="{{ url_prefix }}/about" class="{% if active == 'about' %}active{% endif %}">À propos</a>
+        <a href="{{ url_prefix }}/faq" class="{% if active == 'faq' %}active{% endif %}">FAQ</a>
+        <a href="{{ url_prefix }}/download" class="nav-cta">📱 Télécharger</a>
+      {% else %}
+        <a href="{{ url_prefix }}{{ nav_base }}" class="{% if active == variant %}active{% endif %}">Accueil</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/features" class="{% if active == 'features' %}active{% endif %}">Fonctionnalités</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/pricing" class="{% if active == 'pricing' %}active{% endif %}">Tarifs</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/about" class="{% if active == 'about' %}active{% endif %}">À propos</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/faq" class="{% if active == 'faq' %}active{% endif %}">FAQ</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/download" class="nav-cta">📱 Télécharger {{ variant | capitalize }}</a>
       {% endif %}
-      {% if variant != 'sendbid' %}
-      <a href="{{ url_prefix }}/paybid" class="{% if active == 'paybid' %}active{% endif %}">🏪 Paybid</a>
-      {% endif %}
-      <a href="{{ url_prefix }}/features" class="{% if active == 'features' %}active{% endif %}">Fonctionnalités</a>
-      <a href="{{ url_prefix }}/pricing" class="{% if active == 'pricing' %}active{% endif %}">Tarifs</a>
-      <a href="{{ url_prefix }}/about" class="{% if active == 'about' %}active{% endif %}">À propos</a>
-      <a href="{{ url_prefix }}/faq" class="{% if active == 'faq' %}active{% endif %}">FAQ</a>
-      <a href="{{ url_prefix }}/download" class="nav-cta">📱 Télécharger</a>
     </div>
   </div>
 </nav>
@@ -183,18 +188,26 @@
       </div>
       <div class="footer-col">
         <h4>Produits</h4>
-        {% if variant != 'paybid' %}<a href="{{ url_prefix }}/sendbid">💸 Sendbid (client)</a>{% endif %}
-        {% if variant != 'sendbid' %}<a href="{{ url_prefix }}/paybid">🏪 Paybid (agent)</a>{% endif %}
-        <a href="{{ url_prefix }}/features">Fonctionnalités</a>
-        <a href="{{ url_prefix }}/pricing">Tarifs</a>
-        <a href="{{ url_prefix }}/download">Télécharger</a>
+        {% if variant == 'portal' %}
+          <a href="{{ url_prefix }}/sendbid">💸 Sendbid (client)</a>
+          <a href="{{ url_prefix }}/paybid">🏪 Paybid (agent)</a>
+          <a href="{{ url_prefix }}/features">Fonctionnalités</a>
+          <a href="{{ url_prefix }}/pricing">Tarifs</a>
+          <a href="{{ url_prefix }}/download">Télécharger</a>
+        {% else %}
+          <a href="{{ url_prefix }}{{ nav_base }}">Accueil</a>
+          <a href="{{ url_prefix }}{{ nav_base }}/features">Fonctionnalités</a>
+          <a href="{{ url_prefix }}{{ nav_base }}/pricing">Tarifs</a>
+          <a href="{{ url_prefix }}{{ nav_base }}/faq">FAQ</a>
+          <a href="{{ url_prefix }}{{ nav_base }}/download">Télécharger {{ variant | capitalize }}</a>
+        {% endif %}
       </div>
       <div class="footer-col">
         <h4>Entreprise</h4>
-        <a href="{{ url_prefix }}/about">À propos</a>
-        <a href="{{ url_prefix }}/about#contact">Contact</a>
-        <a href="{{ url_prefix }}/about#careers">Carrières</a>
-        <a href="{{ url_prefix }}/faq">FAQ</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/about">À propos</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/about#contact">Contact</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/about#careers">Carrières</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/faq">FAQ</a>
       </div>
       <div class="footer-col">
         <h4>Espaces pro</h4>

@@ -107,6 +107,9 @@ def _rewrite_path(path: str) -> str:
     # Aliases (e.g. mobile-agent → agent)
     target = PANEL_ALIASES.get(root, root)
 
+    # Cas particulier : /sendbid/foo et /paybid/foo (sous-pages scopées)
+    # → /api/web/sendbid/foo, /api/web/paybid/foo
+    # target reste 'sendbid' ou 'paybid' + le tail
     if tail:
         return f"/api/web/{target}/{tail}"
     return f"/api/web/{target}"

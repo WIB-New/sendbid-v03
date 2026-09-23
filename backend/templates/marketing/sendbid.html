@@ -1,5 +1,6 @@
 {% extends 'partials/base.html' %}
-{% block title %}SENDBID — Le transfert d'argent par enchère inverse{% endblock %}
+{% block title %}SENDBID — L'argent qui traverse les frontières, à votre prix{% endblock %}
+{% block meta_description %}Envoyez de l'argent partout dans le monde au meilleur taux. Enchère inverse temps réel, livraison cash/banque/mobile money. 250 pays, 5 minutes, votre prix.{% endblock %}
 
 {% block extra_css %}
   .hero-sb { padding: 100px 24px 80px; background: radial-gradient(ellipse at top left, rgba(4,212,111,0.25), transparent 55%), radial-gradient(ellipse at bottom right, rgba(2,42,107,0.6), transparent 55%), var(--bg); }
@@ -31,14 +32,36 @@
   .phone-pill.silver { background: #9CA3AF; color: #1a1a1a; }
   .phone-cta { background: var(--emerald); color: #001a0a; text-align: center; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 14px; margin-top: auto; box-shadow: 0 8px 24px rgba(4,212,111,0.4); }
 
+  /* Benefits pills */
+  .benefits-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+  @media (max-width: 880px) { .benefits-grid { grid-template-columns: 1fr; } }
+  .benefit { padding: 30px 24px; background: var(--surface); border-radius: 18px; border: 1px solid var(--border); text-align: left; transition: all 0.3s; }
+  .benefit:hover { transform: translateY(-4px); border-color: var(--emerald); }
+  .benefit .ic { font-size: 32px; margin-bottom: 12px; }
+  .benefit h3 { font-family: 'Inter'; font-size: 18px; margin-bottom: 8px; }
+  .benefit p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+  /* Journey timeline */
+  .journey { position: relative; margin-top: 40px; }
+  .journey-step { background: var(--surface); padding: 32px; border-radius: 18px; border: 1px solid var(--border); position: relative; padding-left: 88px; margin-bottom: 20px; }
+  .journey-step .badge { position: absolute; left: 24px; top: 32px; width: 44px; height: 44px; background: var(--emerald); color: #001a0a; font-weight: 900; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 6px 18px rgba(4,212,111,0.35); font-family: 'Playfair Display'; }
+  .journey-step h3 { font-family: 'Inter'; font-size: 20px; margin-bottom: 8px; }
+  .journey-step p { color: var(--text-muted); font-size: 15px; line-height: 1.7; }
+  .journey-step .cost { display: inline-block; padding: 4px 10px; background: rgba(4,212,111,0.12); color: var(--emerald); border-radius: 999px; font-size: 12px; font-weight: 700; margin-top: 8px; }
+
   /* Corridors band */
-  .corridors { background: linear-gradient(135deg, rgba(4,212,111,0.06), transparent); padding: 60px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .corridors { background: linear-gradient(135deg, rgba(4,212,111,0.06), transparent); padding: 80px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .corridor-tabs { display: inline-flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 24px; }
+  .corridor-tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); }
+  .corridor-tab.active { background: var(--emerald); color: #001a0a; }
   .corridor-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 32px; }
   @media (max-width: 880px) { .corridor-list { grid-template-columns: repeat(2, 1fr); } }
-  .corridor { background: var(--surface); padding: 20px; border-radius: 14px; border: 1px solid var(--border); text-align: center; }
+  .corridor { background: var(--surface); padding: 20px; border-radius: 14px; border: 1px solid var(--border); text-align: center; transition: all 0.2s; }
+  .corridor:hover { transform: translateY(-3px); border-color: var(--emerald); }
   .corridor .flags { font-size: 22px; margin-bottom: 6px; }
-  .corridor .name { font-size: 13px; color: var(--text-muted); }
+  .corridor .name { font-size: 13px; color: var(--text-muted); font-weight: 600; }
   .corridor .rate { font-size: 12px; color: var(--emerald); font-weight: 700; margin-top: 4px; }
+  .corridor .vol { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 
   /* Comparison table */
   .compare { overflow-x: auto; margin-top: 32px; }
@@ -50,25 +73,38 @@
   .compare .tick { color: var(--emerald); font-size: 18px; }
   .compare .cross { color: #E74C3C; font-size: 18px; }
 
+  /* Testimonials */
+  .testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+  @media (max-width: 880px) { .testi-grid { grid-template-columns: 1fr; } }
+  .testi { background: var(--surface); padding: 28px; border-radius: 18px; border: 1px solid var(--border); }
+  .testi .stars { color: var(--gold); font-size: 15px; margin-bottom: 12px; }
+  .testi .txt { font-style: italic; color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 16px; }
+  .testi .who { display: flex; align-items: center; gap: 10px; }
+  .testi .who img { width: 40px; height: 40px; border-radius: 50%; }
+  .testi .who b { font-size: 14px; }
+  .testi .who span { font-size: 12px; color: var(--text-dim); display: block; }
+
   .cta-sb { background: linear-gradient(135deg, #011645 0%, #022a6b 50%, #04d46f 200%); padding: 80px 32px; border-radius: 32px; text-align: center; margin: 60px auto 0; max-width: 1100px; position: relative; overflow: hidden; }
   .cta-sb h2 { color: white; font-size: 40px; margin-bottom: 16px; }
 {% endblock %}
 
 {% block body %}
+<!-- HERO -->
 <section class="hero-sb">
   <div class="hero-grid">
     <div>
       <span class="eyebrow">💸 SENDBID · CLIENT</span>
       <h1 class="serif">Envoyez de l'argent, <span class="accent">les agents se battent</span> pour vos frais.</h1>
-      <p class="hero-sub">La première plateforme de transfert international par <b>enchère inverse temps réel</b>. En 30 secondes, plusieurs agents locaux baissent leurs frais en direct — vous gagnez toujours le meilleur prix.</p>
+      <p class="hero-sub">Sendbid <b>uberise</b> le transfert d'argent international. Fixez votre plafond de frais, l'enchère démarre : partout dans le monde, les agents locaux baissent leurs commissions en temps réel — vous choisissez le vainqueur.</p>
       <div class="hero-ctas">
-        <a href="{{ url_prefix }}/download" class="btn btn-primary btn-lg">📱 Télécharger l'app</a>
-        <a href="#comment" class="btn btn-outline btn-lg">Comment ça marche</a>
+        <a href="{{ url_prefix }}{{ nav_base }}/download" class="btn btn-primary btn-lg">📱 Télécharger Sendbid</a>
+        <a href="#parcours" class="btn btn-outline btn-lg">Voir le parcours</a>
       </div>
       <div class="badges">
-        <div class="badge-item">⭐ <strong>4.9</strong> / 5 · 2 400+ avis</div>
+        <div class="badge-item">⭐ <strong>4,9</strong>/5 · 12 400+ avis</div>
         <div class="badge-item">🔒 Agréé <strong>PSAN</strong> UE</div>
         <div class="badge-item">🚀 Livraison <strong>&lt; 5 min</strong></div>
+        <div class="badge-item">🌍 <strong>250 pays</strong></div>
       </div>
     </div>
     <div class="hero-visual">
@@ -91,58 +127,138 @@
   </div>
 </section>
 
-<!-- How it works -->
-<section class="section" id="comment">
+<!-- KEY BENEFITS -->
+<section class="section">
   <div class="container">
-    <div class="center" style="margin-bottom:64px">
-      <span class="eyebrow">⚡ Le principe</span>
-      <h2 class="serif">L'enchère inverse en 3 étapes</h2>
-      <p class="lead">Fini les frais opaques : chez Sendbid, la concurrence entre agents fait le prix pour vous.</p>
+    <div class="center" style="margin-bottom:24px">
+      <span class="eyebrow">🎁 Avantages exclusifs</span>
+      <h2 class="serif">Pourquoi les clients choisissent Sendbid</h2>
+      <p class="lead">Là où les acteurs traditionnels vous imposent un tarif, Sendbid vous laisse les commandes.</p>
     </div>
-    <div class="grid grid-3" style="row-gap:56px">
-      <div class="card">
-        <div class="card-icon">📝</div>
-        <h3>1. Saisissez le transfert</h3>
-        <p>Montant, pays, mode de livraison (cash, banque, mobile money). Ajoutez le bénéficiaire (sauvegarde automatique).</p>
+    <div class="benefits-grid">
+      <div class="benefit">
+        <div class="ic">🎯</div>
+        <h3>Vous fixez le plafond</h3>
+        <p>Vous décidez du maximum de frais que vous acceptez de payer. Les agents s'alignent ou s'excluent — vous ne payez jamais plus cher.</p>
       </div>
-      <div class="card">
-        <div class="card-icon">⏱️</div>
-        <h3>2. Enchère live 30 secondes</h3>
-        <p>Les agents Paybid de la zone reçoivent l'offre. Chacun soumet ses frais — vous voyez chaque offre avec la note et le délai.</p>
+      <div class="benefit">
+        <div class="ic">🏆</div>
+        <h3>Le meilleur score gagne</h3>
+        <p>Score composite : frais, note, distance, taux de complétion, niveau (Bronze→Platine). Pas juste le moins cher : le plus <b>sûr et rapide</b>.</p>
       </div>
-      <div class="card">
-        <div class="card-icon">✅</div>
-        <h3>3. Choisissez et payez</h3>
-        <p>Vous sélectionnez le gagnant. Chat 3-parties (vous, agent, bénéficiaire). Reçu PDF signé HMAC-SHA256.</p>
+      <div class="benefit">
+        <div class="ic">💬</div>
+        <h3>Chat 3-parties</h3>
+        <p>Vous, l'agent et le bénéficiaire discutez dans un seul fil. Instructions claires, quiproquo évité, preuves photo.</p>
+      </div>
+      <div class="benefit">
+        <div class="ic">🎁</div>
+        <h3>Premier transfert offert</h3>
+        <p>Créez votre compte, envoyez votre premier transfert avec les frais Sendbid pris en charge — jusqu'à 10 € offerts.</p>
+      </div>
+      <div class="benefit">
+        <div class="ic">🎊</div>
+        <h3>Programme fidélité</h3>
+        <p>Chaque transfert vous rapporte des points échangeables contre des remises, cadeaux ou remboursements en cashback.</p>
+      </div>
+      <div class="benefit">
+        <div class="ic">🤝</div>
+        <h3>Bénéficiaires sauvegardés</h3>
+        <p>Ajoutez famille et proches une seule fois — retrouvez-les groupés par pays avec drapeaux et surnoms.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Corridors -->
+<!-- CLIENT JOURNEY -->
+<section class="section" id="parcours" style="padding-top:0">
+  <div class="container">
+    <div class="center" style="margin-bottom:40px">
+      <span class="eyebrow">🗺️ Parcours client</span>
+      <h2 class="serif">Votre transfert, de A à Z</h2>
+      <p class="lead">Aucune surprise. Aucun coût caché. Une expérience conçue pour vous mettre en confiance à chaque étape.</p>
+    </div>
+    <div class="journey">
+      <div class="journey-step">
+        <div class="badge">1</div>
+        <h3>Vous saisissez le transfert</h3>
+        <p>Montant, pays, mode de livraison (cash au guichet, mobile money, virement bancaire, livraison à domicile). Vous ajoutez le bénéficiaire (auto-sauvegardé pour les prochaines fois) et vous fixez votre <b>plafond de frais</b>.</p>
+        <span class="cost">⏱️ 45 secondes</span>
+      </div>
+      <div class="journey-step">
+        <div class="badge">2</div>
+        <h3>L'enchère démarre — 30 secondes</h3>
+        <p>Les agents Paybid de la zone destination reçoivent votre demande en push. Ils proposent leurs frais <b>sous votre plafond</b>. Vous voyez chaque offre en direct : nom, note, distance, délai promis.</p>
+        <span class="cost">💰 Meilleur score = vainqueur</span>
+      </div>
+      <div class="journey-step">
+        <div class="badge">3</div>
+        <h3>Vous validez, le bénéficiaire est notifié</h3>
+        <p>Un simple tap. Votre carte, wallet ou compte bancaire est débité. Le montant est <b>bloqué en séquestre</b> chez Sendbid. Le bénéficiaire reçoit un SMS/WhatsApp avec les instructions.</p>
+        <span class="cost">🔐 Fonds sécurisés</span>
+      </div>
+      <div class="journey-step">
+        <div class="badge">4</div>
+        <h3>Livraison en moins de 5 minutes</h3>
+        <p>Cash au guichet le plus proche · mobile money · virement · livraison à domicile. Le bénéficiaire valide la réception — vous recevez la <b>confirmation instantanée + reçu PDF signé HMAC</b>.</p>
+        <span class="cost">📄 Traçabilité totale</span>
+      </div>
+      <div class="journey-step">
+        <div class="badge">5</div>
+        <h3>Vous gagnez des points fidélité</h3>
+        <p>Chaque transfert vous fait grimper les niveaux <b>Bronze → Argent → Or → Platine</b> avec réductions permanentes, cashback, priorité support et missions VIP réservées.</p>
+        <span class="cost">🎊 +50 points offerts</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CORRIDORS -->
 <section class="corridors">
   <div class="container center">
-    <span class="eyebrow">🌍 Corridors optimisés</span>
-    <h2 class="serif">De l'Europe vers l'Afrique · et bien plus</h2>
-    <p class="lead">Les corridors où Sendbid brille le plus grâce à un réseau dense d'agents Paybid.</p>
+    <span class="eyebrow">🌍 Corridors mondiaux</span>
+    <h2 class="serif">Les axes les plus rentables sur Sendbid</h2>
+    <p class="lead">Notre réseau dense sur les corridors Sud→Nord (Afrique vers Europe, Amérique du Nord, Asie) permet des taux imbattables. Les corridors Nord→Sud bénéficient de la même compétition d'agents.</p>
+
+    <h3 style="font-family:'Inter';font-size:15px;color:var(--emerald);text-transform:uppercase;letter-spacing:2px;margin-top:32px">🌍 Afrique → Europe (les plus rentables)</h3>
     <div class="corridor-list">
-      <div class="corridor"><div class="flags">🇫🇷 → 🇸🇳</div><div class="name">France → Sénégal</div><div class="rate">Dès 1,2%</div></div>
-      <div class="corridor"><div class="flags">🇫🇷 → 🇨🇮</div><div class="name">France → Côte d'Ivoire</div><div class="rate">Dès 1,3%</div></div>
-      <div class="corridor"><div class="flags">🇫🇷 → 🇲🇱</div><div class="name">France → Mali</div><div class="rate">Dès 1,4%</div></div>
-      <div class="corridor"><div class="flags">🇫🇷 → 🇧🇫</div><div class="name">France → Burkina Faso</div><div class="rate">Dès 1,5%</div></div>
-      <div class="corridor"><div class="flags">🇫🇷 → 🇨🇲</div><div class="name">France → Cameroun</div><div class="rate">Dès 1,6%</div></div>
-      <div class="corridor"><div class="flags">🇧🇪 → 🇸🇳</div><div class="name">Belgique → Sénégal</div><div class="rate">Dès 1,3%</div></div>
-      <div class="corridor"><div class="flags">🇩🇪 → 🇹🇬</div><div class="name">Allemagne → Togo</div><div class="rate">Dès 1,4%</div></div>
-      <div class="corridor"><div class="flags">🇮🇹 → 🇨🇩</div><div class="name">Italie → RD Congo</div><div class="rate">Dès 1,5%</div></div>
+      <div class="corridor"><div class="flags">🇸🇳 → 🇫🇷</div><div class="name">Sénégal → France</div><div class="rate">Dès 0,9%</div><div class="vol">Volume #1</div></div>
+      <div class="corridor"><div class="flags">🇨🇮 → 🇫🇷</div><div class="name">Côte d'Ivoire → France</div><div class="rate">Dès 1,0%</div><div class="vol">Volume #2</div></div>
+      <div class="corridor"><div class="flags">🇲🇦 → 🇪🇸</div><div class="name">Maroc → Espagne</div><div class="rate">Dès 1,1%</div><div class="vol">Volume #3</div></div>
+      <div class="corridor"><div class="flags">🇨🇲 → 🇧🇪</div><div class="name">Cameroun → Belgique</div><div class="rate">Dès 1,2%</div><div class="vol">+150%/an</div></div>
+    </div>
+
+    <h3 style="font-family:'Inter';font-size:15px;color:var(--emerald);text-transform:uppercase;letter-spacing:2px;margin-top:40px">🌎 Afrique → Amérique du Nord</h3>
+    <div class="corridor-list">
+      <div class="corridor"><div class="flags">🇳🇬 → 🇺🇸</div><div class="name">Nigeria → USA</div><div class="rate">Dès 1,3%</div><div class="vol">Volume massif</div></div>
+      <div class="corridor"><div class="flags">🇸🇳 → 🇺🇸</div><div class="name">Sénégal → USA</div><div class="rate">Dès 1,4%</div><div class="vol">Diaspora +NY</div></div>
+      <div class="corridor"><div class="flags">🇨🇲 → 🇨🇦</div><div class="name">Cameroun → Canada</div><div class="rate">Dès 1,5%</div><div class="vol">Montréal</div></div>
+      <div class="corridor"><div class="flags">🇬🇭 → 🇺🇸</div><div class="name">Ghana → USA</div><div class="rate">Dès 1,4%</div><div class="vol">Fort volume</div></div>
+    </div>
+
+    <h3 style="font-family:'Inter';font-size:15px;color:var(--emerald);text-transform:uppercase;letter-spacing:2px;margin-top:40px">🌏 Afrique → Asie (en croissance)</h3>
+    <div class="corridor-list">
+      <div class="corridor"><div class="flags">🇳🇬 → 🇨🇳</div><div class="name">Nigeria → Chine</div><div class="rate">Dès 1,6%</div><div class="vol">Business +80%/an</div></div>
+      <div class="corridor"><div class="flags">🇸🇳 → 🇨🇳</div><div class="name">Sénégal → Chine</div><div class="rate">Dès 1,7%</div><div class="vol">Import export</div></div>
+      <div class="corridor"><div class="flags">🇨🇲 → 🇭🇰</div><div class="name">Cameroun → Hong Kong</div><div class="rate">Dès 1,8%</div><div class="vol">Négoce</div></div>
+      <div class="corridor"><div class="flags">🇰🇪 → 🇦🇪</div><div class="name">Kenya → Émirats</div><div class="rate">Dès 1,5%</div><div class="vol">Diaspora Dubaï</div></div>
+    </div>
+
+    <h3 style="font-family:'Inter';font-size:15px;color:var(--emerald);text-transform:uppercase;letter-spacing:2px;margin-top:40px">🌐 Europe / Amérique → Afrique (Nord→Sud)</h3>
+    <div class="corridor-list">
+      <div class="corridor"><div class="flags">🇫🇷 → 🇸🇳</div><div class="name">France → Sénégal</div><div class="rate">Dès 1,2%</div><div class="vol">Familles</div></div>
+      <div class="corridor"><div class="flags">🇺🇸 → 🇳🇬</div><div class="name">USA → Nigeria</div><div class="rate">Dès 1,3%</div><div class="vol">Diaspora</div></div>
+      <div class="corridor"><div class="flags">🇬🇧 → 🇰🇪</div><div class="name">UK → Kenya</div><div class="rate">Dès 1,3%</div><div class="vol">M-Pesa direct</div></div>
+      <div class="corridor"><div class="flags">🇮🇹 → 🇲🇦</div><div class="name">Italie → Maroc</div><div class="rate">Dès 1,3%</div><div class="vol">Familles</div></div>
     </div>
   </div>
 </section>
 
-<!-- Comparison -->
+<!-- COMPARISON -->
 <section class="section">
   <div class="container">
     <div class="center" style="margin-bottom:32px">
-      <span class="eyebrow">📊 Comparaison</span>
+      <span class="eyebrow">📊 Comparatif</span>
       <h2 class="serif">Pourquoi Sendbid <span style="color:var(--emerald)">gagne</span></h2>
     </div>
     <div class="compare">
@@ -157,14 +273,42 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td>Frais transparents</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="tick">✓</td><td class="cross">✗</td></tr>
+          <tr><td>Vous fixez le plafond de frais</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td></tr>
           <tr><td>Enchère inverse temps réel</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td></tr>
-          <tr><td>Livraison cash / mobile money</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="tick">✓</td></tr>
+          <tr><td>Livraison cash / mobile money / livreur</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="tick">✓</td></tr>
           <tr><td>Délai &lt; 5 min</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="tick">✓</td></tr>
           <tr><td>Chat 3-parties intégré</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td></tr>
-          <tr><td>Coût moyen sur 500 €</td><td class="sb-col" style="color:var(--emerald)"><b>5-8 €</b></td><td>25-40 €</td><td>8-12 €</td><td>18-30 €</td></tr>
+          <tr><td>Programme fidélité</td><td class="sb-col tick">✓</td><td class="cross">✗</td><td class="cross">✗</td><td class="cross">✗</td></tr>
+          <tr><td>Coût moyen sur 500 €</td><td class="sb-col" style="color:var(--emerald)"><b>4-8 €</b></td><td>25-40 €</td><td>8-12 €</td><td>18-30 €</td></tr>
         </tbody>
       </table>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="center" style="margin-bottom:24px">
+      <span class="eyebrow">💬 Ils ont adopté Sendbid</span>
+      <h2 class="serif">Ce que disent nos clients</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi">
+        <div class="stars">★★★★★</div>
+        <div class="txt">« J'envoie 300 € à ma mère chaque mois à Dakar. Avant : 25 € de frais chez la banque. Aujourd'hui : 3 € en moyenne. C'est un miracle. »</div>
+        <div class="who"><img src="https://i.pravatar.cc/80?img=45" alt=""><div><b>Mariama D.</b><span>Paris → Dakar · Cliente depuis 8 mois</span></div></div>
+      </div>
+      <div class="testi">
+        <div class="stars">★★★★★</div>
+        <div class="txt">« L'enchère est bluffante. En 30 secondes j'ai eu 6 propositions. J'ai choisi Ibrahim, 4,20 € pour 500 € transférés à Abidjan. »</div>
+        <div class="who"><img src="https://i.pravatar.cc/80?img=68" alt=""><div><b>Jean-Marc T.</b><span>Bruxelles → Abidjan · +15 transferts</span></div></div>
+      </div>
+      <div class="testi">
+        <div class="stars">★★★★★</div>
+        <div class="txt">« Le chat 3-parties change tout. Quand mon frère a eu un souci d'ID au guichet, l'agent m'a écrit directement. Résolu en 5 min. »</div>
+        <div class="who"><img src="https://i.pravatar.cc/80?img=32" alt=""><div><b>Rachida M.</b><span>Marseille → Casablanca · Diaspora</span></div></div>
+      </div>
     </div>
   </div>
 </section>
@@ -173,8 +317,11 @@
 <section class="section" style="padding-top:0">
   <div class="cta-sb">
     <h2 class="serif">Le premier transfert est <span style="color:var(--emerald)">offert</span></h2>
-    <p class="lead" style="color:rgba(255,255,255,0.9)">Créez votre compte en 60 secondes. KYC Silver instantané. Envoyez votre argent aux meilleurs taux du marché.</p>
-    <a href="{{ url_prefix }}/download" class="btn btn-primary btn-lg">📱 Télécharger Sendbid</a>
+    <p class="lead" style="color:rgba(255,255,255,0.9)">Créez votre compte en 60 secondes. KYC Silver instantané. Envoyez votre argent aux meilleurs taux du marché — Sendbid prend en charge vos frais.</p>
+    <div class="hero-ctas" style="justify-content:center">
+      <a href="{{ url_prefix }}{{ nav_base }}/download" class="btn btn-primary btn-lg">📱 Télécharger Sendbid</a>
+      <a href="{{ url_prefix }}{{ nav_base }}/pricing" class="btn btn-outline btn-lg">Voir les tarifs</a>
+    </div>
   </div>
 </section>
 {% endblock %}

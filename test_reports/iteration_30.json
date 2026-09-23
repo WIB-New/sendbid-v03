@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 30 backend bug-fix verification: all 3 bug areas validated (7/7 tests pass). BUG 1 (/agent HTTP 500 due to missing _agent_record import) — fixed and verified: /api/web/agent renders 200 (~24KB) after CSRF-aware login, and the /mobile-agent alias also renders 200 via PanelHostRewriteMiddleware. BUG 2 (cross-brand logo/icon leaking) — scoped /web/sendbid/{page} and /web/paybid/{page} routes correctly gate `logo-mark sb` vs `logo-mark pb` in nav/footer, and `dl-icon-wrap dl-icon-sendbid` vs `dl-icon-wrap dl-icon-paybid` on the download page. Portal /api/web/ correctly shows BOTH logos. BUG 3 was verified in iter29 and skipped per instructions.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter30_agent_and_silo.py",
+    "/app/test_reports/pytest/iter30_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Positive: `_agent_record` is now correctly imported at agent_admin.py L13-L17 alongside the other utils helpers. The bug was a straightforward missing-symbol import — pattern matches other panel submodules.",
+    "Positive: marketing routes cleanly parameterise `variant` in `_marketing_ctx(...)` for scoped /web/sendbid/{page} and /web/paybid/{page} — 10 new routes added (features/pricing/faq/about/download × 2 brands). Consider factoring into a loop or route table to avoid future drift if more pages are added.",
+    "Note: download.html still contains BOTH `.dl-icon-sendbid` and `.dl-icon-paybid` CSS class definitions in the <style> block (lines 12-13) regardless of variant. This is fine (CSS-only, no visible leak), but a naive `grep dl-icon-sendbid` will match. Tests correctly assert on the full `dl-icon-wrap dl-icon-<brand>` element usage to avoid this false positive."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter30_agent_and_silo.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (7/7)",
+    "frontend": "not tested (backend_only per request)"
+  },
+  "seed_data_creation": "None. Used existing agent@paybid.app / Agent@123! seeded user.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Web panel login flow requires CSRF: GET /api/web/{role} first to seed sb_csrf cookie, then POST /api/web/{role}/login with form data including csrf_token. Auth cookie is `sb_web_session_{role}` (COOKIE_PREFIX = 'sb_web_session_'). Login response is 303 redirect to /{role} (bare) — use allow_redirects=False to inspect status. For alias testing, /mobile-agent works as a bare URL via PanelHostRewriteMiddleware which rewrites path to /api/web/agent when first segment matches PANEL_ROOTS.",
+  "rca_of_issue": "BUG 1 RCA: agent_admin.py was split from web_panels.py but the `_agent_record` helper stayed in utils.py and was not added to the from-import list in agent_admin.py L13. Every `/web/agent*` route calls `await _agent_record(user)`, so any authenticated GET on the agent panel raised NameError → FastAPI 500. Fix: added `_agent_record` to the imports (agent_admin.py:16). Verified via full CSRF login → GET /api/web/agent → HTTP 200, 24KB body.\n\nBUG 2 RCA: Shared marketing routes /web/{features,pricing,faq,about,download} rendered base.html which always emitted both `logo-mark sb` and `logo-mark pb` in nav/footer because variant defaulted to 'portal'. Fix: added scoped routes /web/{sendbid,paybid}/{page} that pass variant='sendbid'|'paybid' into _marketing_ctx, and base.html now switches nav/footer logos on variant. PanelHostRewriteMiddleware was extended to preserve tail segments so /sendbid/features → /api/web/sendbid/features. Verified: sendbid/features has only sb logo, paybid/pricing has only pb, portal / has both. Download page also correctly gates dl-icon-wrap element usage per variant."
+}

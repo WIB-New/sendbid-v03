@@ -11,7 +11,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -22,7 +22,7 @@
       },
       "env": {
         "APP_VARIANT": "paybid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
@@ -34,7 +34,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -46,7 +46,7 @@
       },
       "env": {
         "APP_VARIANT": "paybid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
@@ -58,7 +58,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -70,7 +70,7 @@
       },
       "env": {
         "APP_VARIANT": "paybid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
@@ -81,7 +81,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -92,7 +92,7 @@
       },
       "env": {
         "APP_VARIANT": "paybid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     },
@@ -103,7 +103,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://paybid-preview.preview.emergentagent.com",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -114,7 +114,7 @@
       },
       "env": {
         "APP_VARIANT": "sendbid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "sendbid"
       }
     },
@@ -125,7 +125,7 @@
       },
       "env": {
         "APP_VARIANT": "paybid",
-        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendfloo.sendbid.app",
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.sendbid.app",
         "EXPO_PUBLIC_APP_VARIANT": "paybid"
       }
     }

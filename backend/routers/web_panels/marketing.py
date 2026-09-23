@@ -67,7 +67,10 @@ async def marketing_about(request: Request):
 
 @router.get("/web/download", response_class=HTMLResponse)
 async def marketing_download(request: Request):
-    return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download"))
+    return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", extra={
+        "apk_sendbid_url": "https://expo.dev/artifacts/eas/mANQ2eIhG6SMRWeEAaQG0FUmrWP5bYSV3CFN4nMlid4.apk",
+        "apk_paybid_url": "https://expo.dev/artifacts/eas/GTzlVYjU9FZDljloxK-PJFt0jzxfWaXJ3t-JjbiS2CY.apk",
+    }))
 
 
 @router.get("/web/sendbid", response_class=HTMLResponse)
@@ -80,6 +83,62 @@ async def marketing_sendbid(request: Request):
 async def marketing_paybid(request: Request):
     """Site produit PAYBID (encaissement / décaissement agents)."""
     return templates.TemplateResponse("marketing/paybid.html", _marketing_ctx(request, "paybid", variant="paybid"))
+
+
+# ── Sous-pages scopées Sendbid (silo isolé, sans logo Paybid) ─────────────────
+@router.get("/web/sendbid/features", response_class=HTMLResponse)
+async def sendbid_features(request: Request):
+    return templates.TemplateResponse("marketing/features.html", _marketing_ctx(request, "features", variant="sendbid"))
+
+
+@router.get("/web/sendbid/pricing", response_class=HTMLResponse)
+async def sendbid_pricing(request: Request):
+    return templates.TemplateResponse("marketing/pricing.html", _marketing_ctx(request, "pricing", variant="sendbid"))
+
+
+@router.get("/web/sendbid/faq", response_class=HTMLResponse)
+async def sendbid_faq(request: Request):
+    return templates.TemplateResponse("marketing/faq.html", _marketing_ctx(request, "faq", variant="sendbid"))
+
+
+@router.get("/web/sendbid/about", response_class=HTMLResponse)
+async def sendbid_about(request: Request):
+    return templates.TemplateResponse("marketing/about.html", _marketing_ctx(request, "about", variant="sendbid"))
+
+
+@router.get("/web/sendbid/download", response_class=HTMLResponse)
+async def sendbid_download(request: Request):
+    return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", variant="sendbid", extra={
+        "apk_sendbid_url": "https://expo.dev/artifacts/eas/mANQ2eIhG6SMRWeEAaQG0FUmrWP5bYSV3CFN4nMlid4.apk",
+    }))
+
+
+# ── Sous-pages scopées Paybid (silo isolé, sans logo Sendbid) ─────────────────
+@router.get("/web/paybid/features", response_class=HTMLResponse)
+async def paybid_features(request: Request):
+    return templates.TemplateResponse("marketing/features.html", _marketing_ctx(request, "features", variant="paybid"))
+
+
+@router.get("/web/paybid/pricing", response_class=HTMLResponse)
+async def paybid_pricing(request: Request):
+    return templates.TemplateResponse("marketing/pricing.html", _marketing_ctx(request, "pricing", variant="paybid"))
+
+
+@router.get("/web/paybid/faq", response_class=HTMLResponse)
+async def paybid_faq(request: Request):
+    return templates.TemplateResponse("marketing/faq.html", _marketing_ctx(request, "faq", variant="paybid"))
+
+
+@router.get("/web/paybid/about", response_class=HTMLResponse)
+async def paybid_about(request: Request):
+    return templates.TemplateResponse("marketing/about.html", _marketing_ctx(request, "about", variant="paybid"))
+
+
+@router.get("/web/paybid/download", response_class=HTMLResponse)
+async def paybid_download(request: Request):
+    return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", variant="paybid", extra={
+        "apk_paybid_url": "https://expo.dev/artifacts/eas/GTzlVYjU9FZDljloxK-PJFt0jzxfWaXJ3t-JjbiS2CY.apk",
+    }))
 
 
 @router.get("/web/superagent", response_class=HTMLResponse)

@@ -112,3 +112,107 @@ async def admin_audit(request: Request):
         movements.append({"type": x["_id"]["type"], "currency": x["_id"]["currency"], "total": x["total"], "count": x["count"]})
     ctx = _panel_base_ctx(request, "admin", user, section="audit", section_title="Audit logs", movements=movements)
     return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+
+# ────────────────────────────────────────────────────────────────────────
+# 3-Party Chat — Admin/SuperAdmin supervision entry point (Iter 32)
+# ────────────────────────────────────────────────────────────────────────
+async def _load_chat_context(transfer_id: str) -> tuple[dict, list, dict]:
+    """Fetch a transfer + its chat messages + participant name map for the
+    admin chat template. Raises HTTPException(404) if the transfer does not
+    exist."""
+    from fastapi import HTTPException
+    transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not transfer:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    messages = await db.chat_messages.find(
+        {"transfer_id": transfer_id}, {"_id": 0}
+    ).sort("created_at", 1).to_list(500)
+    # Participants
+    sender_name = (transfer.get("sender_snapshot") or {}).get("full_name")
+    if not sender_name and transfer.get("user_id"):
+        u = await db.users.find_one(
+            {"id": transfer["user_id"]},
+            {"_id": 0, "full_name": 1, "email": 1},
+        )
+        if u:
+            sender_name = u.get("full_name") or u.get("email") or "Expéditeur"
+    participants = {
+        "sender": {"name": sender_name or "Expéditeur"},
+        "agent": {
+            "name": (transfer.get("agent_snapshot") or {}).get("full_name") or "Non attribué",
+            "phone": (transfer.get("agent_snapshot") or {}).get("phone"),
+        },
+        "beneficiary": {"name": (transfer.get("beneficiary") or {}).get("full_name") or "Bénéficiaire"},
+    }
+    return transfer, messages, participants
+
+
+@router.get("/web/admin/transfers/{transfer_id}/chat", response_class=HTMLResponse)
+async def admin_transfer_chat_view(transfer_id: str, request: Request):
+    """Admin supervises the 3-party chat of a specific transfer."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    from fastapi import HTTPException
+    try:
+        transfer, messages, participants = await _load_chat_context(transfer_id)
+    except HTTPException as e:
+        ctx = _panel_base_ctx(request, "admin", user, section="transfers",
+                              section_title="Transferts",
+                              error=e.detail, transfers=[])
+        return templates.TemplateResponse("panels/admin.html", ctx)
+    ctx = _panel_base_ctx(
+        request, "admin", user, section="chat",
+        section_title=f"Chat #{transfer_id[:8]}",
+        transfer=transfer, messages=messages, participants=participants,
+        sidebar_role_path="admin",
+    )
+    return templates.TemplateResponse("panels/admin_chat.html", ctx)
+
+
+@router.post("/web/admin/transfers/{transfer_id}/chat", response_class=HTMLResponse)
+async def admin_transfer_chat_send(
+    transfer_id: str,
+    request: Request,
+    content: str = Form(...),
+    csrf_token: str = Form(""),
+):
+    """Admin posts a message tagged with role='admin' into the 3-party chat."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    # CSRF is validated by the middleware, but double-check the field is present
+    if not csrf_token:
+        return RedirectResponse(
+            url=f"{_url_prefix(request) if False else ''}/admin/transfers/{transfer_id}/chat?err=csrf",
+            status_code=303,
+        )
+    # Verify transfer exists
+    transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not transfer:
+        return RedirectResponse(url="/admin/transfers?err=notfound", status_code=303)
+    # Ensure a chat room exists (auto-create)
+    room = await db.chat_rooms.find_one({"transfer_id": transfer_id})
+    if not room:
+        await db.chat_rooms.insert_one({
+            "transfer_id": transfer_id, "open": True,
+            "created_at": iso(now_utc()),
+        })
+    from core.security import gen_id
+    msg = (content or "").strip()
+    if msg:
+        await db.chat_messages.insert_one({
+            "id": gen_id(),
+            "transfer_id": transfer_id,
+            "role": "admin",
+            "author_name": user.get("full_name") or user.get("email") or "Support",
+            "content": msg[:500],
+            "created_at": iso(now_utc()),
+        })
+    # Redirect back (PRG pattern) — use the panel URL, PanelHostRewriteMiddleware
+    # rewrites /admin/... to /api/web/admin/... internally.
+    return RedirectResponse(
+        url=f"/admin/transfers/{transfer_id}/chat", status_code=303
+    )

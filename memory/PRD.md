@@ -232,3 +232,26 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 - `docs/PANELS_URLS.md` — URLs officielles finales (9 URLs publiques + 5 panels)
 - `docs/DEPLOYMENT_STATE_OVH.md` — État déploiement + prochaines actions user
 
+
+## Iteration 32 — E2E cash transfer + Admin chat entry (2026-09-23)
+
+### Task 1 ✅ E2E cash transfer flow test
+- `backend/tests/test_e2e_cash_transfer_flow.py` — couvre les 9 phases du flux :
+  Client login → wallet check → FX rate → draft → confirm (débit escrow) →
+  auction auto-assignment → agent auth via JWT direct → start pickup → validate-code → complete → vérif commission + status COMPLETED.
+- Test passe en ~33s. Restreint l'auction aux agents user-linked pour reproductibilité.
+- Seed automatique du wallet client + agent_float XAF si manquant.
+
+### Task 2 ✅ 3-Party Chat Admin/Support entry point
+- Nouvelle route web panel `GET/POST /web/admin/transfers/{id}/chat` (backend/routers/web_panels/admin.py) — permet aux admin/super_admin d'entrer dans le chat d'un transfert et d'envoyer des messages tagués `role='admin'`.
+- Template `templates/panels/admin_chat.html` avec pill "Support" séparé et style visuel distinct.
+- Bouton "💬 Chat" ajouté dans la liste des transferts (`templates/panels/admin.html`).
+- Frontend `app/chat/[transferId].tsx` affiche désormais un pill "Support" quand un message admin existe ou quand l'utilisateur EST admin.
+- Backend `routers/chat.py` : `_simulate_agent_reply` est maintenant **gatée** — le bot ne répond que si l'agent assigné n'a PAS de `user_id` (agent simulateur). Si un vrai agent est en ligne, aucun bot ne pollue la conversation.
+
+### iOS Ad Hoc builds — État
+- Bloqué : EAS iOS exige un premier setup interactif du Distribution Certificate.
+- Documentation complète : `docs/IOS_BUILDS_STATUS.md` avec étapes manuelles pour l'utilisateur.
+- Scripts prêts : `scripts/trigger_ios_builds_background.sh` (relance non-interactive une fois credentials OK).
+- Android APKs déjà générés et disponibles sur `/download`.
+

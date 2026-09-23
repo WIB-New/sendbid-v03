@@ -13,6 +13,7 @@ import datetime as _dt
 from .utils import (
     _safe_date, _current_year, _url_prefix, _u, _marketing_ctx,
     _resolve_session, _panel_base_ctx, _login_page, _admin_kpis,
+    _agent_record,
 )
 
 

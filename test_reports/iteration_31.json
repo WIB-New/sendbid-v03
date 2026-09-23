@@ -1,0 +1,32 @@
+{
+  "summary": "Iteration 31 — APK direct-install links + full URL matrix. Created /app/backend/tests/test_iter31_apk_links.py with 27 tests covering: T1 portal /api/web/download contains BOTH APK URLs, T2 sendbid silo download contains ONLY sendbid apk (no paybid leak), T3 paybid silo download contains ONLY paybid apk (no sendbid leak), T4 full URL smoke test on 3 sites + 5 panels + sub-pages + health. Result: 27/27 PASSED (100%). Silo isolation confirmed: sendbid page does NOT reference paybid APK and vice-versa.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter31_apk_links.py",
+    "/app/test_reports/pytest/iter31_apk_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "download.html correctly uses {% if apk_sendbid_url %} / {% if apk_paybid_url %} conditionals so silo pages don't leak the other product's APK — verified via T2/T3.",
+    "marketing.py routes for sendbid/paybid download only pass their own APK key into the 'extra' dict, enforcing silo isolation server-side."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter31_apk_links.py (new)",
+    "/app/test_reports/pytest/iter31_apk_results.xml (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "not_tested_per_request"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "test_iter31_apk_links.py hits http://localhost:8001 by default (override with BACKEND_TEST_URL env). Verified: portal download page contains BOTH APK URLs; each scoped silo download page contains ONLY its own APK. All 24 marketing/panel/health endpoints return HTTP 200 with substantial HTML bodies.",
+  "rca_of_issue": "N/A — all tests pass on first substantive run. Initial spurious failure was a test-script assertion that required >50-byte body on /api/health (JSON returned 28 bytes); relaxed to only enforce large-body check for /api/web HTML routes. No production bug."
+}
