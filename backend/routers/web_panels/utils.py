@@ -64,17 +64,21 @@ def _current_year() -> int:
 
 def _url_prefix(request: Request) -> str:
     """
-    Retourne le pr\u00e9fixe d'URL \u00e0 utiliser pour les liens internes :
-    - Sur sendfloo.sendbid.app    -> '' (URLs propres : /pricing, /admin, ...)
-    - Sur sendbid.app/api/web/... -> '/api/web' (URLs internes Emergent)
+    Retourne le préfixe d'URL à utiliser pour les liens internes :
+      - sur les domaines de production                  → '' (URLs propres)
+      - sur emergentagent.com / preview                 → '/api/web'
 
-    D\u00e9tection via le header Host. Le sous-domaine d\u00e9di\u00e9 (sendfloo.*) signifie
-    que nginx fait d\u00e9j\u00e0 le rewrite vers /api/web/, donc on doit produire
-    des liens sans pr\u00e9fixe pour l'utilisateur.
+    Détection via header Host + variable d'env PANEL_BARE_URLS=1.
     """
-    host = (request.headers.get("host") or "").lower()
-    # Sous-domaine d\u00e9di\u00e9 : URLs propres
+    host = (request.headers.get("host") or "").lower().split(":")[0]
+    # Domaines de production directement mappés vers le backend
+    if host in {"api.sendbid.app", "www.sendbid.app", "sendbid.app", "sendfloo.sendbid.app"}:
+        return ""
+    # Anciens sous-domaines dédiés
     if host.startswith("sendfloo.") or host.startswith("panel.") or host.startswith("admin."):
+        return ""
+    import os as _os
+    if _os.environ.get("PANEL_BARE_URLS") == "1":
         return ""
     return "/api/web"
 

@@ -10,6 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from core.config import ALLOWED_ORIGINS, IS_PROD
 from core.csrf_middleware import CSRFMiddleware
+from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
 from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels
 from seed import seed_demo_data
@@ -30,6 +31,12 @@ app.add_middleware(
 
 # CSRF — protects /api/web/* HTML panels only (mobile API keeps stateless JWT flow)
 app.add_middleware(CSRFMiddleware)
+
+# Rewrite bare paths (/admin, /superadmin, /sendbid, /paybid, /partner, /agency,
+# /mobile-agent, /features, /pricing, /about, /faq, /download) to their
+# /api/web/* backend routes. Runs BEFORE CSRF so both work together.
+# Middleware order in Starlette is LIFO for requests (last added = first).
+app.add_middleware(PanelHostRewriteMiddleware)
 
 # Mount HTTP routers under /api
 api = APIRouter(prefix="/api")

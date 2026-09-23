@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="{% block meta_description %}SendFloo — Le transfert d'argent international réinventé. Enchère inversée 30s, 250+ pays, agents certifiés.{% endblock %}">
-<title>{% block title %}SendFloo — Transferts d'argent réinventés{% endblock %}</title>
+<meta name="description" content="{% block meta_description %}SENDBID + PAYBID — Plateforme fintech multi-produits : transferts internationaux par enchère inverse et paiements mobiles nouvelle génération.{% endblock %}">
+<title>{% block title %}SENDBID · PAYBID — Fintech nouvelle génération{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
@@ -18,6 +18,8 @@
     --gold: #D4AF37;
     --orange: #FFA500;
     --orange-dark: #CC7A00;
+    --brown: #54280f;
+    --brown-dark: #3D1C0A;
     --bg: #0A0E2E;
     --surface: #141938;
     --surface-2: #1A2046;
@@ -36,15 +38,19 @@
   /* === NAVBAR === */
   .nav { position: sticky; top: 0; z-index: 100; background: rgba(10,14,46,0.88); backdrop-filter: saturate(180%) blur(14px); -webkit-backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--border); }
   .nav-inner { max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .logo { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
-  .logo-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--navy-light), var(--emerald)); display: flex; align-items: center; justify-content: center; font-size: 18px; }
-  .nav-links { display: flex; gap: 6px; align-items: center; }
+  .logo { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; }
+  .logo-dual { display: flex; gap: 6px; align-items: center; }
+  .logo-mark { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; }
+  .logo-mark.sb { background: linear-gradient(135deg, var(--navy-light), var(--emerald)); color: white; }
+  .logo-mark.pb { background: linear-gradient(135deg, var(--brown), var(--orange)); color: white; }
+  .logo-slash { color: var(--text-dim); font-weight: 400; font-size: 20px; }
+  .nav-links { display: flex; gap: 4px; align-items: center; }
   .nav-links a { padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); border-radius: 8px; transition: all 0.2s; }
   .nav-links a:hover, .nav-links a.active { color: var(--text); background: rgba(255,255,255,0.06); }
   .nav-cta { padding: 10px 18px; background: var(--emerald); color: #001a0a !important; border-radius: 999px; font-weight: 700; font-size: 13px; }
   .nav-cta:hover { background: var(--emerald-dark) !important; transform: translateY(-1px); }
   .burger { display: none; background: none; border: 0; color: white; font-size: 24px; cursor: pointer; }
-  @media (max-width: 880px) {
+  @media (max-width: 980px) {
     .nav-links { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; padding: 16px 24px; background: var(--bg); border-bottom: 1px solid var(--border); display: none; }
     .nav-links.open { display: flex; }
     .nav-links a { padding: 12px 14px; }
@@ -60,6 +66,7 @@
   .btn-paybid { background: var(--orange); color: white; }
   .btn-paybid:hover { background: var(--orange-dark); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(255,165,0,0.4); }
   .btn-lg { padding: 18px 36px; font-size: 16px; }
+  .btn-sm { padding: 10px 18px; font-size: 13px; }
 
   /* === LAYOUT === */
   .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
@@ -71,6 +78,7 @@
   h3 { font-size: 22px; font-weight: 700; margin-bottom: 10px; font-family: 'Inter', sans-serif; letter-spacing: -0.01em; }
   .lead { font-size: 18px; color: var(--text-muted); max-width: 680px; margin: 0 auto 32px; }
   .eyebrow { display: inline-block; padding: 6px 14px; background: rgba(4,212,111,0.13); color: var(--emerald); border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 16px; }
+  .eyebrow.orange { background: rgba(255,165,0,0.13); color: var(--orange); }
   .center { text-align: center; }
   .grid { display: grid; gap: 24px; }
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
@@ -85,6 +93,8 @@
   .card:hover { transform: translateY(-4px); border-color: rgba(4,212,111,0.35); }
   .card-icon { font-size: 32px; margin-bottom: 14px; width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(135deg, rgba(4,212,111,0.15), rgba(2,42,107,0.4)); display: flex; align-items: center; justify-content: center; }
   .card p { color: var(--text-muted); font-size: 15px; }
+  .card-paybid .card-icon { background: linear-gradient(135deg, rgba(255,165,0,0.15), rgba(84,40,15,0.4)); }
+  .card-paybid:hover { border-color: rgba(255,165,0,0.35); }
 
   /* === FOOTER === */
   footer { background: #050722; padding: 64px 24px 32px; border-top: 1px solid var(--border); }
@@ -104,12 +114,16 @@
 <nav class="nav">
   <div class="nav-inner">
     <a href="{{ url_prefix }}/" class="logo">
-      <div class="logo-mark">💸</div>
-      SendFloo
+      <span class="logo-dual">
+        <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+      </span>
+      <span style="line-height:1">SENDBID<br><span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:2px">+ PAYBID</span></span>
     </a>
     <button class="burger" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
     <div class="nav-links" id="navLinks">
       <a href="{{ url_prefix }}/" class="{% if active == 'home' %}active{% endif %}">Accueil</a>
+      <a href="{{ url_prefix }}/sendbid" class="{% if active == 'sendbid' %}active{% endif %}">💸 Sendbid</a>
+      <a href="{{ url_prefix }}/paybid" class="{% if active == 'paybid' %}active{% endif %}">🏪 Paybid</a>
       <a href="{{ url_prefix }}/features" class="{% if active == 'features' %}active{% endif %}">Fonctionnalités</a>
       <a href="{{ url_prefix }}/pricing" class="{% if active == 'pricing' %}active{% endif %}">Tarifs</a>
       <a href="{{ url_prefix }}/about" class="{% if active == 'about' %}active{% endif %}">À propos</a>
@@ -125,33 +139,41 @@
   <div class="footer-inner">
     <div class="footer-grid">
       <div class="footer-col">
-        <div class="logo" style="margin-bottom:14px"><div class="logo-mark">💸</div>SendFloo</div>
-        <p style="color:var(--text-muted); font-size:14px; max-width:320px;">L'enchère inversée temps réel pour des transferts d'argent justes, rapides et sécurisés dans 250+ pays.</p>
+        <div class="logo" style="margin-bottom:14px">
+          <span class="logo-dual">
+            <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+          </span>
+          SENDBID + PAYBID
+        </div>
+        <p style="color:var(--text-muted); font-size:14px; max-width:340px;">L'écosystème fintech complet : <b style="color:var(--emerald)">Sendbid</b> pour envoyer, <b style="color:var(--orange)">Paybid</b> pour encaisser. Deux produits, un réseau, 250 pays.</p>
       </div>
       <div class="footer-col">
-        <h4>Produit</h4>
+        <h4>Produits</h4>
+        <a href="{{ url_prefix }}/sendbid">💸 Sendbid (client)</a>
+        <a href="{{ url_prefix }}/paybid">🏪 Paybid (agent)</a>
         <a href="{{ url_prefix }}/features">Fonctionnalités</a>
         <a href="{{ url_prefix }}/pricing">Tarifs</a>
         <a href="{{ url_prefix }}/download">Télécharger</a>
-        <a href="{{ url_prefix }}/faq">FAQ</a>
       </div>
       <div class="footer-col">
         <h4>Entreprise</h4>
         <a href="{{ url_prefix }}/about">À propos</a>
         <a href="{{ url_prefix }}/about#contact">Contact</a>
         <a href="{{ url_prefix }}/about#careers">Carrières</a>
-        <a href="{{ url_prefix }}/about#press">Presse</a>
+        <a href="{{ url_prefix }}/faq">FAQ</a>
       </div>
       <div class="footer-col">
         <h4>Espaces pro</h4>
+        <a href="{{ url_prefix }}/superadmin">👑 Super-Admin</a>
         <a href="{{ url_prefix }}/admin">🛡️ Admin</a>
-        <a href="{{ url_prefix }}/agent">👤 Agent</a>
-        <a href="{{ url_prefix }}/superagent">⭐ Super-Agent</a>
+        <a href="{{ url_prefix }}/partner">🌍 Partenaire</a>
+        <a href="{{ url_prefix }}/agency">🏦 Agence</a>
+        <a href="{{ url_prefix }}/mobile-agent">👤 Agent mobile</a>
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© {{ current_year }} SendFloo · Tous droits réservés.</div>
-      <div>Made with ♥ in France · 🇫🇷 🇨🇲 🇸🇳 🇨🇮</div>
+      <div>© {{ current_year }} SENDBID · PAYBID — Tous droits réservés.</div>
+      <div>Made with ♥ · 🇫🇷 🇨🇲 🇸🇳 🇨🇮 🇲🇱 🇧🇫</div>
     </div>
   </div>
 </footer>

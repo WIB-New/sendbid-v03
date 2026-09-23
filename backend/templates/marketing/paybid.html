@@ -1,0 +1,218 @@
+{% extends 'partials/base.html' %}
+{% block title %}PAYBID — L'app des agents et agences de paiement mobile{% endblock %}
+
+{% block extra_css %}
+  .hero-pb { padding: 100px 24px 80px; background: radial-gradient(ellipse at top right, rgba(255,165,0,0.25), transparent 55%), radial-gradient(ellipse at bottom left, rgba(84,40,15,0.6), transparent 55%), var(--bg); }
+  .hero-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 56px; align-items: center; }
+  @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; text-align: center; } .hero-visual { order: -1; } }
+  .hero-pb h1 .accent { background: linear-gradient(135deg, #FFA500, #FFC66E); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero-sub { font-size: 19px; color: var(--text-muted); margin: 20px 0 32px; max-width: 560px; }
+  @media (max-width: 980px) { .hero-sub { margin-left: auto; margin-right: auto; } }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  @media (max-width: 980px) { .hero-ctas { justify-content: center; } }
+  .kpi-band { display: flex; gap: 32px; margin-top: 40px; flex-wrap: wrap; }
+  @media (max-width: 980px) { .kpi-band { justify-content: center; } }
+  .kpi { text-align: center; }
+  .kpi .val { font-size: 32px; font-weight: 800; font-family: 'Playfair Display'; color: var(--orange); }
+  .kpi .lbl { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px; }
+
+  /* Phone paybid */
+  .hero-visual { position: relative; display: flex; justify-content: center; align-items: center; }
+  .phone { width: 280px; background: linear-gradient(180deg, #3D1C0A, #54280f); border-radius: 42px; padding: 14px; border: 3px solid #2A1408; box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,165,0,0.25); transform: rotate(4deg); animation: floatPb 6s ease-in-out infinite; }
+  @keyframes floatPb { 0%, 100% { transform: rotate(4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-12px); } }
+  .phone-notch { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 100px; height: 22px; background: #000; border-radius: 0 0 14px 14px; z-index: 2; }
+  .phone-screen { background: #1a0f06; border-radius: 32px; height: 540px; padding: 26px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .phone-header { font-size: 12px; color: rgba(255,255,255,0.55); text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+  .phone-alert { background: linear-gradient(135deg, #FFA500, #CC7A00); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 8px 24px rgba(255,165,0,0.5); }
+  .phone-alert .ic { font-size: 22px; margin-bottom: 4px; }
+  .phone-alert .txt { font-size: 13px; color: white; font-weight: 700; }
+  .phone-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(255,255,255,0.05); border-radius: 12px; font-size: 12px; color: white; }
+  .phone-badge { padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; background: var(--orange); color: white; }
+  .phone-cta { background: var(--orange); color: white; text-align: center; padding: 14px; border-radius: 14px; font-weight: 800; font-size: 14px; margin-top: auto; box-shadow: 0 8px 24px rgba(255,165,0,0.5); }
+  .phone-earnings { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; text-align: center; }
+  .phone-earnings .amt { font-size: 24px; font-weight: 800; color: var(--orange); }
+  .phone-earnings .lbl { font-size: 10px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  /* Levels */
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 32px; }
+  @media (max-width: 880px) { .levels { grid-template-columns: repeat(2, 1fr); } }
+  .level { padding: 28px 20px; border-radius: 20px; text-align: center; position: relative; }
+  .level-bronze { background: linear-gradient(135deg, #CD7F32, #8B4513); }
+  .level-silver { background: linear-gradient(135deg, #C0C0C0, #808080); color: #1a1a1a; }
+  .level-gold { background: linear-gradient(135deg, #D4AF37, #B8860B); }
+  .level-platinum { background: linear-gradient(135deg, #6B7280, #9CA3AF, #E5E7EB); color: #1a1a1a; }
+  .level .medal { font-size: 34px; margin-bottom: 10px; }
+  .level h4 { font-family: 'Playfair Display'; font-size: 22px; margin-bottom: 4px; }
+  .level .commission { font-size: 13px; opacity: 0.85; }
+  .level .criteria { font-size: 12px; margin-top: 12px; opacity: 0.9; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); }
+
+  /* Types agent */
+  .duo-agent { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+  @media (max-width: 880px) { .duo-agent { grid-template-columns: 1fr; } }
+  .type-card { background: var(--surface); padding: 40px 32px; border-radius: 20px; border: 1px solid var(--border); }
+  .type-card .icn { font-size: 44px; margin-bottom: 16px; }
+  .type-card h3 { font-family: 'Playfair Display'; font-size: 26px; margin-bottom: 8px; }
+  .type-card .lead-mini { color: var(--text-muted); font-size: 15px; margin-bottom: 20px; }
+  .type-card ul { list-style: none; padding: 0; margin-bottom: 24px; }
+  .type-card li { padding: 6px 0; padding-left: 24px; position: relative; font-size: 14px; color: var(--text-muted); }
+  .type-card li::before { content: '→'; position: absolute; left: 0; color: var(--orange); font-weight: 800; }
+
+  .cta-pb { background: linear-gradient(135deg, #3D1C0A 0%, #54280f 50%, #CC7A00 200%); padding: 80px 32px; border-radius: 32px; text-align: center; margin: 60px auto 0; max-width: 1100px; position: relative; overflow: hidden; }
+  .cta-pb h2 { color: white; font-size: 40px; margin-bottom: 16px; }
+{% endblock %}
+
+{% block body %}
+<section class="hero-pb">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow orange">🏪 PAYBID · AGENT</span>
+      <h1 class="serif">Encaissez, décaissez, <span class="accent">gagnez plus</span>.</h1>
+      <p class="hero-sub">Paybid est l'app des professionnels du cash & mobile money. Recevez les enchères Sendbid en temps réel, gérez votre float, et grimpez les niveaux <b>Bronze → Platine</b> pour des commissions bonifiées.</p>
+      <div class="hero-ctas">
+        <a href="{{ url_prefix }}/download" class="btn btn-paybid btn-lg">📱 Télécharger Paybid</a>
+        <a href="#niveaux" class="btn btn-outline btn-lg">Voir les niveaux</a>
+      </div>
+      <div class="kpi-band">
+        <div class="kpi"><div class="val">+35%</div><div class="lbl">Revenus moyens</div></div>
+        <div class="kpi"><div class="val">&lt; 30s</div><div class="lbl">Réponse enchère</div></div>
+        <div class="kpi"><div class="val">4.8/5</div><div class="lbl">Note agents</div></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="phone-header">Paybid Agent · en ligne</div>
+          <div class="phone-alert">
+            <div class="ic">🔔</div>
+            <div class="txt">Nouvelle enchère 450 € — 00:28</div>
+          </div>
+          <div class="phone-earnings">
+            <div class="amt">1 240 €</div>
+            <div class="lbl">Gains du mois</div>
+          </div>
+          <div class="phone-row"><span>Transferts semaine</span><span class="phone-badge">37</span></div>
+          <div class="phone-row"><span>Note client</span><span class="phone-badge">⭐ 4.9</span></div>
+          <div class="phone-row"><span>Niveau</span><span class="phone-badge" style="background:#D4AF37">🥇 Or</span></div>
+          <div class="phone-cta">Voir l'enchère →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Types agents -->
+<section class="section">
+  <div class="container">
+    <div class="center" style="margin-bottom:24px">
+      <span class="eyebrow orange">👥 Deux profils, une plateforme</span>
+      <h2 class="serif">Agent mobile ou agence — <span style="color:var(--orange)">à vous de choisir</span></h2>
+      <p class="lead">Que vous soyez indépendant sur le terrain ou que vous exploitiez plusieurs guichets, Paybid s'adapte.</p>
+    </div>
+    <div class="duo-agent">
+      <div class="type-card">
+        <div class="icn">👤</div>
+        <h3>Agent mobile</h3>
+        <p class="lead-mini">Personne physique. Vous opérez seul, sur votre zone.</p>
+        <ul>
+          <li>Recevez les enchères Sendbid en push</li>
+          <li>Encaissez cash, mobile money, virement</li>
+          <li>QR code de retrait sécurisé (HMAC 48 h)</li>
+          <li>Commissions instantanées sur votre wallet</li>
+          <li>Gagnez en autonomie · pas de manager</li>
+        </ul>
+        <a href="{{ url_prefix }}/mobile-agent" class="btn btn-paybid btn-sm">Devenir agent mobile →</a>
+      </div>
+      <div class="type-card">
+        <div class="icn">🏦</div>
+        <h3>Agence</h3>
+        <p class="lead-mini">Point fixe · plusieurs guichets · agents rattachés.</p>
+        <ul>
+          <li>Gérez plusieurs guichets sous un même toit</li>
+          <li>Supervisez agents mobiles rattachés</li>
+          <li>Compta consolidée · export CSV mensuel</li>
+          <li>Réconciliation float multi-devises</li>
+          <li>Statuts, permissions & rôles internes</li>
+        </ul>
+        <a href="{{ url_prefix }}/agency" class="btn btn-paybid btn-sm">Accéder au panel agence →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Levels -->
+<section class="section" id="niveaux" style="padding-top:0">
+  <div class="container">
+    <div class="center" style="margin-bottom:32px">
+      <span class="eyebrow orange">🏆 Progression gamifiée</span>
+      <h2 class="serif">Grimpez les niveaux, <span style="color:var(--orange)">boostez vos commissions</span></h2>
+      <p class="lead">Chaque niveau franchi vous ouvre plus de transferts, plus de bonus, plus de visibilité auprès des clients.</p>
+    </div>
+    <div class="levels">
+      <div class="level level-bronze">
+        <div class="medal">🥉</div>
+        <h4>Bronze</h4>
+        <div class="commission">Commission : 100%</div>
+        <div class="criteria">Départ · 0-20 transferts · Note ≥ 3.5</div>
+      </div>
+      <div class="level level-silver">
+        <div class="medal">🥈</div>
+        <h4>Argent</h4>
+        <div class="commission">+5% de bonus</div>
+        <div class="criteria">20-100 tx · Note ≥ 4.0 · &lt; 5% litiges</div>
+      </div>
+      <div class="level level-gold">
+        <div class="medal">🥇</div>
+        <h4>Or</h4>
+        <div class="commission">+12% de bonus</div>
+        <div class="criteria">100-500 tx · Note ≥ 4.5 · &lt; 2% litiges</div>
+      </div>
+      <div class="level level-platinum">
+        <div class="medal">💎</div>
+        <h4>Platine</h4>
+        <div class="commission">+25% + priorité enchères</div>
+        <div class="criteria">500+ tx · Note ≥ 4.8 · &lt; 0.5% litiges</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Comment ça marche -->
+<section class="section" style="padding-top:0; background:linear-gradient(135deg,rgba(255,165,0,0.06),transparent);border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="center" style="margin-bottom:56px">
+      <span class="eyebrow orange">⚡ Un jour type</span>
+      <h2 class="serif">Comment un agent Paybid gagne sa journée</h2>
+    </div>
+    <div class="grid grid-3" style="row-gap:56px">
+      <div class="card card-paybid">
+        <div class="card-icon">🔔</div>
+        <h3>Alerte push · nouvelle enchère</h3>
+        <p>Vous êtes disponible ? Une enchère de 450 € arrive dans votre zone. Vous avez 30 s pour proposer vos frais.</p>
+      </div>
+      <div class="card card-paybid">
+        <div class="card-icon">💰</div>
+        <h3>Client valide, cash reçu</h3>
+        <p>Le client vous choisit. Le montant est bloqué sur son wallet, la commission est réservée sur le vôtre.</p>
+      </div>
+      <div class="card card-paybid">
+        <div class="card-icon">🧾</div>
+        <h3>Décaissement au bénéficiaire</h3>
+        <p>QR code sécurisé, cash ou mobile money. Le bénéficiaire signe → commission créditée instantanément.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="padding-top:0">
+  <div class="cta-pb">
+    <h2 class="serif">Rejoignez le réseau Paybid <span style="color:var(--orange)">aujourd'hui</span></h2>
+    <p class="lead" style="color:rgba(255,255,255,0.9)">Inscription 100% en ligne · KYC en 5 min · Premier transfert dans l'heure.</p>
+    <div class="hero-ctas" style="justify-content:center">
+      <a href="{{ url_prefix }}/download" class="btn btn-paybid btn-lg">📱 Télécharger Paybid</a>
+      <a href="{{ url_prefix }}/agency" class="btn btn-outline btn-lg">🏦 Panel agence</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

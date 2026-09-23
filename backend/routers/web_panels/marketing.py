@@ -70,6 +70,18 @@ async def marketing_download(request: Request):
     return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download"))
 
 
+@router.get("/web/sendbid", response_class=HTMLResponse)
+async def marketing_sendbid(request: Request):
+    """Site produit SENDBID (transfert d'argent international)."""
+    return templates.TemplateResponse("marketing/sendbid.html", _marketing_ctx(request, "sendbid"))
+
+
+@router.get("/web/paybid", response_class=HTMLResponse)
+async def marketing_paybid(request: Request):
+    """Site produit PAYBID (encaissement / décaissement agents)."""
+    return templates.TemplateResponse("marketing/paybid.html", _marketing_ctx(request, "paybid"))
+
+
 @router.get("/web/superagent", response_class=HTMLResponse)
 async def superagent_dashboard(request: Request):
     user = await _resolve_session("superagent", request)

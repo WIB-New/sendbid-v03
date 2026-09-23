@@ -1,23 +1,31 @@
 version: "3.8"
 
 # =================================================================
-# Dokploy SENDBID / PAYBID — Docker Compose (juin 2026)
+# Dokploy SENDBID + PAYBID — Docker Compose (juin 2026)
 #
 # Cible : VPS OVH Ubuntu 26.04 avec Dokploy + Traefik.
 #
-# Domaines attendus (à créer en DNS chez le registrar) :
-#   sendbid.app          → frontend Sendbid (client)
-#   www.sendbid.app      → alias frontend Sendbid
-#   paybid.sendbid.app   → frontend Paybid (agent)
-#   api.sendbid.app      → backend FastAPI + Web Panels
+# Architecture :
+#   ┌──────────────────────────────────────────────────────────────┐
+#   │  api.sendbid.app  →  BACKEND FastAPI                         │
+#   │    /                → Site portail (SENDBID + PAYBID)        │
+#   │    /sendbid         → Site produit Sendbid                   │
+#   │    /paybid          → Site produit Paybid                    │
+#   │    /superadmin      → Panel Super-Admin                      │
+#   │    /admin           → Panel Admin                            │
+#   │    /partner         → Panel Partenaire                       │
+#   │    /agency          → Panel Agence                           │
+#   │    /mobile-agent    → Panel Agent mobile                     │
+#   │    /api/*           → API mobile (JWT)                       │
+#   └──────────────────────────────────────────────────────────────┘
 #
-# Toutes les variables sont injectées par Dokploy (Service > Environment).
-# Voir /app/deploy/.env.production.example pour la liste complète.
+# Le mobile (Expo) est packagé séparément via EAS Build (iOS / Android).
+# Les .env sont injectées par Dokploy — voir deploy/.env.production.example
 # =================================================================
 
 services:
   # ─────────────────────────────────────────────────────────────────
-  # MongoDB — base de données self-hosted (persistant sur volume)
+  # MongoDB — self-hosted, données persistées sur volume Docker
   # ─────────────────────────────────────────────────────────────────
   mongo:
     image: mongo:7
@@ -39,7 +47,7 @@ services:
       start_period: 40s
 
   # ─────────────────────────────────────────────────────────────────
-  # Backend FastAPI + Web Panels HTML + Websockets
+  # Backend FastAPI = api.sendbid.app (portail + sites + panels + API)
   # ─────────────────────────────────────────────────────────────────
   backend:
     build:
@@ -50,7 +58,7 @@ services:
       mongo:
         condition: service_healthy
     environment:
-      # ── Core (OBLIGATOIRE) ──
+      # ── Core ──
       MONGO_URL: ${MONGO_URL:-mongodb://${MONGO_ROOT_USER:-sendbid_admin}:${MONGO_ROOT_PASSWORD}@mongo:27017/${DB_NAME:-sendbid}?authSource=admin}
       DB_NAME: ${DB_NAME:-sendbid}
       ENVIRONMENT: ${ENVIRONMENT:-production}
@@ -58,8 +66,10 @@ services:
       QR_HMAC_SECRET: ${QR_HMAC_SECRET}
       CSRF_SECRET: ${CSRF_SECRET:-${JWT_SECRET}}
       PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://api.sendbid.app}
+      # active les URLs propres (/admin, /sendbid, etc.) sur ce backend
+      PANEL_BARE_URLS: "1"
 
-      # ── Comptes de démo/admin (OBLIGATOIRE au premier boot) ──
+      # ── Comptes bootstrap (créés au premier boot par seed.py) ──
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       DEMO_CLIENT_EMAIL: ${DEMO_CLIENT_EMAIL}
@@ -67,49 +77,28 @@ services:
       DEMO_CLIENT_PIN: ${DEMO_CLIENT_PIN}
 
       # ── CORS ──
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://sendbid.app,https://www.sendbid.app,https://paybid.sendbid.app}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://api.sendbid.app,https://sendbid.app,https://paybid.sendbid.app}
 
       # ── Stripe ──
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
 
-      # ── Twilio (SMS/OTP) ──
+      # ── Twilio / SendGrid / PayPal / DIDIT / Google / Forex / CinetPay / Emergent ──
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
-      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       TWILIO_FROM_PHONE: ${TWILIO_FROM_PHONE:-}
-
-      # ── SendGrid ──
       SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
       SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-noreply@sendbid.app}
-      SENDGRID_FROM_NAME: ${SENDGRID_FROM_NAME:-SENDBID}
-
-      # ── PayPal ──
       PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID:-}
       PAYPAL_SECRET: ${PAYPAL_SECRET:-}
       PAYPAL_MODE: ${PAYPAL_MODE:-live}
-      PAYPAL_PAYOUTS_ENABLED: ${PAYPAL_PAYOUTS_ENABLED:-false}
-
-      # ── Firebase push ──
-      FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-/app/secrets/firebase-service-account.json}
-
-      # ── KYC DIDIT ──
       DIDIT_API_KEY: ${DIDIT_API_KEY:-}
       DIDIT_WORKFLOW_ID: ${DIDIT_WORKFLOW_ID:-}
-
-      # ── Google Maps ──
       GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
-
-      # ── Forex ──
       FOREX_API_BASE: ${FOREX_API_BASE:-}
       FOREX_API_KEY: ${FOREX_API_KEY:-}
-
-      # ── CinetPay ──
       CINETPAY_API_KEY: ${CINETPAY_API_KEY:-}
       CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
-      CINETPAY_MODE: ${CINETPAY_MODE:-PROD}
-
-      # ── Emergent LLM ──
       EMERGENT_LLM_KEY: ${EMERGENT_LLM_KEY:-}
 
     expose:
@@ -119,67 +108,14 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 45s
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      # HTTPS
       - traefik.http.routers.sendbid-api.rule=Host(`api.sendbid.app`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
-    networks:
-      - dokploy-network
-
-  # ─────────────────────────────────────────────────────────────────
-  # Frontend SENDBID (client) — Expo Web statique servi par nginx
-  # ─────────────────────────────────────────────────────────────────
-  sendbid-frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        EXPO_PUBLIC_BACKEND_URL: ${EXPO_PUBLIC_BACKEND_URL:-https://api.sendbid.app}
-        EXPO_PUBLIC_STRIPE_PK: ${EXPO_PUBLIC_STRIPE_PK:-}
-        EXPO_PUBLIC_APP_VARIANT: sendbid
-        GOOGLE_MAPS_IOS_API_KEY: ${GOOGLE_MAPS_IOS_API_KEY:-}
-        GOOGLE_MAPS_ANDROID_API_KEY: ${GOOGLE_MAPS_ANDROID_API_KEY:-}
-    restart: always
-    expose:
-      - "80"
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-web.rule=Host(`sendbid.app`) || Host(`www.sendbid.app`)
-      - traefik.http.routers.sendbid-web.entrypoints=websecure
-      - traefik.http.routers.sendbid-web.tls.certresolver=letsencrypt
-      - traefik.http.services.sendbid-web.loadbalancer.server.port=80
-    networks:
-      - dokploy-network
-
-  # ─────────────────────────────────────────────────────────────────
-  # Frontend PAYBID (agent) — même code, APP_VARIANT=paybid
-  # ─────────────────────────────────────────────────────────────────
-  paybid-frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        EXPO_PUBLIC_BACKEND_URL: ${EXPO_PUBLIC_BACKEND_URL:-https://api.sendbid.app}
-        EXPO_PUBLIC_STRIPE_PK: ${EXPO_PUBLIC_STRIPE_PK:-}
-        EXPO_PUBLIC_APP_VARIANT: paybid
-        GOOGLE_MAPS_IOS_API_KEY: ${GOOGLE_MAPS_IOS_API_KEY:-}
-        GOOGLE_MAPS_ANDROID_API_KEY: ${GOOGLE_MAPS_ANDROID_API_KEY:-}
-    restart: always
-    expose:
-      - "80"
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.paybid-web.rule=Host(`paybid.sendbid.app`)
-      - traefik.http.routers.paybid-web.entrypoints=websecure
-      - traefik.http.routers.paybid-web.tls.certresolver=letsencrypt
-      - traefik.http.services.paybid-web.loadbalancer.server.port=80
     networks:
       - dokploy-network
 

@@ -1,169 +1,84 @@
-# PANELS WEB — Inventaire complet des URLs
+# 🌐 SENDBID + PAYBID — URLs officielles
 
-**Dernière mise à jour** : 17/09/2026 (Message 676 + suivi)
-
-Les panels HTML sont servis par FastAPI sous le préfixe `/api/web/`, redirigés via l'ingress Kubernetes. En prod (Dokploy), les sous-domaines dédiés remplaceront le préfixe.
-
----
-
-## 🏢 Panel Admin (rôles autorisés : `admin`, `super_admin`)
-
-| Section        | URL preview                                    | URL prod (Dokploy)                  |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/admin`                               | `https://admin.sendbid.app/`        |
-| Utilisateurs   | `/api/web/admin/users`                         | `https://admin.sendbid.app/users`   |
-| Agents         | `/api/web/admin/agents`                        | `https://admin.sendbid.app/agents`  |
-| Transferts     | `/api/web/admin/transfers`                     | `https://admin.sendbid.app/transfers`|
-| Enchères live  | `/api/web/admin/auctions`                      | `https://admin.sendbid.app/auctions`|
-| Wallets        | `/api/web/admin/wallets`                       | `https://admin.sendbid.app/wallets` |
-| Audit logs     | `/api/web/admin/audit`                         | `https://admin.sendbid.app/audit`   |
-
-**Login** : `admin@sendbid.app` / `Admin@123!`
-
-**Actions disponibles** :
-- 💳 Ajuster solde wallet (avec raison auditée)
-- 🛡️ Mettre à jour le KYC (tier + statut)
-- ⛔ Suspendre un compte
-- ✅ Approuver / ⏸️ Suspendre / ▶️ Réactiver un agent
-- 🔄 Forcer statut d'un transfert (COMPLETED, FROZEN, etc.)
-- 📥 **Export CSV transferts** (filtres : statut, pays, dates, montants, mode)
-- 📥 **Export CSV utilisateurs** (filtres : rôle, KYC, pays)
-- 📜 Consulter le journal d'audit
+Toute la plateforme est hébergée sur **`api.sendbid.app`** (backend FastAPI).
+Les applications mobiles (Sendbid & Paybid) sont packagées séparément via EAS Build.
 
 ---
 
-## 👑 Panel Super-Administrateur (rôle : `super_admin` UNIQUEMENT)
+## 🏛️ Sites publics
 
-| Section        | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/superadmin`                          | `https://super.sendbid.app/`        |
-
-**Login** : `superadmin@sendbid.app` / `SuperAdmin@123!`
-
-**Actions supplémentaires (destructives)** :
-- 🗑️ Suppression définitive d'utilisateur
-- 🗑️ Suppression définitive de transfert
-- 🔥 Reset absolu d'un wallet
-- 🎯 Forcer un KYC arbitraire (sans dossier)
-- 📊 Statistiques système complètes (`/api/superadmin-ops/system-stats`)
-
-**Endpoints super-admin exclusifs** :
-```
-DELETE /api/superadmin-ops/user/{id}?reason=...
-DELETE /api/superadmin-ops/transfer/{id}?reason=...
-POST   /api/superadmin-ops/user/grant-kyc
-POST   /api/superadmin-ops/wallet/reset
-GET    /api/superadmin-ops/system-stats
-```
+| URL | Description |
+|---|---|
+| **`https://api.sendbid.app/`** | Portail global (présente Sendbid + Paybid) |
+| **`https://api.sendbid.app/sendbid`** | Site produit **Sendbid** (transfert client) |
+| **`https://api.sendbid.app/paybid`** | Site produit **Paybid** (agent) |
+| `https://api.sendbid.app/features` | Fonctionnalités |
+| `https://api.sendbid.app/pricing` | Tarifs |
+| `https://api.sendbid.app/about` | À propos |
+| `https://api.sendbid.app/faq` | FAQ |
+| `https://api.sendbid.app/download` | Télécharger l'app mobile |
 
 ---
 
-## 🤝 Panel Partenaire (rôle : `partner_admin`, `super_admin`)
+## 🎛️ Panels d'administration (5 rôles)
 
-| Section        | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/partner`                             | `https://partner.sendbid.app/`      |
-
-**Login** : `partner@sendbid.app` / `Partner@123!`
-
-Vue restreinte à la zone géographique du partenaire (champ `user.zone` / `partner_zone`).
-
----
-
-## 🏦 Panel Agence (rôles : `agent_admin`, `super_agent`, `super_admin`)
-
-| Section        | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/agency`                              | `https://agency.paybid.app/`        |
-| Guichets       | `/api/web/agency/guichets`                     | `https://agency.paybid.app/guichets`|
-| Opérations     | `/api/web/agency/operations`                   | `https://agency.paybid.app/operations`|
-| Transferts     | `/api/web/agency/transfers`                    | `https://agency.paybid.app/transfers`|
-
-**Login** : `agency@paybid.app` / `Agency@123!`
-
-Piloté par le manager d'agence — vue restreinte aux guichets rattachés (agents dont `parent_agent_id = user.id`) et à leurs opérations.
+| Rôle | URL | Périmètre |
+|---|---|---|
+| 👑 **Super-Admin** | `https://api.sendbid.app/superadmin` | Supervise les Admins · gouvernance · config système |
+| 🛡️ **Admin** | `https://api.sendbid.app/admin` | Toutes opérations · KYC · litiges · wallets · exports |
+| 🌍 **Partenaire** | `https://api.sendbid.app/partner` | Gère agents & agences de sa zone (SN/ML/BF etc.) |
+| 🏦 **Agence** | `https://api.sendbid.app/agency` | Point fixe · guichets · agents rattachés |
+| 👤 **Agent mobile** | `https://api.sendbid.app/mobile-agent` | Terrain · encaissement · décaissement (indépendant) |
 
 ---
 
-## 👨‍💼 Panel Agent (rôles : `agent`, `super_agent`)
+## 🔌 API mobile (JWT Bearer)
 
-| Section        | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/agent`                               | `https://agent.paybid.app/`         |
-| Enchères       | `/api/web/agent/auctions`                      | `https://agent.paybid.app/auctions` |
-| Transferts     | `/api/web/agent/transfers`                     | `https://agent.paybid.app/transfers`|
-| Float          | `/api/web/agent/float`                         | `https://agent.paybid.app/float`    |
-| Gains          | `/api/web/agent/earnings`                      | `https://agent.paybid.app/earnings` |
+Les apps Sendbid & Paybid appellent :
 
-**Login** : `agent@paybid.app` / `Agent@123!`
+| Base URL | Méthode |
+|---|---|
+| `https://api.sendbid.app/api/*` | JWT dans `Authorization: Bearer …` |
 
-Interface complète pour un agent Paybid : voir ses enchères, transferts en cours, fonds de caisse, gains cumulés.
+Endpoints principaux : `/api/auth/*`, `/api/wallet/*`, `/api/transfers/*`,
+`/api/chat/*`, `/api/beneficiaries/*`, `/api/payment-methods/*`,
+`/api/notifications/register-token`, etc.
 
 ---
 
-## 🌟 Panel Super-Agent (rôle : `super_agent`)
+## 🌐 Domaines DNS à configurer (chez le registrar)
 
-| Section        | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Tableau de bord| `/api/web/superagent`                          | `https://superagent.sendbid.app/`   |
-| Agents rattachés| `/api/web/superagent/agents`                  | `https://superagent.sendbid.app/agents`|
-| Transferts     | `/api/web/superagent/transfers`                | `https://superagent.sendbid.app/transfers`|
-| Gains          | `/api/web/superagent/earnings`                 | `https://superagent.sendbid.app/earnings`|
-
-**Login** : `superagent@sendbid.app` / `Super@123!`
-
-Vue d'un super-agent qui coordonne un réseau d'agents mobiles.
+| Enregistrement | Type | Valeur |
+|---|---|---|
+| `api.sendbid.app` | A | `51.254.221.7` |
+| `sendbid.app` | A | `51.254.221.7` *(optionnel — redirige vers `/sendbid`)* |
+| `www.sendbid.app` | A | `51.254.221.7` *(optionnel)* |
+| `paybid.sendbid.app` | A | `51.254.221.7` *(optionnel — redirige vers `/paybid`)* |
 
 ---
 
-## 🌐 Pages Marketing (publiques, pas d'auth requise)
+## 🔐 Comptes de démonstration
 
-| Page           | URL preview                                    | URL prod                            |
-|----------------|------------------------------------------------|-------------------------------------|
-| Landing        | `/api/web/`                                    | `https://sendbid.app/`              |
-| Features       | `/api/web/features`                            | `https://sendbid.app/features`      |
-| Pricing        | `/api/web/pricing`                             | `https://sendbid.app/pricing`       |
-| FAQ            | `/api/web/faq`                                 | `https://sendbid.app/faq`           |
-| À propos       | `/api/web/about`                               | `https://sendbid.app/about`         |
-| Download       | `/api/web/download`                            | `https://sendbid.app/download`      |
+Voir `/app/memory/test_credentials.md`.
 
----
-
-## 🔐 Login / Logout
-
-Chaque panel utilise le même mécanisme :
-- `POST /api/web/{role}/login` avec `email` + `password` (form-encoded) → 303 redirect + cookie `sb_web_session_{role}` (JWT httponly, samesite=lax, 12h)
-- `POST /api/web/{role}/logout` → efface le cookie
-
-Rôles valides pour `{role}` : `admin`, `superadmin`, `partner`, `agency`, `agent`, `superagent`
+| Panel | Email | Mot de passe |
+|---|---|---|
+| Super-Admin | `superadmin@sendbid.app` | `SuperAdmin@123!` |
+| Admin | `admin@sendbid.app` | `Admin@123!` |
+| Partenaire | `partner@sendbid.app` | `Partner@123!` |
+| Agence | `agency@paybid.app` | `Agency@123!` |
+| Agent mobile | `agent@paybid.app` | `Agent@123!` |
 
 ---
 
-## 🔌 API JSON — Endpoints admin-ops (Bearer OU cookie)
+## ✨ Notes techniques
 
-Utilisables **depuis le navigateur** (cookie session) **ou depuis l'app mobile** (Bearer JWT).
+- Les URLs propres (`/admin`, `/sendbid`, etc.) sont automatiquement mappées
+  vers `/api/web/*` par la middleware **`PanelHostRewriteMiddleware`** quand :
+  - Host = `api.sendbid.app` (prod), ou
+  - Variable d'env `PANEL_BARE_URLS=1` (dev)
+- Protection **CSRF** double-submit-cookie sur tous les POST panels (`sb_csrf`)
+- Auth cookie panels : `sb_web_session_<role>` (HttpOnly, SameSite=Lax, 24h)
+- Auth mobile : `Authorization: Bearer <jwt>` (stateless)
 
-### Admin + Super-Admin
-```
-GET  /api/admin-ops/dashboard                    Stats + audit récent
-POST /api/admin-ops/kyc/update                   Approuver/refuser KYC
-POST /api/admin-ops/wallet/adjust                Ajuster solde (delta signé + raison)
-POST /api/admin-ops/user/update                  Modifier profil / suspendre
-POST /api/admin-ops/transfer/override-status     Forcer statut transfert
-POST /api/admin-ops/beneficiary/delete           Supprimer bénéficiaire
-GET  /api/admin-ops/audit-log?limit=100          Journal complet
-GET  /api/admin-ops/export/transfers.csv         Export CSV filtré (statut, pays, dates, montants, mode, agent)
-GET  /api/admin-ops/export/users.csv             Export CSV filtré (rôle, KYC, pays)
-POST /api/admin/agents/moderate                  Modérer un agent (approve/reject/suspend/reactivate)
-```
-
-### Super-Admin uniquement
-```
-DELETE /api/superadmin-ops/user/{id}?reason=...  Suppression définitive user
-DELETE /api/superadmin-ops/transfer/{id}         Suppression définitive transfert
-POST   /api/superadmin-ops/user/grant-kyc        Forcer KYC arbitraire
-POST   /api/superadmin-ops/wallet/reset          Reset absolu du solde
-GET    /api/superadmin-ops/system-stats          Stats système
-```
-
-Toutes les mutations sont journalisées dans `db.admin_audit_log`.
+*Dernière mise à jour : juin 2026*

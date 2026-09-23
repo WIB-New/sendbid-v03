@@ -202,3 +202,33 @@ OTP email/SMS (DEV only), reset password (DEV only), Didit KYC, Apple/Google Pay
 - Déployer via docker-compose.yml en remplissant les variables `.env`
 - Uploader clé APNs `.p8` sur dashboard Expo pour builds iOS Store
 - Migration i18n complète (39 fichiers) — non commencée, à planifier
+
+## Session juin 2026 (suite) — Sites web + Panels URLs propres + Déploiement live OVH
+
+### Task 6 ✅ Sites publics multi-produits
+- **Portail global** `api.sendbid.app/` : hero double gradient Sendbid/Paybid, stats live DB, écosystème 5 rôles, CTA final
+- **Site Sendbid** `api.sendbid.app/sendbid` : hero avec mockup enchère live 30s, comment ça marche, corridors (8 flags), comparatif vs banques/Wise/Western Union
+- **Site Paybid** `api.sendbid.app/paybid` : hero mockup alertes push agent, agent mobile vs agence, niveaux gamifiés Bronze→Platine avec bonus, journée type
+- Nav globale rebrand SENDBID+PAYBID avec logo dual S/P, dark theme cohérent, responsive
+- Footer avec liens vers 5 panels
+
+### Task 7 ✅ URLs propres pour les 5 panels
+- Middleware `core/panel_rewrite_middleware.py` (pure ASGI) : rewrite `/admin`, `/superadmin`, `/agency`, `/partner`, `/mobile-agent`, `/sendbid`, `/paybid`, `/features`, `/pricing`, `/faq`, `/download`, `/about` → `/api/web/*`
+- Aliases : `/mobile-agent` → `/api/web/agent`
+- Activation par Host `api.sendbid.app` ou env `PANEL_BARE_URLS=1`
+- `_url_prefix()` mis à jour pour renvoyer `""` sur ces hosts (liens propres)
+- CSRF + auth cookies inchangés (compatibles avec les 2 formes d'URL)
+
+### Task 8 ✅ Déploiement live OVH (Traefik + Docker)
+- Code uploadé en `/home/ubuntu/sendbid/` sur `51.254.221.7`
+- 2 conteneurs Docker : `sendbid-mongo-1` (healthy) + `sendbid-backend-1` (healthy)
+- Traefik dynamique config : `/etc/dokploy/traefik/dynamic/sendbid.yml` (HTTP + HTTPS + LetsEncrypt)
+- Secrets générés (JWT_SECRET, QR_HMAC_SECRET, CSRF_SECRET, MONGO_PASSWORD)
+- **Tests validés via Host: api.sendbid.app** : tous les endpoints (portail, sendbid, paybid, 5 panels, /api/health) → HTTP 200
+- Prêt pour production dès que DNS `api.sendbid.app` → `51.254.221.7`
+- SSL Let's Encrypt auto-provisionné à la première requête HTTPS
+
+### Docs mis à jour
+- `docs/PANELS_URLS.md` — URLs officielles finales (9 URLs publiques + 5 panels)
+- `docs/DEPLOYMENT_STATE_OVH.md` — État déploiement + prochaines actions user
+
