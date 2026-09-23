@@ -103,10 +103,11 @@ def _get_csrf_token(request: Request) -> str:
     return token
 
 
-def _marketing_ctx(request: Request, active: str = "", extra: Optional[dict] = None) -> dict:
+def _marketing_ctx(request: Request, active: str = "", extra: Optional[dict] = None, variant: Optional[str] = None) -> dict:
     ctx = {
         "request": request,
         "active": active,
+        "variant": variant or "portal",  # 'portal' | 'sendbid' | 'paybid'
         "current_year": _current_year(),
         "url_prefix": _url_prefix(request),
         "csrf_token": _get_csrf_token(request),

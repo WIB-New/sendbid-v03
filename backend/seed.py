@@ -52,10 +52,18 @@ async def seed_demo_data():
         {"email": "superagent@sendbid.app", "pwd": "Super@123!",      "role": "super_agent",   "name": "Super-Agent Demo",   "pid": "SBSAGT"},
         # NOUVEAU — Point 5 Message 676 : compte manager d'agence (rôle agent_admin) qui pilote un réseau d'agences+guichets
         {"email": "agency@paybid.app",      "pwd": "Agency@123!",     "role": "agent_admin",   "name": "Manager Agence Demo","pid": "PBAGCY"},
+        # ── NOUVEAUX comptes démo juin 2026 ──
+        {"email": "boss@sendbid.app",       "pwd": "Boss@2026",       "role": "super_admin",   "name": "Boss Sendbid",       "pid": "SBBOSS"},
+        {"email": "manager@sendbid.app",    "pwd": "Manager@2026",    "role": "admin",         "name": "Manager Sendbid",    "pid": "SBMNGR"},
+        {"email": "hub@sendbid.app",        "pwd": "Hub@2026",        "role": "partner_admin", "name": "Hub Afrique de l'Ouest", "pid": "SBHUB2"},
+        {"email": "hq@paybid.app",          "pwd": "Hq@2026",         "role": "agent_admin",   "name": "HQ Agence Paybid",   "pid": "PBHQ01"},
     ]
     for a in extra_admins:
         existing = await db.users.find_one({"email": a["email"]})
         partner_zones = ["SN", "ML", "BF"] if a["role"] == "partner_admin" else []
+        # Le nouveau partenaire "hub@sendbid.app" pilote une zone plus large
+        if a.get("email") == "hub@sendbid.app":
+            partner_zones = ["SN", "ML", "BF", "CI", "TG", "BJ", "NE"]
         if not existing:
             await db.users.insert_one({
                 "id": gen_id(), "profile_id": a["pid"], "email": a["email"], "phone": "+33000000001",
@@ -195,6 +203,65 @@ async def seed_demo_data():
         })
         # Wallet for agent earnings (FCFA)
         await db.wallets.insert_one({"id": gen_id(), "user_id": agent_user_id, "balance": 4250.0, "currency": "EUR", "created_at": iso(now_utc())})
+
+    # ── NOUVEAUX comptes démo juin 2026 : agent mobile + client ──
+    # Agent mobile "runner@paybid.app" — indépendant Dakar
+    if not await db.users.find_one({"email": "runner@paybid.app"}):
+        runner_user_id = gen_id()
+        runner_profile_id = gen_id()
+        await db.users.insert_one({
+            "id": runner_user_id, "profile_id": "PB100999", "email": "runner@paybid.app",
+            "phone": "+221770000123", "full_name": "Fatou Ndiaye",
+            "password_hash": hash_password("Runner@2026"),
+            "pin_hash": hash_password("654321"),
+            "pin_attempts": 0, "pin_locked_until": None,
+            "email_verified": True, "phone_verified": True,
+            "kyc_tier": 2, "kyc_status": "verified",
+            "loyalty_level": "Silver", "loyalty_points": 350,
+            "biometric_enabled": False, "biometric_token": None,
+            "avatar_url": "https://i.pravatar.cc/150?img=47",
+            "language": "fr", "theme": "light",
+            "notif_prefs": {"push": True, "email": True, "sms": True},
+            "role": "agent",
+            "agent_id": runner_profile_id,
+            "city": "Dakar",
+            "created_at": iso(now_utc()),
+        })
+        await db.agents.insert_one({
+            "id": runner_profile_id, "user_id": runner_user_id,
+            "profile_id": "PB100999", "full_name": "Fatou Ndiaye",
+            "city": "Dakar", "country_code": "SN", "country": "SN",
+            "address": "Médina, Rue 15", "lat": 14.6900, "lng": -17.4500,
+            "rating": 4.6, "transfers_count": 62, "avatar_url": "https://i.pravatar.cc/150?img=47",
+            "floo_balance": 850.0, "wallet_balance": 850.0,
+            "cash_capacity": 2500.0, "negative_claims": 0,
+            "gamification_points": 320, "days_active": 45,
+            "available": True, "suspended": False, "has_overdue_transfer": False,
+            "delivery_modes": ["cash", "momo"], "kyc_tier": 2, "kyc_status": "verified",
+            "agent_type": "independent", "status": "approved",
+            "phone": "+221770000123", "created_at": iso(now_utc()),
+        })
+        await db.wallets.insert_one({"id": gen_id(), "user_id": runner_user_id, "balance": 850.0, "currency": "EUR", "created_at": iso(now_utc())})
+
+    # Client démo "demo@sendbid.app" — KYC Silver, wallet 500 €
+    if not await db.users.find_one({"email": "demo@sendbid.app"}):
+        demo2_id = gen_id()
+        await db.users.insert_one({
+            "id": demo2_id, "profile_id": "SB100999", "email": "demo@sendbid.app",
+            "phone": "+33611223344", "full_name": "Camille Demo",
+            "password_hash": hash_password("Demo@2026"),
+            "pin_hash": hash_password("246810"),
+            "pin_attempts": 0, "pin_locked_until": None,
+            "email_verified": True, "phone_verified": True,
+            "kyc_tier": 1, "kyc_status": "verified",
+            "loyalty_level": "Silver", "loyalty_points": 120,
+            "biometric_enabled": False, "biometric_token": None,
+            "avatar_url": "https://i.pravatar.cc/150?img=32",
+            "language": "fr", "theme": "light",
+            "notif_prefs": {"push": True, "email": True, "sms": False},
+            "role": "user", "created_at": iso(now_utc()),
+        })
+        await db.wallets.insert_one({"id": gen_id(), "user_id": demo2_id, "balance": 500.0, "currency": "EUR", "created_at": iso(now_utc())})
 
     # Seeded agents (with realistic city geocoordinates for Maps integration)
     if await db.agents.count_documents({}) == 0:

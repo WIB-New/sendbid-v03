@@ -115,15 +115,33 @@
   <div class="nav-inner">
     <a href="{{ url_prefix }}/" class="logo">
       <span class="logo-dual">
-        <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+        {% if variant == 'paybid' %}
+          <span class="logo-mark pb">P</span>
+        {% elif variant == 'sendbid' %}
+          <span class="logo-mark sb">S</span>
+        {% else %}
+          <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+        {% endif %}
       </span>
-      <span style="line-height:1">SENDBID<br><span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:2px">+ PAYBID</span></span>
+      <span style="line-height:1">
+        {% if variant == 'paybid' %}
+          PAYBID<br><span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:2px">AGENT · ENCAISSEMENT</span>
+        {% elif variant == 'sendbid' %}
+          SENDBID<br><span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:2px">CLIENT · TRANSFERT</span>
+        {% else %}
+          SENDBID<br><span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:2px">+ PAYBID</span>
+        {% endif %}
+      </span>
     </a>
     <button class="burger" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
     <div class="nav-links" id="navLinks">
       <a href="{{ url_prefix }}/" class="{% if active == 'home' %}active{% endif %}">Accueil</a>
+      {% if variant != 'paybid' %}
       <a href="{{ url_prefix }}/sendbid" class="{% if active == 'sendbid' %}active{% endif %}">💸 Sendbid</a>
+      {% endif %}
+      {% if variant != 'sendbid' %}
       <a href="{{ url_prefix }}/paybid" class="{% if active == 'paybid' %}active{% endif %}">🏪 Paybid</a>
+      {% endif %}
       <a href="{{ url_prefix }}/features" class="{% if active == 'features' %}active{% endif %}">Fonctionnalités</a>
       <a href="{{ url_prefix }}/pricing" class="{% if active == 'pricing' %}active{% endif %}">Tarifs</a>
       <a href="{{ url_prefix }}/about" class="{% if active == 'about' %}active{% endif %}">À propos</a>
@@ -141,16 +159,32 @@
       <div class="footer-col">
         <div class="logo" style="margin-bottom:14px">
           <span class="logo-dual">
-            <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+            {% if variant == 'paybid' %}
+              <span class="logo-mark pb">P</span>
+            {% elif variant == 'sendbid' %}
+              <span class="logo-mark sb">S</span>
+            {% else %}
+              <span class="logo-mark sb">S</span><span class="logo-slash">·</span><span class="logo-mark pb">P</span>
+            {% endif %}
           </span>
-          SENDBID + PAYBID
+          {% if variant == 'paybid' %}PAYBID
+          {% elif variant == 'sendbid' %}SENDBID
+          {% else %}SENDBID + PAYBID{% endif %}
         </div>
-        <p style="color:var(--text-muted); font-size:14px; max-width:340px;">L'écosystème fintech complet : <b style="color:var(--emerald)">Sendbid</b> pour envoyer, <b style="color:var(--orange)">Paybid</b> pour encaisser. Deux produits, un réseau, 250 pays.</p>
+        <p style="color:var(--text-muted); font-size:14px; max-width:340px;">
+          {% if variant == 'paybid' %}
+            L'app des professionnels du cash & mobile money. Recevez les enchères, gérez votre float, grimpez les niveaux Bronze → Platine.
+          {% elif variant == 'sendbid' %}
+            La première plateforme de transfert international par enchère inverse temps réel. 250 pays, meilleur taux garanti.
+          {% else %}
+            L'écosystème fintech complet : <b style="color:var(--emerald)">Sendbid</b> pour envoyer, <b style="color:var(--orange)">Paybid</b> pour encaisser. Deux produits, un réseau, 250 pays.
+          {% endif %}
+        </p>
       </div>
       <div class="footer-col">
         <h4>Produits</h4>
-        <a href="{{ url_prefix }}/sendbid">💸 Sendbid (client)</a>
-        <a href="{{ url_prefix }}/paybid">🏪 Paybid (agent)</a>
+        {% if variant != 'paybid' %}<a href="{{ url_prefix }}/sendbid">💸 Sendbid (client)</a>{% endif %}
+        {% if variant != 'sendbid' %}<a href="{{ url_prefix }}/paybid">🏪 Paybid (agent)</a>{% endif %}
         <a href="{{ url_prefix }}/features">Fonctionnalités</a>
         <a href="{{ url_prefix }}/pricing">Tarifs</a>
         <a href="{{ url_prefix }}/download">Télécharger</a>

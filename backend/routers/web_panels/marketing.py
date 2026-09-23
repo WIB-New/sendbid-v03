@@ -73,13 +73,13 @@ async def marketing_download(request: Request):
 @router.get("/web/sendbid", response_class=HTMLResponse)
 async def marketing_sendbid(request: Request):
     """Site produit SENDBID (transfert d'argent international)."""
-    return templates.TemplateResponse("marketing/sendbid.html", _marketing_ctx(request, "sendbid"))
+    return templates.TemplateResponse("marketing/sendbid.html", _marketing_ctx(request, "sendbid", variant="sendbid"))
 
 
 @router.get("/web/paybid", response_class=HTMLResponse)
 async def marketing_paybid(request: Request):
     """Site produit PAYBID (encaissement / décaissement agents)."""
-    return templates.TemplateResponse("marketing/paybid.html", _marketing_ctx(request, "paybid"))
+    return templates.TemplateResponse("marketing/paybid.html", _marketing_ctx(request, "paybid", variant="paybid"))
 
 
 @router.get("/web/superagent", response_class=HTMLResponse)
