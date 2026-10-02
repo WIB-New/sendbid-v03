@@ -16,14 +16,22 @@ export default function PaybidAgencyOps() {
   const router = useRouter();
   const [ops, setOps] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setError(null);
     try {
-      const r = await api.get("/agent/agency/operations?limit=100").catch(() => ({ data: [] }));
+      const r = await api.get("/agent/agency/operations?limit=100");
       setOps(r.data?.items || r.data || []);
-    } catch {}
-    finally { setRefreshing(false); }
+    } catch (e: any) {
+      const status = e?.response?.status;
+      setError(
+        status === 403
+          ? "Vue réservée au responsable d'agence. Un guichet ne voit que ses propres opérations (compte commun)."
+          : e?.response?.data?.detail || "Impossible de charger les opérations. Tirez pour réessayer."
+      );
+    } finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -36,11 +44,16 @@ export default function PaybidAgencyOps() {
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Opérations agence</TText>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
-        {ops.length === 0 ? (
+        {error ? (
+          <View style={styles.empty}>
+            <Ionicons name="alert-circle-outline" size={42} color="#B91C1C" />
+            <TText variant="caption" color="#B91C1C" style={{ marginTop: 8, textAlign: "center" }}>{error}</TText>
+          </View>
+        ) : ops.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="people-outline" size={42} color={paybidColors.neutrals.textTertiary} />
             <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8, textAlign: "center" }}>
-              Vue consolidée des opérations de tous les agents de votre agence.{"\n"}Bientôt disponible.
+              Aucune opération agence pour le moment.
             </TText>
           </View>
         ) : ops.map((op: any) => (

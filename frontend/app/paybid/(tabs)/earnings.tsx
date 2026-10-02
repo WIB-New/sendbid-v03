@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, FlatList } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, FlatList, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
@@ -15,14 +15,30 @@ export default function PaybidEarnings() {
   const [data, setData] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     setRefreshing(true);
-    try { const r = await api.get("/agent/earnings", { params: { days: 30 } }); setData(r.data); } catch {}
+    setLoadError(null);
+    try { const r = await api.get("/agent/earnings", { params: { days: 30 } }); setData(r.data); }
+    catch (e: any) { setLoadError(e?.response?.data?.detail || "Impossible de charger les gains. Tirez pour réessayer."); }
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  if (!data) return null;
+  if (!data) return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
+      <Ionicons name={loadError ? "alert-circle-outline" : "trending-up"} size={40} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+        {loadError || "Chargement…"}
+      </TText>
+      {loadError ? (
+        <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
+          <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+        </TouchableOpacity>
+      ) : null}
+    </SafeAreaView>
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>

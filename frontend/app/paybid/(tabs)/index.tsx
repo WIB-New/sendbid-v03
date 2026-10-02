@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing, Alert } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -27,6 +27,7 @@ export default function PaybidDashboard() {
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
   const [available, setAvailable] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showBalance, setShowBalance] = useState(true);
   const [pulse] = useState(new Animated.Value(0.4));
 
@@ -42,6 +43,7 @@ export default function PaybidDashboard() {
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const [{ data: d }, { data: f }] = await Promise.all([
         api.get("/agent/dashboard"),
@@ -51,7 +53,9 @@ export default function PaybidDashboard() {
       setAvailable(d.agent?.available !== false);
       const first = (f.items || [])[0];
       if (first) setFloat({ balance: first.balance || 0, currency: first.currency || "XOF" });
-    } catch {}
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.detail || "Impossible de charger le tableau. Tirez pour réessayer.");
+    }
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -59,10 +63,26 @@ export default function PaybidDashboard() {
   const toggleAvail = async () => {
     const next = !available;
     setAvailable(next);
-    try { await api.post("/agent/availability", { available: next }); } catch {}
+    try { await api.post("/agent/availability", { available: next }); }
+    catch (e: any) {
+      setAvailable(!next);
+      Alert.alert("Erreur", e?.response?.data?.detail || "Impossible de changer la disponibilité.");
+    }
   };
 
-  if (!data) return null;
+  if (!data) return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
+      <Ionicons name="cloud-offline-outline" size={40} color={paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+        {loadError || "Chargement…"}
+      </TText>
+      {loadError ? (
+        <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
+          <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+        </TouchableOpacity>
+      ) : null}
+    </SafeAreaView>
+  );
   const { agent, stats, active_transfers, auctions_preview } = data;
   const unread = (data?.unread_notifs as number) || 0;
   const hasLiveBids = (auctions_preview || []).length > 0;

@@ -21,13 +21,17 @@ export default function PaybidTransfers() {
   const [list, setList] = useState<any[]>([]);
   const [cat, setCat] = useState("active");
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const { data } = await api.get("/agent/transfers");
       setList(data || []);
-    } catch {}
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.detail || "Impossible de charger les transferts. Tirez pour réessayer.");
+    }
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -75,7 +79,14 @@ export default function PaybidTransfers() {
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
-        ListEmptyComponent={<View style={styles.empty}><Ionicons name="paper-plane-outline" size={36} color={paybidColors.neutrals.textTertiary} /><TText color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun transfert</TText></View>}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name={loadError ? "alert-circle-outline" : "paper-plane-outline"} size={36} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
+            <TText color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+              {loadError || "Aucun transfert"}
+            </TText>
+          </View>
+        }
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.row} onPress={() => router.push({ pathname: "/paybid/transfer/[id]" as any, params: { id: item.id } })}>
             <View style={styles.icon}><Ionicons name="paper-plane" size={18} color={paybidColors.primary.base} /></View>

@@ -105,7 +105,9 @@ export default function PaybidTransferDetail() {
     try {
       const r = await api.get(`/transfers/${id}`);
       setT(r.data);
-    } catch {}
+    } catch (e: any) {
+      setErr(apiError(e) || "Impossible de charger ce transfert.");
+    }
   };
   useEffect(() => {
     load();
@@ -448,7 +450,7 @@ export default function PaybidTransferDetail() {
             ) : null}
             {t.beneficiary?.momo_number ? (
               <Row
-                label="Mobile Money"
+                label="Portefeuille mobile"
                 value={`${t.beneficiary.momo_operator} ${t.beneficiary.momo_number}`}
                 mono
               />

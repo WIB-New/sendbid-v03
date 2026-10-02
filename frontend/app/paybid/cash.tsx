@@ -49,11 +49,13 @@ export default function DeclareCashScreen() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   // v9 — Détail du mouvement sélectionné (item 8 — clic sur chaque mouvement)
   const [detail, setDetail] = useState<FloatTx | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const [floatR, movR] = await Promise.all([
         api.get("/agent/float"),
@@ -74,7 +76,9 @@ export default function DeclareCashScreen() {
         created_at: m.created_at,
         note: m.reason || m.note,
       })));
-    } catch {}
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.detail || "Impossible de charger la caisse. Tirez pour réessayer.");
+    }
     finally { setRefreshing(false); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -112,13 +116,19 @@ export default function DeclareCashScreen() {
       </View>
 
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ padding: spacing.lg }}>
-        {/* Solde caisse — fond MARRON UNI #54280f (item 9 — was orange in older builds) */}
+        {loadError ? (
+          <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", marginBottom: spacing.sm }}>
+            <Ionicons name="alert-circle" size={16} color="#B91C1C" />
+            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
+          </View>
+        ) : null}
+        {/* Solde caisse commune — fond MARRON UNI #54280f (item 9 — was orange in older builds) */}
         <View style={[styles.balanceCard, { backgroundColor: "#54280f" }]}>
-          <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>FLOAT DISPONIBLE — CAISSE</TText>
+          <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>CAISSE AGENCE — COMPTE COMMUN</TText>
           <TText weight="extraBold" color="white" style={{ fontSize: 26, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
             {formatMoney(data.balance || 0, data.currency || "EUR")}
           </TText>
-          <TText variant="caption" color="rgba(255,255,255,0.78)">Espèces disponibles en caisse</TText>
+          <TText variant="caption" color="rgba(255,255,255,0.78)">Espèces disponibles — solde partagé par tous les guichets</TText>
         </View>
 
         {/* 4 KPIs analytiques — taille icône & police réduites (item 9) */}

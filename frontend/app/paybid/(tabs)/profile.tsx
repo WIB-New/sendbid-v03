@@ -51,13 +51,17 @@ export default function PaybidProfile() {
   const logoutStore = useAuth((s) => s.logout);
   const [me, setMe] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingAvail, setTogglingAvail] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const r = await api.get("/agent/me");
       setMe(r.data);
-    } catch {}
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.detail || "Impossible de charger le profil. Réessayez.");
+    }
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -98,7 +102,19 @@ export default function PaybidProfile() {
     }
   };
 
-  if (!me) return null;
+  if (!me) return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
+      <Ionicons name={loadError ? "alert-circle-outline" : "person-outline"} size={40} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+        {loadError || "Chargement…"}
+      </TText>
+      {loadError ? (
+        <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
+          <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+        </TouchableOpacity>
+      ) : null}
+    </SafeAreaView>
+  );
   const { user, agent, wallet } = me;
 
   const KYC: any = {
@@ -529,7 +545,7 @@ export default function PaybidProfile() {
             >
               PAYBID est l&apos;app compagnon des agents partenaires SENDBID. Elle
               vous met en relation avec les expéditeurs et bénéficiaires en
-              temps réel pour les remises cash, virements et Mobile Money.
+              temps réel pour les remises cash, virements et portefeuille mobile.
             </TText>
             <View style={styles.socialRow}>
               {SOCIALS.map((s) => (

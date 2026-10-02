@@ -32,7 +32,9 @@ export default function PaybidAuctions() {
     try {
       const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" } });
       setList(data || []);
-    } catch {}
+    } catch (e: any) {
+      setErr(e?.response?.data?.detail || "Impossible de charger les offres. Tirez pour réessayer.");
+    }
     setRefreshing(false);
   }, [filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
