@@ -113,7 +113,7 @@ module.exports = ({ config }) => ({
   extra: {
     appVariant: variant,
     eas: {
-      projectId: "f790e279-6da4-4e36-9680-318aa40dac33",
+      projectId: "eae343e3-a016-409f-b2f0-deb46370297b",
     },
   },
 });
