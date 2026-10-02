@@ -100,7 +100,6 @@ export default function PaybidAccount() {
         try {
           const already = await AsyncStorage.getItem(flag);
           if (!already && needed > 0) {
-            await AsyncStorage.setItem(flag, "1");
             await api.post("/agent/cash-recharge", {
               amount: needed,
               method: "cash",
@@ -109,6 +108,7 @@ export default function PaybidAccount() {
               auto: true,
               note: "Réapprovisionnement automatique — seuil 20 % atteint",
             });
+            await AsyncStorage.setItem(flag, "1");
           }
         } catch {}
       } else {
