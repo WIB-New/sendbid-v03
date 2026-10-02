@@ -1,12 +1,19 @@
 /**
- * /paybid/cash-recharge.tsx — Recharger ma caisse (item 1).
+ * /paybid/cash-recharge.tsx — Demande de trésorerie au partenaire de zone (v02).
  *
- * Permet à l'agent de demander une recharge de sa caisse auprès du siège.
+ * Deux usages, pilotés par le paramètre `kind` :
+ *   - kind=cash   → « Besoin en caisse » : le partenaire de zone livre des
+ *                   espèces à l'agence (cas B — excédent de wallet, manque de cash).
+ *   - kind=wallet → « Besoin en wallet » : l'agence dépose des espèces auprès
+ *                   du partenaire de zone, qui crédite le portefeuille mobile.
+ *
+ * Chaque demande expose un statut clair : envoyée / en cours / livrée / vérifiée.
+ * Les demandes récentes sont listées sous le formulaire.
  */
-import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
@@ -18,25 +25,55 @@ import { formatMoney } from "../../src/utils/money";
 
 export default function PaybidCashRecharge() {
   const router = useRouter();
+  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  const isWallet = kind === "wallet";
   const [amount, setAmount] = useState("");
-  // Phase 3 (Message 676) — Retrait de "Mobile Money" : uniquement virement bancaire ou dépôt espèces au siège
-  const [method, setMethod] = useState<"bank" | "cash">("bank");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const title = isWallet ? "Besoin en wallet" : "Besoin en caisse";
+  const icon = isWallet ? "wallet" : "cash";
+  const heroText = isWallet
+    ? "Recharge du portefeuille mobile : déposez des espèces auprès de votre partenaire de zone — il crédite votre wallet après vérification."
+    : "Votre partenaire de zone livre les espèces à votre agence dans l'heure. Vous suivez l'état de la demande ci-dessous.";
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const r = await api.get("/agent/cash-recharge");
+      setRequests(r.data?.items || []);
+    } catch {}
+    finally { setRefreshing(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const submit = async () => {
     const n = parseFloat(amount.replace(",", "."));
     if (!Number.isFinite(n) || n <= 0) { Alert.alert("Erreur", "Montant invalide"); return; }
     setBusy(true);
     try {
-      await api.post("/agent/cash-recharge", { amount: n, method, note: note.trim() || undefined });
-      Alert.alert("Demande envoyée", `Votre demande de recharge de ${formatMoney(n)} a été transmise au siège. Vous serez notifié dès qu'elle est traitée.`, [
-        { text: "OK", onPress: () => router.back() }
-      ]);
+      await api.post("/agent/cash-recharge", {
+        amount: n,
+        method: "cash",
+        kind: isWallet ? "wallet" : "cash",
+        target: "zone_partner",
+        note: note.trim() || undefined,
+      });
+      Alert.alert(
+        "Demande envoyée",
+        isWallet
+          ? `Votre demande de recharge wallet de ${formatMoney(n)} a été transmise à votre partenaire de zone.`
+          : `Votre demande de ${formatMoney(n)} en espèces a été transmise à votre partenaire de zone — livraison sous une heure.`,
+        [{ text: "OK", onPress: () => { setAmount(""); setNote(""); load(); } }]
+      );
     } catch (e: any) {
       Alert.alert("Erreur", apiError(e));
     } finally { setBusy(false); }
   };
+
+  const mine = requests.filter((r: any) => (r.kind || "cash") === (isWallet ? "wallet" : "cash"));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -44,47 +81,71 @@ export default function PaybidCashRecharge() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Recharger ma caisse</TText>
+        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>{title}</TText>
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
-          <Ionicons name="add-circle" size={36} color="white" />
-          <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Demande de recharge</TText>
-          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-            Votre demande sera validée par le siège.
-          </TText>
+          <Ionicons name={icon} size={36} color="white" />
+          <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>{title}</TText>
+          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>{heroText}</TText>
         </View>
 
         <View style={styles.formCard}>
-          <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 0.8, marginBottom: 6 }}>MONTANT</TText>
           <Input label="Montant (en devise locale)" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
-
-          <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 0.8, marginBottom: 6, marginTop: 12 }}>MÉTHODE DE VERSEMENT</TText>
-          <View style={{ gap: 8 }}>
-            {([
-              { v: "bank" as const, l: "Virement bancaire", i: "business" as const, hint: "Depuis votre compte bancaire vers le compte du siège" },
-              { v: "cash" as const, l: "Dépôt espèces au siège", i: "cash" as const, hint: "Remise en main propre à la caisse centrale" },
-            ]).map((o) => (
-              <TouchableOpacity key={o.v} onPress={() => setMethod(o.v)} style={[styles.methodRow, method === o.v && { borderColor: paybidColors.primary.base, backgroundColor: paybidColors.overlays.primarySoft }]}>
-                <Ionicons name={o.i} size={20} color={paybidColors.primary.base} />
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <TText weight="semiBold">{o.l}</TText>
-                  <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>{o.hint}</TText>
-                </View>
-                {method === o.v ? <Ionicons name="checkmark-circle" size={20} color={paybidColors.primary.base} /> : null}
-              </TouchableOpacity>
-            ))}
-          </View>
-
           <View style={{ marginTop: 12 }}>
             <Input label="Note (optionnel)" value={note} onChangeText={setNote} icon="document-text" multiline placeholder="Préciser pour quelle raison" />
           </View>
-
-          <Button title="Envoyer la demande" icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
+          <Button title="Envoyer au partenaire de zone" icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
         </View>
+
+        {/* Suivi des demandes — statuts : envoyée / en cours / livrée / vérifiée */}
+        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Suivi des demandes</TText>
+        {mine.length === 0 ? (
+          <View style={styles.empty}>
+            <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucune demande pour le moment</TText>
+          </View>
+        ) : mine.map((r: any) => (
+          <View key={r.id} style={styles.reqRow}>
+            <View style={{ flex: 1 }}>
+              <TText weight="semiBold" style={{ fontSize: 13 }}>
+                {formatMoney(r.amount || 0, r.currency || "XOF")}
+              </TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                {r.created_at ? new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                {r.note ? ` · ${r.note}` : ""}
+              </TText>
+            </View>
+            <View style={[styles.statusChip, { backgroundColor: statusColor(r.status) + "1A" }]}>
+              <TText variant="caption" weight="extraBold" color={statusColor(r.status)} style={{ fontSize: 10 }}>
+                {statusLabel(r.status)}
+              </TText>
+            </View>
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function statusLabel(s?: string) {
+  switch ((s || "").toLowerCase()) {
+    case "pending": return "Envoyée";
+    case "in_progress": return "En cours";
+    case "delivered": return "Livrée";
+    case "verified": return "Vérifiée";
+    case "rejected": return "Rejetée";
+    default: return s || "—";
+  }
+}
+function statusColor(s?: string) {
+  switch ((s || "").toLowerCase()) {
+    case "pending": return "#F59E0B";
+    case "in_progress": return "#022a6b";
+    case "delivered": return "#10B981";
+    case "verified": return "#059669";
+    case "rejected": return "#EF4444";
+    default: return "#6B7280";
+  }
 }
 
 const styles = StyleSheet.create({
@@ -92,5 +153,7 @@ const styles = StyleSheet.create({
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
   formCard: { backgroundColor: paybidColors.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
-  methodRow: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, backgroundColor: paybidColors.neutrals.surface },
+  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
+  empty: { alignItems: "center", padding: 16 },
 });

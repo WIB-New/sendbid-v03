@@ -36,13 +36,24 @@ async def _get_agent(user: Dict[str, Any]) -> Dict[str, Any]:
 # ────────────────────────────────────────────────────────────────────
 @router.post("/cash-recharge")
 async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_current_user)):
+    """Demande de trésorerie poussée au partenaire de zone (v02).
+
+    kind   : "cash"   = besoin en espèces (livraison à l'agence)
+             "wallet" = recharge du portefeuille mobile (dépôt espèces au partenaire)
+    target : "zone_partner" (défaut) — le siège route la demande au partenaire.
+    auto   : True si déclenchée automatiquement (seuil 20 % de la caisse).
+    Statuts : pending (envoyée) → in_progress → delivered → verified.
+    """
     agent = await _get_agent(user)
     amount = float(payload.get("amount") or 0)
     if amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
-    method = (payload.get("method") or "bank").lower()
+    method = (payload.get("method") or "cash").lower()
     if method not in ("bank", "cash", "momo"):
         raise HTTPException(status_code=400, detail="Méthode invalide")
+    kind = (payload.get("kind") or "cash").lower()
+    if kind not in ("cash", "wallet"):
+        kind = "cash"
     doc = {
         "id": gen_id(),
         "agent_id": agent["id"],
@@ -50,12 +61,35 @@ async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_curren
         "amount": amount,
         "currency": agent.get("currency", "XOF"),
         "method": method,
+        "kind": kind,
+        "target": (payload.get("target") or "zone_partner"),
+        "auto": bool(payload.get("auto")),
         "note": (payload.get("note") or "").strip() or None,
         "status": "pending",
         "created_at": iso(now_utc()),
     }
     await db.cash_recharge_requests.insert_one(doc)
     return {"ok": True, "id": doc["id"], "status": "pending"}
+
+
+@router.get("/cash-recharge")
+async def list_cash_recharges(user=Depends(get_current_user)):
+    """Suivi des demandes de trésorerie de l'agent (statuts visibles)."""
+    agent = await _get_agent(user)
+    items = await db.cash_recharge_requests.find(
+        {"agent_id": agent["id"]}, {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
+    return {"items": items}
+
+
+@router.get("/loan-request")
+async def list_loan_requests(user=Depends(get_current_user)):
+    """Suivi des demandes d'encours de l'agent (statuts visibles)."""
+    agent = await _get_agent(user)
+    items = await db.loan_requests.find(
+        {"agent_id": agent["id"]}, {"_id": 0}
+    ).sort("created_at", -1).limit(50).to_list(50)
+    return {"items": items}
 
 
 # ────────────────────────────────────────────────────────────────────

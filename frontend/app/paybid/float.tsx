@@ -13,13 +13,18 @@ import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 
 /**
- * PAYBID Float — Déclaration et gestion des espèces en caisse.
+ * PAYBID Float — Déclaration et gestion des espèces en caisse (v02).
  *
  * Logique métier :
- * - Chaque paiement à un bénéficiaire débite le float en devise locale.
- * - L'agent déclare ses approvisionnements physiques (cash-in).
- * - L'agent verse au siège (settlement) pour réduire le float.
+ * - La caisse est un COMPTE COMMUN d'agence : tous les guichets opèrent
+ *   sur le même solde, chaque mouvement reste attribué à un guichet.
+ * - Chaque paiement à un bénéficiaire débite la caisse en devise locale.
+ * - L'agence déclare ses approvisionnements physiques (cash-in).
+ * - L'agence remet les excédents (settlement) : collecte par le partenaire
+ *   de zone ou dépôt bancaire avec preuve.
  * - Solde insuffisant = impossible de compléter un transfert.
+ * - Seuil 20 % : alerte + demande automatique de réapprovisionnement
+ *   au partenaire de zone (voir onglet Gestion).
  */
 export default function AgentFloat() {
   const pc = useThemedPaybidColors();
@@ -32,9 +37,11 @@ export default function AgentFloat() {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const [fl, mv] = await Promise.all([
         api.get("/agent/float"),
@@ -43,7 +50,7 @@ export default function AgentFloat() {
       setFloats(fl.data?.items || []);
       setMoves(mv.data?.items || []);
     } catch (e: any) {
-      // pas d'alerte obstrusive
+      setLoadError(apiError(e) || "Impossible de charger la caisse. Tirez pour réessayer.");
     } finally { setRefreshing(false); }
   };
   useEffect(() => { load(); }, []);
@@ -85,9 +92,15 @@ export default function AgentFloat() {
   return (
     <Screen title="Gestion des espèces" back scroll={false}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+        {loadError ? (
+          <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", marginTop: spacing.sm }}>
+            <Ionicons name="alert-circle" size={16} color="#B91C1C" />
+            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
+          </View>
+        ) : null}
         {/* Hero — solde float */}
         <LinearGradient colors={[pc.primary.dark, pc.primary.base, pc.primary.dark]} style={styles.hero}>
-          <TText variant="caption" color="rgba(255,255,255,0.7)" weight="semiBold">FLOAT DISPONIBLE — CAISSE</TText>
+          <TText variant="caption" color="rgba(255,255,255,0.7)" weight="semiBold">CAISSE AGENCE — COMPTE COMMUN</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
             {balance.toLocaleString("fr-FR")} {currency}
           </TText>
@@ -101,7 +114,7 @@ export default function AgentFloat() {
             </TouchableOpacity>
             <TouchableOpacity testID="float-settle-btn" style={[styles.action, { backgroundColor: "rgba(255,255,255,0.12)" }]} onPress={() => setShowSettle(true)}>
               <Ionicons name="arrow-up-circle-outline" size={18} color="white" />
-              <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>Verser au siège</TText>
+              <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>Remise d&apos;excédent</TText>
             </TouchableOpacity>
           </View>
         </LinearGradient>
@@ -113,10 +126,11 @@ export default function AgentFloat() {
             <TText variant="caption" weight="bold" color={pc.primary.base} style={{ marginLeft: 6 }}>Règles métier</TText>
           </View>
           <TText variant="label" color="#6B5A48" style={{ lineHeight: 17 }}>
-            • Chaque paiement à un bénéficiaire débite votre float.{"\n"}
-            • Chaque encaissement client débite aussi votre float (à reverser).{"\n"}
-            • Si le float est épuisé, vous ne pouvez plus payer.{"\n"}
-            • Déclarez vos approvisionnements et versez régulièrement.
+            • La caisse est commune : tous les guichets opèrent sur le même solde, chaque opération reste attribuée à un guichet.{"\n"}
+            • Chaque paiement ou encaissement client débite la caisse.{"\n"}
+            • Sous 20 % du float du matin, une demande de réapprovisionnement part automatiquement au partenaire de zone.{"\n"}
+            • En cas d&apos;excédent de cash : collecte par le partenaire de zone ou dépôt bancaire avec preuve (photo du bordereau).{"\n"}
+            • Si la caisse est épuisée, l&apos;agence ne peut plus payer.
           </TText>
         </View>
 
@@ -168,9 +182,9 @@ export default function AgentFloat() {
       <Modal visible={showSettle} transparent animationType="slide" onRequestClose={() => setShowSettle(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setShowSettle(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Verser au siège</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Remise d&apos;excédent de cash</TText>
             <TText variant="caption" color="#6B5A48" style={{ marginBottom: 14 }}>
-              Vous allez remettre physiquement ce montant au siège / coursier régional.
+              Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).
             </TText>
             <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" />
             <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" />

@@ -34,16 +34,19 @@ export default function PaybidMovements() {
   const router = useRouter();
   const [items, setItems] = useState<Movement[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<Movement | null>(null);
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setError(null);
     try {
       const r = await api.get("/agent/float/movements?limit=200");
       setItems(r.data?.items || r.data || []);
-    } catch {}
-    finally { setRefreshing(false); }
+    } catch (e: any) {
+      setError(e?.response?.data?.detail || "Impossible de charger les mouvements. Tirez pour réessayer.");
+    } finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -73,7 +76,12 @@ export default function PaybidMovements() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
-        {filtered.length === 0 ? (
+        {error ? (
+          <View style={{ padding: 16, borderRadius: 12, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="alert-circle" size={18} color="#B91C1C" />
+            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{error}</TText>
+          </View>
+        ) : filtered.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="file-tray-outline" size={42} color={paybidColors.neutrals.textTertiary} />
             <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun mouvement</TText>

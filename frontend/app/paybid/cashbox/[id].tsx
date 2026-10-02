@@ -1,8 +1,9 @@
 /**
- * /paybid/cashbox/[id].tsx — Détail d'une caisse (super-agent only, item 5).
+ * /paybid/cashbox/[id].tsx — Détail d'un guichet (super-agent only).
  *
- * Affiche le solde, les infos, les mouvements et les opérations d'une caisse
- * spécifique (sub-agent) sous la responsabilité du super-agent.
+ * v02 — compte commun d'agence : le solde n'est plus affiché par guichet
+ * (la caisse est unique et partagée). Cette vue montre l'identité du
+ * guichetier et UNIQUEMENT ses propres opérations, pour la traçabilité.
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
@@ -30,16 +31,14 @@ export default function CashboxDetail() {
       const r = await api.get(`/agent/agency/cashboxes/${id}`);
       setData(r.data);
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || "Impossible de charger la caisse");
+      setErr(e?.response?.data?.detail || "Impossible de charger le guichet");
     } finally { setRefreshing(false); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
   const cb = data?.cashbox;
-  const floats = data?.floats || [];
   const movements = data?.movements || [];
-  const totalBalance = floats.reduce((acc: number, f: any) => acc + Number(f.balance || 0), 0);
-  const currency = floats[0]?.currency || "XOF";
+  const currency = data?.floats?.[0]?.currency || "XOF";
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -48,7 +47,7 @@ export default function CashboxDetail() {
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6, flex: 1 }} numberOfLines={1}>
-          {cb ? (cb.full_name || `Caisse ${id?.slice(-4).toUpperCase()}`) : "Caisse"}
+          {cb ? (cb.full_name || `Guichet ${id?.slice(-4).toUpperCase()}`) : "Guichet"}
         </TText>
       </View>
 
@@ -59,14 +58,17 @@ export default function CashboxDetail() {
           <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textSecondary}>Chargement…</TText></View>
         ) : (
           <>
-            {/* Solde caisse — marron */}
+            {/* Identité du guichet — compte commun, solde affiché dans Gestion */}
             <View style={[styles.balanceCard, { backgroundColor: "#54280f" }]}>
-              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>SOLDE CAISSE</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 28, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
-                {formatMoney(totalBalance, currency)}
+              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>GUICHET</TText>
+              <TText weight="extraBold" color="white" style={{ fontSize: 20, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
+                {cb.full_name || "—"}
               </TText>
               <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 4 }}>
                 {cb.available ? "🟢 En ligne" : "🔴 Hors ligne"} · {cb.city || "—"} · ID {cb.profile_id || cb.id?.slice(-8)}
+              </TText>
+              <TText variant="caption" color="rgba(255,255,255,0.65)" style={{ marginTop: 8 }}>
+                Opérations effectuées sur la caisse commune de l&apos;agence.
               </TText>
             </View>
 
@@ -81,9 +83,9 @@ export default function CashboxDetail() {
               <Info label="Email" value={cb.email || "—"} last />
             </View>
 
-            {/* Mouvements */}
+            {/* Opérations du guichet (compte commun — attribution pour traçabilité) */}
             <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>
-              Mouvements ({movements.length})
+              Opérations du guichet ({movements.length})
             </TText>
             {movements.length === 0 ? (
               <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucun mouvement</TText></View>

@@ -33,14 +33,16 @@ import { spacing, radii } from "../../../src/theme";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 
-// 4 quick actions — alignées sur Sendbid (Recharger / Retirer / Envoyer / Virement)
+// 4 quick actions — v02 : la recharge wallet passe par le partenaire de zone
+// (dépôt d'espèces), plus par le parcours client espèce/carte/PayPal.
+// Sorties d'argent agence : espèces (Retirer), wallet (Envoyer), virement bancaire.
 const QUICK = [
   {
     key: "recharge",
     icon: "add-circle" as const,
     labelKey: "home.addMoney",
     color: "#10B981",
-    route: "/wallet/recharge",
+    route: "/paybid/cash-recharge?kind=wallet",
   },
   {
     key: "withdraw",

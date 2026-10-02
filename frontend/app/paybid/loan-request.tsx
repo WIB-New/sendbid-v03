@@ -1,8 +1,11 @@
 /**
- * /paybid/loan-request.tsx — Demande d'encours / facilité de caisse (item 1).
+ * /paybid/loan-request.tsx — Mon encours (avance de la plateforme à l'agence).
+ *
+ * Exemple métier : avance du matin remboursée en fin de journée.
+ * Affiche le montant demandé, la liste des demandes en cours et leur statut.
  */
-import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,12 +15,25 @@ import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
+import { formatMoney } from "../../src/utils/money";
 
 export default function PaybidLoanRequest() {
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const r = await api.get("/agent/loan-request");
+      setRequests(r.data?.items || []);
+    } catch {}
+    finally { setRefreshing(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const submit = async () => {
     const n = parseFloat(amount.replace(",", "."));
@@ -25,13 +41,17 @@ export default function PaybidLoanRequest() {
     setBusy(true);
     try {
       await api.post("/agent/loan-request", { amount: n, reason: reason.trim() || undefined });
-      Alert.alert("Demande envoyée", "Notre équipe étudiera votre demande sous 48h ouvrées.", [
-        { text: "OK", onPress: () => router.back() }
+      Alert.alert("Demande envoyée", "Votre demande d'encours a été transmise à la plateforme. Vous serez notifié dès sa validation.", [
+        { text: "OK", onPress: () => { setAmount(""); setReason(""); load(); } }
       ]);
     } catch (e: any) {
       Alert.alert("Erreur", apiError(e));
     } finally { setBusy(false); }
   };
+
+  const current = requests
+    .filter((r: any) => r.status !== "rejected" && r.status !== "repaid")
+    .reduce((a: number, r: any) => a + Number(r.amount || 0), 0);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -41,14 +61,20 @@ export default function PaybidLoanRequest() {
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Mon encours</TText>
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
           <Ionicons name="card" size={36} color="white" />
-          <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Demande d&apos;encours</TText>
+          <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1, marginTop: 8 }}>
+            ENCOURS EN COURS
+          </TText>
+          <TText weight="extraBold" color="white" style={{ fontSize: 22, marginTop: 2 }}>
+            {formatMoney(current, "XOF")}
+          </TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-            Une facilité de caisse vous sera proposée selon votre ancienneté et vos performances.
+            Avances de la plateforme à l&apos;agence — ex. avance du matin remboursée en fin de journée.
           </TText>
         </View>
+
         <View style={styles.formCard}>
           <Input label="Montant demandé" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
           <View style={{ marginTop: 10 }}>
@@ -56,15 +82,50 @@ export default function PaybidLoanRequest() {
           </View>
           <Button title="Soumettre la demande" icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
         </View>
-        <View style={[styles.infoBox, { backgroundColor: paybidColors.overlays.primarySoft }]}>
-          <Ionicons name="information-circle" size={18} color={paybidColors.primary.base} />
-          <TText variant="caption" style={{ flex: 1, marginLeft: 8 }} color={paybidColors.neutrals.textSecondary}>
-            Les conditions d&apos;éligibilité incluent : 3 mois d&apos;ancienneté minimum, score d&apos;agent supérieur à 4.0, et historique de transferts régulier.
-          </TText>
-        </View>
+
+        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Mes demandes</TText>
+        {requests.length === 0 ? (
+          <View style={styles.empty}>
+            <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucune demande pour le moment</TText>
+          </View>
+        ) : requests.map((r: any) => (
+          <View key={r.id} style={styles.reqRow}>
+            <View style={{ flex: 1 }}>
+              <TText weight="semiBold" style={{ fontSize: 13 }}>{formatMoney(r.amount || 0, r.currency || "XOF")}</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                {r.created_at ? new Date(r.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                {r.reason ? ` · ${r.reason}` : ""}
+              </TText>
+            </View>
+            <View style={[styles.statusChip, { backgroundColor: statusColor(r.status) + "1A" }]}>
+              <TText variant="caption" weight="extraBold" color={statusColor(r.status)} style={{ fontSize: 10 }}>
+                {statusLabel(r.status)}
+              </TText>
+            </View>
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function statusLabel(s?: string) {
+  switch ((s || "").toLowerCase()) {
+    case "pending": return "Envoyée";
+    case "approved": return "Accordée";
+    case "repaid": return "Remboursée";
+    case "rejected": return "Rejetée";
+    default: return s || "—";
+  }
+}
+function statusColor(s?: string) {
+  switch ((s || "").toLowerCase()) {
+    case "pending": return "#F59E0B";
+    case "approved": return "#10B981";
+    case "repaid": return "#059669";
+    case "rejected": return "#EF4444";
+    default: return "#6B7280";
+  }
 }
 
 const styles = StyleSheet.create({
@@ -72,5 +133,7 @@ const styles = StyleSheet.create({
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
   formCard: { backgroundColor: paybidColors.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
-  infoBox: { flexDirection: "row", alignItems: "flex-start", padding: 14, borderRadius: radii.lg, marginTop: 12 },
+  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
+  empty: { alignItems: "center", padding: 16 },
 });
