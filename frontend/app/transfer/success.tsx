@@ -15,7 +15,6 @@ import { useThemedColors } from "../../src/themeContext";
 /**
  * Transfer Success v4.0 — matches the "22 Transfer Success" wireframe:
  * - Dark navy hero + big green checkmark
- * - Optional "TRAITEMENT VIP" gradient badge
  * - Transaction details table (# Transaction, Montant, Bénéficiaire, Fonds disponibles, Statut)
  * - Highlighted "CODE DE RETRAIT UNIQUE" card with copy/share + instruction
  * - Signed QR (HMAC-SHA256) area
@@ -32,16 +31,6 @@ export default function TransferSuccess() {
     if (!transfer_id) return;
     api.get(`/transfers/${transfer_id}`).then((r) => setT(r.data));
   }, [transfer_id]);
-
-  // Compteur 48h pour les remises cash en agence — hooks doivent être appelés AVANT tout return conditionnel
-  const createdMs = t ? new Date(t.created_at || Date.now()).getTime() : Date.now();
-  const deadlineMs = createdMs + 48 * 3600 * 1000;
-  const [remaining, setRemaining] = useState(deadlineMs - Date.now());
-  useEffect(() => {
-    if (!t || t.delivery_mode !== "cash") return;
-    const i = setInterval(() => setRemaining(deadlineMs - Date.now()), 1000);
-    return () => clearInterval(i);
-  }, [deadlineMs, t?.delivery_mode]);
 
   if (!t) return null;
 
@@ -78,14 +67,6 @@ export default function TransferSuccess() {
     }
   };
 
-  const fmtCountdown = (ms: number) => {
-    if (ms <= 0) return "00h:00m:00s";
-    const h = Math.floor(ms / 3600000);
-    const m = Math.floor((ms % 3600000) / 60000);
-    const s = Math.floor((ms % 60000) / 1000);
-    return `${String(h).padStart(2, "0")}h:${String(m).padStart(2, "0")}m:${String(s).padStart(2, "0")}s`;
-  };
-
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
       <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.hero}>
@@ -107,21 +88,6 @@ export default function TransferSuccess() {
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4 }}>
               Votre transfert va être pris en charge par un de nos agents
             </TText>
-            {t.service_level === "vip_express" || t.vip_express ? (
-              <LinearGradient colors={["#EF4444", "#DC2626"]} style={styles.vipBadge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                <Ionicons name="flash" size={14} color="white" />
-                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 6, letterSpacing: 1 }}>
-                  VIP EXPRESS
-                </TText>
-              </LinearGradient>
-            ) : (t.service_level === "vip" || t.vip_delivery) ? (
-              <LinearGradient colors={["#F59E0B", "#EA580C"]} style={styles.vipBadge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                <Ionicons name="rocket" size={14} color="white" />
-                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 6, letterSpacing: 1 }}>
-                  VIP
-                </TText>
-              </LinearGradient>
-            ) : null}
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -130,19 +96,12 @@ export default function TransferSuccess() {
         {/* Transaction details */}
         <View style={styles.detailsBox}>
           <Row label="# Transaction" value={`#${(t.reference || t.id).slice(-10).toUpperCase()}`} mono />
-          <Row label="Montant envoyé" value={`${Number(t.send_amount).toFixed(2)} ${t.source_currency || "EUR"}`} />
+          <Row label="Montant envoyé" value={`${Number(t.send_amount).toFixed(2)} ${t.send_currency || t.source_currency || "EUR"}`} />
           <Row
             label="Bénéficiaire"
             value={t.beneficiary?.full_name || "—"}
             sub={t.destination_country}
           />
-          {!t.vip_delivery && t.delivery_mode === "cash" ? (
-            <Row
-              label="Fonds disponibles"
-              value={`Dans 48h · ${fmtCountdown(remaining)}`}
-              tint="#F59E0B"
-            />
-          ) : null}
           <Row label="Statut" value="Confirmé" tint="#10B981" last statusBadge={"confirmed" as any} />
         </View>
 

@@ -66,7 +66,7 @@ export default function NewDispute() {
             <Ionicons name={transferId === t.id ? "radio-button-on" : "radio-button-off"} size={18} color={colors.primary.base} />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TText variant="caption" weight="bold">#{(t.reference || t.id).slice(-8).toUpperCase()} • {t.beneficiary?.full_name || "—"}</TText>
-              <TText variant="label" color={colors.neutrals.textSecondary}>{t.send_amount.toFixed(2)} EUR • {new Date(t.created_at).toLocaleDateString("fr-FR")}</TText>
+              <TText variant="label" color={colors.neutrals.textSecondary}>{t.send_amount.toFixed(2)} {t.send_currency || t.source_currency || "EUR"} • {new Date(t.created_at).toLocaleDateString("fr-FR")}</TText>
             </View>
           </TouchableOpacity>
         ))}

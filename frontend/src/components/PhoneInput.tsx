@@ -1,0 +1,85 @@
+import React from "react";
+import { StyleSheet, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { TText } from "./TText";
+import { useThemedColors } from "../themeContext";
+import { radii, spacing } from "../theme";
+import type { PhoneField } from "../hooks/usePhoneField";
+
+type Props = {
+  field: PhoneField;
+  label?: string;
+  placeholder?: string;
+  testID?: string;
+};
+
+/**
+ * Champ téléphone : indicatif (lecture seule, dérivé du pays) + numéro national
+ * formaté AsYouType, erreur sous le champ.
+ */
+export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 34 56 78", testID }: Props) {
+  const colors = useThemedColors();
+  const hasError = !!field.error;
+
+  return (
+    <View style={{ marginBottom: spacing.md }}>
+      <TText variant="label" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+        {label}
+      </TText>
+      <View style={[styles.row, hasError && { borderColor: colors.status.error }]}>
+        <View style={[styles.dialBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
+          <Ionicons name="call-outline" size={16} color={colors.neutrals.textSecondary} />
+          <TText weight="semiBold" style={{ marginLeft: 6 }} color={field.countryIso ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+            {field.dialCode}
+          </TText>
+        </View>
+        <TextInput
+          testID={testID}
+          value={field.displayValue}
+          onChangeText={field.onChangeText}
+          onBlur={field.onBlur}
+          keyboardType="phone-pad"
+          placeholder={placeholder}
+          placeholderTextColor={colors.neutrals.textTertiary}
+          style={[styles.numInput, { color: colors.neutrals.textPrimary }]}
+          autoComplete="tel"
+        />
+      </View>
+      {hasError ? (
+        <TText variant="caption" color={colors.status.error} style={{ marginTop: 6, marginLeft: 4 }}>
+          {field.error}
+        </TText>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderRadius: radii.lg,
+  },
+  dialBox: {
+    minWidth: 84,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+  },
+  numInput: {
+    flex: 1,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderRadius: radii.lg,
+  },
+});

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin
+from core.deps import get_current_user, require_pin, require_verified_user
 from core.security import gen_id
 
 load_dotenv()
@@ -61,7 +61,7 @@ async def _paypal_token() -> str:
 
 
 @router.post("/order")
-async def create_order(payload: CreateOrderIn, user: dict = Depends(get_current_user)):
+async def create_order(payload: CreateOrderIn, user: dict = Depends(require_verified_user)):
     """Create a PayPal order for wallet recharge. Returns approve_url for WebView."""
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
@@ -145,11 +145,16 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
     if data.get("status") != "COMPLETED":
         raise HTTPException(status_code=402, detail=f"Statut PayPal: {data.get('status', 'unknown')}")
 
-    # Credit wallet
+    # Credit wallet — la commande PayPal est en EUR ; le wallet est crédité
+    # dans sa devise locale (conversion pivot EUR via corridors).
+    from services.fx import convert
+    wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1})
+    wallet_ccy = (wallet or {}).get("currency", "EUR")
     amount = order_doc["amount"]
+    credit_amount = await convert(amount, "EUR", wallet_ccy)
     credited = await db.wallets.find_one_and_update(
         {"user_id": user["id"]},
-        {"$inc": {"balance": amount}},
+        {"$inc": {"balance": credit_amount}},
         return_document=True,
     )
     if not credited:
@@ -158,8 +163,9 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
     tx_id = gen_id()
     await db.wallet_tx.insert_one({
         "id": tx_id, "user_id": user["id"], "type": "recharge_paypal",
-        "amount": amount, "currency": "EUR",
+        "amount": credit_amount, "currency": wallet_ccy,
         "fee": order_doc.get("fee", 0),
+        "charged_amount": amount, "charged_currency": "EUR",
         "counterparty": "PayPal", "note": f"Recharge PayPal #{payload.order_id[:8]}",
         "created_at": iso(now_utc()),
     })
@@ -167,7 +173,7 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         {"id": payload.order_id},
         {"$set": {"status": "CAPTURED", "captured_at": iso(now_utc())}},
     )
-    return {"ok": True, "tx_id": tx_id, "amount": amount, "new_balance": credited["balance"]}
+    return {"ok": True, "tx_id": tx_id, "amount": credit_amount, "currency": wallet_ccy, "charged_amount": amount, "charged_currency": "EUR", "new_balance": credited["balance"]}
 
 
 @router.get("/return")

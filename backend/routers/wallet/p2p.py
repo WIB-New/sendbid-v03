@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin
+from core.deps import get_current_user, require_pin, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 
@@ -14,7 +14,7 @@ from .models import P2PTransferIn
 
 
 @router.post("/p2p")
-async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(get_current_user)):
+async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verified_user)):
     """Atomic P2P transfer: balance debit guarded by find_one_and_update with conditional filter."""
     await require_pin(user["id"], payload.pin)
     if payload.amount <= 0:

@@ -183,15 +183,6 @@ export default function AgentAssigned() {
             icon="navigate"
             onPress={() => router.replace({ pathname: "/transfer/[id]", params: { id: transfer_id! } })}
           />
-          {t.vip_delivery ? (
-            <Button
-              testID="track-map"
-              title="Voir la carte"
-              icon="map-outline"
-              variant="outline"
-              onPress={() => router.push({ pathname: "/transfer/map", params: { transfer_id: transfer_id! } })}
-            />
-          ) : null}
           <Button
             testID="track-chat"
             title="Chat avec l'agent"

@@ -10,6 +10,7 @@ import { StepIndicator } from "../../src/components/StepIndicator";
 import { PINPad } from "../../src/components/PINPad";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
+import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function TransferStep3() {
@@ -19,6 +20,8 @@ export default function TransferStep3() {
   const patchDraft = useDraft((s) => s.patchDraft);
   const refreshMe = useAuth((s) => s.refreshMe);
   const wallet = useAuth((s) => s.wallet);
+  const user = useAuth((s) => s.user);
+  const sendCcy = wallet?.currency || "EUR";
   const [pinModal, setPinModal] = useState(false);
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
@@ -42,39 +45,32 @@ export default function TransferStep3() {
   // (ex: marge de change, frais de réseau, frais bancaires destinataire…).
   // Pour l'instant 0,00 EUR — peut être branché sur draft.other_fees plus tard.
   const otherFees = (draft as any).other_fees ? Number((draft as any).other_fees) : 0;
-  // Spec v7 :
-  // - VIP    = max(1% du montant, 15€)
-  // - VIP+   = max(1,5% du montant, 20€)
-  const vipFee = draft.vip_express
-    ? Math.max(draft.send_amount * 0.015, 20)
-    : draft.vip_delivery
-    ? Math.max(draft.send_amount * 0.01, 15)
-    : 0;
-  const total = draft.send_amount + fee + otherFees + vipFee;
+  const total = draft.send_amount + fee + otherFees;
   const insufficient = !!wallet && wallet.balance < total;
 
   const confirm = async () => {
     if (pin.length !== 6) return;
+    if (!isFullyVerified(user)) {
+      setErr(FINANCIAL_OPS_BLOCKED_MSG);
+      return;
+    }
     setLoading(true);
     setErr(null);
     try {
       const draftRes = await api.post("/transfers/draft", {
         destination_country: draft.destination_country,
         destination_currency: draft.destination_currency,
+        send_currency: wallet?.currency || "EUR",
         send_amount: draft.send_amount,
         receive_amount: draft.receive_amount,
         fx_rate: draft.fx_rate,
-        // IMPORTANT : fee_percent = uniquement les frais client (PAS de VIP dedans).
         // Le cap des bids agents est basé strictement sur ce pourcentage.
         fee_percent: draft.fee_percent,
-        vip_fee_amount: vipFee,
         delivery_mode: draft.delivery_mode,
         beneficiary: draft.beneficiary,
         delivery_details: draft.delivery_details,
         purpose: draft.purpose,
         source_of_funds: draft.source_of_funds,
-        vip_delivery: !!draft.vip_delivery,
-        vip_express: !!draft.vip_express,
       });
       const confirmed = await api.post("/transfers/confirm", { draft_id: draftRes.data.id, pin });
       await refreshMe();
@@ -117,25 +113,18 @@ export default function TransferStep3() {
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, letterSpacing: 0.5 }}>
           DÉTAIL DU TRANSFERT
         </TText>
-        <Row label="Montant envoyé" value={`${draft.send_amount.toFixed(2)} EUR`} />
-        <Row label={`Frais client (${draft.fee_percent}%)`} value={`${fee.toFixed(2)} EUR`} />
-        <Row label="Autres frais" value={`${otherFees.toFixed(2)} EUR`} />
-        {draft.vip_express ? (
-          <Row label="Service VIP+ (1,5%, min 20€)" value={`${vipFee.toFixed(2)} EUR`} />
-        ) : draft.vip_delivery ? (
-          <Row label="Service VIP (1%, min 15€)" value={`${vipFee.toFixed(2)} EUR`} />
-        ) : (
-          <Row label="Service" value="—" />
-        )}
+        <Row label="Montant envoyé" value={`${draft.send_amount.toFixed(2)} ${sendCcy}`} />
+        <Row label={`Frais client (${draft.fee_percent}%)`} value={`${fee.toFixed(2)} ${sendCcy}`} />
+        <Row label="Autres frais" value={`${otherFees.toFixed(2)} ${sendCcy}`} />
         <View style={styles.divider} />
-        <Row label="Total à débiter" value={`${total.toFixed(2)} EUR`} bold />
+        <Row label="Total à débiter" value={`${total.toFixed(2)} ${sendCcy}`} bold />
       </View>
 
       <View style={[styles.box, { backgroundColor: "white" }]}>
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
           INFORMATIONS COMPLÉMENTAIRES
         </TText>
-        <Row label="Taux de change" value={`1 EUR = ${draft.fx_rate.toFixed(2)} ${draft.destination_currency}`} />
+        <Row label="Taux de change" value={`1 ${sendCcy} = ${draft.fx_rate.toFixed(2)} ${draft.destination_currency}`} />
         <Row label="Mode de remise" value={draft.delivery_mode === "cash" ? "Espèces" : draft.delivery_mode === "bank" ? "Virement bancaire" : draft.delivery_mode === "momo" ? "Portefeuille mobile" : draft.delivery_mode.toUpperCase()} />
         <Row label="Motif" value={draft.purpose} />
       </View>
@@ -144,7 +133,7 @@ export default function TransferStep3() {
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="wallet-outline" size={20} color={colors.status.success} />
           <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>
-            Solde principal : {wallet?.balance.toFixed(2)} EUR
+            Solde principal : {wallet?.balance.toFixed(2)} {sendCcy}
           </TText>
         </View>
         {wallet && wallet.balance < total ? (
@@ -160,7 +149,7 @@ export default function TransferStep3() {
       {/* Disclaimer "Connaissez-vous bien cette personne ?" */}
       <View style={[styles.box, { backgroundColor: "white", borderColor: colors.neutrals.border }]}>
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
-          <Ionicons name="alert-circle" size={16} color={colors.status.warning ?? "#D97706"} />
+          <Ionicons name="alert-circle" size={16} color={colors.status.pending} />
           <TText weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, fontSize: 13 }}>Connaissez-vous bien cette personne ?</TText>
         </View>
         <TText style={{ fontSize: 11, lineHeight: 15 }} color={colors.neutrals.textSecondary}>

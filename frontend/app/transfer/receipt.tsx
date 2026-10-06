@@ -41,7 +41,7 @@ export default function OfficialReceipt() {
   const share = async () => {
     try {
       await Share.share({
-        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${tx.source_currency} → ${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
+        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"} → ${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
       });
     } catch {}
   };
@@ -105,7 +105,7 @@ export default function OfficialReceipt() {
           {tx.completed_at ? (
             <PaperRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} />
           ) : null}
-          <PaperRow label="Mode de remise" value={String(tx.delivery_mode || "—").toUpperCase() + (tx.vip_delivery ? " · VIP" : "")} />
+          <PaperRow label="Mode de remise" value={String(tx.delivery_mode || "—").toUpperCase()} />
 
           <Divider />
 
@@ -126,10 +126,10 @@ export default function OfficialReceipt() {
 
           {/* FINANCIER */}
           <SectionTitle label="FINANCIER" icon="cash-outline" color="#F59E0B" />
-          <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} />
+          <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <PaperRow label="Taux de change" value={Number(tx.fx_rate || 0).toFixed(4)} />
-          <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} />
-          <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} bold />
+          <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
+          <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
           <View style={styles.receivedRow}>
             <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary}>REÇU PAR LE BÉNÉFICIAIRE</TText>
             <TText variant="title" weight="extraBold" color="#10B981" style={{ marginTop: 4 }}>

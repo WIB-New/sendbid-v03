@@ -13,6 +13,7 @@ import { Button } from "../../src/components/Button";
 import { PINPad } from "../../src/components/PINPad";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 type Method = "cash" | "card" | "momo" | "paypal";
@@ -38,6 +39,7 @@ export default function Recharge() {
   const refreshMe = useAuth((s) => s.refreshMe);
   const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
+  const walletCcy = wallet?.currency || "EUR";
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
   const cardMax: number = KYC_MAX_BY_TIER[kycTier] ?? 500;
   const [method, setMethod] = useState<Method>("card");
@@ -51,7 +53,7 @@ export default function Recharge() {
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [polling, setPolling] = useState(false);
-  const [paid, setPaid] = useState<{ amount: number } | null>(null);
+  const [paid, setPaid] = useState<{ amount: number; currency?: string } | null>(null);
   const pollTimer = useRef<any>(null);
   // Momo
   const [momoOp, setMomoOp] = useState("Wave");
@@ -77,7 +79,9 @@ export default function Recharge() {
   }, []);
 
   const startCard = async () => {
-    setErr(null); setPaid(null); setLoading(true);
+    setErr(null); setPaid(null);
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    setLoading(true);
     try {
       const body: any = { origin_url: ORIGIN };
       if (selectedPkg === "custom") {
@@ -92,7 +96,7 @@ export default function Recharge() {
     if (attempts > 30) { setPolling(false); setErr("Vérification expirée"); return; }
     try {
       const { data } = await api.get(`/payments/checkout/status/${sid}`);
-      if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount }); await refreshMe(); return; }
+      if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); await refreshMe(); return; }
       if (data.status === "expired") { setPolling(false); setErr("Session expirée"); return; }
     } catch {}
     pollTimer.current = setTimeout(() => pollStatus(sid, attempts + 1), 2000);
@@ -106,17 +110,21 @@ export default function Recharge() {
   };
 
   const submitMomo = async () => {
-    setErr(null); setLoading(true);
+    setErr(null);
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    setLoading(true);
     try {
       // Stub: utilise recharge-qr pour simuler côté demo (le routing back-office connecte le vrai agrégateur)
       const { data } = await api.post("/wallet/recharge-qr", { amount: parseFloat(amount) });
       await refreshMe();
-      setPaid({ amount: parseFloat(amount) });
+      setPaid({ amount: parseFloat(amount), currency: walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
   const submitPaypal = async () => {
-    setErr(null); setLoading(true);
+    setErr(null);
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    setLoading(true);
     try {
       const a = parseFloat(amount.replace(",", "."));
       if (!a || a <= 0) throw new Error("Montant invalide");
@@ -145,7 +153,7 @@ export default function Recharge() {
       const { data } = await api.post("/paypal/capture", { order_id: pplOrderId, pin: pplPin });
       await refreshMe();
       setPplPinModal(false); setPplPin(""); setPplApproved(false); setPplOrderId(null);
-      setPaid({ amount: data.amount });
+      setPaid({ amount: data.amount, currency: data.currency || walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -176,7 +184,7 @@ export default function Recharge() {
               Solde disponible :
             </TText>
             <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-              {Number(wallet?.balance ?? 0).toFixed(2)} EUR
+              {Number(wallet?.balance ?? 0).toFixed(2)} {walletCcy}
             </TText>
           </View>
 
@@ -220,7 +228,7 @@ export default function Recharge() {
             <View style={styles.successBox}>
               <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
               <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>Recharge confirmée</TText>
-              <TText variant="body" color={colors.neutrals.textSecondary} align="center">+{paid.amount.toFixed(2)} EUR crédités</TText>
+              <TText variant="body" color={colors.neutrals.textSecondary} align="center">+{paid.amount.toFixed(2)} {paid.currency || walletCcy} crédités</TText>
             </View>
           ) : (
             <View style={{ marginTop: spacing.lg }}>
@@ -248,7 +256,7 @@ export default function Recharge() {
                     ))}
                   </View>
                   <Input label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
-                  <Input label="Montant (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                  <Input label={`Montant (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   <Button title={`Recharger via ${momoOp}`} onPress={submitMomo} loading={loading} disabled={!momoNumber || parseFloat(amount) <= 0} icon="phone-portrait-outline" />
                 </>
               ) : method === "paypal" ? (
@@ -261,7 +269,7 @@ export default function Recharge() {
                 </>
               ) : method === "cash" ? (
                 <>
-                  <Input label="Montant à déposer (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   {cashQrToken ? (
                     <View style={styles.qrBox}>
                       <QRCode value={cashQrToken} size={200} color="#022a6b" backgroundColor="white" />
@@ -269,7 +277,7 @@ export default function Recharge() {
                         Présentez ce QR à un agent SENDBID
                       </TText>
                       <TText variant="caption" weight="bold" color={colors.status.success} align="center" style={{ marginTop: 4 }}>
-                        Montant : {parseFloat(amount).toFixed(2)} EUR
+                        Montant : {parseFloat(amount).toFixed(2)} {walletCcy}
                       </TText>
                       {cashQrExpiresAt ? (
                         <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 2 }}>

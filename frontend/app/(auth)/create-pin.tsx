@@ -8,6 +8,7 @@ import { PINPad } from "../../src/components/PINPad";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { markFreshLogin } from "../../src/components/AppLockGate";
 import { colors, spacing } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function CreatePin() {
@@ -66,6 +67,9 @@ export default function CreatePin() {
     setErr(null);
     try {
       await api.post("/auth/create-pin", { pin });
+      // Empêche AppLockGate de verrouiller l'app immédiatement après la création
+      // du PIN (has_pin passe à true → la gate considérerait ça comme un cold start).
+      markFreshLogin();
       await refreshMe();
       // PIN créé avec succès → l'utilisateur peut entrer dans l'app
       router.replace("/(tabs)");
@@ -84,7 +88,7 @@ export default function CreatePin() {
       <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.sm }}>
         Code à 6 chiffres requis pour toute opération financière.
       </TText>
-      <TText variant="caption" color={colors.status.warning} align="center" style={{ marginBottom: spacing.xl }}>
+      <TText variant="caption" color={colors.status.pending} align="center" style={{ marginBottom: spacing.xl }}>
         ⚠️ Étape obligatoire — vous ne pourrez pas continuer sans créer votre PIN.
       </TText>
 

@@ -79,7 +79,7 @@ class KycUpdateIn(BaseModel):
 class BalanceAdjustIn(BaseModel):
     user_id: str
     delta: float  # signed
-    currency: str = "EUR"
+    currency: Optional[str] = None  # si absent : devise du wallet existant, sinon EUR
     reason: str
 
 
@@ -101,6 +101,13 @@ class UserUpdateIn(BaseModel):
 class DeleteIn(BaseModel):
     id: str
     reason: str
+
+
+class VerificationUpdateIn(BaseModel):
+    user_id: str
+    email_verified: Optional[bool] = None
+    phone_verified: Optional[bool] = None
+    reason: Optional[str] = None
 
 
 class BeneficiaryDeleteIn(BaseModel):
@@ -147,25 +154,31 @@ async def admin_kyc_update(payload: KycUpdateIn, user: dict = Depends(get_curren
 
 @router.post("/wallet/adjust")
 async def admin_wallet_adjust(payload: BalanceAdjustIn, user: dict = Depends(get_current_user)):
-    """Ajuste manuellement le solde d'un wallet (avec raison journalisée)."""
+    """Ajuste manuellement le solde d'un wallet (avec raison journalisée).
+    Si aucune devise n'est fournie, on utilise celle du wallet existant du client ;
+    s'il n'a pas encore de wallet, on tombe en EUR."""
     await _require_admin(user)
-    wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": payload.currency})
+    currency = payload.currency
+    if not currency:
+        existing = await db.wallets.find_one({"user_id": payload.user_id}, {"_id": 0, "currency": 1})
+        currency = existing.get("currency") if existing else "EUR"
+    wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": currency})
     if not wallet:
         # Créer si absent
-        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": 0, "currency": payload.currency, "created_at": iso(now_utc())})
-        wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": payload.currency})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": 0, "currency": currency, "created_at": iso(now_utc())})
+        wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": currency})
     old_balance = float(wallet.get("balance", 0))
     new_balance = round(old_balance + payload.delta, 2)
     await db.wallets.update_one({"id": wallet["id"]}, {"$set": {"balance": new_balance, "updated_at": iso(now_utc())}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": payload.user_id, "type": "admin_adjustment",
-        "amount": payload.delta, "currency": payload.currency,
+        "amount": payload.delta, "currency": currency,
         "counterparty": f"Admin ({user.get('email')})",
         "note": payload.reason, "status": "completed",
         "created_at": iso(now_utc()),
     })
     await _log_action(user, "wallet.adjust", "wallet", wallet["id"], before={"balance": old_balance}, after={"balance": new_balance}, reason=payload.reason)
-    return {"ok": True, "old_balance": old_balance, "new_balance": new_balance}
+    return {"ok": True, "old_balance": old_balance, "new_balance": new_balance, "currency": currency}
 
 
 @router.post("/user/update")
@@ -208,6 +221,34 @@ async def admin_beneficiary_delete(payload: BeneficiaryDeleteIn, user: dict = De
         raise HTTPException(status_code=404, detail="Bénéficiaire introuvable")
     await _log_action(user, "beneficiary.delete", "beneficiary", payload.beneficiary_id, reason=payload.reason)
     return {"ok": True}
+
+
+@router.post("/verification/update")
+async def admin_verification_update(payload: VerificationUpdateIn, user: dict = Depends(get_current_user)):
+    """Permet à l'admin de marquer l'email et/ou le téléphone d'un client comme vérifiés."""
+    await _require_admin(user)
+    before = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "email_verified": 1, "phone_verified": 1})
+    if not before:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    updates: dict = {}
+    if payload.email_verified is not None:
+        updates["email_verified"] = payload.email_verified
+    if payload.phone_verified is not None:
+        updates["phone_verified"] = payload.phone_verified
+    if not updates:
+        return {"ok": True, "unchanged": True, "email_verified": before.get("email_verified"), "phone_verified": before.get("phone_verified")}
+    await db.users.update_one({"id": payload.user_id}, {"$set": updates})
+    await _log_action(
+        user, "verification.update", "user", payload.user_id,
+        before={"email_verified": before.get("email_verified"), "phone_verified": before.get("phone_verified")},
+        after=updates,
+        reason=payload.reason or "admin manual verification",
+    )
+    return {
+        "ok": True,
+        "email_verified": updates.get("email_verified", before.get("email_verified")),
+        "phone_verified": updates.get("phone_verified", before.get("phone_verified")),
+    }
 
 
 @router.get("/audit-log")

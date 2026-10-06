@@ -27,7 +27,7 @@ const MAP: Record<string, { label: string; bg: string; fg: string; icon: keyof t
 };
 
 export function StatusChip({ status, testID }: { status: string; testID?: string }) {
-  const s = MAP[status] || { label: status, bg: colors.neutrals.border, fg: colors.neutrals.textSecondary, icon: "ellipse-outline" as const };
+  const s = MAP[status] || { label: status || "Inconnu", bg: colors.neutrals.border, fg: colors.neutrals.textSecondary, icon: "ellipse-outline" as const };
   return (
     <View testID={testID} style={[styles.chip, { backgroundColor: s.bg }]}>
       <Ionicons name={s.icon} size={12} color={s.fg} />

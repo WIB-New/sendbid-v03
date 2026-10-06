@@ -9,7 +9,7 @@ import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Support / FAQ v4.0 — "40 Support FAQ" : 3 quick buttons + filters + accordion + search
 const FAQ = [
-  { cat: "Transferts", q: "Combien de temps dure un transfert ?", a: "Classique : jusqu'à 48h. VIP : livraison en 1-3h à domicile." },
+  { cat: "Transferts", q: "Combien de temps dure un transfert ?", a: "Le retrait se fait en agence, selon les disponibilités du réseau PAYBID." },
   { cat: "Transferts", q: "Que se passe-t-il si le bénéficiaire n'a pas de compte ?", a: "Il recevra un email/WhatsApp avec un code de retrait à présenter à l'agent." },
   { cat: "Transferts", q: "Puis-je annuler un transfert ?", a: "Oui, tant qu'aucun agent n'a été assigné. Après, ouvrez un litige." },
   { cat: "Paiement", q: "Quels moyens de paiement acceptez-vous ?", a: "Carte bancaire, Orange Money, Wave, MTN, virement." },

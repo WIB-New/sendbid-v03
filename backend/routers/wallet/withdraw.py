@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin
+from core.deps import get_current_user, require_pin, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 
@@ -14,7 +14,7 @@ from .models import P2PTransferIn, BankWithdrawIn
 
 
 @router.post("/withdraw")
-async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(get_current_user)):
+async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
     """v6 — Bank withdraw to IBAN. Used by /wallet/bank-transfer.
     Debits the wallet atomically and creates a pending payout_request doc
     that will be processed by the operations team (SEPA settlement D+1/D+3).
@@ -39,6 +39,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(get_curr
     )
     if not upd:
         raise HTTPException(status_code=400, detail="Solde insuffisant (frais 1 EUR inclus)")
+    wallet_ccy = upd.get("currency", "EUR")
     tx_id = gen_id()
     tx = {
         "id": tx_id,
@@ -46,7 +47,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(get_curr
         "type": "withdraw_bank",
         "amount": -total,
         "amount_signed": -total,
-        "currency": "EUR",
+        "currency": wallet_ccy,
         "label": f"Virement bancaire vers {str(details.get('iban'))[-4:]}",
         "meta": {"iban": details.get("iban"), "holder": details.get("holder"), "bank": details.get("bank"), "bic": details.get("bic"), "fee": fee},
         "status": "PROCESSING",
@@ -71,7 +72,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(get_curr
     await create_notification(
         user["id"],
         "Virement bancaire initié",
-        f"Votre virement de {payload.amount:.2f} EUR sera crédité sous 1 à 3 jours ouvrés.",
+        f"Votre virement de {payload.amount:.2f} {wallet_ccy} sera crédité sous 1 à 3 jours ouvrés.",
         "wallet",
     )
     return {"ok": True, "tx_id": tx_id, "payout_id": payout["id"], "eta_days": 3, "fee": fee}
@@ -80,7 +81,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(get_curr
 
 
 @router.post("/withdraw-qr")
-async def wallet_withdraw_qr(body: dict, user: dict = Depends(get_current_user)):
+async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_user)):
     amount = float(body.get("amount", 0))
     pin = body.get("pin", "")
     await require_pin(user["id"], pin)

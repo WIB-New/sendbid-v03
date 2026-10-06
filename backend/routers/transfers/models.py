@@ -6,6 +6,7 @@ from pydantic import BaseModel
 class TransferDraftIn(BaseModel):
     destination_country: str
     destination_currency: str
+    send_currency: Optional[str] = None  # Devise du wallet expéditeur (ex. EUR, XAF)
     send_amount: float
     receive_amount: float
     fx_rate: float

@@ -2,11 +2,11 @@
 import logging
 from typing import Optional
 
-from fastapi import Request, Form
+from fastapi import Request, Form, Query, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db, now_utc, iso, clean_doc
-from core.security import verify_password, create_access_token
+from core.security import verify_password, create_access_token, gen_id
 
 from . import router, templates
 import datetime as _dt
@@ -65,6 +65,141 @@ async def admin_transfers(request: Request):
     transfers = await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
     ctx = _panel_base_ctx(request, "admin", user, section="transfers", section_title="Transferts", transfers=transfers)
     return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.get("/web/admin/credit", response_class=HTMLResponse)
+async def admin_credit_page(request: Request, user_id: str = Query(..., description="ID de l'utilisateur à créditer")):
+    """Page dédiée de crédit wallet — fonctionne sans JavaScript."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    target = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    if not wallet:
+        wallet = {"balance": 0.0, "currency": "EUR"}
+    ctx = _panel_base_ctx(request, "admin", user, section="users", target=target, wallet=wallet, sidebar_role_path="admin")
+    return templates.TemplateResponse("panels/credit.html", ctx)
+
+
+@router.post("/web/admin/credit", response_class=HTMLResponse)
+async def admin_credit_submit(request: Request, user_id: str = Form(...), amount: str = Form(...), reason: str = Form(...)):
+    """Traite le crédit wallet depuis le formulaire web."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    target = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    try:
+        delta = float(amount.replace(",", "."))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if delta <= 0:
+        raise HTTPException(status_code=400, detail="Le montant doit être positif")
+
+    # Détermine la devise du wallet existant (ou EUR par défaut)
+    existing = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+    currency = existing.get("currency") if existing else "EUR"
+
+    wallet = await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0})
+    if not wallet:
+        await db.wallets.insert_one({
+            "id": gen_id(), "user_id": user_id, "balance": 0.0,
+            "currency": currency, "created_at": iso(now_utc()),
+        })
+        wallet = await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0})
+
+    old_balance = float(wallet.get("balance", 0))
+    new_balance = round(old_balance + delta, 2)
+    await db.wallets.update_one(
+        {"id": wallet["id"]},
+        {"$set": {"balance": new_balance, "updated_at": iso(now_utc())}},
+    )
+    await db.wallet_tx.insert_one({
+        "id": gen_id(), "user_id": user_id, "type": "admin_adjustment",
+        "amount": delta, "currency": currency,
+        "counterparty": f"Admin ({user.get('email')})",
+        "note": reason, "status": "completed",
+        "created_at": iso(now_utc()),
+    })
+    await db.admin_audit_log.insert_one({
+        "id": gen_id(),
+        "actor_id": user.get("id"), "actor_role": user.get("role"),
+        "actor_email": user.get("email"), "action": "wallet.adjust",
+        "target_type": "wallet", "target_id": wallet["id"],
+        "before": {"balance": old_balance}, "after": {"balance": new_balance},
+        "reason": reason, "created_at": iso(now_utc()),
+    })
+    prefix = _url_prefix(request)
+    return RedirectResponse(url=f"{prefix}/admin/users?credit=ok&user_id={user_id}", status_code=303)
+
+
+@router.get("/web/admin/verify", response_class=HTMLResponse)
+async def admin_verify_page(request: Request, user_id: str = Query(..., description="ID de l'utilisateur à vérifier")):
+    """Page dédiée pour marquer email/téléphone comme vérifiés — fonctionne sans JavaScript."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    target = await db.users.find_one(
+        {"id": user_id},
+        {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0},
+    )
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    ctx = _panel_base_ctx(
+        request, "admin", user, section="users", target=target, sidebar_role_path="admin"
+    )
+    return templates.TemplateResponse("panels/verify.html", ctx)
+
+
+@router.post("/web/admin/verify", response_class=HTMLResponse)
+async def admin_verify_submit(
+    request: Request,
+    user_id: str = Form(...),
+    email_verified: Optional[str] = Form(None),
+    phone_verified: Optional[str] = Form(None),
+    reason: str = Form("admin manual verification"),
+):
+    """Traite la mise à jour du statut de vérification depuis le formulaire web."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    target = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+
+    updates: dict = {}
+    if email_verified is not None:
+        updates["email_verified"] = True
+    else:
+        updates["email_verified"] = False
+    if phone_verified is not None:
+        updates["phone_verified"] = True
+    else:
+        updates["phone_verified"] = False
+
+    before = {
+        "email_verified": target.get("email_verified"),
+        "phone_verified": target.get("phone_verified"),
+    }
+    await db.users.update_one({"id": user_id}, {"$set": updates})
+    await db.admin_audit_log.insert_one({
+        "id": gen_id(),
+        "actor_id": user.get("id"),
+        "actor_role": user.get("role"),
+        "actor_email": user.get("email"),
+        "action": "verification.update",
+        "target_type": "user",
+        "target_id": user_id,
+        "before": before,
+        "after": updates,
+        "reason": reason,
+        "created_at": iso(now_utc()),
+    })
+    prefix = _url_prefix(request)
+    return RedirectResponse(url=f"{prefix}/admin/users?verify=ok&user_id={user_id}", status_code=303)
 
 
 @router.get("/web/admin/auctions", response_class=HTMLResponse)

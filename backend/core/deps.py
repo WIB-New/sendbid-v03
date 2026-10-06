@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from typing import Optional
 import jwt
-from fastapi import Header, HTTPException, Cookie
+from fastapi import Depends, Header, HTTPException, Cookie
 
 from .db import db, now_utc, iso
 from .security import decode_token, verify_password
@@ -50,6 +50,19 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="User not found")
     user.pop("password_hash", None)
     user.pop("pin_hash", None)
+    return user
+
+
+VERIFICATION_REQUIRED_MSG = (
+    "Il est nécessaire de vérifier votre email et votre numéro de téléphone "
+    "pour effectuer un transfert ou toute autre opération"
+)
+
+
+async def require_verified_user(user: dict = Depends(get_current_user)) -> dict:
+    """Bloque toute opération financière tant que email + téléphone ne sont pas vérifiés."""
+    if not (user.get("email_verified") and user.get("phone_verified")):
+        raise HTTPException(status_code=403, detail=VERIFICATION_REQUIRED_MSG)
     return user
 
 

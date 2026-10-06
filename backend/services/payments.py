@@ -217,33 +217,47 @@ async def credit_wallet_if_paid(
             {"$set": {"credited": True, "credited_at": iso(now_utc())}},
         )
         if marker:
+            # La carte est débitée en EUR ; le wallet est crédité dans SA devise
+            # locale (conversion pivot EUR via corridors — ex. EUR → XAF).
+            from services.fx import convert
+            wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+            wallet_ccy = (wallet or {}).get("currency", "EUR")
+            credit_amount = await convert(tx["amount"], "EUR", wallet_ccy)
             await db.wallets.update_one(
                 {"user_id": user_id},
-                {"$inc": {"balance": tx["amount"]}},
+                {"$inc": {"balance": credit_amount}},
             )
             await db.wallet_tx.insert_one({
                 "id": gen_id(),
                 "user_id": user_id,
                 "type": "recharge_card",
-                "amount": tx["amount"],
-                "currency": "EUR",
+                "amount": credit_amount,
+                "currency": wallet_ccy,
                 "counterparty": "Carte bancaire (Stripe)",
                 "note": tx.get("label"),
                 "session_id": session_id,
+                "charged_amount": tx["amount"],
+                "charged_currency": "EUR",
                 "created_at": iso(now_utc()),
             })
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {"credit_amount": credit_amount, "credit_currency": wallet_ccy}},
+            )
             credited_now = True
             logger.info(
-                "[stripe] credited %s EUR to user=%s session=%s",
-                tx["amount"], user_id, session_id,
+                "[stripe] credited %s %s (charged %s EUR) to user=%s session=%s",
+                credit_amount, wallet_ccy, tx["amount"], user_id, session_id,
             )
 
     return {
         "paid": paid,
         "credited": tx.get("credited") or credited_now,
         "credited_now": credited_now,
-        "amount": tx["amount"],
-        "currency": tx["currency"],
+        "amount": tx.get("credit_amount") or tx["amount"],
+        "currency": tx.get("credit_currency") or tx["currency"],
+        "charged_amount": tx["amount"],
+        "charged_currency": tx["currency"],
         "status": status.status,
         "payment_status": status.payment_status,
         "label": tx.get("label"),

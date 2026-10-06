@@ -11,6 +11,7 @@ import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function BankTransfer() {
@@ -19,6 +20,7 @@ export default function BankTransfer() {
   const router = useRouter();
   const params = useLocalSearchParams<{ contact_name?: string; iban?: string; bank_name?: string; bic_swift?: string }>();
   const refreshMe = useAuth((s) => s.refreshMe);
+  const user = useAuth((s) => s.user);
   const [wallet, setWallet] = useState<any>(null);
   const [amount, setAmount] = useState("");
   const [iban, setIban] = useState((params.iban as string) || "");
@@ -36,6 +38,7 @@ export default function BankTransfer() {
   // Le tap sur t("walletOps.submit") → ouvre le PIN-gate au lieu d'exécuter directement
   const onPressSubmit = () => {
     setErr(null);
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
     const v = parseFloat(amount.replace(",", "."));
     if (!v || v <= 0) { setErr("Montant invalide"); return; }
     if (!iban || !holder) { setErr("IBAN et titulaire requis"); return; }
@@ -62,7 +65,7 @@ export default function BankTransfer() {
         setWallet(r.data);
       } catch {}
       await refreshMe();
-      Alert.alert(t("walletOps2.transferSent"), `${v.toFixed(2)} EUR ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, [{ text: "OK", onPress: () => router.back() }]);
+      Alert.alert(t("walletOps2.transferSent"), `${v.toFixed(2)} ${wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, [{ text: "OK", onPress: () => router.back() }]);
     } catch (e: any) {
       setErr(apiError(e));
     } finally { setBusy(false); }
@@ -74,15 +77,15 @@ export default function BankTransfer() {
         <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.balanceCard}>
           <TText variant="caption" color="rgba(255,255,255,0.7)">Solde Portefeuille disponible</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-            {wallet ? `${wallet.balance.toFixed(2)} EUR` : "…"}
+            {wallet ? `${wallet.balance.toFixed(2)} ${wallet.currency || "EUR"}` : "…"}
           </TText>
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={14} color="rgba(255,255,255,0.7)" />
-            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>Délai 1-3 jours ouvrés • Frais 1 EUR</TText>
+            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>Délai 1-3 jours ouvrés • Frais 1 {wallet?.currency || "EUR"}</TText>
           </View>
         </LinearGradient>
 
-        <Input testID="bt-amount" label="Montant à virer (EUR)" value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
+        <Input testID="bt-amount" label={`Montant à virer (${wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
         <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" />
         <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
         <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" />
@@ -106,7 +109,7 @@ export default function BankTransfer() {
       <PinGate
         visible={pinOpen}
         title={t("walletOps.bankTitle")}
-        subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} EUR`}
+        subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} ${wallet?.currency || "EUR"}`}
         onSuccess={() => {}}
         returnPinToCaller={submitWithPin}
         onCancel={() => setPinOpen(false)}

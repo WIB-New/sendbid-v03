@@ -60,6 +60,7 @@ export default function WalletOperationDetail() {
 
   const isIncoming = useMemo(() => tx ? INCOMING_TYPES.includes(tx.type) : false, [tx]);
   const amount = Number(tx?.amount || 0);
+  const txCcy = tx?.currency || transfer?.send_currency || transfer?.source_currency || "EUR";
   const counterpart = transfer?.beneficiary?.full_name || tx?.counterpart_name || tx?.peer_name || (isIncoming ? "Recharge SENDBID" : "SENDBID");
   const txCategory = useMemo(() => {
     if (!tx) return "Général";
@@ -113,6 +114,7 @@ export default function WalletOperationDetail() {
       // Source / financier
       send_amount: Number(transfer.send_amount || 0),
       receive_amount: Number(transfer.receive_amount || 0),
+      send_currency: transfer.send_currency || transfer.source_currency || "EUR",
       source_currency: transfer.source_currency || "EUR",
       destination_currency: transfer.destination_currency || "",
       destination_country: transfer.destination_country || "",
@@ -125,8 +127,6 @@ export default function WalletOperationDetail() {
       beneficiary_id: transfer.beneficiary?.id,
       // Livraison
       delivery_mode: transfer.delivery_mode || "cash",
-      vip_delivery: !!transfer.vip_delivery,
-      vip_express: !!transfer.vip_express,
       // Métadonnée
       repeated_from: transfer.id,
     };
@@ -144,7 +144,7 @@ export default function WalletOperationDetail() {
 
   const shareWithBen = async () => {
     if (!tx) return;
-    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} EUR via SENDBID.\nRéférence : ${tx.id.slice(0, 8).toUpperCase()}\n\nL'argent sera disponible sous peu.`;
+    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nRéférence : ${tx.id.slice(0, 8).toUpperCase()}\n\nL'argent sera disponible sous peu.`;
     try {
       if (Platform.OS === "web" && (navigator as any).share) {
         await (navigator as any).share({ title: "Transfert SENDBID", text: txt });
@@ -194,7 +194,7 @@ export default function WalletOperationDetail() {
               {isIncoming ? "Argent reçu" : "Envoyés"}
             </TText>
             <TText variant="display" weight="extraBold" color={isIncoming ? "#10B981" : "white"} style={{ marginTop: 4 }}>
-              {isIncoming ? "+ " : "− "}{Math.abs(amount).toFixed(2)} EUR
+              {isIncoming ? "+ " : "− "}{Math.abs(amount).toFixed(2)} {txCcy}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
               {isIncoming ? "Reçu de" : "Envoyé à"} {counterpart}
@@ -278,10 +278,10 @@ export default function WalletOperationDetail() {
             <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>
               Détails de la transaction
             </TText>
-            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${amount.toFixed(2)} EUR`} bold />
+            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${amount.toFixed(2)} ${txCcy}`} bold />
             {transfer ? (
               <>
-                <KV label="Frais SENDBID" value={`${Number(transfer.fee_amount || 0).toFixed(2)} EUR`} />
+                <KV label="Frais SENDBID" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
                 <KV label={`${counterpart} a reçu`} value={`${Number(transfer.receive_amount || 0).toFixed(2)} ${transfer.destination_currency || ""}`} bold />
                 <KV label="Référence" value={transfer.id.slice(0, 8).toUpperCase()} />
                 <KV label="Date" value={fmtDate(transfer.created_at)} />

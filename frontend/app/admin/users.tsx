@@ -3,6 +3,8 @@ import { View, StyleSheet, TouchableOpacity, Alert, RefreshControl, FlatList, Te
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
+import { Input } from "../../src/components/Input";
+import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -12,6 +14,11 @@ export default function AdminUsers() {
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState<any>(null);
+  const [creditUser, setCreditUser] = useState<any>(null);
+  const [creditAmount, setCreditAmount] = useState("");
+  const [creditReason, setCreditReason] = useState("");
+  const [creditLoading, setCreditLoading] = useState(false);
+  const [creditMsg, setCreditMsg] = useState<string | null>(null);
 
   const load = async () => {
     setRefreshing(true);
@@ -80,6 +87,75 @@ export default function AdminUsers() {
                   <KV l="Loyauté" v={`${selected.loyalty_level || "\u2014"} \u00b7 ${selected.loyalty_points ?? 0} pts`} />
                   <KV l="Langue" v={selected.language || "fr"} />
                   <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />
+                </View>
+                <View style={{ marginTop: spacing.md, gap: 8 }}>
+                  <Button
+                    title="Créditer le wallet"
+                    icon="cash-outline"
+                    onPress={() => { setCreditUser(selected); setSelected(null); }}
+                  />
+                </View>
+              </>
+            ) : null}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      <Modal visible={!!creditUser} transparent animationType="slide" onRequestClose={() => setCreditUser(null)}>
+        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setCreditUser(null)}>
+          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+            {creditUser ? (
+              <>
+                <TText variant="subtitle" weight="extraBold">Créditer le wallet</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{creditUser.full_name || creditUser.email}</TText>
+                <View style={{ marginTop: spacing.md, gap: 10 }}>
+                  <Input
+                    label="Montant à créditer"
+                    value={creditAmount}
+                    onChangeText={setCreditAmount}
+                    keyboardType="decimal-pad"
+                    icon="cash-outline"
+                    placeholder="0.00"
+                  />
+                  <Input
+                    label="Raison"
+                    value={creditReason}
+                    onChangeText={setCreditReason}
+                    icon="create-outline"
+                    placeholder="ex: crédit promo, test"
+                  />
+                  {creditMsg ? (
+                    <TText variant="caption" color={creditMsg.startsWith("OK") ? colors.status.success : colors.status.error} align="center">{creditMsg}</TText>
+                  ) : null}
+                  <Button
+                    title="Valider le crédit"
+                    icon="checkmark"
+                    loading={creditLoading}
+                    disabled={!creditAmount.trim() || !creditReason.trim() || creditLoading}
+                    onPress={async () => {
+                      setCreditLoading(true);
+                      setCreditMsg(null);
+                      try {
+                        const delta = parseFloat(creditAmount.replace(",", "."));
+                        if (isNaN(delta) || delta <= 0) throw new Error("Montant invalide");
+                        const { data } = await api.post("/admin-ops/wallet/adjust", {
+                          user_id: creditUser.id,
+                          delta,
+                          reason: creditReason.trim(),
+                        });
+                        setCreditMsg(`OK — solde : ${data.old_balance} → ${data.new_balance} ${data.currency || "EUR"}`);
+                        setCreditAmount("");
+                        setCreditReason("");
+                        load();
+                        setTimeout(() => setCreditUser(null), 1500);
+                      } catch (e: any) {
+                        setCreditMsg(apiError(e));
+                      } finally {
+                        setCreditLoading(false);
+                      }
+                    }}
+                  />
+                  <Button title="Annuler" variant="outline" onPress={() => setCreditUser(null)} />
                 </View>
               </>
             ) : null}

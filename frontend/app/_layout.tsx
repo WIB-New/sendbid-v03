@@ -50,7 +50,7 @@ import { useLocale } from "../src/i18n";
 import { registerForPushAndSync } from "../src/push";
 import { useThemedColors } from "../src/themeContext";
 import { ThemeProvider } from "../src/themeContext";
-import VerificationShieldFloating from "../src/components/VerificationShieldFloating";
+import VerificationReminder from "../src/components/VerificationReminder";
 import AppLockGate from "../src/components/AppLockGate";
 
 export default function RootLayout() {
@@ -236,7 +236,7 @@ export default function RootLayout() {
         <Stack key={locale} screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: colors.neutrals.background } }} />
         {/* v10 — Pendant la création du PIN post-inscription, RIEN d'autre ne doit
             apparaître (pas de bouclier flottant, pas d'AppLockGate). Spec item 1. */}
-        {user && (user as any).has_pin !== false ? <VerificationShieldFloating /> : null}
+        {user && (user as any).has_pin !== false ? <VerificationReminder /> : null}
         {user && (user as any).has_pin !== false ? <AppLockGate /> : null}
       </ThemeProvider>
     </SafeAreaProvider>

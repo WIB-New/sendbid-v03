@@ -15,13 +15,14 @@ from core.security import (
 from routers.notifications import create_notification
 
 from . import router
+from core.rate_limit import rate_limit
 from .models import PhoneOtpIn, EmailChangeIn
 
 
 logger = logging.getLogger("sendbid.auth.contact_change")
 
 
-@router.post("/request-phone-otp")
+@router.post("/request-phone-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
 async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_current_user)):
     """Envoie un code OTP au nouveau numéro pour revérifier le téléphone.
 

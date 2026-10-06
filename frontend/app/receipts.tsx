@@ -30,7 +30,7 @@ export default function Receipts() {
 
   const shareReceipt = async (t: any) => {
     const ref = `#${(t.reference || t.id).slice(-10).toUpperCase()}`;
-    const msg = `Reçu SENDBID\nRéférence : ${ref}\nMontant : ${t.send_amount.toFixed(2)} EUR → ${t.receive_amount.toFixed(0)} ${t.destination_currency}\nBénéficiaire : ${t.beneficiary?.full_name || "—"}\nDate : ${new Date(t.created_at).toLocaleDateString("fr-FR")}\nStatut : ${t.status}`;
+    const msg = `Reçu SENDBID\nRéférence : ${ref}\nMontant : ${t.send_amount.toFixed(2)} ${t.send_currency || t.source_currency || "EUR"} → ${t.receive_amount.toFixed(0)} ${t.destination_currency}\nBénéficiaire : ${t.beneficiary?.full_name || "—"}\nDate : ${new Date(t.created_at).toLocaleDateString("fr-FR")}\nStatut : ${t.status}`;
     if (Platform.OS === "web") {
       try { (await import("expo-clipboard")).setStringAsync(msg); Alert.alert("Reçu copié", "Le reçu a été copié dans le presse-papiers."); } catch {}
       return;
@@ -80,7 +80,7 @@ export default function Receipts() {
                   <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} EUR</TText>
+                  <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} {item.send_currency || item.source_currency || "EUR"}</TText>
                   <TText variant="caption" color={colors.neutrals.textTertiary}>
                     {Number(item.receive_amount || 0).toFixed(0)} {item.destination_currency || ""}
                   </TText>

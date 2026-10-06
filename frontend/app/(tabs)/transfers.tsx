@@ -152,7 +152,7 @@ export default function Transfers() {
               <View style={styles.icon}><Ionicons name="diamond" size={18} color={colors.primary.base} /></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>{item.destination_country} • {item.delivery_mode?.toUpperCase()}{item.vip_delivery ? " • VIP" : ""}</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{item.destination_country} • {item.delivery_mode?.toUpperCase()}</TText>
                 <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
                   <StatusChip status={item.status} />
                   {item.agent_snapshot?.agent_level ? (
@@ -168,7 +168,7 @@ export default function Transfers() {
                 </View>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} EUR</TText>
+                <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} {item.send_currency || item.source_currency || "EUR"}</TText>
                 <TText variant="caption" color={colors.neutrals.textTertiary}>{Number(item.receive_amount || 0).toFixed(0)} {item.destination_currency || ""}</TText>
               </View>
             </TouchableOpacity>

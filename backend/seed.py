@@ -22,7 +22,24 @@ IS_PROD = os.environ.get("ENVIRONMENT", "development").lower() == "production"
 async def seed_demo_data():
     # Indexes
     await db.users.create_index("email", unique=True)
-    await db.users.create_index("phone")
+    # Unicité du téléphone : on supprime l'éventuel index non-unique existant
+    # (même nom auto-généré, options différentes → IndexKeySpecsConflict),
+    # puis on tente l'index unique. Si des doublons persistent en base,
+    # fallback sur l'index simple + warning (check applicatif dans /register).
+    try:
+        idx = {i["name"]: i for i in await db.users.list_indexes().to_list(None)}
+        if "phone_1" in idx and not idx["phone_1"].get("unique"):
+            await db.users.drop_index("phone_1")
+    except Exception:
+        pass
+    try:
+        await db.users.create_index("phone", unique=True)
+    except Exception as e:
+        logger.warning(f"[seed] unique index on users.phone skipped: {e}")
+        try:
+            await db.users.create_index("phone")
+        except Exception:
+            pass
     await db.users.create_index("profile_id")
     await db.users.create_index("biometric_token")
     await db.transfers.create_index([("user_id", 1), ("created_at", -1)])
@@ -58,7 +75,8 @@ async def seed_demo_data():
         {"email": "hub@sendbid.app",        "pwd": "Hub@2026",        "role": "partner_admin", "name": "Hub Afrique de l'Ouest", "pid": "SBHUB2"},
         {"email": "hq@paybid.app",          "pwd": "Hq@2026",         "role": "agent_admin",   "name": "HQ Agence Paybid",   "pid": "PBHQ01"},
     ]
-    for a in extra_admins:
+    for i, a in enumerate(extra_admins):
+        seed_phone = f"+33710{i:05d}"  # numéro unique par compte seed (index unique sur phone)
         existing = await db.users.find_one({"email": a["email"]})
         partner_zones = ["SN", "ML", "BF"] if a["role"] == "partner_admin" else []
         # Le nouveau partenaire "hub@sendbid.app" pilote une zone plus large
@@ -66,7 +84,7 @@ async def seed_demo_data():
             partner_zones = ["SN", "ML", "BF", "CI", "TG", "BJ", "NE"]
         if not existing:
             await db.users.insert_one({
-                "id": gen_id(), "profile_id": a["pid"], "email": a["email"], "phone": "+33000000001",
+                "id": gen_id(), "profile_id": a["pid"], "email": a["email"], "phone": seed_phone,
                 "full_name": a["name"], "password_hash": hash_password(a["pwd"]),
                 "pin_hash": hash_password("123456"), "pin_attempts": 0, "pin_locked_until": None,
                 "email_verified": True, "phone_verified": True, "kyc_tier": 2, "kyc_status": "verified",
@@ -84,6 +102,7 @@ async def seed_demo_data():
                 update_set["partner_zones"] = partner_zones
             if not IS_PROD:
                 update_set["password_hash"] = hash_password(a["pwd"])
+                update_set["phone"] = seed_phone  # dédup sur les anciennes bases dev
             await db.users.update_one(
                 {"email": a["email"]},
                 {"$set": update_set},
@@ -130,15 +149,19 @@ async def seed_demo_data():
     # === COMPTES WEB PANELS — Admin / Agent / Superagent ===
     # Comptes seedés pour accéder aux panels web /admin, /agent, /superagent
     # Mots de passe forts par défaut — à changer en production
-    for cfg in [
+    for i, cfg in enumerate([
         {"email": "admin@sendfloo.sendbid.app", "password": "Admin@SendFloo2026!", "role": "super_admin", "name": "Admin SendFloo", "profile_id": "ADM-001"},
         {"email": "agent@sendfloo.sendbid.app", "password": "Agent@SendFloo2026!", "role": "agent", "name": "Agent SendFloo", "profile_id": "AGT-001"},
         {"email": "superagent@sendfloo.sendbid.app", "password": "SuperAgent@SendFloo2026!", "role": "super_agent", "name": "Superagent SendFloo", "profile_id": "SAG-001"},
-    ]:
-        if not await db.users.find_one({"email": cfg["email"]}):
+    ]):
+        seed_phone = f"+33720{i:05d}"  # numéro unique par compte seed
+        existing_panel = await db.users.find_one({"email": cfg["email"]})
+        if existing_panel and not IS_PROD and existing_panel.get("phone") != seed_phone:
+            await db.users.update_one({"email": cfg["email"]}, {"$set": {"phone": seed_phone}})
+        if not existing_panel:
             await db.users.insert_one({
                 "id": gen_id(), "profile_id": cfg["profile_id"], "email": cfg["email"],
-                "phone": "+33700000000", "full_name": cfg["name"],
+                "phone": seed_phone, "full_name": cfg["name"],
                 "password_hash": hash_password(cfg["password"]),
                 "pin_hash": hash_password("000000"),
                 "pin_attempts": 0, "pin_locked_until": None,
@@ -485,6 +508,6 @@ async def seed_demo_data():
 - Weak PIN rejection on /auth/create-pin: blocks 000000, 123456, sequential, repeated, common PINs.
 - Demo PINs (123456) are pre-seeded directly in DB and are NOT subject to weak-PIN check.
 """
-    with open("/app/memory/test_credentials.md", "w") as f:
+    with open("/app/memory/test_credentials.md", "w", encoding="utf-8") as f:
         f.write(creds)
     logger.info("SENDBID seed complete")

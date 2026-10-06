@@ -4,6 +4,7 @@ The monolithic server.py was split into modular packages:
 - routers/ — auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc
 - seed.py — admin/demo/agent seeding
 """
+import asyncio
 import logging
 from fastapi import APIRouter, FastAPI, Request, HTTPException
 from starlette.middleware.cors import CORSMiddleware
@@ -145,6 +146,54 @@ transfers.register_websocket(app)
 @app.on_event("startup")
 async def on_startup():
     await seed_demo_data()
+    asyncio.create_task(_verification_reminder_loop())
+
+
+async def _verification_reminder_loop():
+    """Envoie périodiquement un email de rappel aux comptes non vérifiés.
+
+    Tourne toutes les 12h ; chaque utilisateur concerné reçoit au plus
+    un rappel par 24h (champ `last_verif_reminder_at`). Limité aux comptes
+    créés depuis moins de 30 jours pour ne pas spammer les vieux comptes.
+    """
+    import asyncio as _asyncio
+    from datetime import timedelta as _td
+    from core.db import db as _db, now_utc as _now, iso as _iso
+    from services.notify import notify_verification_reminder
+
+    await _asyncio.sleep(60)  # laisser le boot se finir
+    while True:
+        try:
+            cutoff_inactive = _now() - _td(days=30)
+            cutoff_remind = _now() - _td(hours=24)
+            cursor = _db.users.find({
+                "$or": [{"email_verified": {"$ne": True}}, {"phone_verified": {"$ne": True}}],
+                "email": {"$exists": True, "$ne": None},
+            }, {"id": 1, "email": 1, "full_name": 1, "created_at": 1, "last_verif_reminder_at": 1}).limit(200)
+            sent = 0
+            async for u in cursor:
+                try:
+                    created = u.get("created_at")
+                    if created and created < _iso(cutoff_inactive):
+                        continue
+                    last = u.get("last_verif_reminder_at")
+                    if last and last > _iso(cutoff_remind):
+                        continue
+                    if await notify_verification_reminder(u["email"], u.get("full_name") or ""):
+                        await _db.users.update_one(
+                            {"id": u["id"]},
+                            {"$set": {"last_verif_reminder_at": _iso(_now())}},
+                        )
+                        sent += 1
+                    if sent >= 50:
+                        break
+                except Exception as e:
+                    logger.warning(f"[verif-reminder] user={u.get('id')}: {e}")
+            if sent:
+                logger.info(f"[verif-reminder] {sent} rappel(s) envoyé(s)")
+        except Exception as e:
+            logger.warning(f"[verif-reminder] loop error: {e}")
+        await _asyncio.sleep(12 * 3600)
 
 
 @app.on_event("shutdown")

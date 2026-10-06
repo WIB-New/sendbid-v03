@@ -1,0 +1,38 @@
+{% extends 'panels/_base.html' %}
+
+{% block sidebar_nav %}
+  {% set sr = sidebar_role_path or role or 'admin' %}
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/wallets"><span class="nav-icon">💳</span>Wallets</a>
+{% endblock %}
+
+{% block page_title %}Créditer un wallet{% endblock %}
+{% block page_subtitle %}{{ target.full_name or target.email }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:560px">
+  <div class="card-header" style="margin-bottom:20px">
+    <h2>Créditer le compte de {{ target.full_name or target.email }}</h2>
+  </div>
+  <p style="margin-bottom:18px; color:var(--text-muted); font-size:14px">
+    Devise du wallet : <b style="color:var(--text)">{{ wallet.currency or 'EUR' }}</b>
+    &nbsp;·&nbsp; Solde actuel : <b style="color:var(--text)">{{ '{:,.2f}'.format(wallet.balance|default(0, true)).replace(',', ' ') }} {{ wallet.currency or 'EUR' }}</b>
+  </p>
+  <form method="POST" action="{{ url_prefix }}/{{ sidebar_role_path or role or 'admin' }}/credit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="user_id" value="{{ target.id }}">
+    <div class="form-group">
+      <label>Montant à créditer</label>
+      <input type="number" name="amount" step="0.01" min="0.01" required placeholder="ex: 5000">
+    </div>
+    <div class="form-group">
+      <label>Raison</label>
+      <input type="text" name="reason" required placeholder="ex: Crédit test client CM">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:8px">
+      <button type="submit" class="btn">✅ Créditer {{ wallet.currency or 'EUR' }}</button>
+      <a class="btn btn-ghost" href="{{ url_prefix }}/{{ sidebar_role_path or role or 'admin' }}/users">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

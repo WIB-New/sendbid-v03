@@ -8,6 +8,7 @@ import { OTPInput } from "../../src/components/OTPInput";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { markFreshLogin } from "../../src/components/AppLockGate";
 import { colors, spacing } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function VerifyOtp() {
@@ -36,6 +37,7 @@ export default function VerifyOtp() {
     try {
       const { data } = await api.post("/auth/verify-otp", { user_id: params.user_id, email_code: emailCode, phone_code: phoneCode });
       if (data.access_token && data.user) {
+        markFreshLogin();
         await setSession(data.access_token, data.user);
       } else {
         // Already authenticated (from banner) — just refresh

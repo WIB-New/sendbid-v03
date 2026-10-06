@@ -1,0 +1,46 @@
+{% extends 'panels/_base.html' %}
+
+{% block sidebar_nav %}
+  {% set sr = sidebar_role_path or role or 'admin' %}
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/wallets"><span class="nav-icon">💳</span>Wallets</a>
+{% endblock %}
+
+{% block page_title %}Vérifier les coordonnées{% endblock %}
+{% block page_subtitle %}{{ target.full_name or target.email }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:560px">
+  <div class="card-header" style="margin-bottom:20px">
+    <h2>Statut de vérification</h2>
+  </div>
+  <p style="margin-bottom:18px; color:var(--text-muted); font-size:14px">
+    Email : <b style="color:var(--text)">{{ target.email }}</b><br>
+    Téléphone : <b style="color:var(--text)">{{ target.phone or '—' }}</b>
+  </p>
+  <form method="POST" action="{{ url_prefix }}/{{ sidebar_role_path or role or 'admin' }}/verify">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="user_id" value="{{ target.id }}">
+
+    <label style="display:flex; align-items:center; gap:10px; margin-bottom:14px; cursor:pointer">
+      <input type="checkbox" name="email_verified" value="1" {% if target.email_verified %}checked{% endif %} style="width:18px; height:18px">
+      <span><b>Email vérifié</b></span>
+    </label>
+
+    <label style="display:flex; align-items:center; gap:10px; margin-bottom:14px; cursor:pointer">
+      <input type="checkbox" name="phone_verified" value="1" {% if target.phone_verified %}checked{% endif %} style="width:18px; height:18px">
+      <span><b>Téléphone vérifié</b></span>
+    </label>
+
+    <div class="form-group">
+      <label>Raison / commentaire</label>
+      <input type="text" name="reason" placeholder="ex: vérification manuelle admin" value="Vérification manuelle admin">
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:8px">
+      <button type="submit" class="btn">✅ Enregistrer</button>
+      <a class="btn btn-ghost" href="{{ url_prefix }}/{{ sidebar_role_path or role or 'admin' }}/users">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

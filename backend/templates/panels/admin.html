@@ -89,6 +89,16 @@
     {% endif %}
 
   {% elif section == 'users' %}
+    {% if request.query_params.get('credit') == 'ok' %}
+      <div class="card" style="background:#D1FAE5; border-color:#A7F3D0; color:#065F46">
+        ✅ Crédit effectué avec succès.
+      </div>
+    {% endif %}
+    {% if request.query_params.get('verify') == 'ok' %}
+      <div class="card" style="background:#DBEAFE; border-color:#BFDBFE; color:#1E40AF">
+        ✅ Statut de vérification mis à jour.
+      </div>
+    {% endif %}
     <div class="card">
       <div class="card-header">
         <h2>Tous les utilisateurs ({{ users|length }})</h2>
@@ -108,7 +118,8 @@
               <td>T{{ u.kyc_tier or 0 }} <span class="pill pill-{{ u.kyc_status }}">{{ u.kyc_status or 'pending' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (u.created_at or '')[:10] }}</td>
               <td>
-                <button class="btn btn-sm" onclick="adminAction('adjust-wallet', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">💳 Solde</button>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ u.id }}">💳 Créditer</a>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/verify?user_id={{ u.id }}">✓ Vérifier</a>
                 <button class="btn btn-sm" onclick="adminAction('kyc-update', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🛡️ KYC</button>
                 <button class="btn btn-sm btn-warn" onclick="adminAction('suspend-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">⛔ Susp.</button>
                 {% if role == 'superadmin' %}
@@ -239,7 +250,7 @@
               <td><b>{{ '{:,.2f}'.format(w.balance or 0).replace(',', ' ') }} €</b></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (w.updated_at or '')[:10] }}</td>
               <td>
-                <button class="btn btn-sm" onclick="adminAction('adjust-wallet', '{{ w.user_id }}', '{{ (w.user_name or w.user_email or '')|escape }}')">💳 Ajuster</button>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ w.user_id }}">💳 Créditer</a>
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="adminAction('reset-wallet', '{{ w.user_id }}', '{{ (w.user_name or w.user_email or '')|escape }}')">🔥 Reset</button>
                 {% endif %}
@@ -436,15 +447,15 @@
     function adminAction(action, userId, userName) {
       if (action === 'adjust-wallet') {
         openModal('Ajuster le solde wallet', userName + ' — Delta signé, ex : +50.00 ou -20.50',
-          `<label>Montant delta (EUR)</label><input type="number" id="f-delta" placeholder="0.00" step="0.01" />
+          `<label>Montant delta (devise du wallet)</label><input type="number" id="f-delta" placeholder="0.00" step="0.01" />
            <label>Raison</label><input type="text" id="f-reason" placeholder="ex: crédit promo, régularisation..." />`,
           async () => {
             try {
               const delta = parseFloat(document.getElementById('f-delta').value);
               const reason = document.getElementById('f-reason').value.trim();
               if (isNaN(delta) || !reason) return setStatus('Montant + raison obligatoires', true);
-              const res = await apiCall('POST', '/admin-ops/wallet/adjust', {user_id: userId, delta, currency: 'EUR', reason});
-              setStatus(`OK — solde : ${res.old_balance} → ${res.new_balance} EUR`, false);
+              const res = await apiCall('POST', '/admin-ops/wallet/adjust', {user_id: userId, delta, reason});
+              setStatus(`OK — solde : ${res.old_balance} → ${res.new_balance} ${res.currency || 'EUR'}`, false);
               setTimeout(() => location.reload(), 1200);
             } catch (e) { setStatus(e.message, true); }
           });
@@ -519,7 +530,7 @@
 
     function transferAction(action, transferId) {
       if (action === 'override') {
-        openModal('Forcer le statut d\\'un transfert', 'ID: ' + transferId.slice(0,8),
+        openModal("Forcer le statut d'un transfert", "ID: " + transferId.slice(0,8),
           `<label>Nouveau statut</label><select id="f-status">
              <option value="COMPLETED">COMPLETED</option>
              <option value="CANCELLED_ADMIN">CANCELLED_ADMIN</option>

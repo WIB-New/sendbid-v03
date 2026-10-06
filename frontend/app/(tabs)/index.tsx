@@ -9,7 +9,8 @@ import { FlooMoneyCard } from "../../src/components/FlooMoneyCard";
 import { SendBidLogo } from "../../src/components/Logo";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
-import { useVerifPopup } from "../../src/uiState";
+import { StatusChip } from "../../src/components/StatusChip";
+
 import { useAuth, useDraft } from "../../src/store";
 import { KycPopup } from "../../src/components/KycPopup";
 import { api } from "../../src/api";
@@ -29,6 +30,12 @@ type Corridor = {
   capital?: string;
 };
 
+const DELIVERY_MODES = [
+  { key: "cash", labelKey: "delivery.cash", icon: "cash-outline" as const },
+  { key: "bank", labelKey: "delivery.bank", icon: "business-outline" as const },
+  { key: "momo", labelKey: "delivery.momo", icon: "phone-portrait-outline" as const },
+];
+
 const SERVICES = [
   { key: "ben", labelKey: "services.beneficiaries", icon: "people-outline" as const, route: "/beneficiaries" },
   { key: "pm", labelKey: "services.paymentMethods", icon: "card-outline" as const, route: "/payment-methods" },
@@ -36,12 +43,6 @@ const SERVICES = [
   { key: "support", labelKey: "services.support", icon: "help-circle-outline" as const, route: "/support" },
   { key: "limits", labelKey: "services.transferLimits", icon: "speedometer-outline" as const, route: "/limits" },
   { key: "caps", labelKey: "services.paymentCaps", icon: "lock-closed-outline" as const, route: "/payment-caps" },
-];
-
-const DELIVERY_MODES = [
-  { key: "cash", labelKey: "delivery.cash", icon: "cash-outline" as const },
-  { key: "bank", labelKey: "delivery.bank", icon: "business-outline" as const },
-  { key: "momo", labelKey: "delivery.momo", icon: "phone-portrait-outline" as const },
 ];
 
 export default function Home() {
@@ -66,16 +67,13 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [sendAmountStr, setSendAmountStr] = useState("100");
   const [receiveAmountStr, setReceiveAmountStr] = useState("");
-  const [editing, setEditing] = useState<"send" | "receive">("send");
   const [mode, setMode] = useState("cash");
-  const [serviceLevel, setServiceLevel] = useState<"standard" | "vip" | "vip_express">("standard");
   const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
   const [benQuery, setBenQuery] = useState("");
   const [selectedBen, setSelectedBen] = useState<any>(null);
 
-  // Note v7 : la popup post-1ère-connexion est désormais gérée globalement par
-  // FirstLoginVerificationGuard (cf. /app/frontend/app/(tabs)/_layout.tsx).
-  // L'ancien splash modal a été retiré pour éviter la double-popup.
+  // Note : le rappel de vérification est géré globalement par
+  // VerificationReminder (cf. app/_layout.tsx) — popup quotidien non bloquant.
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -91,8 +89,9 @@ export default function Home() {
         kind: "transfer",
         title: `Transfert ${t.beneficiary?.full_name || ""}`.trim(),
         subtitle: `${t.destination_country || ""} • ${(t.delivery_mode || "").toUpperCase()}`,
+        status: t.status,
         amount: -Math.abs(t.send_amount || 0),
-        currency: "EUR",
+        currency: t.send_currency || wallet?.currency || "EUR",
         ts: t.created_at || Date.now(),
         icon: "paper-plane-outline",
         route: `/transfer/${t.id}`,
@@ -126,17 +125,30 @@ export default function Home() {
     api.get("/beneficiaries").then((r) => setBeneficiaries(r.data || [])).catch(() => {});
   }, []);
 
+  // Devise d'envoi = devise locale du portefeuille (ex. XAF pour un compte CM)
+  const walletCcy = wallet?.currency || "EUR";
+  // Taux croisé serveur (walletCcy → devise destination). null = pas encore chargé.
+  const [fxRate, setFxRate] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!country) { setFxRate(null); return; }
+    let alive = true;
+    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency } })
+      .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
+      .catch(() => { if (alive) setFxRate(walletCcy === "EUR" ? country.fx_rate_eur : null); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country?.country_code, walletCcy]);
+
+  // Taux effectif : serveur en priorité, fallback corridor (wallet EUR uniquement)
+  const effRate = fxRate ?? (country && walletCcy === "EUR" ? country.fx_rate_eur : 0);
+
   // Recompute the non-edited amount when rate/mode/inputs change
   useEffect(() => {
-    if (!country) return;
-    if (editing === "send") {
-      const s = parseFloat(sendAmountStr || "0") || 0;
-      setReceiveAmountStr((s * country.fx_rate_eur).toFixed(0));
-    } else {
-      const r = parseFloat(receiveAmountStr || "0") || 0;
-      setSendAmountStr(country.fx_rate_eur ? (r / country.fx_rate_eur).toFixed(2) : "0");
-    }
-  }, [country, sendAmountStr, receiveAmountStr, editing]);
+    if (!country || !effRate) return;
+    const s = parseFloat(sendAmountStr || "0") || 0;
+    setReceiveAmountStr((s * effRate).toFixed(0));
+  }, [country, sendAmountStr, effRate]);
 
   // Beneficiary suggestions (dynamic prefix search)
   // (Hook placé AVANT le retour conditionnel `if (!user)` pour respecter rules-of-hooks)
@@ -166,11 +178,10 @@ export default function Home() {
       destination_currency: country.currency,
       send_amount: sendAmt,
       receive_amount: receiveAmt,
-      fx_rate: country.fx_rate_eur,
+      fx_rate: effRate,
       fx_fixed: country.fx_fixed,
+      send_currency: walletCcy,
       delivery_mode: mode,
-      vip_delivery: mode === "cash" && serviceLevel !== "standard",
-      service_level: mode === "cash" ? serviceLevel : "standard",
       beneficiary: selectedBen,
     });
     router.push("/transfer/details");
@@ -290,12 +301,12 @@ export default function Home() {
                   <Input
                     testID="home-tr-send"
                     value={sendAmountStr}
-                    onChangeText={(v) => { setEditing("send"); setSendAmountStr(v); }}
+                    onChangeText={(v) => setSendAmountStr(v)}
                     keyboardType="decimal-pad"
                     style={{ marginBottom: 0 } as any}
                   />
                   <View style={styles.currencyChip}>
-                    <TText variant="caption" weight="extraBold">EUR</TText>
+                    <TText variant="caption" weight="extraBold">{walletCcy}</TText>
                   </View>
                 </View>
               </View>
@@ -305,13 +316,12 @@ export default function Home() {
                   Le bénéficiaire reçoit
                 </TText>
                 <View style={styles.amountInner}>
-                  <Input
+                  <View
                     testID="home-tr-receive"
-                    value={receiveAmountStr}
-                    onChangeText={(v) => { setEditing("receive"); setReceiveAmountStr(v); }}
-                    keyboardType="decimal-pad"
-                    style={{ marginBottom: 0 } as any}
-                  />
+                    style={[styles.receiveDisplay, { marginBottom: 0 }]}
+                  >
+                    <TText variant="body" weight="semiBold">{receiveAmountStr || "—"}</TText>
+                  </View>
                   <View style={styles.currencyChip}>
                     <TText variant="caption" weight="extraBold">{country?.currency || "—"}</TText>
                   </View>
@@ -321,7 +331,7 @@ export default function Home() {
             <View style={styles.fxBox}>
               <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
               <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                1 EUR = {country?.fx_rate_eur.toFixed(2)} {country?.currency} {country?.fx_fixed ? "• parité fixe" : "• taux variable"}
+                1 {walletCcy} = {(effRate || 0).toFixed(2)} {country?.currency} {country?.fx_fixed ? "• parité fixe" : "• taux variable"}
               </TText>
             </View>
 
@@ -427,76 +437,6 @@ export default function Home() {
               </View>
             )}
 
-            {/* === Services VIP (uniquement pour cash) — layout horizontal 3 colonnes === */}
-            {mode === "cash" ? (
-              <View style={{ marginTop: spacing.lg }}>
-                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-                  <Ionicons name="rocket-outline" size={14} color="#F59E0B" />
-                  <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginLeft: 6, letterSpacing: 0.5 }}>
-                    NIVEAU DE SERVICE
-                  </TText>
-                </View>
-
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {/* Standard */}
-                  <TouchableOpacity
-                    testID="home-svc-standard"
-                    style={[styles.svcCard, serviceLevel === "standard" && styles.svcCardActiveGreen]}
-                    onPress={() => setServiceLevel("standard")}
-                    activeOpacity={0.85}
-                  >
-                    <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "standard" ? "#10B981" : "#10B98122" }]}>
-                      <Ionicons name="checkmark-circle" size={18} color={serviceLevel === "standard" ? "white" : "#10B981"} />
-                    </View>
-                    <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>Standard</TText>
-                    <View style={[styles.tagPill, { backgroundColor: "#D1FAE5", marginTop: 4 }]}>
-                      <TText variant="label" weight="extraBold" color="#065F46">GRATUIT</TText>
-                    </View>
-                    <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                      Retrait en agence
-                    </TText>
-                  </TouchableOpacity>
-
-                  {/* VIP */}
-                  <TouchableOpacity
-                    testID="home-svc-vip"
-                    style={[styles.svcCard, serviceLevel === "vip" && styles.svcCardActiveOrange]}
-                    onPress={() => setServiceLevel("vip")}
-                    activeOpacity={0.85}
-                  >
-                    <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "vip" ? "#F59E0B" : "#F59E0B22" }]}>
-                      <Ionicons name="flash" size={18} color={serviceLevel === "vip" ? "white" : "#F59E0B"} />
-                    </View>
-                    <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>VIP</TText>
-                    <View style={[styles.tagPill, { backgroundColor: "#FEF3C7", marginTop: 4 }]}>
-                      <TText variant="label" weight="extraBold" color="#92400E">1-4h</TText>
-                    </View>
-                    <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                      Rapide{"\n"}1%, min. 15€
-                    </TText>
-                  </TouchableOpacity>
-
-                  {/* VIP+ */}
-                  <TouchableOpacity
-                    testID="home-svc-vip-express"
-                    style={[styles.svcCard, serviceLevel === "vip_express" && styles.svcCardActiveOrange]}
-                    onPress={() => setServiceLevel("vip_express")}
-                    activeOpacity={0.85}
-                  >
-                    <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "vip_express" ? "#EA580C" : "#EA580C22" }]}>
-                      <Ionicons name="rocket" size={18} color={serviceLevel === "vip_express" ? "white" : "#EA580C"} />
-                    </View>
-                    <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>VIP+</TText>
-                    <View style={[styles.tagPill, { backgroundColor: "#FFEDD5", marginTop: 4 }]}>
-                      <TText variant="label" weight="extraBold" color="#9A3412">1-2h</TText>
-                    </View>
-                    <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                      Ultra rapide{"\n"}1,5%, min. 20€
-                    </TText>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : null}
 
             {/* CTA Continuer */}
             <Button
@@ -530,6 +470,7 @@ export default function Home() {
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{op.subtitle}</TText>
+                  {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View> : null}
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
@@ -542,29 +483,27 @@ export default function Home() {
           )}
         </View>
 
-        {/* === Services — grille compacte avec dégradé bleu Portefeuille === */}
-        <View style={{ marginTop: spacing.lg }}>
-          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Services</TText>
-          <LinearGradient
-            colors={["#022a6b", "#052080"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.servicesGrid}
-          >
+        {/* === Services — raccourcis compacts === */}
+        <View style={{ marginTop: spacing.xl }}>
+          <TText variant="caption" weight="bold" style={{ fontSize: 12, marginBottom: 10 }}>Services</TText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
             {SERVICES.map((s) => (
               <TouchableOpacity
                 key={s.key}
                 testID={`home-service-${s.key}`}
                 onPress={() => router.push(s.route as any)}
                 activeOpacity={0.7}
-                style={styles.serviceMiniCard}
+                style={styles.serviceShortcut}
               >
-                <Ionicons name={s.icon} size={20} color="white" />
-                <TText variant="label" weight="semiBold" color="white" align="center" style={{ marginTop: 4 }} numberOfLines={2}>{t(s.labelKey)}</TText>
+                <View style={styles.serviceShortcutIcon}>
+                  <Ionicons name={s.icon} size={20} color={colors.primary.base} />
+                </View>
+                <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }} numberOfLines={2}>{t(s.labelKey)}</TText>
               </TouchableOpacity>
             ))}
-          </LinearGradient>
+          </ScrollView>
         </View>
+
       </ScrollView>
 
       {/* Country picker */}
@@ -594,8 +533,8 @@ export default function Home() {
         </TouchableOpacity>
       </Modal>
 
-      {/* La pop-up de vérification post-1ère-connexion est gérée par
-          FirstLoginVerificationGuard (voir (tabs)/_layout.tsx). */}
+      {/* Le rappel de vérification quotidien est géré par
+          VerificationReminder (voir app/_layout.tsx). */}
     </SafeAreaView>
   );
 }
@@ -622,6 +561,16 @@ const styles = StyleSheet.create({
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
   amountBoxHalf: { flex: 1 },
   amountInner: { flexDirection: "row", alignItems: "center", gap: 6 },
+  receiveDisplay: {
+    flex: 1,
+    height: 56,
+    borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.xl,
+    backgroundColor: colors.neutrals.surface,
+    paddingHorizontal: spacing.lg,
+    flexDirection: "row", alignItems: "center",
+  },
+  serviceShortcut: { alignItems: "center", width: 72 },
+  serviceShortcutIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   currencyChip: { backgroundColor: colors.overlays.primarySoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, marginBottom: 12 },
   fxBox: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, padding: 10, borderRadius: radii.lg, marginTop: 4 },
   modeChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 6, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1.5, borderColor: colors.neutrals.border },
@@ -656,12 +605,6 @@ const styles = StyleSheet.create({
   txRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface, padding: 12, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, marginTop: 8 },
   txIcon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
 
-  // Services — grille compacte mini-cards transparentes, conteneur bleu thème + trait fin bleu nuit
-  servicesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, borderRadius: radii.xl, borderWidth: 1, borderColor: "#000C3A", padding: 8 },
-  serviceMiniCard: { width: "31.5%", paddingVertical: 8, paddingHorizontal: 4, backgroundColor: "transparent", alignItems: "center", minHeight: 60 },
-  servicesContainer: { backgroundColor: "transparent" },
-  servicesRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14 },
-  servicesRowSep: { borderBottomWidth: 0 },
 
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalSheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "75%" },

@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from core.deps import get_current_user
+from core.deps import get_current_user, require_verified_user
 from services import payments as payments_service
 from routers.notifications import create_notification
 
@@ -42,7 +42,7 @@ async def list_packages(_: dict = Depends(get_current_user)):
 async def create_checkout_session(
     payload: CheckoutSessionIn,
     request: Request,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_verified_user),
 ):
     if not payments_service.STRIPE_API_KEY:
         raise HTTPException(status_code=503, detail="Stripe non configuré")
@@ -84,6 +84,6 @@ async def checkout_status(
         await create_notification(
             user["id"],
             "Recharge confirmée",
-            f"+{result['amount']:.2f} EUR crédités sur votre wallet Floo Money",
+            f"+{result['amount']:.2f} {result.get('currency', 'EUR')} crédités sur votre wallet Floo Money",
         )
     return result

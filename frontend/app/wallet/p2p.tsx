@@ -10,6 +10,7 @@ import { Button } from "../../src/components/Button";
 import { PINPad } from "../../src/components/PINPad";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 // Virement P2P gratuit v6.4 — refonte design lisible (hero gradient + cards séparées,
@@ -37,12 +38,17 @@ export default function P2P() {
   }, [params.profile_id, params.full_name]);
 
   const balance = wallet?.balance || 0;
+  const walletCcy = wallet?.currency || "EUR";
   const sendAmt = parseFloat(amount.replace(",", ".")) || 0;
   const insufficient = sendAmt > balance;
   const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient;
 
   const submit = async () => {
     setErr(null);
+    if (!isFullyVerified(user)) {
+      setErr(FINANCIAL_OPS_BLOCKED_MSG);
+      return;
+    }
     setLoading(true);
     try {
       const { data } = await api.post("/wallet/p2p", { recipient_identifier: recipient, amount: sendAmt, note, pin });
@@ -73,7 +79,7 @@ export default function P2P() {
             VIREMENT P2P • GRATUIT • INSTANTANÉ
           </TText>
           <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 2 }}>
-            Solde : {balance.toFixed(2)} €
+            Solde : {balance.toFixed(2)} {walletCcy}
           </TText>
           <TText variant="label" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
             Envoyez à un autre utilisateur — aucun frais.
@@ -91,11 +97,11 @@ export default function P2P() {
             Virement effectué !
           </TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-            {success.amount.toFixed(2)} € envoyés à {recipientName || recipient}
+            {success.amount.toFixed(2)} {walletCcy} envoyés à {recipientName || recipient}
           </TText>
           <View style={styles.balanceChip}>
             <TText variant="caption" color="#065F46">{t("walletOps.newBalance")}</TText>
-            <TText variant="title" weight="extraBold" color="#065F46">{success.balance.toFixed(2)} €</TText>
+            <TText variant="title" weight="extraBold" color="#065F46">{success.balance.toFixed(2)} {walletCcy}</TText>
           </View>
           <Button testID="p2p-new" title="Nouveau virement" icon="add-circle-outline" onPress={reset} variant="outline" style={{ marginTop: spacing.md }} />
         </View>
@@ -139,7 +145,7 @@ export default function P2P() {
             </View>
             <Input
               testID="p2p-amount"
-              label="Montant (EUR)"
+              label={`Montant (${walletCcy})`}
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
@@ -149,7 +155,7 @@ export default function P2P() {
             {insufficient ? (
               <View style={styles.warnInline}>
                 <Ionicons name="alert-circle" size={14} color="#991B1B" />
-                <TText variant="label" color="#991B1B" style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {balance.toFixed(2)} €</TText>
+                <TText variant="label" color="#991B1B" style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {balance.toFixed(2)} {walletCcy}</TText>
               </View>
             ) : null}
             <Input
@@ -167,7 +173,7 @@ export default function P2P() {
             <View style={styles.recapCard}>
               <View style={styles.recapRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>Montant envoyé</TText>
-                <TText weight="extraBold">{sendAmt.toFixed(2)} €</TText>
+                <TText weight="extraBold">{sendAmt.toFixed(2)} {walletCcy}</TText>
               </View>
               <View style={styles.recapRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
@@ -178,7 +184,7 @@ export default function P2P() {
               </View>
               <View style={[styles.recapRow, { borderTopWidth: 1, borderTopColor: colors.neutrals.border, paddingTop: 10, marginTop: 6 }]}>
                 <TText weight="extraBold">Total à débiter</TText>
-                <TText weight="extraBold" color={colors.primary.base}>{sendAmt.toFixed(2)} €</TText>
+                <TText weight="extraBold" color={colors.primary.base}>{sendAmt.toFixed(2)} {walletCcy}</TText>
               </View>
             </View>
           ) : null}
@@ -187,7 +193,7 @@ export default function P2P() {
 
           <Button
             testID="p2p-send"
-            title={canSend ? `Envoyer ${sendAmt.toFixed(2)} €` : "Envoyer"}
+            title={canSend ? `Envoyer ${sendAmt.toFixed(2)} ${walletCcy}` : "Envoyer"}
             icon="paper-plane"
             onPress={() => setPinModal(true)}
             disabled={!canSend}
@@ -204,7 +210,7 @@ export default function P2P() {
             </View>
             <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Confirmer avec PIN</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.md, marginTop: 4 }}>
-              Envoi de <TText weight="extraBold">{sendAmt.toFixed(2)} €</TText> à {recipientName || recipient}
+              Envoi de <TText weight="extraBold">{sendAmt.toFixed(2)} {walletCcy}</TText> à {recipientName || recipient}
             </TText>
             <PINPad pin={pin} onChange={setPin} />
             {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: 8 }}>{err}</TText> : null}

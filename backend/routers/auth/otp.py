@@ -16,6 +16,7 @@ from routers.notifications import create_notification
 
 from . import router
 from core.config import IS_PROD
+from core.rate_limit import rate_limit
 from services.notify import notify_signup_otp
 from .models import VerifyOtpIn, ChannelOtpIn
 
@@ -40,7 +41,7 @@ async def lookup_phone(body: dict):
         return {"valid": True, "carrier_name": None, "country": None, "line_type": "unknown", "fraud_risk": "unknown"}
 
 
-@router.post("/resend-otp")
+@router.post("/resend-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
 async def resend_otp(body: dict):
     user_id = body.get("user_id")
     if not user_id or not await db.users.find_one({"id": user_id}):
@@ -161,7 +162,7 @@ async def resend_email_otp(user: dict = Depends(get_current_user)):
     return response
 
 
-@router.post("/resend-phone-otp")
+@router.post("/resend-phone-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
 async def resend_phone_otp(user: dict = Depends(get_current_user)):
     """Régénère et renvoie UNIQUEMENT le code OTP SMS."""
     if user.get("phone_verified"):

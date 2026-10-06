@@ -26,8 +26,8 @@ export default function Login() {
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
   const getBio = useAuth((s) => s.getBiometricToken);
-  const [identifier, setIdentifier] = useState("client@sendbid.app");
-  const [password, setPassword] = useState("Client@123!");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);

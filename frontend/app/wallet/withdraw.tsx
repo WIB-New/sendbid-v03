@@ -10,6 +10,7 @@ import { Button } from "../../src/components/Button";
 import { PINPad } from "../../src/components/PINPad";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
+import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 type Method = "cash" | "bank" | "momo" | "paypal";
@@ -18,6 +19,8 @@ export default function Withdraw() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const wallet = useAuth((s) => s.wallet);
+  const walletCcy = wallet?.currency || "EUR";
+  const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [method, setMethod] = useState<Method>("cash");
   const [amount, setAmount] = useState("50");
@@ -74,16 +77,22 @@ export default function Withdraw() {
       Alert.alert(
         "Demande enregistrée",
         method === "bank"
-          ? `Virement de ${amount} EUR vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`
+          ? `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`
           : method === "paypal"
-          ? `Transfert de ${amount} EUR vers PayPal (${paypalEmail}) en cours… Délai 1-3 minutes.`
-          : `Transfert de ${amount} EUR vers ${momoOp} (${momoNumber}) en cours…`,
+          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours… Délai 1-3 minutes.`
+          : `Transfert de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`,
       );
       setQr({ ...data, _hideQr: true });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
-  const submit = () => method === "cash" ? submitCash() : submitOther();
+  const submit = () => {
+    if (!isFullyVerified(user)) {
+      setErr(FINANCIAL_OPS_BLOCKED_MSG);
+      return;
+    }
+    method === "cash" ? submitCash() : submitOther();
+  };
   const canSubmit = parseFloat(amount || "0") > 0 && (
     method === "cash" || (method === "bank" && iban.length >= 8) || (method === "momo" && momoNumber.length >= 6) || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
   );
@@ -97,7 +106,7 @@ export default function Withdraw() {
           Solde disponible :
         </TText>
         <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-          {Number(wallet?.balance ?? 0).toFixed(2)} EUR
+          {Number(wallet?.balance ?? 0).toFixed(2)} {walletCcy}
         </TText>
       </View>
 
@@ -119,7 +128,7 @@ export default function Withdraw() {
         </TText>
       </View>
 
-      <Input testID="withdraw-amount" label="Montant à retirer (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+      <Input testID="withdraw-amount" label={`Montant à retirer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
 
       {method === "bank" ? (
         <>
@@ -149,26 +158,26 @@ export default function Withdraw() {
       <View style={styles.recapBox}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Montant</TText>
-          <TText weight="semiBold">{parseFloat(amount || "0").toFixed(2)} EUR</TText>
+          <TText weight="semiBold">{parseFloat(amount || "0").toFixed(2)} {walletCcy}</TText>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
-          <TText weight="semiBold">{fee.toFixed(2)} EUR</TText>
+          <TText weight="semiBold">{fee.toFixed(2)} {walletCcy}</TText>
         </View>
         {method === "paypal" ? (
           <View style={{ marginTop: 2 }}>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }}>
-              · Plateforme (0,5 %) : {platformPaypalFee.toFixed(2)} EUR
+              · Plateforme (0,5 %) : {platformPaypalFee.toFixed(2)} {walletCcy}
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }}>
-              · PayPal (2 % + 0,35 €) : {paypalProviderFee.toFixed(2)} EUR
+              · PayPal (2 % + 0,35 €) : {paypalProviderFee.toFixed(2)} {walletCcy}
             </TText>
           </View>
         ) : null}
         <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginVertical: 8 }} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <TText weight="bold">Total débité</TText>
-          <TText weight="extraBold" color={colors.status.error}>{(parseFloat(amount || "0") + fee).toFixed(2)} EUR</TText>
+          <TText weight="extraBold" color={colors.status.error}>{(parseFloat(amount || "0") + fee).toFixed(2)} {walletCcy}</TText>
         </View>
       </View>
 
@@ -181,7 +190,7 @@ export default function Withdraw() {
               QRCode rendu sur TOUTES les plateformes (web + natif) au lieu d'un placeholder Ionicons sur web */}
           <QRCode value={qr.qr_token} size={200} color="#022a6b" backgroundColor="white" />
           <TText variant="title" weight="extraBold" color={colors.status.error} style={{ marginTop: 12 }}>
-            -{qr.amount.toFixed(2)} EUR
+            -{qr.amount.toFixed(2)} {walletCcy}
           </TText>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Valide 15 min</TText>
         </View>
@@ -199,7 +208,7 @@ export default function Withdraw() {
           <View style={styles.sheet}>
             <TText variant="subtitle" weight="bold" align="center">Saisissez votre PIN</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.md }}>
-              Confirmez le retrait de {amount} EUR ({method === "cash" ? "espèces (agent)" : method === "bank" ? "compte bancaire" : method === "paypal" ? "PayPal" : "portefeuille mobile"})
+              Confirmez le retrait de {amount} {walletCcy} ({method === "cash" ? "espèces (agent)" : method === "bank" ? "compte bancaire" : method === "paypal" ? "PayPal" : "portefeuille mobile"})
             </TText>
             <PINPad pin={pin} onChange={setPin} />
             {err ? <TText variant="caption" color={colors.status.error} align="center">{err}</TText> : null}

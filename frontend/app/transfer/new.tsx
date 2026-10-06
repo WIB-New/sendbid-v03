@@ -10,7 +10,7 @@ import { Button } from "../../src/components/Button";
 import { StepIndicator } from "../../src/components/StepIndicator";
 import { api } from "../../src/api";
 import { flagEmoji } from "../../src/utils/dialCodes";
-import { useDraft } from "../../src/store";
+import { useAuth, useDraft } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -42,6 +42,9 @@ export default function TransferStep1() {
   const router = useRouter();
   const params = useLocalSearchParams<{ beneficiary_id?: string }>();
   const setDraft = useDraft((s) => s.setDraft);
+  const wallet = useAuth((s) => s.wallet);
+  // Devise d'envoi = devise locale du portefeuille (ex. XAF pour un compte CM)
+  const walletCcy = wallet?.currency || "EUR";
 
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [country, setCountry] = useState<Corridor | null>(null);
@@ -56,10 +59,11 @@ export default function TransferStep1() {
   const [editing, setEditing] = useState<"send" | "receive">("send");
 
   const [mode, setMode] = useState("cash");
-  const [serviceLevel, setServiceLevel] = useState<"standard" | "vip" | "vip_express">("standard");
   const [search, setSearch] = useState("");
   const [benQuery, setBenQuery] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  // Taux croisé serveur (walletCcy → devise destination). null = pas encore chargé.
+  const [fxRate, setFxRate] = useState<number | null>(null);
 
   // Suggestions dynamiques par préfixe nom/prénom (insensible casse)
   const benSuggestions = useMemo(() => {
@@ -116,28 +120,38 @@ export default function TransferStep1() {
       .catch(() => {});
   }, [params.beneficiary_id]);
 
+  // Taux croisé serveur : walletCcy → devise destination (pivot EUR côté backend)
+  useEffect(() => {
+    if (!country) { setFxRate(null); return; }
+    let alive = true;
+    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency } })
+      .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
+      .catch(() => { if (alive) setFxRate(walletCcy === "EUR" ? country.fx_rate_eur : null); });
+    return () => { alive = false; };
+  }, [country?.country_code, walletCcy]);
+
+  // Taux effectif : serveur en priorité, fallback corridor (wallet EUR uniquement)
+  const effRate = fxRate ?? (country && walletCcy === "EUR" ? country.fx_rate_eur : 0);
+
   // Sync bidirectionnelle quand pays / mode change : on bascule selon le côté édité
   useEffect(() => {
-    if (!country) return;
+    if (!country || !effRate) return;
     if (editing === "send") {
       const s = parseFloat(sendAmountStr || "0") || 0;
-      setReceiveAmountStr((s * country.fx_rate_eur).toFixed(0));
+      setReceiveAmountStr((s * effRate).toFixed(0));
     } else {
       const r = parseFloat(receiveAmountStr || "0") || 0;
-      setSendAmountStr(country.fx_rate_eur ? (r / country.fx_rate_eur).toFixed(2) : "0");
+      setSendAmountStr(effRate ? (r / effRate).toFixed(2) : "0");
     }
     // Si le mode courant n'est pas supporté par ce corridor, fallback
     if (!country.delivery_modes.includes(mode)) {
       setMode(country.delivery_modes[0] || "cash");
     }
-    // VIP uniquement pour cash
-    if (mode !== "cash" && serviceLevel !== "standard") setServiceLevel("standard");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, sendAmountStr, receiveAmountStr, editing]);
+  }, [country, sendAmountStr, receiveAmountStr, editing, effRate]);
 
   const sendAmt = parseFloat(sendAmountStr || "0") || 0;
   const receiveAmt = parseFloat(receiveAmountStr || "0") || 0;
-  const supportsVip = mode === "cash" && (!country || country.delivery_modes.includes("cash"));
 
   const next = () => {
     setErr(null);
@@ -153,11 +167,10 @@ export default function TransferStep1() {
       destination_currency: country.currency,
       send_amount: sendAmt,
       receive_amount: receiveAmt,
-      fx_rate: country.fx_rate_eur,
+      fx_rate: effRate,
       fx_fixed: country.fx_fixed,
+      send_currency: walletCcy,
       delivery_mode: mode,
-      vip_delivery: supportsVip && serviceLevel !== "standard",
-      service_level: supportsVip ? serviceLevel : "standard",
       beneficiary: selectedBen,
     });
     router.push("/transfer/details");
@@ -205,7 +218,7 @@ export default function TransferStep1() {
               style={{ marginBottom: 0 } as any}
             />
             <View style={styles.currencyChip}>
-              <TText variant="caption" weight="extraBold">EUR</TText>
+              <TText variant="caption" weight="extraBold">{walletCcy}</TText>
             </View>
           </View>
         </View>
@@ -215,13 +228,12 @@ export default function TransferStep1() {
             Le bénéficiaire reçoit
           </TText>
           <View style={styles.amountInner}>
-            <Input
+            <View
               testID="transfer-receive"
-              value={receiveAmountStr}
-              onChangeText={(v) => { setEditing("receive"); setReceiveAmountStr(v); }}
-              keyboardType="decimal-pad"
-              style={{ marginBottom: 0 } as any}
-            />
+              style={[styles.receiveDisplay, { marginBottom: 0 }]}
+            >
+              <TText variant="body" weight="semiBold">{receiveAmountStr || "—"}</TText>
+            </View>
             <View style={styles.currencyChip}>
               <TText variant="caption" weight="extraBold">{country?.currency || "—"}</TText>
             </View>
@@ -232,7 +244,7 @@ export default function TransferStep1() {
         <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
         <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
           {country
-            ? `1 EUR = ${country.fx_rate_eur.toFixed(2)} ${country.currency} ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
+            ? `1 ${walletCcy} = ${(effRate || 0).toFixed(2)} ${country.currency} ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
             : "Sélectionnez un pays pour afficher le taux"}
         </TText>
       </View>
@@ -346,76 +358,6 @@ export default function TransferStep1() {
         </View>
       )}
 
-      {/* === NIVEAU DE SERVICE — horizontal 3 colonnes (uniquement pour cash) === */}
-      {supportsVip ? (
-        <View style={{ marginTop: spacing.lg }}>
-          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-            <Ionicons name="rocket-outline" size={14} color="#F59E0B" />
-            <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginLeft: 6, letterSpacing: 0.5 }}>
-              NIVEAU DE SERVICE
-            </TText>
-          </View>
-
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {/* Standard */}
-            <TouchableOpacity
-              testID="service-standard"
-              style={[styles.svcCard, serviceLevel === "standard" && styles.svcCardActiveGreen]}
-              onPress={() => setServiceLevel("standard")}
-              activeOpacity={0.85}
-            >
-              <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "standard" ? "#10B981" : "#10B98122" }]}>
-                <Ionicons name="checkmark-circle" size={18} color={serviceLevel === "standard" ? "white" : "#10B981"} />
-              </View>
-              <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>Standard</TText>
-              <View style={[styles.tagPill, { backgroundColor: "#D1FAE5", marginTop: 4 }]}>
-                <TText variant="label" weight="extraBold" color="#065F46">GRATUIT</TText>
-              </View>
-              <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                Retrait en agence
-              </TText>
-            </TouchableOpacity>
-
-            {/* VIP */}
-            <TouchableOpacity
-              testID="service-vip"
-              style={[styles.svcCard, serviceLevel === "vip" && styles.svcCardActiveOrange]}
-              onPress={() => setServiceLevel("vip")}
-              activeOpacity={0.85}
-            >
-              <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "vip" ? "#F59E0B" : "#F59E0B22" }]}>
-                <Ionicons name="flash" size={18} color={serviceLevel === "vip" ? "white" : "#F59E0B"} />
-              </View>
-              <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>VIP</TText>
-              <View style={[styles.tagPill, { backgroundColor: "#FEF3C7", marginTop: 4 }]}>
-                <TText variant="label" weight="extraBold" color="#92400E">1-4h</TText>
-              </View>
-              <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                Rapide{"\n"}1%, min. 15€
-              </TText>
-            </TouchableOpacity>
-
-            {/* VIP+ */}
-            <TouchableOpacity
-              testID="service-vip-express"
-              style={[styles.svcCard, serviceLevel === "vip_express" && styles.svcCardActiveOrange]}
-              onPress={() => setServiceLevel("vip_express")}
-              activeOpacity={0.85}
-            >
-              <View style={[styles.svcIcon, { backgroundColor: serviceLevel === "vip_express" ? "#EA580C" : "#EA580C22" }]}>
-                <Ionicons name="rocket" size={18} color={serviceLevel === "vip_express" ? "white" : "#EA580C"} />
-              </View>
-              <TText variant="caption" weight="extraBold" align="center" style={{ marginTop: 6 }}>VIP+</TText>
-              <View style={[styles.tagPill, { backgroundColor: "#FFEDD5", marginTop: 4 }]}>
-                <TText variant="label" weight="extraBold" color="#9A3412">1-2h</TText>
-              </View>
-              <TText variant="label" align="center" color={colors.neutrals.textSecondary} style={{ marginTop: 4, fontSize: 10, lineHeight: 13 }}>
-                Ultra rapide{"\n"}1,5%, min. 20€
-              </TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : null}
 
       {/* Avertissement données insuffisantes pour le mode choisi */}
       {selectedBen && benDataMissing ? (
@@ -513,6 +455,14 @@ const styles = StyleSheet.create({
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
   amountBoxHalf: { flex: 1 },
   amountInner: { flexDirection: "row", alignItems: "center", gap: 6 },
+  receiveDisplay: {
+    flex: 1,
+    height: 56,
+    borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.xl,
+    backgroundColor: colors.neutrals.surface,
+    paddingHorizontal: spacing.lg,
+    flexDirection: "row", alignItems: "center",
+  },
   currencyChip: {
     backgroundColor: colors.overlays.primarySoft, paddingHorizontal: 10, paddingVertical: 6,
     borderRadius: radii.full, marginBottom: 12,

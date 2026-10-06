@@ -121,6 +121,12 @@ async def notify_password_reset(email: str, reset_url: str, full_name: str = "")
     return await send_email(email, "SENDBID — Réinitialisation de votre mot de passe", html)
 
 
+async def notify_verification_reminder(email: str, full_name: str = "") -> bool:
+    """Rappel périodique envoyé tant que le compte n'est pas vérifié (email+téléphone)."""
+    html = _render_verification_reminder_email(full_name)
+    return await send_email(email, "SENDBID — Finalisez la vérification de votre compte", html)
+
+
 async def notify_transfer_created(email: str, phone: str, withdrawal_code: str, amount: float, currency: str, beneficiary: str) -> dict:
     sms = f"SENDBID — Transfert créé. Code retrait : {withdrawal_code} ({amount:.0f} {currency} pour {beneficiary}). Valide 48h."
     html = _render_transfer_email(withdrawal_code, amount, currency, beneficiary)
@@ -198,3 +204,25 @@ def _render_transfer_email(code: str, amount: float, currency: str, beneficiary:
     intro = f"Votre transfert vers <b>{beneficiary}</b> ({amount:.2f} {currency}) est confirmé.<br>Code de retrait à transmettre :"
     footer = "Code valide 48h. À fournir au bénéficiaire avec une pièce d'identité chez l'agent."
     return _otp_layout("Transfert confirmé", intro, code, footer)
+
+
+def _render_verification_reminder_email(name: str) -> str:
+    return f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#f8fafc;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table width="600" style="max-width:100%;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
+        <tr><td style="background:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
+          <div style="font-size:28px;font-weight:800;letter-spacing:2px;">SENDBID</div>
+          <div style="font-size:14px;opacity:0.9;margin-top:4px;">Vérification de votre compte</div>
+        </td></tr>
+        <tr><td style="padding:32px 24px;color:#0F172A;">
+          <p style="margin:0 0 16px 0;font-size:16px;">Bonjour{(' ' + name) if name else ''},</p>
+          <p style="margin:0 0 16px 0;">Votre compte n'est pas encore entièrement vérifié. Pour sécuriser votre compte et débloquer les transferts et autres opérations, veuillez vérifier votre <b>adresse email</b> et votre <b>numéro de téléphone</b> depuis l'application.</p>
+          <p style="margin:0;font-size:13px;color:#64748B;">Ouvrez l'app SENDBID → la fenêtre de vérification vous guidera en quelques secondes.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>"""

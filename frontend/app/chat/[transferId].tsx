@@ -49,7 +49,7 @@ const ROLE_META: Record<string, { label: string; emoji: string; color: string; b
   system: { label: "Système", emoji: "🤖", color: "#6B7280", bg: "#6B7280" },
 };
 
-// (Le bouclier de vérification (Lot 5) utilise la nuance #B91C1C — voir VerificationShieldFloating.tsx)
+// (Nuance #B91C1C partagée avec les éléments de vérification — voir VerificationReminder.tsx)
 
 function formatTime(iso: string) {
   try {

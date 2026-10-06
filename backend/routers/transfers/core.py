@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso, clean_doc
-from core.deps import get_current_user, require_pin
+from core.deps import get_current_user, require_pin, require_verified_user
 from core.security import gen_id, gen_withdrawal_code, sign_qr_payload
 from routers.notifications import create_notification
 
@@ -22,36 +22,53 @@ async def fx_rate(from_currency: str = "EUR", to_currency: str = "XOF"):
     """Dynamic fx-rate driven by the `corridors` collection.
 
     Each receiving country has its own fx_rate_eur and margin in MongoDB.
+    Quand `from_currency` != EUR, le taux est croisé via pivot EUR :
+      rate = fx_rate_eur(to) / fx_rate_eur(from)
     Falls back to a sensible default when the corridor is missing (so older
     clients don't break during the migration window).
     """
+    from_curr = from_currency.upper()
     to_curr = to_currency.upper()
-    if to_curr == from_currency.upper():
-        return {"from": from_currency, "to": to_curr, "rate": 1.0, "margin_percent": 0.0, "fixed": False}
+    if to_curr == from_curr:
+        return {"from": from_curr, "to": to_curr, "rate": 1.0, "margin_percent": 0.0, "fixed": False}
 
     # Look up corridor by destination currency
     c = await db.corridors.find_one({"currency": to_curr, "active": True}, {"_id": 0})
+    dest_rate = None
+    margin = 1.0
+    fixed = False
     if c and c.get("fx_rate_eur"):
-        return {
-            "from": from_currency,
-            "to": to_curr,
-            "rate": float(c["fx_rate_eur"]),
-            "margin_percent": float(c.get("fx_margin_percent", 1.0)),
-            "fixed": bool(c.get("fx_fixed", False)),
-            "country": c.get("country_code"),
+        dest_rate = float(c["fx_rate_eur"])
+        margin = float(c.get("fx_margin_percent", 1.0))
+        fixed = bool(c.get("fx_fixed", False))
+    else:
+        # Hard fallback (kept for graceful degradation only)
+        fallback = {
+            "XOF": (655.957, True), "XAF": (655.957, True), "MAD": (10.85, False),
+            "USD": (1.08, False), "NGN": (1750.0, False), "GHS": (17.5, False),
         }
+        dest_rate, fixed = fallback.get(to_curr, (1.0, False))
 
-    # Hard fallback (kept for graceful degradation only)
-    fallback = {
-        "XOF": (655.957, True), "XAF": (655.957, True), "MAD": (10.85, False),
-        "USD": (1.08, False), "NGN": (1750.0, False), "GHS": (17.5, False),
+    # Taux croisé via pivot EUR si la devise source n'est pas l'euro
+    rate = dest_rate
+    if from_curr != "EUR":
+        from services.fx import rate_per_eur
+        src_rate = await rate_per_eur(from_curr)
+        if src_rate:
+            rate = dest_rate / src_rate
+
+    return {
+        "from": from_curr,
+        "to": to_curr,
+        "rate": rate,
+        "margin_percent": margin,
+        "fixed": fixed,
+        "country": c.get("country_code") if c else None,
     }
-    rate, fixed = fallback.get(to_curr, (1.0, False))
-    return {"from": from_currency, "to": to_curr, "rate": rate, "margin_percent": 1.0, "fixed": fixed}
 
 
 @router.post("/draft")
-async def create_draft(payload: TransferDraftIn, user: dict = Depends(get_current_user)):
+async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_verified_user)):
     draft_id = gen_id()
     fee_amount = round(payload.send_amount * payload.fee_percent / 100, 2)
     vip_fee = round(max(0.0, float(payload.vip_fee_amount or 0.0)), 2)
@@ -60,6 +77,7 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(get_curren
         "id": draft_id, "user_id": user["id"],
         "destination_country": payload.destination_country,
         "destination_currency": payload.destination_currency,
+        "send_currency": payload.send_currency or "EUR",
         "send_amount": payload.send_amount, "receive_amount": payload.receive_amount,
         "fx_rate": payload.fx_rate, "fee_percent": payload.fee_percent,
         "fee_amount": fee_amount,
@@ -78,7 +96,7 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(get_curren
 
 
 @router.post("/confirm")
-async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(get_current_user)):
+async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(require_verified_user)):
     await require_pin(user["id"], payload.pin)
     draft = await db.transfer_drafts.find_one({"id": payload.draft_id, "user_id": user["id"]}, {"_id": 0})
     if not draft:
@@ -258,5 +276,5 @@ async def extend_pickup(transfer_id: str, payload: ExtendPickupIn, user: dict = 
         {"id": transfer_id, "user_id": user["id"]},
         {"$set": {"pickup_extension_days": new_ext, "pickup_extension_fee": float(t.get("pickup_extension_fee") or 0) + fee, "pickup_extended_at": iso(now_utc())}},
     )
-    await create_notification(user["id"], "Délai prolongé", f"Délai de retrait prolongé de {payload.days} jour(s). Frais : {fee:.2f}€ déduits du paiement bénéficiaire.", "transfer", transfer_id)
+    await create_notification(user["id"], "Délai prolongé", f"Délai de retrait prolongé de {payload.days} jour(s). Frais : {fee:.2f} {t.get('destination_currency') or 'EUR'} déduits du paiement bénéficiaire.", "transfer", transfer_id)
     return {"ok": True, "extension_days": new_ext, "fee_added": fee}

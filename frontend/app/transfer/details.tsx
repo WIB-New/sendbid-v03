@@ -34,7 +34,6 @@ export default function TransferStep2() {
   const patchDraft = useDraft((s) => s.patchDraft);
   const [feePercent, setFeePercent] = useState(2.0);
   const [feeInput, setFeeInput] = useState("2,0"); // v3 — saisie brute pour préserver les décimales (virgule FR)
-  const [vipMode, setVipMode] = useState<"none" | "vip" | "vip_express">("none");
   const [purpose, setPurpose] = useState<string>(PURPOSES[0].key);
   const [purposeOther, setPurposeOther] = useState("");
   const [source, setSource] = useState<string>(SOURCES[0].key);
@@ -67,7 +66,7 @@ export default function TransferStep2() {
     if (draft.delivery_mode === "cash") Object.assign(delivery_details, { city, address, phone });
     if (draft.delivery_mode === "bank") Object.assign(delivery_details, { bank_name: bankName, bank_account: bankAcc });
     if (draft.delivery_mode === "momo") Object.assign(delivery_details, { momo_operator: momoOp, momo_number: momoNum });
-    patchDraft({ fee_percent: feePercent, vip_delivery: !!(draft as any).vip_delivery || (draft as any).service_level === "vip" || (draft as any).service_level === "vip_express", vip_express: (draft as any).service_level === "vip_express", service_level: (draft as any).service_level || "standard", purpose: purpose === "Autres" && purposeOther.trim() ? purposeOther.trim() : purpose, source_of_funds: source === "Autre" && sourceOther.trim() ? sourceOther.trim() : source, delivery_details });
+    patchDraft({ fee_percent: feePercent, purpose: purpose === "Autres" && purposeOther.trim() ? purposeOther.trim() : purpose, source_of_funds: source === "Autre" && sourceOther.trim() ? sourceOther.trim() : source, delivery_details });
     router.push("/transfer/recap");
   };
 
@@ -78,7 +77,6 @@ export default function TransferStep2() {
         Étape 2/4 — Détails de la remise
       </TText>
 
-      {/* Cash mode: ville/adresse/tel + frais % saisie + VIP options exclusives */}
       {draft.delivery_mode === "cash" && (
         <View style={styles.box}>
           <TText variant="body" weight="bold" style={{ marginBottom: 6 }}>Lieu de remise au bénéficiaire</TText>
@@ -134,24 +132,13 @@ export default function TransferStep2() {
           </View>
           <View style={styles.feeBox}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{(draft.send_amount * (feePercent || 0) / 100).toFixed(2)} EUR</TText>
+              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{(draft.send_amount * (feePercent || 0) / 100).toFixed(2)} {draft.send_currency || "EUR"}</TText>
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
               Plus le % est élevé, plus les agents proposeront rapidement.
             </TText>
           </View>
 
-          {/* Niveau de service VIP — déjà choisi à l'étape 1, affichage en lecture seule v6.4 */}
-          {(draft as any).service_level && (draft as any).service_level !== "standard" ? (
-            <View style={[styles.vipOption, styles.vipOptionActive, { marginTop: spacing.sm }]}>
-              <Ionicons name="checkmark-circle" size={18} color={colors.accent.base} />
-              <View style={{ flex: 1, marginLeft: 8 }}>
-                <TText variant="caption" weight="semiBold">
-                  {(draft as any).service_level === "vip_express" ? "Service VIP+ activé" : "Service VIP activé"}
-                </TText>
-              </View>
-            </View>
-          ) : null}
         </View>
       )}
 

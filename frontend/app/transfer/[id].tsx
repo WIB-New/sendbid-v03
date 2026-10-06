@@ -19,7 +19,6 @@ import { useThemedColors } from "../../src/themeContext";
  *  - CASH (Espèces) : 1) Créé 2) Fonds débités 3) Confié à un agent 4) Fonds disponibles (48h) 5) Bénéficiaire notifié 6) Terminé
  *  - BANK (Virement) : 1) Créé 2) Fonds débités 3) Virement bancaire en cours 4) Argent remis à la banque
  *  - MOMO (Mobile) : 1) Créé 2) Fonds débités 3) Portefeuille mobile en cours 4) Argent déposé sur le portefeuille mobile
- *  - Logique VIP : 2 tentatives/j pendant 2 j → fallback agence (notif Email + chat)
  *  - 48h pickup : compteur + extension à H-12 (1 ou 7j avec frais), auto-extension à H+0
  */
 
@@ -88,7 +87,6 @@ function buildCashStandard(tx: any, deadlineCountdown?: string): ProgressStep[] 
   ];
 }
 
-// Cas 2 — Espèces VIP / VIP EXPRESS (5 étapes — agent en chemin)
 function buildCashVip(tx: any): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
@@ -302,7 +300,7 @@ export default function TransferDetail() {
   const extendPickup = (days: number) => {
     Alert.alert(
       "Prolonger le retrait",
-      `Prolonger le délai de ${days} jour${days > 1 ? "s" : ""} (frais : ${days === 1 ? "1 €" : "3 €"} déduits du paiement bénéficiaire) ?`,
+      `Prolonger le délai de ${days} jour${days > 1 ? "s" : ""} (frais : ${days === 1 ? "1" : "3"} ${tx?.destination_currency || "EUR"} déduits du paiement bénéficiaire) ?`,
       [
         { text: "Annuler", style: "cancel" },
         {
@@ -320,11 +318,9 @@ export default function TransferDetail() {
   };
 
   // Sélection de la timeline selon le mode de remise et le niveau de service
-  const isVip = !!tx.vip_delivery || !!tx.vip_express || (tx.service_level && tx.service_level !== "standard");
   let steps: ProgressStep[];
   if (mode === "bank") steps = buildBank(tx);
   else if (mode === "momo") steps = buildMomo(tx);
-  else if (isVip) steps = buildCashVip(tx);
   else steps = buildCashStandard(tx, countdownLabel);
   const activeIdx = steps.findIndex((s) => s.state === "active");
 
@@ -353,7 +349,7 @@ export default function TransferDetail() {
             {Number(tx.receive_amount).toFixed(0)} {tx.destination_currency}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.75)" align="center" style={{ marginTop: 2 }}>
-            ≈ {Number(tx.send_amount).toFixed(2)} {tx.source_currency || "EUR"} envoyé · Taux {Number(tx.fx_rate || 0).toFixed(4)}
+            ≈ {Number(tx.send_amount).toFixed(2)} {tx.send_currency || tx.source_currency || "EUR"} envoyé · Taux {Number(tx.fx_rate || 0).toFixed(4)}
           </TText>
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.reference || tx.id)} style={styles.refChip}>
             <Ionicons name="pricetag-outline" size={12} color="rgba(255,255,255,0.85)" />
@@ -377,7 +373,7 @@ export default function TransferDetail() {
           <ActorRow
             label="BÉNÉFICIAIRE"
             name={tx.beneficiary?.full_name || "—"}
-            sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${tx.destination_country} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}${tx.vip_delivery ? " · VIP" : ""}`}
+            sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${tx.destination_country} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}`}
             color="#10B981"
           />
           {mode === "cash" ? (
@@ -436,10 +432,10 @@ export default function TransferDetail() {
           FINANCIER
         </TText>
         <View style={styles.finBox}>
-          <FinRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} />
+          <FinRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <FinRow label="Taux" value={Number(tx.fx_rate || 0).toFixed(4)} />
-          <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} />
-          <FinRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.source_currency || "EUR"}`} bold />
+          <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
+          <FinRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
           <FinRow label="Bénéficiaire reçoit" value={`${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}`} tint="#10B981" bold last />
         </View>
 
@@ -462,7 +458,6 @@ export default function TransferDetail() {
           <VerticalProgress steps={steps} />
         </View>
 
-        {/* VIP banner retiré — spec v6.4 : ne pas afficher la procédure VIP sur l'écran détail */}
 
         {/* Withdrawal code reminder for active cash transfers */}
         {mode === "cash" && tx.status !== "COMPLETED" && tx.withdrawal_code ? (
@@ -505,14 +500,9 @@ export default function TransferDetail() {
             <TText variant="label" weight="bold" color={colors.status.error} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Litige</TText>
           </TouchableOpacity>
         </View>
-        {(mode === "cash" && (tx.vip_delivery || ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status))) ? (
+        {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status) ? (
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            {mode === "cash" && tx.vip_delivery ? (
-              <Button testID="detail-map" title="Carte" icon="map-outline" variant="outline" onPress={() => router.push({ pathname: "/transfer/map", params: { transfer_id: tx.id } } as any)} style={{ flex: 1 }} />
-            ) : null}
-            {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status) ? (
-              <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
-            ) : null}
+            <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
           </View>
         ) : null}
       </ScrollView>

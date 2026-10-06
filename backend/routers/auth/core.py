@@ -16,20 +16,29 @@ from routers.notifications import create_notification
 
 from . import router
 from core.config import IS_PROD
+from core.rate_limit import rate_limit
 from services.notify import notify_signup_otp
+from services.fx import currency_for_country
+from services.phone import PhoneValidationError, validate_phone
 from .models import RegisterIn, LoginIn, UpdateMeIn
 
 
 logger = logging.getLogger("sendbid.auth.core")
 
 
-@router.post("/register")
+@router.post("/register", dependencies=[Depends(rate_limit("auth:register", 10, 60))])
 async def register(payload: RegisterIn):
     email = payload.email.lower().strip()
-    phone = payload.phone.strip()
     # CGU obligatoires
     if payload.accept_terms is False:
         raise HTTPException(status_code=400, detail="Vous devez accepter les CGU et la politique de confidentialité")
+    # Revalidation serveur — ne jamais faire confiance au front.
+    # Normalise le numéro en E.164 et vérifie la cohérence avec le pays.
+    try:
+        phone, phone_iso = validate_phone(payload.phone, payload.country)
+    except PhoneValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    country = (payload.country or phone_iso or "").upper()[:2] or None
     # Twilio Lookup — Valide le téléphone, détecte l'opérateur et le risque fraude
     try:
         from services.twilio_service import validate_phone as twilio_validate
@@ -74,7 +83,8 @@ async def register(payload: RegisterIn):
         "loyalty_level": "Bronze", "loyalty_points": 0,
         "biometric_enabled": False, "biometric_token": None,
         "avatar_url": None, "language": "fr", "theme": "light",
-        "country": (payload.country or country_lookup or "").upper()[:2] or None,
+        "country": country or (country_lookup or "").upper()[:2] or None,
+        "phone_country": phone_iso or None,
         "city": payload.city or None,
         "carrier_name": carrier_name,
         "phone_line_type": line_type,
@@ -83,7 +93,9 @@ async def register(payload: RegisterIn):
         "created_at": iso(now_utc()),
     }
     await db.users.insert_one(user)
-    await db.wallets.insert_one({"id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": "EUR", "created_at": iso(now_utc())})
+    # Devise du portefeuille = devise du pays de résidence (corridors), fallback EUR
+    wallet_currency = await currency_for_country(country)
+    await db.wallets.insert_one({"id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": wallet_currency, "created_at": iso(now_utc())})
 
     email_code = gen_otp()
     phone_code = gen_otp()

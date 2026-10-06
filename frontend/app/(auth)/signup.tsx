@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, TouchableOpacity, Modal, FlatList, TextInput, StyleSheet, Platform, StatusBar } from "react-native";
+import { View, TouchableOpacity, Modal, FlatList, TextInput, Platform, StatusBar } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,9 +10,11 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
-import { colors, spacing, radii } from "../../src/theme";
+import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { dialToCountry, countryToDial, flagEmoji } from "../../src/utils/dialCodes";
+import { flagEmoji } from "../../src/utils/dialCodes";
+import { usePhoneField } from "../../src/hooks/usePhoneField";
+import { PhoneInput } from "../../src/components/PhoneInput";
 
 type Country = { country_code: string; country_name: string; flag?: string; currency?: string; cities?: string[]; capital?: string };
 
@@ -24,28 +26,21 @@ export default function SignUp() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  // Téléphone splitté en 2 champs : indicatif + numéro
-  const [dialCode, setDialCode] = useState("+");
-  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPwd, setConfirmPwd] = useState("");
   const [country, setCountry] = useState<Country | null>(null);
   const [countryAutoDetected, setCountryAutoDetected] = useState(false);
   const [city, setCity] = useState("");
+  const [cityTouched, setCityTouched] = useState(false);
   const [terms, setTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Téléphone E.164 combiné (pour envoi backend)
-  const phone = useMemo(() => {
-    const cleanedNum = phoneNumber.replace(/[^0-9]/g, "");
-    const cleanedDial = "+" + dialCode.replace(/[^0-9]/g, "");
-    return cleanedDial + cleanedNum;
-  }, [dialCode, phoneNumber]);
-
   const [showCountry, setShowCountry] = useState(false);
+  const [showCity, setShowCity] = useState(false);
   const [countries, setCountries] = useState<Country[]>([]);
   const [countrySearch, setCountrySearch] = useState("");
+  const [citySearch, setCitySearch] = useState("");
 
   useEffect(() => {
     api.get("/corridors").then((r) => {
@@ -57,27 +52,43 @@ export default function SignUp() {
     });
   }, []);
 
-  // === Auto-détection du pays de résidence selon l'indicatif téléphonique ===
-  // Tant que l'utilisateur n'a pas manuellement choisi un pays différent,
-  // l'indicatif tapé met à jour automatiquement le pays.
-  useEffect(() => {
-    const cc = dialToCountry(dialCode);
-    if (!cc) return;
-    // Si le pays auto-détecté = pays déjà sélectionné → rien à faire
-    if (country?.country_code === cc) return;
-    // Cherche le pays correspondant dans la liste chargée
-    const match = countries.find((c) => c.country_code === cc);
-    if (match) {
-      setCountry(match);
-      setCountryAutoDetected(true);
-    }
-  }, [dialCode, countries]);
+  // === Téléphone : le pays est la source de vérité, l'indicatif est dérivé ===
+  // Collage "+237…" → détection du pays → synchro du sélecteur de pays.
+  const phoneField = usePhoneField({
+    initialCountry: country?.country_code ?? null,
+    onCountryDetected: (iso) => {
+      const match = countries.find((c) => c.country_code === iso);
+      if (match && match.country_code !== country?.country_code) {
+        setCountry(match);
+        setCountryAutoDetected(true);
+        setCity(""); // nouveau pays → ville à rechoisir
+      }
+    },
+  });
+
+  // Changement de pays : maj indicatif (via phoneField), on vide la ville
+  // et le numéro déjà saisi est revalidé par le hook.
+  const pickCountry = (item: Country) => {
+    setCountry(item);
+    setShowCountry(false);
+    setCountrySearch("");
+    setCountryAutoDetected(false);
+    setCity("");
+    setCityTouched(false);
+    phoneField.setCountryIso(item.country_code);
+  };
 
   const filteredCountries = useMemo(() => {
     const q = countrySearch.toLowerCase().trim();
     if (!q) return countries;
     return countries.filter((c) => c.country_name?.toLowerCase().includes(q) || c.country_code?.toLowerCase().includes(q));
   }, [countries, countrySearch]);
+
+  const filteredCities = useMemo(() => {
+    const list = country?.cities ?? [];
+    const q = citySearch.toLowerCase().trim();
+    return q ? list.filter((c) => c.toLowerCase().includes(q)) : list;
+  }, [country, citySearch]);
 
   const strength = (() => {
     let s = 0;
@@ -87,6 +98,11 @@ export default function SignUp() {
     if (/[^A-Za-z0-9]/.test(password)) s++;
     return s;
   })();
+
+  // Bouton désactivé tant que : numéro invalide, mots de passe différents,
+  // CGU non acceptées (ou mot de passe trop court).
+  const passwordsMatch = password.length > 0 && password === confirmPwd;
+  const canSubmit = phoneField.valid && passwordsMatch && password.length >= 8 && terms && !loading;
 
   const submit = async () => {
     setErr(null);
@@ -98,12 +114,12 @@ export default function SignUp() {
       setErr("Email invalide");
       return;
     }
-    if (!phone.trim() || phone.length < 6) {
-      setErr("Numéro de téléphone invalide");
-      return;
-    }
     if (!country) {
       setErr("Veuillez sélectionner votre pays de résidence");
+      return;
+    }
+    if (!phoneField.validateNow() || !phoneField.e164) {
+      setErr(phoneField.error || "Numéro de téléphone invalide");
       return;
     }
     if (!city.trim()) {
@@ -128,7 +144,7 @@ export default function SignUp() {
       const { data } = await api.post("/auth/register", {
         full_name: fullName,
         email: email.trim().toLowerCase(),
-        phone: phone.trim(),
+        phone: phoneField.e164,
         password,
         country: country.country_code,
         city: city.trim(),
@@ -171,47 +187,15 @@ export default function SignUp() {
 
       <Input testID="signup-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
 
-      {/* === Téléphone : indicatif + numéro (2 champs côte à côte) === */}
-      <TText variant="label" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 6 }}>
-        Téléphone
-      </TText>
-      <View style={styles.phoneRow}>
-        <View style={styles.dialField}>
-          <Ionicons name="call-outline" size={16} color={colors.neutrals.textSecondary} />
-          <TextInput
-            testID="signup-dial"
-            value={dialCode}
-            onChangeText={(v) => {
-              // Toujours commencer par "+" — l'utilisateur ne tape que des chiffres ensuite
-              const digits = v.replace(/[^0-9]/g, "");
-              setDialCode("+" + digits);
-            }}
-            keyboardType="phone-pad"
-            placeholder="+237"
-            placeholderTextColor={colors.neutrals.textTertiary}
-            style={styles.dialInput}
-            maxLength={5}
-          />
-        </View>
-        <View style={styles.numField}>
-          <TextInput
-            testID="signup-phone"
-            value={phoneNumber}
-            onChangeText={(v) => setPhoneNumber(v.replace(/[^0-9]/g, ""))}
-            keyboardType="phone-pad"
-            placeholder="6 12 34 56 78"
-            placeholderTextColor={colors.neutrals.textTertiary}
-            style={styles.numInput}
-          />
-        </View>
-      </View>
+      {/* === Téléphone : indicatif dérivé du pays + numéro formaté === */}
+      <PhoneInput field={phoneField} testID="signup-phone" />
       {countryAutoDetected && country ? (
         <TText variant="label" color={colors.status.success} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
           {flagEmoji(country.country_code)} Pays détecté : {country.country_name}
         </TText>
       ) : null}
 
-      {/* Pays de résidence */}
+      {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
       <TouchableOpacity testID="signup-country" onPress={() => setShowCountry(true)} activeOpacity={0.8}
         style={{ borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -223,7 +207,21 @@ export default function SignUp() {
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
 
-      <Input testID="signup-city" label="Ville" value={city} onChangeText={setCity} icon="location-outline" placeholder="Ex: Paris" />
+      {/* Ville — liste filtrée selon le pays si disponible, sinon champ libre */}
+      {country && (country.cities?.length ?? 0) > 0 ? (
+        <TouchableOpacity testID="signup-city" onPress={() => setShowCity(true)} activeOpacity={0.8}
+          style={{ borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="location-outline" size={20} color={colors.neutrals.textSecondary} />
+            <TText style={{ marginLeft: 10 }} color={city ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+              {city || `Ville (${country.country_name})`}
+            </TText>
+          </View>
+          <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
+        </TouchableOpacity>
+      ) : (
+        <Input testID="signup-city" label="Ville" value={city} onChangeText={setCity} onBlur={() => setCityTouched(true)} icon="location-outline" placeholder={country ? `Ville (${country.country_name})` : "Ex: Paris"} />
+      )}
 
       <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
       <Input testID="signup-password-confirm" label="Confirmer le mot de passe" value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />
@@ -250,7 +248,7 @@ export default function SignUp() {
 
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
 
-      <Button testID="signup-submit" title="Créer mon compte" onPress={submit} loading={loading} />
+      <Button testID="signup-submit" title="Créer mon compte" onPress={submit} loading={loading} disabled={!canSubmit} />
 
       <View style={{ flexDirection: "row", justifyContent: "center", marginTop: spacing.lg }}>
         <TText variant="caption" color={colors.neutrals.textSecondary}>Déjà un compte ? </TText>
@@ -342,7 +340,7 @@ export default function SignUp() {
             renderItem={({ item }) => (
               <TouchableOpacity
                 testID={`signup-country-item-${item.country_code}`}
-                onPress={() => { setCountry(item); setShowCountry(false); setCountrySearch(""); setCountryAutoDetected(false); }}
+                onPress={() => pickCountry(item)}
                 style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
               >
                 <TText style={{ fontSize: 22 }}>{item.flag || "🌍"}</TText>
@@ -355,54 +353,56 @@ export default function SignUp() {
           />
         </SafeAreaView>
       </Modal>
+
+      {/* ===== City picker modal — villes filtrées selon le pays sélectionné ===== */}
+      <Modal
+        visible={showCity}
+        animationType="slide"
+        onRequestClose={() => setShowCity(false)}
+        statusBarTranslucent={Platform.OS === "android"}
+        presentationStyle={Platform.OS === "ios" ? "fullScreen" : undefined}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: "white" }} edges={["top", "bottom", "left", "right"]}>
+          {Platform.OS === "android" ? <StatusBar barStyle="dark-content" backgroundColor="white" /> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+            <TouchableOpacity testID="signup-city-close" onPress={() => setShowCity(false)} style={{ padding: 6 }}>
+              <Ionicons name="close" size={26} />
+            </TouchableOpacity>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>Ville — {country?.country_name || ""}</TText>
+          </View>
+          <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>
+              <Ionicons name="search" size={18} color={colors.neutrals.textSecondary} />
+              <TextInput
+                value={citySearch}
+                onChangeText={setCitySearch}
+                placeholder="Rechercher une ville..."
+                placeholderTextColor={colors.neutrals.textTertiary}
+                style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
+                autoCorrect={false}
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+          <FlatList
+            data={filteredCities}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            keyExtractor={(c) => c}
+            initialNumToRender={20}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                testID={`signup-city-item-${item}`}
+                onPress={() => { setCity(item); setShowCity(false); setCitySearch(""); }}
+                style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }}
+              >
+                <TText weight="bold">{item}</TText>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </Screen>
   );
 }
-
-// Manual handling of country pick (overrides auto-detect)
-function pickCountry(setCountry: any, setShow: any, setSearch: any, setAuto: any) {
-  return (item: any) => {
-    setCountry(item);
-    setShow(false);
-    setSearch("");
-    setAuto(false);
-  };
-}
-
-const styles = StyleSheet.create({
-  phoneRow: { flexDirection: "row", marginBottom: spacing.md, gap: 8 },
-  dialField: {
-    width: 100,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: colors.neutrals.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.neutrals.surface,
-  },
-  dialInput: {
-    flex: 1,
-    paddingVertical: 14,
-    paddingLeft: 6,
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.neutrals.textPrimary,
-  },
-  numField: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: colors.neutrals.border,
-    borderRadius: radii.lg,
-    backgroundColor: colors.neutrals.surface,
-  },
-  numInput: {
-    flex: 1,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: colors.neutrals.textPrimary,
-  },
-});

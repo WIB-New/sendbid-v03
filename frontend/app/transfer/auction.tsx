@@ -4,7 +4,6 @@
  * - Animation cursor live + zone de défilement horizontal des offres reçues
  * - Bloc résultat final d'assignation (fond transparent, bordure discrète)
  * - Cas cash standard : compteur 48h, prolongation 7j payante
- * - Cas VIP/EXPRESS : ETA, GPS agent, chat room, mises à jour WS
  * - Actions : Détails du transfert, Aller à l'accueil, Support d'urgence
  */
 import React, { useEffect, useRef, useState } from "react";
@@ -30,12 +29,14 @@ export default function LiveAuction() {
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
   const router = useRouter();
   const user = useAuth((s) => s.user);
+  const wallet = useAuth((s) => s.wallet);
   const [bids, setBids] = useState<any[]>([]);
   const [secondsLeft, setSecondsLeft] = useState(ROUND_DURATION);
   const [round, setRound] = useState(1);
   const [roundEndedNoOffer, setRoundEndedNoOffer] = useState(false);
   const [status, setStatus] = useState("BIDDING");
   const [transfer, setTransfer] = useState<any>(null);
+  const sendCcy = transfer?.send_currency || wallet?.currency || "EUR";
   const [assignedAgent, setAssignedAgent] = useState<any>(null);
   const cursorX = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0.5)).current;
@@ -137,7 +138,6 @@ export default function LiveAuction() {
 
   const pct = (secondsLeft / ROUND_DURATION) * 100;
   const isCash = transfer.delivery_mode === "cash";
-  const isVip = transfer.vip_delivery || transfer.service_level === "vip" || transfer.service_level === "vip_express";
 
   return (
     <Screen title="Offres en temps réel de nos meilleurs agents" back scroll={false} contentStyle={{ padding: 0 }}>
@@ -216,7 +216,7 @@ export default function LiveAuction() {
               <View style={styles.clientInfoCell}>
                 <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>Montant envoyé</TText>
                 <TText variant="body" weight="extraBold" color="white" style={{ marginTop: 2 }}>
-                  {Number(transfer.send_amount || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} EUR
+                  {Number(transfer.send_amount || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {sendCcy}
                 </TText>
               </View>
               <View style={styles.clientInfoCell}>
@@ -228,7 +228,7 @@ export default function LiveAuction() {
               <View style={styles.clientInfoCell}>
                 <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>Frais (montant)</TText>
                 <TText variant="body" weight="extraBold" color="#FCD34D" style={{ marginTop: 2 }}>
-                  {((Number(transfer.send_amount || 0) * Number(transfer.fee_percent || 0)) / 100).toFixed(2)} EUR
+                  {((Number(transfer.send_amount || 0) * Number(transfer.fee_percent || 0)) / 100).toFixed(2)} {sendCcy}
                 </TText>
               </View>
             </View>
@@ -279,7 +279,7 @@ export default function LiveAuction() {
 
         {/* ======================= BLOC RÉSULTAT FINAL D'ASSIGNATION ======================= */}
         {status === "ASSIGNED" && (assignedAgent || transfer.assigned_agent) ? (
-          <AssignmentBlock transfer={transfer} agent={assignedAgent || transfer.assigned_agent} router={router} isCash={isCash} isVip={isVip} />
+          <AssignmentBlock transfer={transfer} agent={assignedAgent || transfer.assigned_agent} router={router} isCash={isCash} />
         ) : null}
 
         {/* ABSORBED / EXPIRED states */}
@@ -316,14 +316,15 @@ export default function LiveAuction() {
 }
 
 // === Bloc résultat assignation ===
-function AssignmentBlock({ transfer, agent, router, isCash, isVip }: any) {
+function AssignmentBlock({ transfer, agent, router, isCash }: any) {
+  const sendCcy = transfer?.send_currency || "EUR";
   const [remaining48, setRemaining48] = useState(0);
   useEffect(() => {
-    if (!isCash || isVip) return;
+    if (!isCash) return;
     const deadline = new Date(transfer.created_at || Date.now()).getTime() + 48 * 3600 * 1000;
     const i = setInterval(() => setRemaining48(deadline - Date.now()), 1000);
     return () => clearInterval(i);
-  }, [transfer.created_at, isCash, isVip]);
+  }, [transfer.created_at, isCash]);
 
   const fmtCount = (ms: number) => {
     if (ms <= 0) return "00h:00m:00s";
@@ -352,7 +353,7 @@ function AssignmentBlock({ transfer, agent, router, isCash, isVip }: any) {
       </View>
 
       <View style={{ marginTop: 14, gap: 8 }}>
-        <Row label="Frais à payer" value={`${(transfer.fee_amount || 0).toFixed(2)} EUR (${(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
+        <Row label="Frais à payer" value={`${(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
         <Row label="Agence" value={agent?.agency_name || "—"} icon="business-outline" />
         <Row label="Adresse" value={agent?.agency_address || "—"} icon="location-outline" />
         <Row label="Ville" value={`${agent?.city || ""}${agent?.country_code ? ` · ${agent.country_code}` : ""}`} icon="navigate-outline" />
@@ -366,7 +367,7 @@ function AssignmentBlock({ transfer, agent, router, isCash, isVip }: any) {
       </TouchableOpacity>
 
       {/* Cas retrait standard cash */}
-      {isCash && !isVip ? (
+      {isCash ? (
         <View style={styles.subBlock}>
           <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.5, marginBottom: 8 }}>
             RETRAIT EN AGENCE
@@ -385,50 +386,6 @@ function AssignmentBlock({ transfer, agent, router, isCash, isVip }: any) {
         </View>
       ) : null}
 
-      {/* Cas VIP / VIP EXPRESS */}
-      {isVip ? (
-        <View style={styles.subBlock}>
-          <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.5, marginBottom: 8 }}>
-            REMISE VIP {transfer.service_level === "vip_express" ? "EXPRESS" : ""}
-          </TText>
-          <Row label="Montant à remettre" value={`${Number(transfer.receive_amount).toLocaleString("fr-FR")} ${transfer.destination_currency}`} icon="wallet-outline" />
-          <Row label="ETA" value={transfer.vip_eta_minutes ? `${transfer.vip_eta_minutes} min` : (transfer.service_level === "vip_express" ? "1h–2h" : "1h–4h")} tint="#F59E0B" icon="speedometer-outline" />
-          <Row label="Position GPS agent" value={agent?.lat && agent?.lng ? `${Number(agent.lat).toFixed(4)} · ${Number(agent.lng).toFixed(4)}` : "Autorisation requise"} icon="navigate-circle-outline" />
-          <View style={styles.reminderBox}>
-            <Ionicons name="flash" size={14} color="#F59E0B" />
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }}>
-              Mises à jour temps réel via WebSocket — notifications push à chaque changement d&apos;étape.
-            </TText>
-          </View>
-          {/* v13 — Spec utilisateur : 3 boutons sur la MÊME ligne (Suivre / Chat / Détails) */}
-          <View style={{ flexDirection: "row", gap: 6, marginTop: 12 }}>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: "/transfer/map" as any, params: { transfer_id: transfer.id } })}
-              style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary.base, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radii.lg, gap: 4 }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="map" size={13} color={colors.primary.base} />
-              <TText variant="label" weight="extraBold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Carte</TText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: "/transfer/chat" as any, params: { transfer_id: transfer.id } })}
-              style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary.base, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radii.lg, gap: 4 }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="chatbubble-ellipses" size={13} color={colors.primary.base} />
-              <TText variant="label" weight="extraBold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Chat</TText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: transfer.id } })}
-              style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radii.lg, gap: 4 }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="document-text-outline" size={13} color="white" />
-              <TText variant="label" weight="extraBold" color="white" numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Détails</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -445,6 +402,7 @@ function Row({ label, value, tint, icon, last }: any) {
 
 // === Carte agent détaillée — affichée pendant la phase BIDDING pour chaque offre reçue ===
 function AgentBidCard({ bid, transfer, isBest }: any) {
+  const sendCcy = transfer?.send_currency || "EUR";
   const fxRate = bid?.fx_rate || transfer?.fx_rate || 1;
   const receiveAmount = Number(transfer?.send_amount || 0) * fxRate;
   const feeAmount = (Number(transfer?.send_amount || 0) * Number(bid?.bid_fee_percent || 0)) / 100;
@@ -503,7 +461,7 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
 
       {/* Grille détails : taux, montant reçu, frais agent (% + montant), délai, méthode, proximité */}
       <View style={styles.detailGrid}>
-        <DetailCell label="Taux de change" value={`1 EUR = ${fxRate.toFixed(2)}`} icon="trending-up" />
+        <DetailCell label="Taux de change" value={`1 ${sendCcy} = ${fxRate.toFixed(2)}`} icon="trending-up" />
         <DetailCell label="Montant reçu" value={`${receiveAmount.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="cash" highlight />
         <DetailCell label="Frais (montant)" value={`${(feeAmount * fxRate).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="card" />
         <DetailCell label="Délai remise" value={etaMin > 0 ? `~${etaMin} min` : "—"} icon="time" />
