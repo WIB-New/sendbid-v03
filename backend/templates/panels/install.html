@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Installer SENDBID — Expo Go</title>
+<style>
+  body { font-family: Inter, system-ui, sans-serif; background: #F4F7FD; color: #0F1F4E; margin: 0; padding: 24px; }
+  .card { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 24px rgba(15,31,78,0.08); }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { color: #6E769A; margin: 0 0 16px; font-size: 14px; line-height: 1.5; }
+  .qr { text-align: center; margin: 16px 0; }
+  .qr img { border-radius: 12px; border: 1px solid #E5E9F2; }
+  .url-box { background: #F4F7FD; border-radius: 10px; padding: 10px 12px; font-size: 13px; word-break: break-all; margin: 12px 0; }
+  ol { padding-left: 18px; color: #334155; font-size: 14px; }
+  ol li { margin-bottom: 8px; }
+  .btn { display: inline-block; background: #022a6b; color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tester SENDBID avec Expo Go</h1>
+    <p>Pas besoin d’APK. Installe l’app Expo Go sur ton téléphone, connecte-toi au même réseau Wi-Fi, puis scanne le QR code.</p>
+
+    <h3>1. Lien Expo Go</h3>
+    <div class="qr">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={{ expo_url | urlencode }}" alt="QR Expo Go" width="200">
+    </div>
+    <div class="url-box">{{ expo_url }}</div>
+
+    <h3>2. Ou via navigateur (web)</h3>
+    <div class="qr">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={{ web_url | urlencode }}" alt="QR Web" width="200">
+    </div>
+    <div class="url-box">{{ web_url }}</div>
+
+    <ol>
+      <li>Installe <b>Expo Go</b> depuis le Play Store.</li>
+      <li>Ouvre Expo Go et scanne le QR code du lien Expo Go.</li>
+      <li>Attends le chargement du bundle (premier lancement ~30s).</li>
+    </ol>
+
+    <a class="btn" href="{{ web_url }}">Ouvrir la version web</a>
+  </div>
+</body>
+</html>

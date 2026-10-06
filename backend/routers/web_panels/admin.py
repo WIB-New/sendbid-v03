@@ -67,6 +67,19 @@ async def admin_transfers(request: Request):
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
+@router.get("/web/install", response_class=HTMLResponse)
+async def install_page(request: Request):
+    """Page publique pour installer/tester SENDBID via Expo Go."""
+    host = request.headers.get("host", "192.168.1.113:8081").split(":")[0]
+    expo_url = f"exp://{host}:8081"
+    web_url = f"http://{host}:8081"
+    return templates.TemplateResponse("panels/install.html", {
+        "request": request,
+        "expo_url": expo_url,
+        "web_url": web_url,
+    })
+
+
 @router.get("/web/admin/credit", response_class=HTMLResponse)
 async def admin_credit_page(request: Request, user_id: str = Query(..., description="ID de l'utilisateur à créditer")):
     """Page dédiée de crédit wallet — fonctionne sans JavaScript."""

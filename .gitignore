@@ -29,6 +29,9 @@ next-env.d.ts
 /build
 dist/
 dist
+frontend/.metro-cache/
+frontend/android/app/build/
+frontend/android/build/
 
 # Environment files (comprehensive coverage)
 

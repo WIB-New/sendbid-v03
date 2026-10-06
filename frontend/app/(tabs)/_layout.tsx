@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fontFamily } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import FirstLoginVerificationGuard from "../../src/components/FirstLoginVerificationGuard";
 
 export default function TabsLayout() {
   const colors = useThemedColors();
@@ -56,10 +57,10 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-      {/* VerificationReminder (rappel quotidien + popup OTP) est monté dans
-          app/_layout.tsx — visible sur TOUTES les pages (tabs + stack).
-          L'ancien FirstLoginVerificationGuard (splash forcé 30s après login)
-          a été retiré : le rappel quotidien non-bloquant le remplace. */}
+      {/* v7 — Procédure de vérification post-1ère-connexion (popup + bannière de rappel) */}
+      <FirstLoginVerificationGuard />
+      {/* Note : VerificationReminder (rappel quotidien) est monté dans app/_layout.tsx
+          pour être visible sur TOUTES les pages (tabs + stack). */}
     </View>
   );
 }
