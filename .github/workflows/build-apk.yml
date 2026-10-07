@@ -1,0 +1,63 @@
+name: Build SENDBID debug APK
+
+on:
+  push:
+    branches: [main-v2]
+  workflow_dispatch:
+    inputs:
+      app_variant:
+        description: 'Variante (sendbid ou paybid)'
+        required: true
+        default: 'sendbid'
+        type: choice
+        options:
+          - sendbid
+          - paybid
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Configure backend URL
+        shell: bash
+        run: |
+          echo "EXPO_PUBLIC_BACKEND_URL=https://api.sendbid.app" > .env
+          echo "EXPO_PUBLIC_APP_VARIANT=${{ github.event.inputs.app_variant || 'sendbid' }}" >> .env
+          cat .env
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build APK
+        run: ./android/gradlew assembleDebug --console=plain
+        env:
+          EXPO_PUBLIC_BACKEND_URL: https://api.sendbid.app
+          EXPO_PUBLIC_APP_VARIANT: ${{ github.event.inputs.app_variant || 'sendbid' }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sendbid-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

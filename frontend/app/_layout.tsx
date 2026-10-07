@@ -55,7 +55,7 @@ import AppLockGate from "../src/components/AppLockGate";
 
 export default function RootLayout() {
   const colors = useThemedColors();
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
@@ -221,7 +221,7 @@ export default function RootLayout() {
     registerForPushAndSync().catch(() => {});
   }, [hydrated, user]);
 
-  if (!fontsLoaded || !hydrated || !i18nReady) {
+  if ((!fontsLoaded && !fontError) || !hydrated || !i18nReady) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.neutrals.background }}>
         <ActivityIndicator color={colors.primary.base} />
