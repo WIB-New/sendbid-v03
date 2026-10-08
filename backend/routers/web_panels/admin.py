@@ -69,15 +69,39 @@ async def admin_transfers(request: Request):
 
 @router.get("/web/install", response_class=HTMLResponse)
 async def install_page(request: Request):
-    """Page publique pour installer/tester SENDBID via Expo Go."""
+    """Page publique pour installer/tester SENDBID via Expo Go ou télécharger les APK."""
     host = request.headers.get("host", "192.168.1.113:8081").split(":")[0]
     expo_url = f"exp://{host}:8081"
     web_url = f"http://{host}:8081"
+    apk_links: dict = {}
+    try:
+        from pathlib import Path
+        import json
+        f = Path("apk_links.json")
+        if f.exists():
+            apk_links = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        pass
     return templates.TemplateResponse("panels/install.html", {
         "request": request,
         "expo_url": expo_url,
         "web_url": web_url,
+        "apk_links": apk_links,
     })
+
+
+@router.get("/web/apk-links")
+async def apk_links_json():
+    """Expose l'état des builds APK (public, utilisé par la page install)."""
+    try:
+        from pathlib import Path
+        import json
+        f = Path("apk_links.json")
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
 
 
 @router.get("/web/admin/credit", response_class=HTMLResponse)

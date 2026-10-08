@@ -15,10 +15,36 @@
   ol { padding-left: 18px; color: #334155; font-size: 14px; }
   ol li { margin-bottom: 8px; }
   .btn { display: inline-block; background: #022a6b; color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; margin-top: 8px; }
+  .btn-green { background: #04d46f; }
+  .btn-orange { background: #B1581E; }
+  .btn-disabled { background: #94A3B8; cursor: not-allowed; }
+  .status { font-size: 12px; color: #6E769A; }
+  .status.ready { color: #059669; font-weight: 600; }
+  .status.building { color: #D97706; font-weight: 600; }
+  .status.failed { color: #DC2626; font-weight: 600; }
 </style>
 </head>
 <body>
   <div class="card">
+    {% if apk_links %}
+    <h1>Télécharger les APK</h1>
+    {% for app, info in apk_links.items() %}
+      <div class="url-box">
+        <b>{{ app | upper }}</b> —
+        <span class="status {{ info.status }}">
+          {% if info.status == 'ready' %}Prêt
+          {% elif info.status == 'building' %}Build en cours…
+          {% elif info.status == 'failed' %}Échec du build
+          {% else %}{{ info.status }}{% endif %}
+        </span>
+        {% if info.status == 'ready' and info.url %}
+          <a class="btn {{ 'btn-orange' if app == 'paybid' else 'btn-green' }}" href="{{ info.url }}">Télécharger {{ app | upper }} APK</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <hr style="border:none;border-top:1px solid #E5E9F2;margin:20px 0">
+    {% endif %}
+
     <h1>Tester SENDBID avec Expo Go</h1>
     <p>Pas besoin d’APK. Installe l’app Expo Go sur ton téléphone, connecte-toi au même réseau Wi-Fi, puis scanne le QR code.</p>
 
