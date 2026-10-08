@@ -1,0 +1,157 @@
+import React, { useCallback, useState } from "react";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Screen } from "../src/components/Screen";
+import { TText } from "../src/components/TText";
+import { StatusChip } from "../src/components/StatusChip";
+import { api } from "../src/api";
+import { colors, spacing, radii } from "../src/theme";
+import { useThemedColors } from "../src/themeContext";
+
+type Op = {
+  id: string;
+  kind: "transfer" | "wallet";
+  title: string;
+  subtitle: string;
+  status?: string;
+  amount: number;
+  currency: string;
+  ts: string | number;
+  icon: string;
+  route: string;
+};
+
+const FILTERS = [
+  { key: "all", label: "Tout" },
+  { key: "transfer", label: "Transferts" },
+  { key: "wallet", label: "Portefeuille" },
+] as const;
+
+export default function Operations() {
+  const colors = useThemedColors();
+  const router = useRouter();
+  const [operations, setOperations] = useState<Op[]>([]);
+  const [filter, setFilter] = useState<string>("all");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const [tRes, wRes] = await Promise.all([
+        api.get("/transfers").catch(() => ({ data: [] })),
+        api.get("/wallet/transactions").catch(() => ({ data: [] })),
+      ]);
+      const tx = (tRes.data || []).map((t: any) => ({
+        id: t.id,
+        kind: "transfer" as const,
+        title: `Transfert ${t.beneficiary?.full_name || ""}`.trim(),
+        subtitle: `${t.destination_country || ""} • ${(t.delivery_mode || "").toUpperCase()}`,
+        status: t.status,
+        amount: -Math.abs(t.send_amount || 0),
+        currency: t.send_currency || "EUR",
+        ts: t.created_at || Date.now(),
+        icon: "paper-plane-outline",
+        route: `/transfer/${t.id}`,
+      }));
+      const wh = (wRes.data || []).map((w: any) => ({
+        id: w.id || `${w.created_at}-${w.amount}`,
+        kind: "wallet" as const,
+        title: w.label || w.type || w.kind || "Opération wallet",
+        subtitle: w.method || w.note || w.status || "Portefeuille",
+        status: w.status,
+        amount: Number(w.amount || 0),
+        currency: w.currency || "EUR",
+        ts: w.created_at || Date.now(),
+        icon: w.amount >= 0 ? "arrow-down-circle-outline" : "arrow-up-circle-outline",
+        route: `/wallet/op/${w.id}`,
+      }));
+      const merged = [...tx, ...wh].sort(
+        (a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime()
+      );
+      setOperations(merged);
+    } catch {}
+    setRefreshing(false);
+  }, []);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const filtered = filter === "all" ? operations : operations.filter((o) => o.kind === filter);
+
+  return (
+    <Screen title="Mes opérations" back hero>
+      <View style={styles.filters}>
+        {FILTERS.map((f) => (
+          <TouchableOpacity
+            key={f.key}
+            testID={`ops-filter-${f.key}`}
+            style={[styles.filterBtn, filter === f.key && { backgroundColor: colors.primary.base }]}
+            onPress={() => setFilter(f.key)}
+            activeOpacity={0.7}
+          >
+            <TText variant="label" weight="bold" color={filter === f.key ? "white" : colors.neutrals.textSecondary}>
+              {f.label}
+            </TText>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <FlatList
+        data={filtered}
+        keyExtractor={(o) => `${o.kind}-${o.id}`}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
+        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="diamond-outline" size={40} color={colors.neutrals.textTertiary} />
+            <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>
+              Aucune opération à afficher
+            </TText>
+          </View>
+        }
+        renderItem={({ item: op }) => (
+          <TouchableOpacity
+            testID={`op-${op.id}`}
+            style={styles.txRow}
+            onPress={() => router.push(op.route as any)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.txIcon}>
+              <Ionicons name={op.icon as any} size={18} color={colors.primary.base} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{op.subtitle}</TText>
+              {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View> : null}
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
+                {op.amount >= 0 ? "+" : ""}{op.amount.toFixed(2)} {op.currency}
+              </TText>
+              <TText variant="label" color={colors.neutrals.textTertiary}>
+                {new Date(op.ts).toLocaleDateString("fr-FR")}
+              </TText>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  filters: { flexDirection: "row", gap: 8, marginBottom: spacing.md },
+  filterBtn: {
+    paddingHorizontal: 16, paddingVertical: 8, borderRadius: radii.full,
+    backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border,
+  },
+  txRow: {
+    flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface,
+    padding: 12, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, marginTop: 8,
+  },
+  txIcon: {
+    width: 40, height: 40, borderRadius: radii.full,
+    backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center",
+  },
+  empty: { alignItems: "center", paddingVertical: spacing.xxxl },
+});

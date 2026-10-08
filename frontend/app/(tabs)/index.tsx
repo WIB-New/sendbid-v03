@@ -454,7 +454,7 @@ export default function Home() {
         <View style={{ marginTop: spacing.xl }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Mes dernières opérations</TText>
-            <TouchableOpacity testID="home-see-all" onPress={() => router.push("/(tabs)/transfers")}>
+            <TouchableOpacity testID="home-see-all" onPress={() => router.push("/operations" as any)}>
               <TText variant="caption" weight="bold" color={colors.primary.base}>Voir plus</TText>
             </TouchableOpacity>
           </View>
