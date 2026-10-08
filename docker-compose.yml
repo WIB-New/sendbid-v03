@@ -25,26 +25,9 @@ version: "3.8"
 
 services:
   # ─────────────────────────────────────────────────────────────────
-  # MongoDB — self-hosted, données persistées sur volume Docker
+  # MongoDB managée par Dokploy (service « sendbid-mongo » dans le projet).
+  # Le backend s'y connecte via MONGO_URL sur le réseau dokploy-network.
   # ─────────────────────────────────────────────────────────────────
-  mongo:
-    image: mongo:7
-    restart: always
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-sendbid_admin}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-      MONGO_INITDB_DATABASE: ${DB_NAME:-sendbid}
-    volumes:
-      - mongo_data:/data/db
-      - mongo_config:/data/configdb
-    networks:
-      - dokploy-network
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping').ok", "--quiet"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 40s
 
   # ─────────────────────────────────────────────────────────────────
   # Backend FastAPI = sendbid.ovh.net (portail + sites + panels + API)
@@ -54,12 +37,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: always
-    depends_on:
-      mongo:
-        condition: service_healthy
     environment:
       # ── Core ──
-      MONGO_URL: ${MONGO_URL:-mongodb://${MONGO_ROOT_USER:-sendbid_admin}:${MONGO_ROOT_PASSWORD}@mongo:27017/${DB_NAME:-sendbid}?authSource=admin}
+      MONGO_URL: ${MONGO_URL}
       DB_NAME: ${DB_NAME:-sendbid}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       JWT_SECRET: ${JWT_SECRET}
@@ -125,7 +105,3 @@ networks:
   dokploy-network:
     external: true
     name: dokploy-network
-
-volumes:
-  mongo_data:
-  mongo_config:
