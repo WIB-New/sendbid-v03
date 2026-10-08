@@ -85,8 +85,11 @@ services:
 
     expose:
       - "8000"
+    ports:
+      # Accès direct API (fallback si le proxy Traefik est indisponible)
+      - "8000:8000"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health',timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3

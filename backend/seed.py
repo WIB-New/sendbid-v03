@@ -286,6 +286,36 @@ async def seed_demo_data():
         })
         await db.wallets.insert_one({"id": gen_id(), "user_id": demo2_id, "balance": 500.0, "currency": "EUR", "created_at": iso(now_utc())})
 
+    # ── Compte test BOSS — Paris France, wallet 5000 EUR, KYC vérifié ──
+    if not await db.users.find_one({"email": "test.boss@sendbid.app"}):
+        boss_id = gen_id()
+        await db.users.insert_one({
+            "id": boss_id, "profile_id": "SB900001", "email": "test.boss@sendbid.app",
+            "phone": "+33699887766", "full_name": "Test Boss",
+            "password_hash": hash_password("Test@2026"),
+            "pin_hash": hash_password("112233"),
+            "pin_attempts": 0, "pin_locked_until": None,
+            "email_verified": True, "phone_verified": True,
+            "kyc_tier": 2, "kyc_status": "verified",
+            "loyalty_level": "Gold", "loyalty_points": 800,
+            "biometric_enabled": False, "biometric_token": None,
+            "avatar_url": "https://i.pravatar.cc/150?img=59",
+            "language": "fr", "theme": "light",
+            "notif_prefs": {"push": True, "email": True, "sms": False},
+            "role": "user", "country": "FR", "city": "Paris",
+            "default_currency": "EUR",
+            "created_at": iso(now_utc()),
+        })
+        await db.wallets.insert_one({"id": gen_id(), "user_id": boss_id, "balance": 5000.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallet_tx.insert_many([
+            {"id": gen_id(), "user_id": boss_id, "type": "recharge", "amount": 5000.0, "currency": "EUR", "counterparty": "Virement bancaire", "note": "Recharge initiale", "status": "completed", "created_at": iso(now_utc() - timedelta(days=2))},
+        ])
+        await db.beneficiaries.insert_many([
+            {"id": gen_id(), "user_id": boss_id, "full_name": "Mariam Diallo", "phone": "+221770000001", "country": "SN", "currency": "XOF", "relation": "Famille", "bank_name": None, "bank_account": None, "momo_operator": "Wave", "momo_number": "+221770000001", "created_at": iso(now_utc())},
+            {"id": gen_id(), "user_id": boss_id, "full_name": "Jean Kamdem", "phone": "+237690112233", "country": "CM", "currency": "XAF", "relation": "Ami", "bank_name": None, "bank_account": None, "momo_operator": "MTN MoMo", "momo_number": "+237690112233", "created_at": iso(now_utc())},
+        ])
+        logger.info("[seed] Test boss account created: test.boss@sendbid.app")
+
     # Seeded agents (with realistic city geocoordinates for Maps integration)
     if await db.agents.count_documents({}) == 0:
         city_coords = {
