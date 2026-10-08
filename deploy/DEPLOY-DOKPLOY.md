@@ -2,8 +2,8 @@
 
 ## 📋 Prérequis
 
-- ✅ VPS OVH Ubuntu 26.04 (`51.254.221.7`)
-- ✅ Accès SSH `ubuntu@51.254.221.7` (port 22)
+- ✅ VPS OVH Ubuntu 26.04 (`51.195.109.156`)
+- ✅ Accès SSH `ubuntu@51.195.109.156` (port 22)
 - ✅ Domaine `sendbid.app` géré par un registrar (DNS accessible)
 - ✅ Repo GitHub avec le code (optionnel — sinon upload manuel)
 
@@ -11,17 +11,17 @@
 
 ## 🌐 Étape 0 — DNS
 
-Chez votre registrar de nom de domaine, créez ces enregistrements **A** pointant vers `51.254.221.7` :
+Chez votre registrar de nom de domaine, créez ces enregistrements **A** pointant vers `51.195.109.156` :
 
 | Domaine | Type | Valeur | TTL |
 |---|---|---|---|
-| `sendbid.app` | A | `51.254.221.7` | 300 |
-| `www.sendbid.app` | A | `51.254.221.7` | 300 |
-| `api.sendbid.app` | A | `51.254.221.7` | 300 |
-| `paybid.sendbid.app` | A | `51.254.221.7` | 300 |
-| `dokploy.sendbid.app` | A | `51.254.221.7` | 300 |
+| `sendbid.app` | A | `51.195.109.156` | 300 |
+| `www.sendbid.app` | A | `51.195.109.156` | 300 |
+| `sendbid.ovh.net` | A | `51.195.109.156` | 300 |
+| `paybid.sendbid.app` | A | `51.195.109.156` | 300 |
+| `dokploy.sendbid.app` | A | `51.195.109.156` | 300 |
 
-**Vérification** : `dig +short api.sendbid.app` doit renvoyer `51.254.221.7`.
+**Vérification** : `dig +short sendbid.ovh.net` doit renvoyer `51.195.109.156`.
 
 ---
 
@@ -31,10 +31,10 @@ Depuis votre machine locale :
 
 ```bash
 # Copier le script d'installation sur le serveur
-scp /app/deploy/install-dokploy-ubuntu.sh ubuntu@51.254.221.7:/tmp/
+scp /app/deploy/install-dokploy-ubuntu.sh ubuntu@51.195.109.156:/tmp/
 
 # Se connecter et exécuter
-ssh ubuntu@51.254.221.7
+ssh ubuntu@51.195.109.156
 sudo bash /tmp/install-dokploy-ubuntu.sh
 ```
 
@@ -50,7 +50,7 @@ Le script :
 
 ## 🎛️ Étape 2 — Configuration Dokploy
 
-1. Ouvrez `http://51.254.221.7:3000` → créez le compte admin
+1. Ouvrez `http://51.195.109.156:3000` → créez le compte admin
 2. **Settings → Server**
    - Domain : `dokploy.sendbid.app`
    - HTTPS : activer Let's Encrypt (email valide)
@@ -103,7 +103,7 @@ MONGO_ROOT_PASSWORD=$(openssl rand -base64 24 | tr -d '=+/')
 
 | Service | Domain | HTTPS |
 |---|---|---|
-| `backend` | `api.sendbid.app` | Let's Encrypt |
+| `backend` | `sendbid.ovh.net` | Let's Encrypt |
 | `sendbid-frontend` | `sendbid.app` + `www.sendbid.app` | Let's Encrypt |
 | `paybid-frontend` | `paybid.sendbid.app` | Let's Encrypt |
 | `mongo` | *(interne)* | — |
@@ -124,7 +124,7 @@ Cliquez **Deploy** — Dokploy va :
 
 ```bash
 # Backend healthcheck
-curl https://api.sendbid.app/api/health
+curl https://sendbid.ovh.net/api/health
 # → {"status":"ok","mongo":"up"}
 
 # Frontend Sendbid
@@ -136,18 +136,18 @@ curl -I https://paybid.sendbid.app
 # → HTTP/2 200
 
 # Panel Admin (login page)
-curl -I https://api.sendbid.app/api/web/admin
+curl -I https://sendbid.ovh.net/api/web/admin
 # → HTTP/2 200
 ```
 
 Ouvrez dans le navigateur :
 - <https://sendbid.app> → app client
 - <https://paybid.sendbid.app> → app agent
-- <https://api.sendbid.app/api/web/admin> → panel admin (`admin@sendbid.app` / `Admin@123!`)
-- <https://api.sendbid.app/api/web/superadmin> → super admin
-- <https://api.sendbid.app/api/web/partner> → partenaire
-- <https://api.sendbid.app/api/web/agency> → agence
-- <https://api.sendbid.app/api/web/agent> → agent mobile
+- <https://sendbid.ovh.net/api/web/admin> → panel admin (`admin@sendbid.app` / `Admin@123!`)
+- <https://sendbid.ovh.net/api/web/superadmin> → super admin
+- <https://sendbid.ovh.net/api/web/partner> → partenaire
+- <https://sendbid.ovh.net/api/web/agency> → agence
+- <https://sendbid.ovh.net/api/web/agent> → agent mobile
 
 ---
 
@@ -180,11 +180,11 @@ docker logs sendbid_backend_1 --tail 100
 Vérifiez `MONGO_URL` et que `mongo` est **healthy** (`docker ps`).
 
 ### Certificats Let's Encrypt en échec
-- Vérifiez que le DNS pointe bien vers le VPS : `dig +short api.sendbid.app`
+- Vérifiez que le DNS pointe bien vers le VPS : `dig +short sendbid.ovh.net`
 - Vérifiez que le port 80 est ouvert (UFW) : `sudo ufw status`
 - Traefik logs : `docker logs dokploy-traefik --tail 50`
 
-### 502 Bad Gateway sur `api.sendbid.app`
+### 502 Bad Gateway sur `sendbid.ovh.net`
 - Le backend n'a pas encore fini son startup (attendez 40–60 s le premier boot)
 - Traefik n'est pas connecté au réseau `dokploy-network` : `docker network inspect dokploy-network`
 

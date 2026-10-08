@@ -7,7 +7,7 @@ version: "3.8"
 #
 # Architecture :
 #   ┌──────────────────────────────────────────────────────────────┐
-#   │  api.sendbid.app  →  BACKEND FastAPI                         │
+#   │  sendbid.ovh.net  →  BACKEND FastAPI                         │
 #   │    /                → Site portail (SENDBID + PAYBID)        │
 #   │    /sendbid         → Site produit Sendbid                   │
 #   │    /paybid          → Site produit Paybid                    │
@@ -47,7 +47,7 @@ services:
       start_period: 40s
 
   # ─────────────────────────────────────────────────────────────────
-  # Backend FastAPI = api.sendbid.app (portail + sites + panels + API)
+  # Backend FastAPI = sendbid.ovh.net (portail + sites + panels + API)
   # ─────────────────────────────────────────────────────────────────
   backend:
     build:
@@ -65,11 +65,11 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       QR_HMAC_SECRET: ${QR_HMAC_SECRET}
       CSRF_SECRET: ${CSRF_SECRET:-${JWT_SECRET}}
-      PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://api.sendbid.app}
+      PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://sendbid.ovh.net}
       # active les URLs propres (/admin, /sendbid, etc.) sur ce backend
       PANEL_BARE_URLS: "1"
       # domaine racine pour les sous-domaines de panels (admin.DOMAIN → panel admin)
-      PANEL_BARE_DOMAIN: ${PANEL_BARE_DOMAIN:-sendbid.app}
+      PANEL_BARE_DOMAIN: ${PANEL_BARE_DOMAIN:-sendbid.ovh.net}
 
       # ── Comptes bootstrap (créés au premier boot par seed.py) ──
       ADMIN_EMAIL: ${ADMIN_EMAIL}
@@ -79,7 +79,7 @@ services:
       DEMO_CLIENT_PIN: ${DEMO_CLIENT_PIN}
 
       # ── CORS ──
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://api.sendbid.app,https://sendbid.app,https://paybid.sendbid.app}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://sendbid.ovh.net}
 
       # ── Stripe ──
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
@@ -114,7 +114,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.app}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.app}`)
+      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
