@@ -81,6 +81,11 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Variante applicative (sendbid client / paybid agent) — pilotée par APP_VARIANT
+def appVariant = System.getenv("APP_VARIANT") ?: "sendbid"
+def appId = appVariant == "paybid" ? "com.paybid.app" : "com.sendbid.app"
+def appLabel = appVariant == "paybid" ? "PAYBID" : "SENDBID"
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -89,11 +94,13 @@ android {
 
     namespace 'com.sendbid.app'
     defaultConfig {
-        applicationId 'com.sendbid.app'
+        applicationId appId
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
+        resValue "string", "app_name", appLabel
+        manifestPlaceholders = [appScheme: appVariant == "paybid" ? "paybid" : "sendbid"]
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
