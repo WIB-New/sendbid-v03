@@ -145,7 +145,23 @@ transfers.register_websocket(app)
 
 @app.on_event("startup")
 async def on_startup():
-    await seed_demo_data()
+    # uvicorn --workers N => startup runs in N processes. A MongoDB lock doc
+    # ensures only one worker seeds, avoiding duplicate-key races.
+    from pymongo import ReturnDocument
+    try:
+        lock = await db.seed_state.find_one_and_update(
+            {"_id": "seed_lock"},
+            {"$setOnInsert": {"at": now_utc()}},
+            upsert=True, return_document=ReturnDocument.BEFORE)
+        if lock is None:
+            try:
+                await seed_demo_data()
+            except Exception:
+                logger.exception("[seed] seeding failed")
+            finally:
+                await db.seed_state.delete_one({"_id": "seed_lock"})
+    except Exception:
+        logger.exception("[seed] lock acquisition failed")
     asyncio.create_task(_verification_reminder_loop())
 
 
