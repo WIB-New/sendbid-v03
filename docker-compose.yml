@@ -114,7 +114,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-api.rule=Host(`api.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`www.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`admin.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`superadmin.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`partner.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`agency.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`agent.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`superagent.${PANEL_BARE_DOMAIN:-sendbid.app}`)
+      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.app}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.app}`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
