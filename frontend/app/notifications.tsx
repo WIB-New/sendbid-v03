@@ -85,6 +85,7 @@ export default function Notifications() {
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginLeft: 52 }} />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
             <Ionicons name="notifications-off-outline" size={40} color={colors.neutrals.textTertiary} />
@@ -96,9 +97,9 @@ export default function Notifications() {
           return (
             <TouchableOpacity
               testID={`notif-${item.id}`}
-              style={[styles.row, !item.read && { borderColor: tint, borderLeftWidth: 4 }]}
+              style={styles.row}
               onPress={() => openDetail(item)}
-              activeOpacity={0.85}
+              activeOpacity={0.7}
             >
               <View style={[styles.icon, { backgroundColor: tint + "1A" }]}>
                 <Ionicons name={TYPE_ICON[item.type] || "information-circle-outline"} size={20} color={tint} />
@@ -110,6 +111,7 @@ export default function Notifications() {
                   {new Date(item.created_at).toLocaleString("fr-FR")}
                 </TText>
               </View>
+              {!item.read ? <View style={[styles.unreadDot, { backgroundColor: tint }]} /> : null}
               <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
             </TouchableOpacity>
           );
@@ -166,11 +168,10 @@ export default function Notifications() {
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: "row", alignItems: "flex-start",
-    backgroundColor: colors.neutrals.surface, padding: 12,
-    borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border,
-    marginBottom: 8,
+    flexDirection: "row", alignItems: "center",
+    paddingVertical: 12,
   },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8, alignSelf: "center" },
   icon: {
     width: 40, height: 40, borderRadius: radii.full,
     backgroundColor: colors.overlays.primarySoft,

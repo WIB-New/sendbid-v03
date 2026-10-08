@@ -16,10 +16,9 @@ import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Détail Transfert v6.4 — Timelines conditionnelles selon delivery_mode
- *  - CASH (Espèces) : 1) Créé 2) Fonds débités 3) Confié à un agent 4) Fonds disponibles (48h) 5) Bénéficiaire notifié 6) Terminé
+ *  - CASH (Espèces) : 1) Créé 2) Fonds débités 3) Confié à un agent 4) Reçu par le bénéficiaire 5) Bénéficiaire notifié 6) Terminé
  *  - BANK (Virement) : 1) Créé 2) Fonds débités 3) Virement bancaire en cours 4) Argent remis à la banque
  *  - MOMO (Mobile) : 1) Créé 2) Fonds débités 3) Portefeuille mobile en cours 4) Argent déposé sur le portefeuille mobile
- *  - 48h pickup : compteur + extension à H-12 (1 ou 7j avec frais), auto-extension à H+0
  */
 
 type Mode = "cash" | "bank" | "momo";
@@ -55,7 +54,7 @@ function pickTs(tx: any, keys: string[], opts?: { fallbackToCreated?: boolean })
 }
 
 // Cas 1 — Espèces standard (6 étapes)
-function buildCashStandard(tx: any, deadlineCountdown?: string): ProgressStep[] {
+function buildCashStandard(tx: any): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
@@ -69,7 +68,6 @@ function buildCashStandard(tx: any, deadlineCountdown?: string): ProgressStep[] 
   const agentId = tx.agent_snapshot?.profile_id || "—";
   const agentLoc = `${tx.agent_snapshot?.city || "—"}${tx.agent_snapshot?.country ? ", " + tx.agent_snapshot.country : ""}`;
   const benName = tx.beneficiary?.full_name || "—";
-  const fundsDesc = deadlineCountdown ? `Prêts pour le retrait auprès de l'agent (${deadlineCountdown})` : "Prêts pour le retrait auprès de l'agent";
 
   // Helper : ne retourner un timestamp QUE pour les étapes complétées ou actives
   const ts = (idx: number, keys: string[]) => {
@@ -82,7 +80,7 @@ function buildCashStandard(tx: any, deadlineCountdown?: string): ProgressStep[] 
     { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
     { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté le transfert` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
-    { key: "funds", label: "Fonds disponibles", description: fundsDesc, state: s(3, cur, status), timestamp: ts(3, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "funds", label: "Reçu par le bénéficiaire", description: "Prêts pour le retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
     { key: "done", label: "Transfert terminé", description: cur >= 5 ? `Argent récupéré par ${benName}` : "—", state: s(5, cur, status), timestamp: ts(5, ["completed_at", "processing_at"]) },
   ];
 }
@@ -172,17 +170,6 @@ function statusHero(s: string) {
   }
 }
 
-// Format remaining time as Hh Mm or Jj Hh
-function formatRemaining(ms: number): string {
-  if (ms <= 0) return "0h 0m";
-  const totalMinutes = Math.floor(ms / 60000);
-  const days = Math.floor(totalMinutes / 1440);
-  const hours = Math.floor((totalMinutes % 1440) / 60);
-  const minutes = totalMinutes % 60;
-  if (days > 0) return `${days}j ${hours}h`;
-  return `${hours}h ${minutes}m`;
-}
-
 export default function TransferDetail() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
@@ -191,8 +178,6 @@ export default function TransferDetail() {
   const token = useAuth((s) => s.token);
   const [tx, setTx] = useState<any>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [now, setNow] = useState<number>(Date.now());
-
   const load = () => {
     if (!id) {
       setLoadErr("Identifiant de transfert manquant.");
@@ -218,29 +203,10 @@ export default function TransferDetail() {
   };
   useEffect(load, [id]);
 
-  // Tick every minute for countdown
-  useEffect(() => {
-    const i = setInterval(() => setNow(Date.now()), 60000);
-    return () => clearInterval(i);
-  }, []);
-
   const mode: Mode = useMemo(() => {
     const m = String(tx?.delivery_mode || "cash").toLowerCase();
     return (m === "bank" || m === "momo" ? m : "cash") as Mode;
   }, [tx?.delivery_mode]);
-
-  // 48h pickup deadline (cash only)
-  const deadlineMs = useMemo(() => {
-    if (!tx || mode !== "cash") return null;
-    if (!tx.assigned_at) return null;
-    const base = new Date(tx.assigned_at).getTime();
-    const extensionDays = Number(tx.pickup_extension_days || 0);
-    const baseHours = 48;
-    return base + (baseHours + extensionDays * 24) * 3600 * 1000;
-  }, [tx, mode]);
-  const remainingMs = deadlineMs ? deadlineMs - now : 0;
-  const isUrgent = remainingMs > 0 && remainingMs <= 12 * 3600 * 1000; // < 12h
-  const countdownLabel = deadlineMs && tx?.status !== "COMPLETED" ? formatRemaining(Math.max(0, remainingMs)) : undefined;
 
   if (!tx) {
     // v6.5 — affichage explicite de l'erreur de chargement (au lieu d'un écran blanc)
@@ -297,31 +263,11 @@ export default function TransferDetail() {
       await Share.share({ message: `SENDBID Transfert ${tx.reference || tx.id}\n${tx.receive_amount} ${tx.destination_currency} à ${tx.beneficiary?.full_name}\nStatut : ${hero.label}` });
     } catch {}
   };
-  const extendPickup = (days: number) => {
-    Alert.alert(
-      "Prolonger le retrait",
-      `Prolonger le délai de ${days} jour${days > 1 ? "s" : ""} (frais : ${days === 1 ? "1" : "3"} ${tx?.destination_currency || "EUR"} déduits du paiement bénéficiaire) ?`,
-      [
-        { text: "Annuler", style: "cancel" },
-        {
-          text: "Confirmer", onPress: async () => {
-            try {
-              await api.post(`/transfers/${id}/extend-pickup`, { days });
-              load();
-            } catch (e: any) {
-              Alert.alert("Erreur", e?.response?.data?.detail || "Prolongation impossible. Réessayez plus tard.");
-            }
-          }
-        },
-      ],
-    );
-  };
-
   // Sélection de la timeline selon le mode de remise et le niveau de service
   let steps: ProgressStep[];
   if (mode === "bank") steps = buildBank(tx);
   else if (mode === "momo") steps = buildMomo(tx);
-  else steps = buildCashStandard(tx, countdownLabel);
+  else steps = buildCashStandard(tx);
   const activeIdx = steps.findIndex((s) => s.state === "active");
 
   return (
@@ -392,41 +338,6 @@ export default function TransferDetail() {
           ) : null}
         </View>
 
-        {/* 48h countdown banner — visible quand fonds disponibles (cash + non terminé) */}
-        {mode === "cash" && deadlineMs && tx.status !== "COMPLETED" && tx.status !== "FAILED" && tx.assigned_at ? (
-          <View style={[styles.countdownBox, isUrgent && styles.countdownBoxUrgent]}>
-            <View style={[styles.countdownIcon, { backgroundColor: isUrgent ? "#FEE2E2" : "#FEF3C7" }]}>
-              <Ionicons name="time" size={20} color={isUrgent ? "#DC2626" : "#D97706"} />
-            </View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText variant="caption" weight="extraBold" color={isUrgent ? "#991B1B" : "#92400E"} style={{ letterSpacing: 0.5 }}>
-                {remainingMs > 0 ? "DÉLAI DE RETRAIT" : "DÉLAI DÉPASSÉ"}
-              </TText>
-              <TText variant="title" weight="extraBold" color={isUrgent ? "#991B1B" : "#92400E"} style={{ marginTop: 2 }}>
-                {countdownLabel}
-              </TText>
-              <TText variant="label" color={isUrgent ? "#7F1D1D" : "#78350F"} style={{ marginTop: 2 }}>
-                {remainingMs > 0
-                  ? "Au-delà, prolongation automatique de 48h (frais déduits du paiement bénéficiaire). Rappels Email à H-24, H-12 et H-6."
-                  : "Prolongation automatique de 48h activée. Frais ajoutés."}
-              </TText>
-              {/* Boutons d'extension manuelle (visibles dès H-12) */}
-              {isUrgent && remainingMs > 0 ? (
-                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                  <TouchableOpacity testID="extend-1d" style={styles.extendBtn} onPress={() => extendPickup(1)}>
-                    <Ionicons name="add-circle-outline" size={14} color="#92400E" />
-                    <TText variant="label" weight="extraBold" color="#92400E" style={{ marginLeft: 4 }}>Prolonger +1 jour</TText>
-                  </TouchableOpacity>
-                  <TouchableOpacity testID="extend-7d" style={styles.extendBtn} onPress={() => extendPickup(7)}>
-                    <Ionicons name="add-circle-outline" size={14} color="#92400E" />
-                    <TText variant="label" weight="extraBold" color="#92400E" style={{ marginLeft: 4 }}>Prolonger +7 jours</TText>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
-            </View>
-          </View>
-        ) : null}
-
         {/* Financial details */}
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionTitle}>
           FINANCIER
@@ -490,14 +401,6 @@ export default function TransferDetail() {
           >
             <Ionicons name="download-outline" size={13} color={colors.primary.base} />
             <TText variant="label" weight="bold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>PDF</TText>
-          </TouchableOpacity>
-          <TouchableOpacity
-            testID="detail-dispute"
-            onPress={() => router.push({ pathname: "/disputes", params: { transfer_id: tx.id } })}
-            style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.status.error, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 10, gap: 4 }}
-          >
-            <Ionicons name="warning-outline" size={13} color={colors.status.error} />
-            <TText variant="label" weight="bold" color={colors.status.error} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Litige</TText>
           </TouchableOpacity>
         </View>
         {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status) ? (
@@ -571,9 +474,5 @@ const styles = StyleSheet.create({
   progressBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md },
   codeStrip: { flexDirection: "row", alignItems: "center", backgroundColor: "#E6F8F0", borderWidth: 1, borderColor: "#10B981", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md },
   codeStripValue: { letterSpacing: 4, color: "#065F46", fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
-  vipUnavailBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: "#FEF3C7", borderWidth: 1, borderColor: "#FCD34D", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md },
-  countdownBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: "#FFFBEB", borderWidth: 1.5, borderColor: "#FCD34D", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md },
-  countdownBoxUrgent: { backgroundColor: "#FEF2F2", borderColor: "#FCA5A5" },
-  countdownIcon: { width: 40, height: 40, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  extendBtn: { flexDirection: "row", alignItems: "center", backgroundColor: "white", borderWidth: 1, borderColor: "#FCD34D", borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 6 },
+
 });

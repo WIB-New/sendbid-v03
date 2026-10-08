@@ -32,8 +32,8 @@ export default function TransferStep2() {
   const router = useRouter();
   const draft = useDraft((s) => s.draft);
   const patchDraft = useDraft((s) => s.patchDraft);
-  const [feePercent, setFeePercent] = useState(2.0);
-  const [feeInput, setFeeInput] = useState("2,0"); // v3 — saisie brute pour préserver les décimales (virgule FR)
+  const [feePercent, setFeePercent] = useState<number | null>(null); // vide par défaut — le client saisit
+  const [feeInput, setFeeInput] = useState(""); // saisie brute (virgule FR), vide au départ
   const [purpose, setPurpose] = useState<string>(PURPOSES[0].key);
   const [purposeOther, setPurposeOther] = useState("");
   const [source, setSource] = useState<string>(SOURCES[0].key);
@@ -41,7 +41,6 @@ export default function TransferStep2() {
   const [showPurposePicker, setShowPurposePicker] = useState(false);
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const [city, setCity] = useState(draft?.beneficiary?.city || "");
-  const [address, setAddress] = useState(draft?.beneficiary?.address || "");
   const [phone, setPhone] = useState(draft?.beneficiary?.phone || "");
   const [bankName, setBankName] = useState(draft?.beneficiary?.bank_name || "");
   const [bankAcc, setBankAcc] = useState(draft?.beneficiary?.bank_account || "");
@@ -63,10 +62,10 @@ export default function TransferStep2() {
 
   const next = () => {
     const delivery_details: any = {};
-    if (draft.delivery_mode === "cash") Object.assign(delivery_details, { city, address, phone });
+    if (draft.delivery_mode === "cash") Object.assign(delivery_details, { city, phone });
     if (draft.delivery_mode === "bank") Object.assign(delivery_details, { bank_name: bankName, bank_account: bankAcc });
     if (draft.delivery_mode === "momo") Object.assign(delivery_details, { momo_operator: momoOp, momo_number: momoNum });
-    patchDraft({ fee_percent: feePercent, purpose: purpose === "Autres" && purposeOther.trim() ? purposeOther.trim() : purpose, source_of_funds: source === "Autre" && sourceOther.trim() ? sourceOther.trim() : source, delivery_details });
+    patchDraft({ fee_percent: feePercent ?? 2.0, purpose: purpose === "Autres" && purposeOther.trim() ? purposeOther.trim() : purpose, source_of_funds: source === "Autre" && sourceOther.trim() ? sourceOther.trim() : source, delivery_details });
     router.push("/transfer/recap");
   };
 
@@ -79,9 +78,11 @@ export default function TransferStep2() {
 
       {draft.delivery_mode === "cash" && (
         <View style={styles.box}>
-          <TText variant="body" weight="bold" style={{ marginBottom: 6 }}>Lieu de remise au bénéficiaire</TText>
+          <TText variant="body" weight="bold" style={{ marginBottom: 6 }}>Retrait en espèces à l'agence</TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>
+            Le bénéficiaire retire les fonds au guichet PAYBID de sa ville avec le code de retrait — aucune remise à domicile.
+          </TText>
           <Input testID="bn-city" label="Ville du bénéficiaire" value={city} onChangeText={setCity} icon="location-outline" />
-          <Input testID="bn-address" label="Adresse du bénéficiaire" value={address} onChangeText={setAddress} icon="home-outline" />
           <Input testID="bn-phone" label="Numéro de téléphone du bénéficiaire" value={phone} onChangeText={setPhone} keyboardType="phone-pad" icon="call-outline" />
 
           <TText variant="body" weight="bold" style={{ marginTop: spacing.sm }}>Frais de votre transfert (%)</TText>
@@ -107,9 +108,10 @@ export default function TransferStep2() {
                   setFeeInput(cleaned);
                   const num = parseFloat(cleaned.replace(",", "."));
                   if (!isNaN(num)) setFeePercent(Math.min(10, Math.max(0, num)));
-                  else setFeePercent(0 as any);
+                  else setFeePercent(null);
                 }}
                 onBlur={() => {
+                  if (!feeInput.trim()) { setFeePercent(null); return; } // champ vide autorisé
                   const num = parseFloat(feeInput.replace(",", "."));
                   if (isNaN(num) || num < 0.5) {
                     setFeePercent(0.5);
@@ -132,7 +134,7 @@ export default function TransferStep2() {
           </View>
           <View style={styles.feeBox}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{(draft.send_amount * (feePercent || 0) / 100).toFixed(2)} {draft.send_currency || "EUR"}</TText>
+              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{feePercent == null ? "—" : `${(draft.send_amount * feePercent / 100).toFixed(2)} ${draft.send_currency || "EUR"}`}</TText>
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
               Plus le % est élevé, plus les agents proposeront rapidement.
@@ -154,7 +156,7 @@ export default function TransferStep2() {
       {/* MoMo fields */}
       {draft.delivery_mode === "momo" && (
         <View style={styles.box}>
-          <TText variant="body" weight="bold" style={{ marginBottom: 8 }}>Mobile Money</TText>
+          <TText variant="body" weight="bold" style={{ marginBottom: 8 }}>Portefeuille mobile</TText>
           <Input testID="momo-op" label="Opérateur (Wave, Orange Money…)" value={momoOp} onChangeText={setMomoOp} icon="phone-portrait-outline" />
           <Input testID="momo-num" label="Numéro" value={momoNum} onChangeText={setMomoNum} keyboardType="phone-pad" icon="call-outline" />
         </View>

@@ -89,9 +89,7 @@ export default function Profile() {
         {/* Header */}
         <View style={styles.header}>
           <TText variant="title" weight="extraBold" color="white">{t("profile.title")}</TText>
-          <TouchableOpacity onPress={() => router.push("/settings" as any)} style={styles.iconBtn}>
-            <Ionicons name="settings-outline" size={20} color="white" />
-          </TouchableOpacity>
+          <View style={{ width: 36 }} />
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>

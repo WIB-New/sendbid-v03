@@ -48,13 +48,15 @@ import {
 import { useAuth } from "../src/store";
 import { useLocale } from "../src/i18n";
 import { registerForPushAndSync } from "../src/push";
-import { useThemedColors } from "../src/themeContext";
+import { useThemedColors, useThemeTokens } from "../src/themeContext";
 import { ThemeProvider } from "../src/themeContext";
 import VerificationReminder from "../src/components/VerificationReminder";
+import { ToastProvider } from "../src/components/Toast";
 import AppLockGate from "../src/components/AppLockGate";
 
 export default function RootLayout() {
   const colors = useThemedColors();
+  const { isDark } = useThemeTokens();
   const [fontsLoaded, fontError] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
@@ -177,8 +179,8 @@ export default function RootLayout() {
       return;
     }
     const isPublic =
-      segments.length === 0 ||
-      segments[0] === "index" ||
+      (segments as string[]).length === 0 ||
+      (segments[0] as string) === "index" ||
       segments[0] === "onboarding" ||
       segments[0] === "welcome" ||
       segments[0] === "landing" ||
@@ -232,8 +234,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <StatusBar style="dark" />
-        <Stack key={locale} screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: colors.neutrals.background } }} />
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <ToastProvider>
+          {/* key inclut isDark : remount complet → toutes les vues se re-rendent
+              avec la nouvelle palette (styles figés inclus via colors réactif). */}
+          <Stack key={`${locale}-${isDark ? "dark" : "light"}`} screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: colors.neutrals.background } }} />
+        </ToastProvider>
         {/* v10 — Pendant la création du PIN post-inscription, RIEN d'autre ne doit
             apparaître (pas de bouclier flottant, pas d'AppLockGate). Spec item 1. */}
         {user && (user as any).has_pin !== false ? <VerificationReminder /> : null}

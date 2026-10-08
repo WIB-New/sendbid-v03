@@ -192,7 +192,6 @@ export default function WalletTab() {
             <MenuRow icon="qr-code-outline" label="SBTag" onPress={() => { setShowMenu(false); router.push("/sbtag" as any); }} />
             <MenuRow icon="people-circle-outline" label="Mes contacts" onPress={() => { setShowMenu(false); router.push("/contacts" as any); }} />
             <MenuRow icon="speedometer-outline" label="Mes plafonds" onPress={() => { setShowMenu(false); router.push("/payment-caps" as any); }} />
-            <MenuRow icon="receipt-outline" label={t("profile.documents")} onPress={() => { setShowMenu(false); router.push("/receipts" as any); }} />
             <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); router.push("/support" as any); }} last />
           </View>
         </TouchableOpacity>
@@ -204,15 +203,15 @@ export default function WalletTab() {
 function MenuRow({ icon, label, onPress, last }: { icon: any; label: string; onPress: () => void; last?: boolean }) {
   return (
     <TouchableOpacity onPress={onPress} style={[walletMenuStyles.row, !last && walletMenuStyles.rowBorder]}>
-      <Ionicons name={icon} size={20} color={colors.primary.base} />
-      <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 12 }}>{label}</TText>
-      <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
+      <Ionicons name={icon} size={17} color={colors.primary.base} />
+      <TText variant="caption" weight="semiBold" style={{ flex: 1, marginLeft: 10 }}>{label}</TText>
+      <Ionicons name="chevron-forward" size={15} color={colors.neutrals.textTertiary} />
     </TouchableOpacity>
   );
 }
 
 const walletMenuStyles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 11, paddingHorizontal: 14 },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
 });
 

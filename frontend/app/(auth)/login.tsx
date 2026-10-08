@@ -111,8 +111,7 @@ export default function Login() {
     } catch {}
     setPinGateOpen(false);
     const target = routeForRole(postLoginUser);
-    if (typeof target === "string") router.replace(target);
-    else router.replace(target);
+    router.replace(target as any);
 
     // Onboarding biométrique : proposé UNE FOIS si le device supporte + user n'a pas encore activé
     try {

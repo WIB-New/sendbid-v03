@@ -276,8 +276,20 @@ export default function Home() {
           </LinearGradient>
         </TouchableOpacity>
 
-        {/* === Étape 1 (inline) === */}
-        {transferOpen ? (
+        {/* === Étape 1 — feuille autonome (scroll interne uniquement) === */}
+        <Modal visible={transferOpen} animationType="slide" onRequestClose={() => setTransferOpen(false)}>
+          <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: tokens.neutrals.background }}>
+            <View style={styles.sheetHeader}>
+              <TText variant="subtitle" weight="extraBold">{t("home.newTransfer")}</TText>
+              <TouchableOpacity testID="home-tr-close" onPress={() => setTransferOpen(false)} style={styles.sheetClose}>
+                <Ionicons name="close" size={20} color={colors.neutrals.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
           <View style={styles.transferForm}>
             {/* Pays bénéficiaire */}
             <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
@@ -448,7 +460,9 @@ export default function Home() {
               style={{ marginTop: spacing.lg }}
             />
           </View>
-        ) : null}
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
 
         {/* Dernières opérations */}
         <View style={{ marginTop: spacing.xl }}>
@@ -557,6 +571,8 @@ const styles = StyleSheet.create({
 
   // Form
   transferForm: { backgroundColor: colors.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginTop: 8 },
+  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
+  sheetClose: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.neutrals.background, borderWidth: 1, borderColor: colors.neutrals.border },
   selector: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: colors.neutrals.background, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, paddingHorizontal: spacing.lg, height: 52 },
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
   amountBoxHalf: { flex: 1 },

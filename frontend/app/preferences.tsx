@@ -53,7 +53,7 @@ export default function PreferencesScreen() {
     try { refreshMe(); } catch {}
   };
   const saveCurrency = async (c: string) => { setSecondary(c); try { await api.put("/auth/me", { secondary_currency: c }); refreshMe(); } catch {} };
-  const saveLang = async (l: string) => { setLocale(l); setOpenLang(false); try { await api.put("/auth/me", { language: l }); refreshMe(); } catch {} };
+  const saveLang = async (l: string) => { setLocale(l as any); setOpenLang(false); try { await api.put("/auth/me", { language: l }); refreshMe(); } catch {} };
 
   const currentLang = LANGUAGES.find((l) => l.code === locale) || LANGUAGES[0];
   const currentTheme = THEMES.find((t) => t.key === theme) || THEMES[2];

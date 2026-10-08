@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform } from "react-native";
+import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -8,6 +8,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PINPad } from "../../src/components/PINPad";
+import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -20,7 +21,7 @@ export default function P2P() {
   const wallet = useAuth((s) => s.wallet);
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
-  const params = useLocalSearchParams<{ profile_id?: string; full_name?: string }>();
+  const params = useLocalSearchParams<{ profile_id?: string; full_name?: string; target?: string }>();
   const [recipient, setRecipient] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [amount, setAmount] = useState("");
@@ -30,12 +31,36 @@ export default function P2P() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState<{ amount: number; balance: number } | null>(null);
+  const [benOpen, setBenOpen] = useState(false);
+  const [bens, setBens] = useState<any[]>([]);
+  const [benLoading, setBenLoading] = useState(false);
 
-  // Pré-remplir si destination (profile_id) passée en paramètre
+  // Pré-remplir si destination passée en paramètre (contacts ou scan QR/SBTag)
   useEffect(() => {
-    if (params.profile_id) setRecipient(String(params.profile_id));
+    const target = params.target || params.profile_id;
+    if (target) setRecipient(String(target));
     if (params.full_name) setRecipientName(String(params.full_name));
-  }, [params.profile_id, params.full_name]);
+  }, [params.profile_id, params.full_name, params.target]);
+
+  const openBeneficiaries = async () => {
+    setBenOpen(true);
+    if (bens.length || benLoading) return;
+    setBenLoading(true);
+    try {
+      const r = await api.get("/beneficiaries");
+      setBens((r.data || []).filter((b: any) => b.phone));
+    } catch (e: any) {
+      setErr(apiError(e));
+    } finally {
+      setBenLoading(false);
+    }
+  };
+
+  const pickBeneficiary = (b: any) => {
+    setRecipient(String(b.phone));
+    setRecipientName(String(b.full_name || ""));
+    setBenOpen(false);
+  };
 
   const balance = wallet?.balance || 0;
   const walletCcy = wallet?.currency || "EUR";
@@ -113,27 +138,32 @@ export default function P2P() {
               <Ionicons name="person" size={16} color={colors.primary.base} />
               <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>DESTINATAIRE</TText>
             </View>
-            {recipientName ? (
+            {recipientName || (recipient && !recipient.startsWith("+")) ? (
               <View style={styles.contactPreview}>
-                <View style={styles.avatarSm}><TText weight="extraBold" color="white">{recipientName.charAt(0).toUpperCase()}</TText></View>
+                <View style={styles.avatarSm}><TText weight="extraBold" color="white">{(recipientName || recipient).charAt(0).toUpperCase()}</TText></View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText weight="extraBold">{recipientName}</TText>
-                  <TText variant="label" color={colors.neutrals.textSecondary}>Profil ID {recipient}</TText>
+                  <TText weight="extraBold">{recipientName || recipient}</TText>
+                  <TText variant="label" color={colors.neutrals.textSecondary}>{recipient}</TText>
                 </View>
                 <TouchableOpacity onPress={() => { setRecipientName(""); setRecipient(""); }} style={styles.clearChip}>
                   <Ionicons name="close" size={14} color={colors.neutrals.textSecondary} />
                 </TouchableOpacity>
               </View>
             ) : (
-              <Input
-                testID="p2p-recipient"
-                label="Email, téléphone ou Profil ID"
-                value={recipient}
-                onChangeText={setRecipient}
-                icon="person-outline"
-                autoCapitalize="none"
-                placeholder="ex: SB123456 ou contact@email.com"
-              />
+              <>
+                <PhoneFieldSplit
+                  testID="p2p-recipient"
+                  label="Numéro de téléphone du destinataire"
+                  value={recipient.startsWith("+") ? recipient : ""}
+                  onChange={setRecipient}
+                />
+                <TouchableOpacity testID="p2p-pick-ben" onPress={openBeneficiaries} style={styles.pickBen}>
+                  <Ionicons name="people-outline" size={15} color={colors.primary.base} />
+                  <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                    Choisir un bénéficiaire
+                  </TText>
+                </TouchableOpacity>
+              </>
             )}
           </View>
 
@@ -202,6 +232,43 @@ export default function P2P() {
         </>
       )}
 
+      <Modal visible={benOpen} animationType="slide" onRequestClose={() => setBenOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.background, paddingTop: 50 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", padding: 14 }}>
+            <TouchableOpacity onPress={() => setBenOpen(false)} style={{ padding: 6 }}>
+              <Ionicons name="close" size={26} color={colors.neutrals.textPrimary} />
+            </TouchableOpacity>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>Choisir un bénéficiaire</TText>
+          </View>
+          {benLoading ? (
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 24 }}>Chargement…</TText>
+          ) : bens.length === 0 ? (
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 24 }}>
+              Aucun bénéficiaire avec numéro de téléphone.
+            </TText>
+          ) : (
+            <FlatList
+              data={bens}
+              keyExtractor={(b) => String(b.id)}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  testID={`p2p-ben-${item.id}`}
+                  onPress={() => pickBeneficiary(item)}
+                  style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }}
+                >
+                  <View style={styles.avatarSm}><TText weight="extraBold" color="white">{String(item.full_name || "?").charAt(0).toUpperCase()}</TText></View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <TText weight="semiBold">{item.full_name}</TText>
+                    <TText variant="label" color={colors.neutrals.textSecondary}>{item.phone}</TText>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
+                </TouchableOpacity>
+              )}
+            />
+          )}
+        </View>
+      </Modal>
+
       <Modal visible={pinModal} transparent animationType="slide" onRequestClose={() => setPinModal(false)}>
         <View style={styles.modal}>
           <View style={styles.sheet}>
@@ -234,6 +301,7 @@ const styles = StyleSheet.create({
   avatarSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   clearChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.neutrals.surface, alignItems: "center", justifyContent: "center" },
   warnInline: { flexDirection: "row", alignItems: "center", backgroundColor: "#FEE2E2", borderRadius: radii.lg, padding: 8, marginTop: 4, marginBottom: 8 },
+  pickBen: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 4 },
   recapCard: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginBottom: spacing.sm },
   recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6 },
   freeChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#D1FAE5", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },

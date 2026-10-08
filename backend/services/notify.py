@@ -128,7 +128,7 @@ async def notify_verification_reminder(email: str, full_name: str = "") -> bool:
 
 
 async def notify_transfer_created(email: str, phone: str, withdrawal_code: str, amount: float, currency: str, beneficiary: str) -> dict:
-    sms = f"SENDBID — Transfert créé. Code retrait : {withdrawal_code} ({amount:.0f} {currency} pour {beneficiary}). Valide 48h."
+    sms = f"SENDBID — Transfert créé. Code retrait : {withdrawal_code} ({amount:.0f} {currency} pour {beneficiary}). À usage unique."
     html = _render_transfer_email(withdrawal_code, amount, currency, beneficiary)
     e_ok, s_ok = await asyncio.gather(
         send_email(email, "SENDBID — Votre transfert est confirmé", html),
@@ -202,7 +202,7 @@ def _render_reset_email(url: str, name: str) -> str:
 
 def _render_transfer_email(code: str, amount: float, currency: str, beneficiary: str) -> str:
     intro = f"Votre transfert vers <b>{beneficiary}</b> ({amount:.2f} {currency}) est confirmé.<br>Code de retrait à transmettre :"
-    footer = "Code valide 48h. À fournir au bénéficiaire avec une pièce d'identité chez l'agent."
+    footer = "Code à usage unique. À fournir au bénéficiaire avec une pièce d'identité chez l'agent."
     return _otp_layout("Transfert confirmé", intro, code, footer)
 
 

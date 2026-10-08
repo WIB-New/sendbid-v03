@@ -3,7 +3,7 @@
  * - Bandeau bleu dégradé, Tour [n]/5, icône LIVE, compteur 60s, message dynamique
  * - Animation cursor live + zone de défilement horizontal des offres reçues
  * - Bloc résultat final d'assignation (fond transparent, bordure discrète)
- * - Cas cash standard : compteur 48h, prolongation 7j payante
+ * - Cas cash standard : retrait en agence, code à usage unique
  * - Actions : Détails du transfert, Aller à l'accueil, Support d'urgence
  */
 import React, { useEffect, useRef, useState } from "react";
@@ -318,21 +318,6 @@ export default function LiveAuction() {
 // === Bloc résultat assignation ===
 function AssignmentBlock({ transfer, agent, router, isCash }: any) {
   const sendCcy = transfer?.send_currency || "EUR";
-  const [remaining48, setRemaining48] = useState(0);
-  useEffect(() => {
-    if (!isCash) return;
-    const deadline = new Date(transfer.created_at || Date.now()).getTime() + 48 * 3600 * 1000;
-    const i = setInterval(() => setRemaining48(deadline - Date.now()), 1000);
-    return () => clearInterval(i);
-  }, [transfer.created_at, isCash]);
-
-  const fmtCount = (ms: number) => {
-    if (ms <= 0) return "00h:00m:00s";
-    const h = Math.floor(ms / 3600000);
-    const m = Math.floor((ms % 3600000) / 60000);
-    const s = Math.floor((ms % 60000) / 1000);
-    return `${String(h).padStart(2,"0")}h:${String(m).padStart(2,"0")}m:${String(s).padStart(2,"0")}s`;
-  };
   const callAgent = () => {
     const ph = agent?.phone || transfer?.agent_phone;
     if (!ph) return;
@@ -374,15 +359,12 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
           </TText>
           <Row label="Montant à retirer" value={`${Number(transfer.receive_amount).toLocaleString("fr-FR")} ${transfer.destination_currency}`} icon="wallet-outline" />
           <Row label="Statut" value="Disponible · paiement confirmé" tint="#10B981" icon="checkmark-circle-outline" />
-          <Row label="Délai de retrait" value={fmtCount(remaining48)} tint="#F59E0B" icon="time-outline" />
           <View style={styles.reminderBox}>
             <Ionicons name="notifications-outline" size={14} color="#3B82F6" />
             <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }}>
-              Rappels automatiques toutes les 12h envoyés à l&apos;expéditeur et au bénéficiaire.
+              Rappels automatiques envoyés à l&apos;expéditeur et au bénéficiaire.
             </TText>
           </View>
-          <Button title="Prolonger jusqu'à 7 jours (payant)" icon="time" variant="outline" size="small" style={{ marginTop: 10 }}
-            onPress={() => router.push({ pathname: "/transfer/extend" as any, params: { transfer_id: transfer.id } })} />
         </View>
       ) : null}
 

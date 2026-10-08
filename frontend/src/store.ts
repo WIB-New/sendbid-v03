@@ -30,6 +30,9 @@ export type User = {
   notif_prefs?: { push: boolean; email: boolean; sms: boolean };
   // v7 — flags pour le flow PIN + popup de vérification post-1ère-connexion
   has_pin?: boolean;
+  first_name?: string;
+  last_name?: string;
+  referral_code?: string;
   first_login_at?: string;
   verification_popup_shown_at?: string;
   role?: string;

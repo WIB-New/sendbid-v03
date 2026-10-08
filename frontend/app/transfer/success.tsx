@@ -83,10 +83,10 @@ export default function TransferSuccess() {
               <Ionicons name="checkmark" size={52} color="white" />
             </LinearGradient>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-              Envoi confirmé !
+              Transfert enregistré
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4 }}>
-              Votre transfert va être pris en charge par un de nos agents
+              Votre transfert est en cours de traitement. Le bénéficiaire pourra retirer les fonds dans l&apos;agence indiquée.
             </TText>
           </View>
         </SafeAreaView>
@@ -103,36 +103,6 @@ export default function TransferSuccess() {
             sub={t.destination_country}
           />
           <Row label="Statut" value="Confirmé" tint="#10B981" last statusBadge={"confirmed" as any} />
-        </View>
-
-        {/* Withdrawal code standout */}
-        <View style={styles.codeCard}>
-          <View style={styles.codeHeader}>
-            <Ionicons name="key" size={16} color="#10B981" />
-            <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: "#065F46" }}>
-              CODE DE RETRAIT UNIQUE
-            </TText>
-          </View>
-          <TText variant="display" weight="extraBold" align="center" style={styles.codeValue}>
-            {t.withdrawal_code}
-          </TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary} align="center">
-            À transmettre à <TText variant="caption" weight="bold">{t.beneficiary?.full_name || "votre bénéficiaire"}</TText>
-          </TText>
-          <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
-            Valide 48h · à usage unique
-          </TText>
-
-          <View style={styles.codeActionsRow}>
-            <TouchableOpacity testID="copy-code" style={styles.smallBtn} onPress={copyCode}>
-              <Ionicons name="copy-outline" size={18} color="#065F46" />
-              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Copier</TText>
-            </TouchableOpacity>
-            <TouchableOpacity testID="share-code" style={styles.smallBtn} onPress={share}>
-              <Ionicons name="share-social-outline" size={18} color="#065F46" />
-              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Partager</TText>
-            </TouchableOpacity>
-          </View>
         </View>
 
         {/* CTAs — v13 : sur UNE MÊME LIGNE (spec utilisateur) */}
@@ -160,6 +130,36 @@ export default function TransferSuccess() {
             </TText>
           </TouchableOpacity>
         </View>
+
+        {/* Code de retrait — EN BAS DE PAGE (dernier élément), copier/partager */}
+        <View style={styles.codeCard}>
+          <View style={styles.codeHeader}>
+            <Ionicons name="key" size={16} color="#10B981" />
+            <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: "#065F46" }}>
+              CODE DE RETRAIT UNIQUE
+            </TText>
+          </View>
+          <TText variant="display" weight="extraBold" align="center" style={styles.codeValue}>
+            {t.withdrawal_code}
+          </TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center">
+            À transmettre à <TText variant="caption" weight="bold">{t.beneficiary?.full_name || "votre bénéficiaire"}</TText>
+          </TText>
+          <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
+            À usage unique
+          </TText>
+
+          <View style={styles.codeActionsRow}>
+            <TouchableOpacity testID="copy-code" style={styles.smallBtn} onPress={copyCode}>
+              <Ionicons name="copy-outline" size={18} color="#065F46" />
+              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Copier</TText>
+            </TouchableOpacity>
+            <TouchableOpacity testID="share-code" style={styles.smallBtn} onPress={share}>
+              <Ionicons name="share-social-outline" size={18} color="#065F46" />
+              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Partager</TText>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
 
       {/* FAB chat flottant — préremplit message avec code de retrait */}
@@ -168,7 +168,7 @@ export default function TransferSuccess() {
         style={styles.chatFab}
         onPress={async () => {
           const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
-          const msg = `Bonjour ${t.beneficiary?.full_name || ""}, voici votre code de retrait SENDBID : ${t.withdrawal_code}. Valide 48h. Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`;
+          const msg = `Bonjour ${t.beneficiary?.full_name || ""}, voici votre code de retrait SENDBID : ${t.withdrawal_code}. Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`;
           if (Platform.OS !== "web" && phone) {
             const wa = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(msg)}`;
             try { const { Linking } = require("react-native"); await Linking.openURL(wa); return; } catch {}
@@ -211,11 +211,6 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     shadowColor: "#10B981", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
     elevation: 10,
-  },
-  vipBadge: {
-    flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: radii.full, marginTop: 12,
   },
   card: {
     flex: 1, backgroundColor: colors.neutrals.background,

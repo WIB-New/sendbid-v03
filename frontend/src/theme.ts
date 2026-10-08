@@ -3,7 +3,7 @@
  * Brand: Navy #022a6b (trust, banking) + Emerald #04d46f (CTA, success).
  * Typography: Playfair Display (titles, serif) + Montserrat (body, sans).
  */
-export const colors = {
+const lightPalette = {
   primary: { base: "#022a6b", dark: "#011645", light: "#052080" },
   accent: { base: "#04d46f", dark: "#04ba28", light: "#5FE89F", biometric: "#04d46f" },
   // Gold tones for premium/loyalty states (kept tight with navy mood)
@@ -38,6 +38,23 @@ export const colors = {
     goldSoft: "#FAF1D2",
   },
 };
+
+/** Palette claire réelle — utilisée par themeContext comme référence. */
+export const lightPaletteRef = lightPalette;
+
+/**
+ * Palette réactive : `colors` délègue chaque lecture à la palette active
+ * (clair/sombre, basculée par themeContext via __setActivePalette).
+ * Ainsi tous les écrans existants (`import { colors }`) sont thémés
+ * sans réécriture des usages inline.
+ */
+let _activePalette: typeof lightPalette = lightPalette;
+export function __setActivePalette(p: typeof lightPalette) {
+  _activePalette = p;
+}
+export const colors: typeof lightPalette = new Proxy(lightPalette, {
+  get: (_target, prop: string) => (_activePalette as any)[prop],
+});
 
 export const spacing = { xs: 3, sm: 5, md: 8, lg: 12, xl: 17, xxl: 24, xxxl: 34 };
 export const radii = { sm: 4, md: 8, lg: 12, xl: 16, xxl: 22, full: 9999 };

@@ -125,14 +125,12 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         "type": "transfer_pickup", "transfer_id": transfer_id,
         "withdrawal_code": withdrawal_code,
         "amount": draft["receive_amount"], "currency": draft["destination_currency"],
-        "exp": iso(now_utc() + timedelta(hours=48)),
     }
     qr_token = sign_qr_payload(qr_payload)
 
     transfer = {
         **draft, "id": transfer_id, "draft_id": draft["id"],
         "withdrawal_code": withdrawal_code, "qr_token": qr_token,
-        "qr_expires_at": qr_payload["exp"],
         "status": "BIDDING" if draft["delivery_mode"] == "cash" else "PROCESSING",
         "agent_id": None, "agent_assigned_at": None, "completed_at": None,
         "auction_round": 0, "confirmed_at": iso(now_utc()),
@@ -157,8 +155,8 @@ async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_curre
     """
     PAYBID agent helper: looks up an active transfer by withdrawal_code (10 digits)
     or by signed qr_token, and returns the minimum information needed to perform
-    the cash hand-off. The qr is considered valid only if not expired and the
-    transfer is in a status where pickup is allowed.
+    the cash hand-off. Le code reste valide tant que le transfert est dans un
+    statut où le retrait est autorisé (usage unique — plus de deadline 48h).
     """
     code = (payload.code or "").strip()
     if len(code) < 6:
@@ -171,20 +169,6 @@ async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_curre
         raise HTTPException(status_code=404, detail="Aucun transfert trouvé pour ce code")
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
         raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {t.get('status')})")
-    qr_exp = t.get("qr_expires_at")
-    if qr_exp:
-        try:
-            from datetime import datetime
-            if isinstance(qr_exp, str):
-                exp_dt = datetime.fromisoformat(qr_exp.replace("Z", "+00:00"))
-            else:
-                exp_dt = qr_exp
-            if exp_dt.replace(tzinfo=None) < now_utc().replace(tzinfo=None):
-                raise HTTPException(status_code=410, detail="Code expiré")
-        except HTTPException:
-            raise
-        except Exception:
-            pass
     # Strip out internal/sensitive fields
     return {
         "id": t.get("id"),
@@ -193,10 +177,8 @@ async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_curre
         "destination_currency": t.get("destination_currency"),
         "receive_amount": t.get("receive_amount"),
         "delivery_mode": t.get("delivery_mode"),
-        "vip_delivery": t.get("vip_delivery", False),
         "status": t.get("status"),
         "agent_snapshot": t.get("agent_snapshot"),
-        "qr_expires_at": t.get("qr_expires_at"),
     }
 
 

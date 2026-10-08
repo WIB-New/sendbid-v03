@@ -11,6 +11,7 @@ import { api, apiError } from "../../src/api";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { useToast } from "../../src/components/Toast";
 // v6.4 — Bénéficiaire enrichi : Country/City autocomplete (pas de texte libre),
 // IBAN/RIB pour Bank, Opérateur+Téléphone pour MoMo, boutons Relation compacts.
 const RELATIONS = ["Famille", "Ami", "Conjoint", "Enfant", "Parent", "Collègue", "Autre"];
@@ -42,6 +43,7 @@ type Corridor = {
 export default function AddBeneficiary() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const { toast } = useToast();
   const router = useRouter();
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [firstName, setFirstName] = useState("");
@@ -133,9 +135,10 @@ export default function AddBeneficiary() {
         momo_operator: defaultMode === "momo" ? momoOperator : undefined,
         momo_phone: defaultMode === "momo" ? momoPhone : undefined,
       });
+      toast(`Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
       router.back();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      toast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

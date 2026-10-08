@@ -15,7 +15,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { colors as lightColors } from "./theme";
+import { lightPaletteRef as lightColors, __setActivePalette } from "./theme";
 import { darkColors } from "./darkTheme";
 import { paybidColors } from "./paybidTheme";
 import { paybidDarkColors } from "./paybidDarkTheme";
@@ -89,6 +89,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     ? (isDark ? paybidDarkColors : paybidColors)
     : (isDark ? darkColors : lightColors)
   ) as typeof lightColors;
+
+  // Bascule la palette ACTIVE — tous les `import { colors }` existants
+  // lisent alors les tokens du thème courant (clair/sombre) automatiquement.
+  useEffect(() => {
+    __setActivePalette((IS_PAYBID
+      ? (isDark ? paybidDarkColors : paybidColors)
+      : (isDark ? darkColors : lightColors)) as typeof lightColors);
+  }, [isDark]);
 
   const setMode = async (m: ThemeMode) => {
     setModeState(m);

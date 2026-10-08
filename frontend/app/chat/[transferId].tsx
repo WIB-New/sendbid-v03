@@ -392,11 +392,11 @@ function ParticipantPill({
   name,
   active,
 }: {
-  role: "sender" | "agent" | "beneficiary";
+  role: "sender" | "agent" | "beneficiary" | "admin" | "system";
   name?: string;
   active?: boolean;
 }) {
-  const meta = ROLE_META[role];
+  const meta = ROLE_META[role] || ROLE_META.system;
   return (
     <View
       style={[

@@ -156,7 +156,7 @@ export default function OfficialReceipt() {
                 {tx.withdrawal_code}
               </TText>
               <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 4 }}>
-                Signature HMAC-SHA256 · valide 48h
+                Signature HMAC-SHA256 · à usage unique
               </TText>
             </View>
           </View>

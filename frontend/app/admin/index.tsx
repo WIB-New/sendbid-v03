@@ -42,6 +42,8 @@ export default function AdminDashboard() {
     { key: "transfers", icon: "swap-horizontal", color: "#10B981", label: "Transferts", route: "/admin/transfers", desc: "Supervision 360°" },
     { key: "users", icon: "people", color: "#8B5CF6", label: "Utilisateurs", route: "/admin/users", desc: "Clients, rôles, KYC" },
     { key: "reco", icon: "calculator", color: "#F59E0B", label: "Rapprochement", route: "/admin/reconciliation", desc: "Float & règlements" },
+    { key: "disputes", icon: "alert-circle", color: "#EC4899", label: "Litiges", route: "/disputes", desc: "Réclamations clients" },
+    { key: "notifs", icon: "notifications", color: "#0EA5E9", label: "Notifications", route: "/notifications", desc: "Centre d'alertes" },
     ...(isSuper ? [
       { key: "settings", icon: "construct", color: "#EF4444", label: "Système", route: "/admin/reconciliation", desc: "Config & corridors" },
       { key: "audit", icon: "document-text", color: "#0EA5E9", label: "Audit trail", route: "/admin/users", desc: "Journal des actions" },
@@ -66,24 +68,24 @@ export default function AdminDashboard() {
 
           {/* KPIs hero */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: spacing.md }}>
-            <Kpi label="Utilisateurs" value={kpis?.users?.total ?? "—"} icon="people" tint="#3B82F6" />
-            <Kpi label="Agents actifs" value={kpis?.agents?.active ?? "—"} icon="people-circle" tint="#10B981" />
-            <Kpi label="Agents en attente" value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" />
-            <Kpi label="Transferts" value={kpis?.transfers?.total ?? "—"} icon="swap-horizontal" tint="#8B5CF6" />
-            <Kpi label="En cours" value={kpis?.transfers?.in_progress ?? "—"} icon="flash" tint="#EC4899" />
-            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString("fr-FR") ?? "—"} icon="trending-up" tint="#0EA5E9" />
+            <Kpi label="Utilisateurs" value={kpis?.users?.total ?? "—"} icon="people" tint="#3B82F6" colors={colors} />
+            <Kpi label="Agents actifs" value={kpis?.agents?.active ?? "—"} icon="people-circle" tint="#10B981" colors={colors} />
+            <Kpi label="Agents en attente" value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" colors={colors} />
+            <Kpi label="Transferts" value={kpis?.transfers?.total ?? "—"} icon="swap-horizontal" tint="#8B5CF6" colors={colors} />
+            <Kpi label="En cours" value={kpis?.transfers?.in_progress ?? "—"} icon="flash" tint="#EC4899" colors={colors} />
+            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString("fr-FR") ?? "—"} icon="trending-up" tint="#0EA5E9" colors={colors} />
           </View>
 
           {/* Navigation cards */}
           <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>MODULES</TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {CARDS.map((c) => (
-              <TouchableOpacity key={c.key} testID={`admin-card-${c.key}`} onPress={() => router.push(c.route as any)} style={styles.moduleCard}>
+              <TouchableOpacity key={c.key} testID={`admin-card-${c.key}`} onPress={() => router.push(c.route as any)} style={[styles.moduleCard, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
                 <View style={[styles.moduleIcon, { backgroundColor: c.color + "22" }]}>
-                  <Ionicons name={c.icon as any} size={26} color={c.color} />
+                  <Ionicons name={c.icon as any} size={24} color={c.color} />
                 </View>
                 <TText variant="body" weight="extraBold" style={{ marginTop: 8 }}>{c.label}</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>Ouvrir</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{c.desc}</TText>
               </TouchableOpacity>
             ))}
           </View>
@@ -98,9 +100,9 @@ export default function AdminDashboard() {
   );
 }
 
-function Kpi({ label, value, icon, tint }: any) {
+function Kpi({ label, value, icon, tint, colors }: any) {
   return (
-    <View style={styles.kpi}>
+    <View style={[styles.kpi, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border, borderWidth: 1 }]}>
       <View style={[styles.kpiIcon, { backgroundColor: tint + "22" }]}><Ionicons name={icon} size={18} color={tint} /></View>
       <TText variant="caption" color={colors.neutrals.textSecondary}>{label}</TText>
       <TText variant="subtitle" weight="extraBold">{value}</TText>

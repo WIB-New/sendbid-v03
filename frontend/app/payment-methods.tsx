@@ -103,7 +103,7 @@ export default function PaymentMethods() {
       await load();
       if (data?.id) {
         setRecentlyAddedId(data.id);
-        showAlert("Compte ajouté", `Votre compte ${pickedProvider.name} a été enregistré avec succès.`);
+        showAlert("Portefeuille ajouté", `Votre portefeuille ${pickedProvider.name} a été enregistré avec succès.`);
         setTimeout(() => setRecentlyAddedId(null), 6000);
       }
     } catch (e: any) {
@@ -268,7 +268,7 @@ export default function PaymentMethods() {
             <View style={styles.summaryDivider} />
             <View style={styles.summaryItem}>
               <TText variant="title" weight="extraBold" color="white">{momos.length}</TText>
-              <TText variant="label" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>Mobile Money</TText>
+              <TText variant="label" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>Portefeuilles mobiles</TText>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryItem}>
@@ -294,8 +294,8 @@ export default function PaymentMethods() {
           icon: "phone-portrait", accent: "#F59E0B",
           items: momos, renderItem: renderMomoItem,
           onAdd: () => { setPickedProvider(null); setMomoPhone(""); setMomoModalOpen(true); },
-          addLabel: "Ajouter un compte mobile money", addTestID: "add-momo",
-          emptyIcon: "phone-portrait-outline", emptyText: "Aucun compte mobile money enregistré",
+          addLabel: "Ajouter un portefeuille mobile", addTestID: "add-momo",
+          emptyIcon: "phone-portrait-outline", emptyText: "Aucun portefeuille mobile enregistré",
         })}
 
         {renderSection({
@@ -313,7 +313,7 @@ export default function PaymentMethods() {
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setMomoModalOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
             <View style={[styles.modalHandle, { backgroundColor: themed.neutrals.border }]} />
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }} color={themed.neutrals.textPrimary}>Ajouter un compte mobile money</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }} color={themed.neutrals.textPrimary}>Ajouter un portefeuille mobile</TText>
             <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
               Choisissez votre opérateur et saisissez votre numéro associé.
             </TText>
@@ -364,7 +364,7 @@ export default function PaymentMethods() {
                   testID="momo-fullname"
                 />
                 <Input
-                  label="Votre numéro de téléphone mobile money"
+                  label="Votre numéro de portefeuille mobile"
                   value={momoPhone}
                   onChangeText={setMomoPhone}
                   keyboardType="phone-pad"
@@ -396,7 +396,7 @@ export default function PaymentMethods() {
             <Ionicons name="lock-closed" size={32} color={themed.primary.base} style={{ alignSelf: "center" }} />
             <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }} color={themed.neutrals.textPrimary}>Confirmez avec votre PIN</TText>
             <TText variant="caption" color={themed.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.md }}>
-              Saisissez votre code PIN à 6 chiffres pour finaliser l&apos;ajout de votre compte {pickedProvider?.name || "MoMo"}.
+              Saisissez votre code PIN à 6 chiffres pour finaliser l&apos;ajout de votre portefeuille {pickedProvider?.name || "mobile"}.
             </TText>
             <Input
               label="Code PIN (6 chiffres)"
@@ -421,50 +421,51 @@ export default function PaymentMethods() {
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
-  heroSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginTop: spacing.lg, paddingHorizontal: spacing.md },
+  heroSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginTop: spacing.md, paddingHorizontal: spacing.md },
   summaryItem: { alignItems: "center", flex: 1 },
-  summaryDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.25)" },
+  summaryDivider: { width: 1, height: 22, backgroundColor: "rgba(255,255,255,0.25)" },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   card: { flex: 1, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
 
   section: {
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderLeftWidth: 4,
+    borderLeftWidth: 3,
     padding: spacing.md,
-    marginBottom: spacing.lg,
+    paddingVertical: 10,
+    marginBottom: spacing.md,
     shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 6,
+    shadowOpacity: 0.03,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 4,
     elevation: 1,
   },
-  sectionHead: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  groupIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  sectionHead: { flexDirection: "row", alignItems: "center", marginBottom: 6 },
+  groupIcon: { width: 30, height: 30, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
 
-  itemsList: { borderRadius: radii.lg, overflow: "hidden", borderWidth: 1 },
-  emptyRow: { padding: spacing.lg, alignItems: "center" },
-  cRow: { flexDirection: "row", alignItems: "center", padding: spacing.md },
-  cIcon: { width: 40, height: 40, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  roundBtnLight: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  itemsList: { borderRadius: radii.md, overflow: "hidden", borderWidth: 1 },
+  emptyRow: { padding: spacing.md, alignItems: "center" },
+  cRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: spacing.md },
+  cIcon: { width: 30, height: 30, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  roundBtnLight: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
 
   seeAllBtn: {
-    marginTop: 8,
+    marginTop: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+  },
+
+  addLink: {
+    marginTop: 6,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 8,
-  },
-
-  addLink: {
-    marginTop: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
     borderRadius: radii.full,
     borderWidth: 1.5,
     borderStyle: "dashed",
@@ -485,9 +486,9 @@ const styles = StyleSheet.create({
   providerOpt: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 12, paddingHorizontal: 6,
-    borderRadius: radii.xl,
+    paddingVertical: 10, paddingHorizontal: 4,
+    borderRadius: radii.lg,
     borderWidth: 1.5,
   },
-  providerIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  providerIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });

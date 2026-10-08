@@ -100,7 +100,7 @@ async def support_faq():
     return [
         {"q": "Comment fonctionne l'enchère ?", "a": "Dès la création d'un transfert en espèces, jusqu'à 50 agents sont notifiés en 5 tours de 90 secondes. Vous voyez les offres en direct et pouvez accepter la meilleure ou laisser le système choisir."},
         {"q": "Qu'est-ce que le code de retrait ?", "a": "Un code à 10 chiffres généré côté serveur, à fournir au bénéficiaire. L'agent vérifie ce code + scanne le QR signé pour remettre l'argent."},
-        {"q": "Combien de temps mon QR est-il valide ?", "a": "48 heures à partir de la création du transfert."},
+        {"q": "Combien de temps mon QR est-il valide ?", "a": "Le code reste valide jusqu'au retrait des fonds (usage unique)."},
         {"q": "Comment recharger Floo Money ?", "a": "Générez un QR de recharge dans le wallet et présentez-le à un agent SENDBID partenaire."},
         {"q": "Combien puis-je envoyer ?", "a": "KYC Tier 0: 200€/mois — Tier 1: 2 000€/mois — Tier 2: 10 000€/mois — Platinum: illimité."},
         {"q": "Frais réels ?", "a": "Modulables 1-5% via le système d'enchères. SENDBID absorbe les frais ≤2% si non acceptés."},
