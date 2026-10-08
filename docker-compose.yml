@@ -94,9 +94,13 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`)
+      # HTTPS — domaine principal + wildcard panels + hostname OVH du VPS
+      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
+      # HTTP — même règle, pour que le site réponde avant l'émission du certificat LE
+      - traefik.http.routers.sendbid-api-http.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
+      - traefik.http.routers.sendbid-api-http.entrypoints=web
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
     networks:
       - dokploy-network
