@@ -2,7 +2,7 @@
 import logging
 from typing import Optional
 
-from fastapi import Request, Form
+from fastapi import Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db, now_utc, iso, clean_doc
@@ -65,12 +65,57 @@ async def marketing_about(request: Request):
     return templates.TemplateResponse("marketing/about.html", _marketing_ctx(request, "about"))
 
 
+def _apk_links() -> dict:
+    """Lit backend/apk_links.json (rempli par le workflow GitHub EAS)."""
+    try:
+        import json
+        from pathlib import Path
+        f = Path("apk_links.json")
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+
+_APK_FALLBACK = {
+    "sendbid": "https://expo.dev/artifacts/eas/mANQ2eIhG6SMRWeEAaQG0FUmrWP5bYSV3CFN4nMlid4.apk",
+    "paybid": "https://expo.dev/artifacts/eas/GTzlVYjU9FZDljloxK-PJFt0jzxfWaXJ3t-JjbiS2CY.apk",
+}
+
+
+def _apk_url(app: str) -> str:
+    info = _apk_links().get(app) or {}
+    if info.get("status") == "ready" and info.get("url"):
+        return info["url"]
+    return _APK_FALLBACK.get(app, "")
+
+
 @router.get("/web/download", response_class=HTMLResponse)
 async def marketing_download(request: Request):
     return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", extra={
-        "apk_sendbid_url": "https://expo.dev/artifacts/eas/mANQ2eIhG6SMRWeEAaQG0FUmrWP5bYSV3CFN4nMlid4.apk",
-        "apk_paybid_url": "https://expo.dev/artifacts/eas/GTzlVYjU9FZDljloxK-PJFt0jzxfWaXJ3t-JjbiS2CY.apk",
+        "apk_sendbid_url": _apk_url("sendbid"),
+        "apk_paybid_url": _apk_url("paybid"),
+        "apk_links": _apk_links(),
     }))
+
+
+@router.get("/web/download/{app}")
+async def download_apk(request: Request, app: str):
+    """Téléchargement direct : /download/sendbid | /download/paybid
+    - status=ready  → redirect 302 vers l'artefact EAS
+    - building      → page "build en cours"
+    - failed/absent → page d'erreur générique
+    """
+    app = app.lower()
+    if app not in ("sendbid", "paybid"):
+        raise HTTPException(status_code=404, detail="Application inconnue")
+    info = _apk_links().get(app) or {}
+    if info.get("status") == "ready" and info.get("url"):
+        return RedirectResponse(info["url"], status_code=302)
+    return templates.TemplateResponse("marketing/download_pending.html", _marketing_ctx(
+        request, "download", variant=app, extra={"app": app, "status": info.get("status") or "missing"},
+    ))
 
 
 @router.get("/web/sendbid", response_class=HTMLResponse)
@@ -109,7 +154,8 @@ async def sendbid_about(request: Request):
 @router.get("/web/sendbid/download", response_class=HTMLResponse)
 async def sendbid_download(request: Request):
     return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", variant="sendbid", extra={
-        "apk_sendbid_url": "https://expo.dev/artifacts/eas/mANQ2eIhG6SMRWeEAaQG0FUmrWP5bYSV3CFN4nMlid4.apk",
+        "apk_sendbid_url": _apk_url("sendbid"),
+        "apk_links": _apk_links(),
     }))
 
 
@@ -137,7 +183,8 @@ async def paybid_about(request: Request):
 @router.get("/web/paybid/download", response_class=HTMLResponse)
 async def paybid_download(request: Request):
     return templates.TemplateResponse("marketing/download.html", _marketing_ctx(request, "download", variant="paybid", extra={
-        "apk_paybid_url": "https://expo.dev/artifacts/eas/GTzlVYjU9FZDljloxK-PJFt0jzxfWaXJ3t-JjbiS2CY.apk",
+        "apk_paybid_url": _apk_url("paybid"),
+        "apk_links": _apk_links(),
     }))
 
 

@@ -68,6 +68,8 @@ services:
       PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://api.sendbid.app}
       # active les URLs propres (/admin, /sendbid, etc.) sur ce backend
       PANEL_BARE_URLS: "1"
+      # domaine racine pour les sous-domaines de panels (admin.DOMAIN → panel admin)
+      PANEL_BARE_DOMAIN: ${PANEL_BARE_DOMAIN:-sendbid.app}
 
       # ── Comptes bootstrap (créés au premier boot par seed.py) ──
       ADMIN_EMAIL: ${ADMIN_EMAIL}
@@ -112,7 +114,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.routers.sendbid-api.rule=Host(`api.sendbid.app`)
+      - traefik.http.routers.sendbid-api.rule=Host(`api.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`www.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`admin.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`superadmin.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`partner.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`agency.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`agent.${PANEL_BARE_DOMAIN:-sendbid.app}`) || Host(`superagent.${PANEL_BARE_DOMAIN:-sendbid.app}`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000

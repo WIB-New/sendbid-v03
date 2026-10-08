@@ -43,7 +43,34 @@ PANEL_ALIASES = {
     "mobile-agent": "agent",
 }
 
-BARE_HOSTS = {"api.sendbid.app", "www.sendbid.app", "sendbid.app", "sendfloo.sendbid.app"}
+# Domaine racine configurable — le même code sert sendbid.app, sendfloo.app,
+# ou tout autre domaine pointé vers le backend (env PANEL_BARE_DOMAIN).
+PANEL_BARE_DOMAIN = os.environ.get("PANEL_BARE_DOMAIN", "sendbid.app").strip().lower()
+
+BARE_HOSTS = {
+    f"api.{PANEL_BARE_DOMAIN}",
+    f"www.{PANEL_BARE_DOMAIN}",
+    PANEL_BARE_DOMAIN,
+    f"sendfloo.{PANEL_BARE_DOMAIN}",
+}
+
+# Sous-domaines dédiés à un panel : admin.TONDOMAINE → /api/web/admin[/...]
+SUBDOMAIN_PANELS = {
+    "admin": "admin",
+    "superadmin": "superadmin",
+    "partner": "partner",
+    "agency": "agency",
+    "superagent": "superagent",
+    "agent": "agent",
+    "mobile-agent": "agent",
+}
+
+
+def _host(scope: Scope) -> str:
+    for k, v in scope.get("headers", []):
+        if k == b"host":
+            return v.decode("latin-1", errors="ignore").split(":")[0].lower()
+    return ""
 
 
 def _should_rewrite(scope: Scope) -> bool:
@@ -53,12 +80,12 @@ def _should_rewrite(scope: Scope) -> bool:
     # Never touch API routes or static assets
     if path.startswith("/api/") or path.startswith("/static/"):
         return False
-    host_header = ""
-    for k, v in scope.get("headers", []):
-        if k == b"host":
-            host_header = v.decode("latin-1", errors="ignore").split(":")[0].lower()
-            break
-    if host_header in BARE_HOSTS:
+    host = _host(scope)
+    if host in BARE_HOSTS:
+        return True
+    # Sous-domaine panel dédié (ex: admin.mondomaine.com)
+    sub = host[: -(len(PANEL_BARE_DOMAIN) + 1)] if host.endswith("." + PANEL_BARE_DOMAIN) else ""
+    if sub in SUBDOMAIN_PANELS:
         return True
     if os.environ.get("PANEL_BARE_URLS") == "1":
         return True
@@ -80,7 +107,7 @@ class PanelHostRewriteMiddleware:
             return
 
         path = scope.get("path", "/")
-        new_path = _rewrite_path(path)
+        new_path = _rewrite_path(path, _host(scope))
         if new_path == path:
             await self.app(scope, receive, send)
             return
@@ -91,8 +118,16 @@ class PanelHostRewriteMiddleware:
         await self.app(scope, receive, send)
 
 
-def _rewrite_path(path: str) -> str:
+def _rewrite_path(path: str, host: str = "") -> str:
     """Map a bare URL to its `/api/web/*` equivalent."""
+    # Sous-domaine panel dédié : admin.DOMAIN/users → /api/web/admin/users
+    if host.endswith("." + PANEL_BARE_DOMAIN):
+        sub = host[: -(len(PANEL_BARE_DOMAIN) + 1)]
+        panel = SUBDOMAIN_PANELS.get(sub)
+        if panel:
+            tail = path.strip("/")
+            return f"/api/web/{panel}" + (f"/{tail}" if tail else "")
+
     if not path or path == "/":
         return "/api/web/"
 
