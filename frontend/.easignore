@@ -22,6 +22,8 @@ yarn-debug.log*
 # Tests
 coverage/
 __tests__/
+test_reports/
+../test_reports/
 
 # OS
 .DS_Store
