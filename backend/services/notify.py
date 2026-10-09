@@ -26,6 +26,17 @@ SENDGRID_KEY = os.getenv("SENDGRID_API_KEY")
 SENDGRID_FROM = os.getenv("SENDGRID_FROM_EMAIL", "noreply@sendbid.app")
 SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME", "SENDBID")
 
+# SMTP fallback (Gmail or any SMTP relay) — used when SendGrid is not configured
+SMTP_HOST = os.getenv("SMTP_HOST")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
+SMTP_FROM = os.getenv("SMTP_FROM") or SMTP_USER
+SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "SENDBID")
+SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").lower() in ("1", "true", "yes")
+
+_smtp_configured = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
+
 _twilio = TwilioClient(TWILIO_SID, TWILIO_TOKEN) if TWILIO_SID and TWILIO_TOKEN else None
 _sg = SendGridAPIClient(SENDGRID_KEY) if SENDGRID_KEY else None
 
@@ -73,23 +84,50 @@ async def send_email(to: str, subject: str, html: str, plain: Optional[str] = No
     if _is_test_email(to):
         logger.info(f"[notify] EMAIL SKIPPED (test domain) to={to}: {subject}")
         return True
-    if not _sg:
-        logger.warning("[notify] SendGrid not configured — email not sent")
+    if _sg:
+        try:
+            message = Mail(
+                from_email=Email(SENDGRID_FROM, SENDGRID_FROM_NAME),
+                to_emails=To(to),
+                subject=subject,
+                plain_text_content=Content("text/plain", plain or _strip_html(html)),
+                html_content=Content("text/html", html),
+            )
+            resp = await asyncio.to_thread(lambda: _sg.send(message))
+            logger.info(f"[notify] Email sent to={to} status={resp.status_code}")
+            return resp.status_code in (200, 201, 202)
+        except Exception as e:
+            logger.error(f"[notify] SendGrid failed to={to}: {e}")
+            return False
+    if not _smtp_configured:
+        logger.warning("[notify] No email provider configured — email not sent")
         return False
     try:
-        message = Mail(
-            from_email=Email(SENDGRID_FROM, SENDGRID_FROM_NAME),
-            to_emails=To(to),
-            subject=subject,
-            plain_text_content=Content("text/plain", plain or _strip_html(html)),
-            html_content=Content("text/html", html),
-        )
-        resp = await asyncio.to_thread(lambda: _sg.send(message))
-        logger.info(f"[notify] Email sent to={to} status={resp.status_code}")
-        return resp.status_code in (200, 201, 202)
+        await asyncio.to_thread(_smtp_send, to, subject, html, plain or _strip_html(html))
+        logger.info(f"[notify] Email sent via SMTP to={to}")
+        return True
     except Exception as e:
-        logger.error(f"[notify] Email failed to={to}: {e}")
+        logger.error(f"[notify] SMTP email failed to={to}: {e}")
         return False
+
+
+def _smtp_send(to: str, subject: str, html: str, plain: str) -> None:
+    import smtplib
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.text import MIMEText
+    from email.utils import formataddr
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = formataddr((SMTP_FROM_NAME, SMTP_FROM))
+    msg["To"] = to
+    msg.attach(MIMEText(plain, "plain", "utf-8"))
+    msg.attach(MIMEText(html, "html", "utf-8"))
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
+        if SMTP_USE_TLS:
+            server.starttls()
+        server.login(SMTP_USER, SMTP_PASSWORD)
+        server.sendmail(SMTP_FROM, [to], msg.as_string())
 
 
 def _strip_html(s: str) -> str:
