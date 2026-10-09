@@ -111,9 +111,13 @@ async def seed_demo_data():
     # Demo client
     if not await db.users.find_one({"email": DEMO_CLIENT_EMAIL}):
         demo_id = gen_id()
+        demo_phone = "+33612345678"
+        if await db.users.find_one({"phone": demo_phone}):
+            import random
+            demo_phone = f"+33709{random.randint(100000, 999999)}"
         await db.users.insert_one({
             "id": demo_id, "profile_id": "SB100001", "email": DEMO_CLIENT_EMAIL,
-            "phone": "+33612345678", "full_name": "Aïcha Demo",
+            "phone": demo_phone, "full_name": "Aïcha Demo",
             "password_hash": hash_password(DEMO_CLIENT_PASSWORD),
             "pin_hash": hash_password(DEMO_CLIENT_PIN),
             "pin_attempts": 0, "pin_locked_until": None,
