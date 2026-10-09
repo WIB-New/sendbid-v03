@@ -47,7 +47,10 @@ const ThemeCtx = createContext<Ctx>({ mode: "system", setMode: async () => {}, t
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const user = useAuth((s) => s.user);
-  const [mode, setModeState] = useState<ThemeMode>("system");
+  // Défaut "light" : la palette sombre est partielle (inputs blancs → texte
+  // invisible sur téléphones en mode sombre). Le dark reste activable
+  // manuellement dans Préférences.
+  const [mode, setModeState] = useState<ThemeMode>("light");
   const [systemScheme, setSystemScheme] = useState<string>(Appearance.getColorScheme() || "light");
   const [hydrated, setHydrated] = useState(false);
 
@@ -59,7 +62,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         if (stored && ["light", "dark", "system"].includes(stored)) {
           setModeState(stored as ThemeMode);
         } else if (user && (user as any)?.theme) {
-          setModeState((user as any).theme as ThemeMode);
+          const t = (user as any).theme as ThemeMode;
+          setModeState(t === "system" ? "light" : t);
         }
       } catch {}
       setHydrated(true);
@@ -71,7 +75,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (hydrated && user && (user as any)?.theme) {
       const srv = (user as any).theme as ThemeMode;
       AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
-        if (!stored) setModeState(srv);
+        // Ne pas ré-appliquer "system" depuis le serveur : le défaut local est "light"
+        // (palette sombre partielle). Seul un choix explicite light/dark est repris.
+        if (!stored && srv !== "system") setModeState(srv);
       }).catch(() => {});
     }
   }, [user, hydrated]);

@@ -79,7 +79,7 @@ export default function ChatScreen() {
   const load = useCallback(async () => {
     if (!transferId) return;
     try {
-      const r = await api.get(`/transfers/${transferId}/chat`);
+      const r = await api.get(`/transfers/${transferId}/chat`, { __silent: true } as any);
       setMessages((r.data?.messages || []) as Msg[]);
       setMyRole(r.data?.my_role || "sender");
       setParticipants(r.data?.participants || {});

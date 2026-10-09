@@ -45,16 +45,18 @@ export default function FirstLoginVerificationGuard() {
   useEffect(() => {
     if (!user || !needsVerification || popupAlreadyShown || triggered) return;
     timerRef.current = setTimeout(() => {
-      setTriggered(true);
       showSplash();
+      // Ne pas clearTimeout ce timer dans le cleanup ci-dessous : le passage de
+      // `triggered` à true relancerait l'effet et tuerait la transition splash → popup.
       splashTimerRef.current = setTimeout(() => {
         hideSplash();
-        showPopup();
+        const u = useAuth.getState().user;
+        if (u && (!u.email_verified || !u.phone_verified)) showPopup();
       }, SPLASH_DURATION_MS);
+      setTriggered(true);
     }, FIRST_LOGIN_TRIGGER_MS);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
-      if (splashTimerRef.current) clearTimeout(splashTimerRef.current);
     };
   }, [user?.id, needsVerification, popupAlreadyShown, triggered]);
 

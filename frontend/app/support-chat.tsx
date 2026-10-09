@@ -18,7 +18,7 @@ export default function SupportChat() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get("/support/chat/messages");
+      const { data } = await api.get("/support/chat/messages", { __silent: true } as any);
       setMessages(data.messages || []);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (e: any) {
@@ -61,7 +61,7 @@ export default function SupportChat() {
 
   return (
     <Screen title="Chat en direct" back hero scroll={false}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <View style={styles.statusBar}>
           <View style={styles.onlineDot} />
           <TText variant="caption" color={colors.neutrals.textSecondary}>Assistant SENDBID en ligne — réponse &lt; 30s</TText>

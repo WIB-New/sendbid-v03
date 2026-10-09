@@ -10,6 +10,8 @@ Tous les taux sont exprimés en pivot EUR :
 Ex. Cameroun (XAF) → Sénégal (XOF) : 655.957 / 655.957 = 1.0
 """
 import logging
+import os
+import time
 from typing import Optional
 
 from core.db import db
@@ -25,7 +27,60 @@ _FALLBACK_RATES = {
     "USD": 1.08,
     "NGN": 1750.0,
     "GHS": 17.5,
+    "BWP": 15.6,
+    "BND": 1.39,
+    "KPW": 972.0,
+    "CUC": 1.08,
+    "GYD": 225.6,
+    "LSL": 19.3,
+    "NAD": 19.3,
+    "SSP": 5400.0,
+    "SRD": 36.4,
+    "SZL": 19.3,
+    "ZMW": 26.9,
+    "CVE": 110.265,
 }
+
+# Plateforme FX externe (FOREX_API_BASE / FOREX_API_KEY) — utilisée pour combler
+# les corridors sans taux en base. Contrat tolérant : GET {base}/rates?base=EUR
+# (ou /latest, /rates/EUR) doit renvoyer {"rates": {"XAF": 655.9, ...}} ou un
+# objet plat {devise: taux}. Toute erreur → fallback silencieux.
+FOREX_API_BASE = os.getenv("FOREX_API_BASE", "").rstrip("/")
+FOREX_API_KEY = os.getenv("FOREX_API_KEY", "")
+_FOREX_CACHE = {"ts": 0.0, "rates": {}}
+_FOREX_TTL_S = 300  # 5 min
+
+
+async def _external_rates_eur() -> dict:
+    """Taux pivot EUR depuis la plateforme FX externe, ou {} si indisponible."""
+    if not FOREX_API_BASE:
+        return {}
+    now = time.time()
+    if _FOREX_CACHE["rates"] and now - _FOREX_CACHE["ts"] < _FOREX_TTL_S:
+        return _FOREX_CACHE["rates"]
+    import httpx
+    headers = {}
+    if FOREX_API_KEY:
+        headers = {"Authorization": f"Bearer {FOREX_API_KEY}", "x-api-key": FOREX_API_KEY}
+    for path in ("/rates?base=EUR", "/latest?base=EUR", "/rates/EUR"):
+        try:
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                resp = await client.get(FOREX_API_BASE + path, headers=headers)
+            if resp.status_code != 200:
+                continue
+            data = resp.json()
+            rates = data.get("rates") if isinstance(data, dict) else None
+            if rates is None and isinstance(data, dict):
+                rates = {k: v for k, v in data.items() if isinstance(v, (int, float))}
+            if isinstance(rates, dict) and rates:
+                out = {str(k).upper(): float(v) for k, v in rates.items()}
+                _FOREX_CACHE["ts"] = now
+                _FOREX_CACHE["rates"] = out
+                return out
+        except Exception:
+            continue
+    logger.warning("[fx] external FOREX_API unreachable — fallback DB/static")
+    return {}
 
 
 async def currency_for_country(country_code: Optional[str]) -> str:
@@ -53,6 +108,9 @@ async def rate_per_eur(currency: Optional[str]) -> float:
     )
     if c and c.get("fx_rate_eur"):
         return float(c["fx_rate_eur"])
+    ext = await _external_rates_eur()
+    if ext.get(ccy):
+        return float(ext[ccy])
     if ccy in _FALLBACK_RATES:
         return _FALLBACK_RATES[ccy]
     logger.warning("[fx] no rate for currency=%s — fallback 1.0", ccy)

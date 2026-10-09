@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center" },
   avatar: { width: 48, height: 48, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImg: { width: "100%", height: "100%" },
-  notifBtn: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center", justifyContent: "center" },
+  notifBtn: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center", justifyContent: "center", marginLeft: 10 },
   badge: { position: "absolute", top: 6, right: 6, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.status.error, alignItems: "center", justifyContent: "center" },
 
   walletQuickRow: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.lg, borderRadius: radii.xl, paddingVertical: 12, paddingHorizontal: 8 },

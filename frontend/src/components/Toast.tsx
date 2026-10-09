@@ -8,19 +8,21 @@
  *
  * Le provider est monté dans app/_layout.tsx (racine).
  */
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
 import { useThemedColors } from "../themeContext";
 import { radii, spacing } from "../theme";
-
-export type ToastType = "success" | "error" | "info";
+import { registerToastEmitter } from "../toastBus";
+import type { ToastType } from "../toastBus";
 
 type ToastItem = { id: number; message: string; type: ToastType };
 
 const ToastCtx = createContext<{ toast: (message: string, type?: ToastType) => void }>({ toast: () => {} });
 export const useToast = () => useContext(ToastCtx);
+
+export { showToast } from "../toastBus";
 
 const META: Record<ToastType, { icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }> = {
   success: { icon: "checkmark-circle", color: "#065F46", bg: "#D1FAE5" },
@@ -64,6 +66,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const id = nextId.current++;
     setItems((prev) => [...prev.slice(-2), { id, message, type }]);
   }, []);
+
+  useEffect(() => registerToastEmitter(toast), [toast]);
 
   const remove = useCallback((id: number) => setItems((prev) => prev.filter((i) => i.id !== id)), []);
 

@@ -27,12 +27,12 @@ export default function Chat() {
   const ref = useRef<FlatList>(null);
 
   const load = async () => {
-    const { data } = await api.get(`/transfers/${transfer_id}/chat`);
+    const { data } = await api.get(`/transfers/${transfer_id}/chat`, { __silent: true } as any);
     setMessages(data.messages || []);
     setOpen(!!(data.room && data.room.open));
     // Récupère la fiche du transfert pour obtenir le téléphone de l'agent
     try {
-      const tr = await api.get(`/transfers/${transfer_id}`);
+      const tr = await api.get(`/transfers/${transfer_id}`, { __silent: true } as any);
       setAgentPhone(tr.data?.agent_snapshot?.phone || null);
     } catch {}
   };
@@ -54,7 +54,7 @@ export default function Chat() {
 
   return (
     <Screen title="Chat 3 parties" back scroll={false}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={80}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <View style={styles.banner}>
           <Ionicons name="people" size={16} color={colors.primary.base} />
           <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
