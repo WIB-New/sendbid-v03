@@ -187,14 +187,6 @@ export default function SignUp() {
 
       <Input testID="signup-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
 
-      {/* === Téléphone : indicatif dérivé du pays + numéro formaté === */}
-      <PhoneInput field={phoneField} testID="signup-phone" />
-      {countryAutoDetected && country ? (
-        <TText variant="label" color={colors.status.success} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
-          {flagEmoji(country.country_code)} Pays détecté : {country.country_name}
-        </TText>
-      ) : null}
-
       {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
       <TouchableOpacity testID="signup-country" onPress={() => setShowCountry(true)} activeOpacity={0.8}
         style={{ borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -206,6 +198,14 @@ export default function SignUp() {
         </View>
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
+
+      {/* === Téléphone : indicatif dérivé du pays + numéro formaté === */}
+      <PhoneInput field={phoneField} testID="signup-phone" />
+      {countryAutoDetected && country ? (
+        <TText variant="label" color={colors.status.success} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
+          {flagEmoji(country.country_code)} Pays détecté : {country.country_name}
+        </TText>
+      ) : null}
 
       {/* Ville — liste filtrée selon le pays si disponible, sinon champ libre */}
       {country && (country.cities?.length ?? 0) > 0 ? (
