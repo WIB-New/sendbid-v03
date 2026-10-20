@@ -1,0 +1,273 @@
+/**
+ * /paybid/agency/guichets.tsx — Gestion des guichets de l'agence (PAYBID).
+ *
+ * Accès : responsable (super_agent) + contrôleur (lecture seule).
+ * - Liste des guichets avec caisse propre et activité du jour
+ * - Création d'un guichet + compte collaborateur (responsable uniquement)
+ * - Monitoring temps réel des opérations de tous les guichets
+ */
+import React, { useCallback, useState } from "react";
+import {
+  View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity,
+  TextInput, Alert, KeyboardAvoidingView, Platform,
+} from "react-native";
+import { useThemedPaybidColors } from "../../../src/themeContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { TText } from "../../../src/components/TText";
+import { api } from "../../../src/api";
+import { useAuth } from "../../../src/store";
+import { paybidColors } from "../../../src/paybidTheme";
+import { spacing, radii } from "../../../src/theme";
+import { formatMoney } from "../../../src/utils/money";
+
+type Guichet = {
+  id: string; label: string; full_name?: string; profile_id?: string;
+  city?: string; available: boolean; active?: boolean;
+  balance: number; currency: string; today_in: number; today_out: number;
+};
+
+export default function AgencyGuichets() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
+  const router = useRouter();
+  const user = useAuth((s) => s.user);
+  const [guichets, setGuichets] = useState<Guichet[]>([]);
+  const [operations, setOperations] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [forbidden, setForbidden] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({ label: "", full_name: "", email: "", phone: "", password: "" });
+
+  const canCreate = (user as any)?.role !== "controller";
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    setLoadError(null);
+    try {
+      const [g, m] = await Promise.all([
+        api.get("/agent/guichets"),
+        api.get("/agent/agency/monitor?limit=30"),
+      ]);
+      setGuichets(g.data?.items || []);
+      setOperations(m.data?.operations || []);
+    } catch (e: any) {
+      const code = e?.response?.status;
+      if (code === 403) setForbidden(true);
+      setLoadError(e?.response?.data?.detail || "Impossible de charger les guichets.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const createGuichet = async () => {
+    if (!form.label.trim() || !form.full_name.trim() || !form.email.trim() || !form.password) {
+      Alert.alert("Champs requis", "Libellé, nom du collaborateur, email et mot de passe sont obligatoires.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.post("/agent/guichets", {
+        label: form.label.trim(),
+        full_name: form.full_name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
+      });
+      Alert.alert("Guichet créé", `${form.label} — le collaborateur peut se connecter avec ${form.email.trim()}.`);
+      setForm({ label: "", full_name: "", email: "", phone: "", password: "" });
+      setShowForm(false);
+      await load();
+    } catch (e: any) {
+      Alert.alert("Erreur", e?.response?.data?.detail || "Création impossible.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (forbidden) return (
+    <SafeAreaView edges={["top"]} style={styles.center}>
+      <Ionicons name="lock-closed-outline" size={40} color={paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10, paddingHorizontal: 30 }}>
+        {loadError || "Réservé au responsable et au contrôleur de l'agence."}
+      </TText>
+      <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TText variant="caption" weight="extraBold" color="white">Retour</TText>
+      </TouchableOpacity>
+    </SafeAreaView>
+  );
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <Ionicons name="arrow-back" size={20} color={paybidColors.neutrals.textPrimary} />
+          </TouchableOpacity>
+          <TText variant="subtitle" weight="extraBold" style={{ flex: 1, marginLeft: 10 }}>Guichets de l'agence</TText>
+          {canCreate ? (
+            <TouchableOpacity onPress={() => setShowForm((v) => !v)} style={styles.addBtn}>
+              <Ionicons name={showForm ? "close" : "add"} size={18} color="white" />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <ScrollView
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
+          contentContainerStyle={{ padding: spacing.lg, paddingTop: 0 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {loadError && !forbidden ? (
+            <View style={styles.errorBox}>
+              <Ionicons name="alert-circle" size={16} color={paybidColors.status.error} />
+              <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
+            </View>
+          ) : null}
+
+          {/* ── Formulaire de création (responsable) ── */}
+          {showForm && canCreate ? (
+            <View style={styles.formCard}>
+              <TText weight="extraBold" style={{ marginBottom: 10 }}>Nouveau guichet</TText>
+              <Field label="Libellé du guichet" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Guichet 3 — Caisse rapide" />
+              <Field label="Nom du collaborateur" value={form.full_name} onChange={(v: string) => setForm({ ...form, full_name: v })} placeholder="Prénom Nom" />
+              <Field label="Email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} placeholder="collaborateur@agence.com" keyboardType="email-address" autoCapitalize="none" />
+              <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
+              <Field label="Mot de passe (min 8)" value={form.password} onChange={(v: string) => setForm({ ...form, password: v })} placeholder="••••••••" secureTextEntry />
+              <TouchableOpacity testID="guichet-create-submit" onPress={createGuichet} disabled={submitting} style={[styles.submitBtn, submitting && { opacity: 0.6 }]}>
+                <TText weight="extraBold" color="white">{submitting ? "Création…" : "Créer le guichet"}</TText>
+              </TouchableOpacity>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+                Le collaborateur se connecte à son guichet — il ne voit que sa caisse et ses opérations.
+              </TText>
+            </View>
+          ) : null}
+
+          {/* ── Liste des guichets ── */}
+          {guichets.length === 0 ? (
+            <View style={styles.empty}>
+              <Ionicons name="cube-outline" size={32} color={paybidColors.neutrals.textTertiary} />
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }} align="center">
+                Aucun guichet.{canCreate ? " Touchez + pour en créer un." : ""}
+              </TText>
+            </View>
+          ) : (
+            guichets.map((g) => (
+              <View key={g.id} style={styles.guichetCard}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View style={[styles.guichetIcon, { backgroundColor: g.available ? "rgba(16,185,129,0.15)" : "rgba(156,163,175,0.15)" }]}>
+                    <Ionicons name="storefront" size={18} color={g.available ? paybidColors.status.success : paybidColors.neutrals.textTertiary} />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <TText weight="extraBold" style={{ fontSize: 14 }}>{g.label}</TText>
+                    <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                      {g.full_name || "—"}{g.profile_id ? ` · @${g.profile_id}` : ""}
+                    </TText>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <TText weight="extraBold" color={paybidColors.primary.base} style={{ fontSize: 15 }}>
+                      {formatMoney(g.balance, g.currency)}
+                    </TText>
+                    <TText variant="label" color={paybidColors.neutrals.textTertiary}>caisse</TText>
+                  </View>
+                </View>
+                <View style={styles.guichetStats}>
+                  <Chip icon="arrow-down" color={paybidColors.status.success} label={`Encaissé ${formatMoney(g.today_in, g.currency)}`} />
+                  <Chip icon="arrow-up" color={paybidColors.status.error} label={`Décaissé ${formatMoney(g.today_out, g.currency)}`} />
+                  <View style={[styles.stateChip, { backgroundColor: g.active === false ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)" }]}>
+                    <TText variant="label" weight="extraBold" color={g.active === false ? paybidColors.status.error : paybidColors.status.success}>
+                      {g.active === false ? "INACTIF" : g.available ? "EN LIGNE" : "HORS LIGNE"}
+                    </TText>
+                  </View>
+                </View>
+              </View>
+            ))
+          )}
+
+          {/* ── Monitoring temps réel ── */}
+          <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>
+            Opérations en temps réel
+          </TText>
+          {operations.length === 0 ? (
+            <View style={styles.empty}>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Aucune opération de guichet pour l'instant</TText>
+            </View>
+          ) : (
+            operations.slice(0, 15).map((m: any) => {
+              const sign = Number(m.amount_signed || 0);
+              return (
+                <View key={m.id || Math.random()} style={styles.opRow}>
+                  <View style={[styles.opIcon, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+                    <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={14} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <TText weight="semiBold" style={{ fontSize: 12 }}>
+                      {(m.type || "—").replace(/_/g, " ")} · {m.guichet_label || "—"}
+                    </TText>
+                    <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                      {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""}
+                    </TText>
+                  </View>
+                  <TText weight="extraBold" color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} style={{ fontSize: 12 }}>
+                    {sign >= 0 ? "+" : ""}{formatMoney(Math.abs(sign), m.currency || "XOF")}
+                  </TText>
+                </View>
+              );
+            })
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function Field({ label, ...props }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
+  return (
+
+    <View style={{ marginBottom: 10 }}>
+      <TText variant="label" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 4 }}>{label}</TText>
+      <TextInput
+        style={styles.input}
+        placeholderTextColor={paybidColors.neutrals.textTertiary}
+        {...props}
+      />
+    </View>
+  );
+}
+
+function Chip({ icon, color, label }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
+  return (
+
+    <View style={[styles.chip, { backgroundColor: color + "14" }]}>
+      <Ionicons name={icon} size={11} color={color} />
+      <TText variant="label" weight="bold" color={color} style={{ marginLeft: 4 }}>{label}</TText>
+    </View>
+  );
+}
+
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
+  center: { flex: 1, backgroundColor: c.neutrals.background, justifyContent: "center", alignItems: "center" },
+  backBtn: { marginTop: 16, paddingVertical: 10, paddingHorizontal: 24, borderRadius: 999, backgroundColor: c.primary.base },
+  header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: spacing.md },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
+  addBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  errorBox: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.errorSoft, borderRadius: radii.md, padding: 10, marginBottom: 12 },
+  formCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 14, marginBottom: 14 },
+  input: { backgroundColor: c.neutrals.background, borderRadius: radii.md, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: c.neutrals.textPrimary },
+  submitBtn: { marginTop: 4, backgroundColor: c.primary.base, borderRadius: radii.md, paddingVertical: 12, alignItems: "center" },
+  empty: { alignItems: "center", padding: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  guichetCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 12, marginBottom: 10 },
+  guichetIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  guichetStats: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, flexWrap: "wrap" },
+  chip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  stateChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, marginLeft: "auto" },
+  opRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
+  opIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+});

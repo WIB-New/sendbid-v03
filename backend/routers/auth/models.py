@@ -71,13 +71,30 @@ class PhoneOtpIn(BaseModel):
 class EmailChangeIn(BaseModel):
     new_email: str
 
+class ConfirmEmailChangeIn(BaseModel):
+    new_email: Optional[str] = None
+    otp: Optional[str] = None
+    token: Optional[str] = None
+
+
+class ChangeVerificationContactIn(BaseModel):
+    contact_type: str
+    value: str
+
+
 class ChangePinIn(BaseModel):
-    current_pin: str
+    current_pin: Optional[str] = None
     new_pin: str
+    transaction_token: Optional[str] = None
 
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str
 
 class VerifyPinIn(BaseModel):
-    pin: str
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
+
+
+class BiometricVerifyIn(BaseModel):
+    biometric_token: str

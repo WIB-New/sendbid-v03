@@ -32,6 +32,8 @@ function fmtDate(iso?: string) {
 
 export default function WalletOperationDetail() {
   const themed = useThemedColors();
+  const colors = themed;
+  const styles = makeStyles(themed);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const setDraft = useDraft((s) => s.setDraft); // Lot 2.5 — "Répéter ce transfert"
@@ -169,8 +171,8 @@ export default function WalletOperationDetail() {
   if (!tx) return null;
 
   const heroColors: [string, string] = isIncoming
-    ? ["#022a6b", "#3B82F6"]
-    : ["#022a6b", "#052080"];
+    ? [colors.primary.base, colors.status.info]
+    : [colors.primary.base, colors.primary.dark];
 
   return (
     <View style={{ flex: 1, backgroundColor: themed.neutrals.background }}>
@@ -193,7 +195,7 @@ export default function WalletOperationDetail() {
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 10 }}>
               {isIncoming ? "Argent reçu" : "Envoyés"}
             </TText>
-            <TText variant="display" weight="extraBold" color={isIncoming ? "#10B981" : "white"} style={{ marginTop: 4 }}>
+            <TText variant="display" weight="extraBold" color={isIncoming ? colors.accent.base : "white"} style={{ marginTop: 4 }}>
               {isIncoming ? "+ " : "− "}{Math.abs(amount).toFixed(2)} {txCcy}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
@@ -217,7 +219,7 @@ export default function WalletOperationDetail() {
               onPress={() => setTab(t)}
               style={[styles.tab, tab === t && styles.tabActive]}
             >
-              <TText variant="caption" weight="extraBold" color={tab === t ? "#022a6b" : themed.neutrals.textSecondary}>
+              <TText variant="caption" weight="extraBold" color={tab === t ? colors.primary.base : themed.neutrals.textSecondary}>
                 {t === "updates" ? "Mises à jour" : "Informations"}
               </TText>
             </TouchableOpacity>
@@ -240,7 +242,7 @@ export default function WalletOperationDetail() {
                     <Ionicons
                       name={e.done ? "checkmark-circle" : "ellipse-outline"}
                       size={16}
-                      color={e.done ? "#10B981" : "#9CA3AF"}
+                      color={e.done ? colors.accent.base : colors.neutrals.textTertiary}
                     />
                     {!isLast ? <View style={styles.timelineBar} /> : null}
                   </View>
@@ -264,13 +266,13 @@ export default function WalletOperationDetail() {
             {/* === Actions sous la timeline (Mises à jour uniquement) === */}
             {transfer ? (
               <TouchableOpacity onPress={repeatTransfer} style={styles.actionRow}>
-                <Ionicons name="refresh-circle" size={20} color="#059669" />
-                <TText variant="body" weight="extraBold" color="#065F46" style={{ marginLeft: 10 }}>Répéter ce transfert</TText>
+                <Ionicons name="refresh-circle" size={20} color={colors.accent.dark} />
+                <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Répéter ce transfert</TText>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity onPress={rateApp} style={styles.linkRow}>
-              <Ionicons name="star-outline" size={16} color="#059669" />
-              <TText variant="caption" weight="extraBold" color="#059669" style={{ marginLeft: 6 }}>Noter l&apos;appli</TText>
+              <Ionicons name="star-outline" size={16} color={colors.accent.dark} />
+              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Noter l&apos;appli</TText>
             </TouchableOpacity>
           </View>
         ) : (
@@ -307,13 +309,13 @@ export default function WalletOperationDetail() {
 
             {/* === Actions exclusives à l'onglet Informations === */}
             <TouchableOpacity onPress={shareWithBen} style={styles.linkRow}>
-              <Ionicons name="share-social-outline" size={16} color="#059669" />
-              <TText variant="caption" weight="extraBold" color="#059669" style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
+              <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
+              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
             </TouchableOpacity>
             {transfer ? (
               <TouchableOpacity onPress={downloadPdf} style={styles.pdfBtn} testID="download-pdf">
-                <Ionicons name="download-outline" size={18} color="#022a6b" />
-                <TText variant="caption" weight="extraBold" color="#022a6b" style={{ marginLeft: 8 }}>
+                <Ionicons name="download-outline" size={18} color={colors.primary.base} />
+                <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 8 }}>
                   Télécharger la confirmation de transfert
                 </TText>
               </TouchableOpacity>
@@ -326,6 +328,8 @@ export default function WalletOperationDetail() {
 }
 
 function KV({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={styles.kv}>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1 }}>{label}</TText>
@@ -334,7 +338,7 @@ function KV({ label, value, bold }: { label: string; value: string; bold?: boole
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   heroTop: { flexDirection: "row", alignItems: "center", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
@@ -342,15 +346,15 @@ const styles = StyleSheet.create({
   heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   pill: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.22)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, marginTop: 10 },
 
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, backgroundColor: c.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
 
-  tabsRow: { flexDirection: "row", backgroundColor: "#F3F4F6", borderRadius: radii.full, padding: 4 },
+  tabsRow: { flexDirection: "row", backgroundColor: c.neutrals.border, borderRadius: radii.full, padding: 4 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, alignItems: "center" },
-  tabActive: { backgroundColor: "white", shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  tabActive: { backgroundColor: c.neutrals.surface, shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
 
   timeRow: { flexDirection: "row", alignItems: "flex-start" },
-  timeBar: { width: 2, flex: 1, backgroundColor: "#D1D5DB", marginTop: 2 },
+  timeBar: { width: 2, flex: 1, backgroundColor: c.neutrals.border, marginTop: 2 },
 
   // v2 — Timeline alignée sur le style KV de l'onglet "Informations"
   // (paddingVertical 8, séparateur ligne bottom, label gauche / valeur droite)
@@ -358,7 +362,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: c.neutrals.border,
   },
   timelineIconCol: {
     width: 22,
@@ -368,7 +372,7 @@ const styles = StyleSheet.create({
   timelineBar: {
     width: 2,
     flex: 1,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: c.neutrals.border,
     marginTop: 2,
     minHeight: 20,
   },
@@ -381,13 +385,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
-  kv: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#F3F4F6", gap: 12 },
+  kv: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.neutrals.border, gap: 12 },
 
   // Bouton vert allégé/éclairci pour "Répéter ce transfert"
-  actionRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, marginTop: spacing.md, backgroundColor: "#ECFDF5", borderRadius: radii.xl, borderWidth: 1, borderColor: "#D1FAE5" },
+  actionRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, marginTop: spacing.md, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, borderWidth: 1, borderColor: c.overlays.successSoft },
 
   // Lien simple (pas de fond) pour "Noter l'appli" et "Partager"
   linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, marginTop: 8 },
 
-  pdfBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#022a6b" + "55", backgroundColor: "white" },
+  pdfBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.primary.base + "55", backgroundColor: c.neutrals.surface },
 });

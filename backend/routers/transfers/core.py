@@ -7,12 +7,39 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso, clean_doc
-from core.deps import get_current_user, require_pin, require_verified_user
+from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id, gen_withdrawal_code, sign_qr_payload
 from routers.notifications import create_notification
+from services.phone import phone_match_digits, phones_match
 
 from . import router
 from .models import TransferDraftIn, ConfirmTransferIn, ValidateCodeIn, ExtendPickupIn
+
+PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "NOTIFIED"}
+TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER"}
+
+
+async def _notify_beneficiary_sms(transfer: dict) -> None:
+    """SMS au bénéficiaire (cash) : montant + code de retrait + lien app.
+    Best-effort — aucune exception ne doit casser la confirmation."""
+    import os
+    try:
+        ben = transfer.get("beneficiary") or {}
+        phone = ben.get("phone")
+        if not phone:
+            return
+        sender = (transfer.get("sender_snapshot") or {}).get("full_name") or "Un expéditeur SENDBID"
+        amount = f"{transfer.get('receive_amount', 0):.0f} {transfer.get('destination_currency', '')}".strip()
+        url = os.getenv("SENDBID_APP_URL", "https://sendbid.app/download")
+        body = (
+            f"SENDBID — {sender} vous a envoyé {amount}.\n"
+            f"Code de retrait : {transfer.get('withdrawal_code')}\n"
+            f"Retirez chez un agent PAYBID, ou recevez-le dans l'app : {url}"
+        )
+        from services.twilio_service import send_sms
+        await send_sms(phone, body)
+    except Exception as e:
+        logger.warning(f"[transfers] beneficiary sms skipped: {e}")
 
 logger = logging.getLogger("sendbid.transfers.core")
 
@@ -97,7 +124,7 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
 
 @router.post("/confirm")
 async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(require_verified_user)):
-    await require_pin(user["id"], payload.pin)
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     draft = await db.transfer_drafts.find_one({"id": payload.draft_id, "user_id": user["id"]}, {"_id": 0})
     if not draft:
         raise HTTPException(status_code=404, detail="Brouillon introuvable")
@@ -137,8 +164,30 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     }
     transfer.pop("created_at", None)
     transfer["created_at"] = iso(now_utc())
+    ben_phone = (draft.get("beneficiary") or {}).get("phone") or ""
+    ben_digits = phone_match_digits(ben_phone) if ben_phone else ""
+    if ben_digits:
+        transfer["beneficiary_phone_digits"] = ben_digits
+        # Cas 1 — bénéficiaire DÉJÀ client : on rattache le transfert à son
+        # compte et on le notifie dans l'app (en plus d'apparaître sur son accueil).
+        tail = ben_digits[-9:] if len(ben_digits) >= 9 else ben_digits
+        import re as _re
+        ben_user = await db.users.find_one({"phone": {"$regex": _re.escape(tail) + "$"}})
+        if ben_user and ben_user.get("phone_verified"):
+            transfer["beneficiary_user_id"] = ben_user["id"]
+            await create_notification(
+                ben_user["id"], "Vous avez reçu un transfert",
+                f"{(draft.get('sender_snapshot') or {}).get('full_name') or 'Un expéditeur'} vous envoie "
+                f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} en espèces. "
+                f"Retirez-le avec votre code dans l'onglet Transferts reçus.",
+            )
     await db.transfers.insert_one(transfer)
     await db.transfer_drafts.delete_one({"id": draft["id"]})
+
+    # Cas 2 — bénéficiaire SANS compte : SMS avec code + lien de téléchargement.
+    # (Envoyé aussi aux clients existants — le code y figure, utile hors-ligne.)
+    if draft["delivery_mode"] == "cash" and ben_phone:
+        asyncio.create_task(_notify_beneficiary_sms(dict(transfer)))
 
     from .auction import start_auction, simulate_non_cash_delivery
     if draft["delivery_mode"] == "cash":
@@ -188,6 +237,56 @@ async def list_transfers(user: dict = Depends(get_current_user), status: Optiona
     if status:
         q["status"] = status
     return await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
+
+
+@router.get("/for-me")
+async def transfers_for_me(user: dict = Depends(get_current_user)):
+    """Transferts adressés au téléphone de l'utilisateur connecté (vue bénéficiaire).
+
+    Match : le numéro du compte (vérifié par OTP à l'inscription) est comparé
+    aux numéros des fiches bénéficiaires embarquées dans les transferts.
+    Le code de retrait et le QR ne sont exposés QUE si :
+      - le téléphone du compte est vérifié, ET
+      - le statut autorise physiquement le retrait.
+    """
+    my_digits = phone_match_digits(user.get("phone"))
+    cursor = db.transfers.find(
+        {"delivery_mode": "cash", "status": {"$nin": list(TERMINAL_STATUSES - {"COMPLETED"})}},
+        {"_id": 0},
+    ).sort("created_at", -1)
+    out = []
+    phone_verified = bool(user.get("phone_verified"))
+    for t in await cursor.to_list(200):
+        ben = t.get("beneficiary") or {}
+        # Match le plus fort : rattachement direct au compte (posé à la création).
+        linked = t.get("beneficiary_user_id") == user["id"]
+        digits = t.get("beneficiary_phone_digits") or phone_match_digits(ben.get("phone"))
+        if not linked and not (digits and (digits == my_digits or
+                            (len(my_digits) >= 8 and digits.endswith(my_digits)) or
+                            (len(digits) >= 8 and my_digits.endswith(digits)) or
+                            phones_match(ben.get("phone"), user.get("phone")))):
+            continue
+        item = {
+            "id": t.get("id"),
+            "reference": t.get("reference"),
+            "receive_amount": t.get("receive_amount"),
+            "destination_currency": t.get("destination_currency"),
+            "destination_country": t.get("destination_country"),
+            "delivery_mode": t.get("delivery_mode"),
+            "status": t.get("status"),
+            "created_at": t.get("created_at"),
+            "sender_name": (t.get("sender_snapshot") or {}).get("full_name"),
+            "beneficiary_name": ben.get("full_name"),
+            "agent": {
+                "profile_id": (t.get("agent_snapshot") or {}).get("profile_id"),
+                "city": (t.get("agent_snapshot") or {}).get("city"),
+            },
+        }
+        if phone_verified and t.get("status") in PICKUP_ELIGIBLE_STATUSES:
+            item["withdrawal_code"] = t.get("withdrawal_code")
+            item["qr_token"] = t.get("qr_token")
+        out.append(item)
+    return out
 
 
 @router.get("/{transfer_id}")

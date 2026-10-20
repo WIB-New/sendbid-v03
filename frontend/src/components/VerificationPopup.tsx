@@ -44,6 +44,9 @@ export default function VerificationPopup({ visible, onClose }: Props) {
   const [phoneOtp, setPhoneOtp] = useState("");
   const [emailMsg, setEmailMsg] = useState<{ type: "ok" | "err" | null; text: string }>({ type: null, text: "" });
   const [phoneMsg, setPhoneMsg] = useState<{ type: "ok" | "err" | null; text: string }>({ type: null, text: "" });
+  const [editingContact, setEditingContact] = useState<"email" | "phone" | null>(null);
+  const [contactValue, setContactValue] = useState("");
+  const [contactLoading, setContactLoading] = useState(false);
 
   const [emailLoadingSend, setEmailLoadingSend] = useState(false);
   const [emailLoadingVerify, setEmailLoadingVerify] = useState(false);
@@ -161,6 +164,43 @@ export default function VerificationPopup({ visible, onClose }: Props) {
     }
   };
 
+  const openContactEditor = (contactType: "email" | "phone") => {
+    setEditingContact(contactType);
+    setContactValue(contactType === "email" ? user?.email || "" : user?.phone || "");
+  };
+
+  const saveContact = async () => {
+    if (!editingContact || !contactValue.trim()) return;
+    setContactLoading(true);
+    const setMessage = editingContact === "email" ? setEmailMsg : setPhoneMsg;
+    try {
+      const { data } = await api.post("/auth/change-verification-contact", {
+        contact_type: editingContact,
+        value: contactValue.trim(),
+      });
+      await refreshMe();
+      if (editingContact === "email") {
+        setEmailOtp("");
+        startCountdown("email");
+      } else {
+        setPhoneOtp("");
+        startCountdown("phone");
+      }
+      setMessage({
+        type: "ok",
+        text: data?.dev_otp
+          ? `Coordonnée modifiée. Code envoyé. (DEV : ${data.dev_otp})`
+          : "Coordonnée modifiée. Un nouveau code de vérification a été envoyé.",
+      });
+      setEditingContact(null);
+      setContactValue("");
+    } catch (e: any) {
+      setMessage({ type: "err", text: apiError(e) });
+    } finally {
+      setContactLoading(false);
+    }
+  };
+
   const bothDone = emailVerified && phoneVerified;
 
   // Fermeture directe : la popup est ignorable (spec UX — aucun blocage).
@@ -168,6 +208,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
   const handleClose = (completed: boolean) => onClose(completed);
 
   return (
+    <>
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => handleClose(bothDone)}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: themed.neutrals.surface }]}>
@@ -201,7 +242,10 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   <TText variant="caption" weight="extraBold" color="#065F46">Email vérifié</TText>
                   <TText variant="label" color="#047857" numberOfLines={1}>{user?.email || "—"}</TText>
                 </View>
-                <Ionicons name="mail" size={18} color="#10B981" />
+                <TouchableOpacity onPress={() => openContactEditor("email")} style={styles.editContactBtn} accessibilityLabel="Modifier l'adresse email">
+                  <Ionicons name="pencil" size={16} color="#047857" />
+                  <TText variant="label" weight="extraBold" color="#047857" style={{ marginLeft: 4 }}>Modifier</TText>
+                </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.sectionCard}>
@@ -215,7 +259,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                 </View>
 
                 {/* Email + bouton Vérifier */}
-                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Adresse email d'inscription</TText>
+                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Adresse email d&apos;inscription</TText>
                 <View style={styles.row}>
                   <View style={[styles.fieldReadonly, { flex: 1, borderColor: themed.neutrals.border }]}>
                     <Ionicons name="mail-outline" size={16} color={themed.neutrals.textSecondary} />
@@ -225,6 +269,10 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                     <TText variant="caption" weight="extraBold" color="white">{emailLoadingSend ? "..." : "Envoyer code"}</TText>
                   </TouchableOpacity>
                 </View>
+                <TouchableOpacity onPress={() => openContactEditor("email")} style={styles.changeLink}>
+                  <Ionicons name="pencil-outline" size={14} color="#2563EB" />
+                  <TText variant="label" weight="extraBold" color="#2563EB" style={{ marginLeft: 5 }}>Adresse incorrecte ? Modifier l’email</TText>
+                </TouchableOpacity>
 
                 {/* Code OTP email */}
                 <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Code reçu par email</TText>
@@ -279,7 +327,10 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   <TText variant="caption" weight="extraBold" color="#065F46">Numéro de téléphone vérifié</TText>
                   <TText variant="label" color="#047857" numberOfLines={1}>{user?.phone || "—"}</TText>
                 </View>
-                <Ionicons name="call" size={18} color="#10B981" />
+                <TouchableOpacity onPress={() => openContactEditor("phone")} style={styles.editContactBtn} accessibilityLabel="Modifier le numéro de téléphone">
+                  <Ionicons name="pencil" size={16} color="#047857" />
+                  <TText variant="label" weight="extraBold" color="#047857" style={{ marginLeft: 4 }}>Modifier</TText>
+                </TouchableOpacity>
               </View>
             ) : (
               <View style={[styles.sectionCard, { marginTop: 10, backgroundColor: "#FFF7ED", borderColor: "#FED7AA" }]}>
@@ -292,7 +343,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   </TText>
                 </View>
 
-                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Numéro de téléphone d'inscription</TText>
+                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Numéro de téléphone d&apos;inscription</TText>
                 <View style={styles.row}>
                   <View style={[styles.fieldReadonly, { flex: 1, borderColor: themed.neutrals.border }]}>
                     <Ionicons name="call-outline" size={16} color={themed.neutrals.textSecondary} />
@@ -302,6 +353,10 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                     <TText variant="caption" weight="extraBold" color="white">{phoneLoadingSend ? "..." : "Envoyer code"}</TText>
                   </TouchableOpacity>
                 </View>
+                <TouchableOpacity onPress={() => openContactEditor("phone")} style={styles.changeLink}>
+                  <Ionicons name="pencil-outline" size={14} color="#D97706" />
+                  <TText variant="label" weight="extraBold" color="#D97706" style={{ marginLeft: 5 }}>Numéro incorrect ? Modifier le téléphone</TText>
+                </TouchableOpacity>
 
                 <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Code reçu par SMS</TText>
                 <View style={styles.row}>
@@ -365,6 +420,36 @@ export default function VerificationPopup({ visible, onClose }: Props) {
         </View>
       </View>
     </Modal>
+    <Modal visible={!!editingContact} transparent animationType="fade" onRequestClose={() => setEditingContact(null)}>
+      <View style={styles.backdrop}>
+        <View style={[styles.contactEditor, { backgroundColor: themed.neutrals.surface }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.sectionDot, { backgroundColor: APP_PRIMARY_NAVY }]}>
+              <Ionicons name={editingContact === "email" ? "mail" : "call"} size={16} color="white" />
+            </View>
+            <TText variant="subtitle" weight="extraBold" style={{ marginLeft: 10, flex: 1 }}>
+              {editingContact === "email" ? "Modifier l’adresse email" : "Modifier le numéro de téléphone"}
+            </TText>
+          </View>
+          <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
+            Un nouveau code sera envoyé pour vérifier cette information avant de sécuriser votre compte.
+          </TText>
+          <Input
+            value={contactValue}
+            onChangeText={setContactValue}
+            keyboardType={editingContact === "email" ? "email-address" : "phone-pad"}
+            autoCapitalize="none"
+            label={editingContact === "email" ? "Nouvelle adresse email" : "Nouveau numéro avec indicatif pays"}
+            icon={editingContact === "email" ? "mail-outline" : "call-outline"}
+          />
+          <Button title="Modifier et envoyer le code" loading={contactLoading} disabled={!contactValue.trim()} onPress={saveContact} />
+          <TouchableOpacity onPress={() => setEditingContact(null)} style={{ alignItems: "center", padding: 12 }} disabled={contactLoading}>
+            <TText variant="caption" color={themed.neutrals.textSecondary}>Annuler</TText>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -390,6 +475,9 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.2)",
   },
+  editContactBtn: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8 },
+  changeLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 8 },
+  contactEditor: { width: "100%", maxWidth: 440, borderRadius: radii.xxl, padding: spacing.lg },
 
   // Carte section (email = bleu, phone = orange via override)
   sectionCard: {

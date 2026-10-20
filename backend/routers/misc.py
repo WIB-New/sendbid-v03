@@ -1,7 +1,7 @@
 """Misc: referral, loyalty, scheduled transfers, disputes, documents, support, countries."""
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from core.db import db, now_utc, iso, clean_doc
@@ -114,6 +114,84 @@ async def support_contact(payload: ContactIn, user: dict = Depends(get_current_u
     await db.support_tickets.insert_one(dict(doc))
     await create_notification(user["id"], "Message reçu", "Notre équipe vous répondra sous 24h.")
     return clean_doc(dict(doc))
+
+
+@router.get("/agents/{agent_id}")
+async def public_agent_profile(agent_id: str, user: dict = Depends(get_current_user)):
+    """Fiche publique d'un agent PAYBID (utilisée pour afficher l'agent assigné).
+    Ne retourne que les champs visibles côté client."""
+    a = await db.agents.find_one({"id": agent_id}, {"_id": 0})
+    if not a:
+        raise HTTPException(status_code=404, detail="Agent introuvable")
+    return {
+        "id": a["id"],
+        "full_name": a.get("full_name") or a.get("name") or "Agent SENDBID",
+        "country": a.get("country"),
+        "city": a.get("city"),
+        "rating": a.get("rating", 5.0),
+        "transfers_count": a.get("transfers_count", 0),
+        "phone": a.get("phone"),
+        "avatar_url": a.get("avatar_url"),
+        "agency_name": a.get("agency_name"),
+        "verified": a.get("verified", a.get("kyc_status") == "approved"),
+    }
+
+
+@router.get("/ratings")
+async def my_ratings(user: dict = Depends(get_current_user)):
+    """Évaluations données/reçues par l'utilisateur."""
+    items = await db.ratings.find(
+        {"$or": [{"user_id": user["id"]}, {"author_id": user["id"]}]},
+        {"_id": 0},
+    ).sort("created_at", -1).to_list(100)
+    return items
+
+
+@router.get("/loyalty/history")
+async def loyalty_history(user: dict = Depends(get_current_user)):
+    """Historique des points de fidélité (crédits/débits)."""
+    items = await db.loyalty_history.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return items
+
+
+class LimitUpgradeIn(BaseModel):
+    requested_tier: Optional[int] = None
+    reason: Optional[str] = None
+
+
+@router.post("/limits/upgrade-request")
+async def limit_upgrade_request(payload: LimitUpgradeIn, user: dict = Depends(get_current_user)):
+    """Enregistre une demande d'augmentation de plafonds (revue par l'équipe)."""
+    existing = await db.limit_upgrade_requests.find_one({"user_id": user["id"], "status": "pending"})
+    if existing:
+        return {"ok": True, "message": "Une demande est déjà en cours de traitement."}
+    doc = {
+        "id": gen_id(), "user_id": user["id"],
+        "current_tier": user.get("kyc_tier", 1),
+        "requested_tier": payload.requested_tier,
+        "reason": payload.reason or "",
+        "status": "pending", "created_at": iso(now_utc()),
+    }
+    await db.limit_upgrade_requests.insert_one(dict(doc))
+    await create_notification(user["id"], "Demande envoyée", "Votre demande d'augmentation de plafonds est en cours de traitement.")
+    return {"ok": True, "message": "Demande envoyée. Notre équipe vous répondra rapidement."}
+
+
+@router.get("/app-version")
+async def app_version(variant: str = "sendbid"):
+    """Public endpoint — returns the latest released version for a variant
+    (sendbid client app or paybid agent app). Admins can bump the value in the
+    `app_config` collection; defaults match the current build.
+    """
+    variant = variant if variant in ("sendbid", "paybid") else "sendbid"
+    cfg = await db.app_config.find_one({"id": f"app_version_{variant}"}, {"_id": 0}) or {}
+    return {
+        "variant": variant,
+        "latest_version": cfg.get("latest_version", "1.0.0"),
+        "min_supported_version": cfg.get("min_supported_version", "1.0.0"),
+        "update_url": cfg.get("update_url", "https://sendbid.app/download"),
+        "notes": cfg.get("notes", ""),
+    }
 
 
 @router.get("/countries")

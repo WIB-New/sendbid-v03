@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin, require_verified_user
+from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 
@@ -20,9 +20,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     that will be processed by the operations team (SEPA settlement D+1/D+3).
     PIN obligatoire (sécurité : retrait bancaire = opération sensible).
     """
-    if not payload.pin or len(payload.pin) != 6:
-        raise HTTPException(status_code=400, detail="Code PIN à 6 chiffres requis")
-    await require_pin(user["id"], payload.pin)
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     if payload.method not in ("bank", "sepa"):
@@ -83,8 +81,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
 @router.post("/withdraw-qr")
 async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_user)):
     amount = float(body.get("amount", 0))
-    pin = body.get("pin", "")
-    await require_pin(user["id"], pin)
+    await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     wallet = await db.wallets.find_one({"user_id": user["id"]})
     if amount <= 0 or wallet["balance"] < amount:
         raise HTTPException(status_code=400, detail="Solde insuffisant")

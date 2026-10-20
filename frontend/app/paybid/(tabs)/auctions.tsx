@@ -13,8 +13,8 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 
 export default function PaybidAuctions() {
-  const [sameCityOnly, setSameCityOnly] = React.useState(false);
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const token = useAuth((s) => s.token);
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -72,8 +72,8 @@ export default function PaybidAuctions() {
         setErr("Saisissez un pourcentage valide (> 0).");
         return;
       }
-      if (proposed > clientMax) {
-        setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) dépasse le maximum client (${clientMax.toFixed(2)}%). Ajustez à ${clientMax.toFixed(2)}% ou moins.`);
+      if (proposed >= clientMax) {
+        setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) doit être strictement inférieure au maximum client (${clientMax.toFixed(2)}%).`);
         return;
       }
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: parseInt(eta) });
@@ -91,12 +91,12 @@ export default function PaybidAuctions() {
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <TText variant="title" weight="extraBold">Offres en direct</TText>
-          <View style={[styles.liveBadge, { backgroundColor: wsAlive ? "#FFA500" : "#94A3B8" }]}>
-            <View style={[styles.liveDot, { backgroundColor: wsAlive ? "#FFFFFF" : "#E5E7EB" }]} />
+          <View style={[styles.liveBadge, { backgroundColor: wsAlive ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
+            <View style={[styles.liveDot, { backgroundColor: wsAlive ? paybidColors.neutrals.surface : paybidColors.neutrals.border }]} />
             <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{wsAlive ? "LIVE" : "OFFLINE"}</TText>
           </View>
         </View>
-        <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Posez votre offre dans la fenêtre de 90s · Synchro temps réel</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Posez votre offre dans la fenêtre de 60s · Synchro temps réel</TText>
       </View>
       <View style={styles.tabsRow}>
         {[{k:"city",l:"Ma ville"},{k:"all",l:"Toutes"}].map((t) => (
@@ -126,15 +126,6 @@ export default function PaybidAuctions() {
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le client envoie</TText>
                 <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{Number(item.send_amount).toFixed(0)} EUR</TText>
               </View>
-        <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, marginBottom: 8 }}>
-          <TouchableOpacity onPress={() => setSameCityOnly(false)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, backgroundColor: !sameCityOnly ? paybidColors.primary.base : paybidColors.neutrals.surface, borderWidth: 1, borderColor: paybidColors.neutrals.border }}>
-            <TText weight="bold" color={!sameCityOnly ? "white" : paybidColors.neutrals.textPrimary}>Tout le pays</TText>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setSameCityOnly(true)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, backgroundColor: sameCityOnly ? paybidColors.primary.base : paybidColors.neutrals.surface, borderWidth: 1, borderColor: paybidColors.neutrals.border }}>
-            <TText weight="bold" color={sameCityOnly ? "white" : paybidColors.neutrals.textPrimary}>Ma ville</TText>
-          </TouchableOpacity>
-        </View>
-
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le bénéficiaire reçoit</TText>
                 <TText variant="title" weight="extraBold">{Number(item.receive_amount).toFixed(0)} {item.destination_currency}</TText>
@@ -154,12 +145,12 @@ export default function PaybidAuctions() {
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Enchérir</TText>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>{bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_country} · {Number(bidOpen?.send_amount || 0).toFixed(0)} EUR</TText>
             {bidOpen ? (
-              <View style={{ backgroundColor: "#FEF3C7", borderColor: "#FCD34D", borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
-                <TText variant="caption" weight="extraBold" color="#92400E">
+              <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
+                <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
                   Plafond client : {Number(bidOpen.fee_percent || 0).toFixed(2)}%
                 </TText>
-                <TText variant="label" color="#92400E" style={{ marginTop: 2 }}>
-                  Votre offre doit être ≤ {Number(bidOpen.fee_percent || 0).toFixed(2)}%. Les offres supérieures sont systématiquement refusées.
+                <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
+                  Votre offre doit être strictement inférieure à {Number(bidOpen.fee_percent || 0).toFixed(2)}% — et plus basse que l'offre en tête. Enchère descendante uniquement.
                 </TText>
               </View>
             ) : null}
@@ -171,8 +162,9 @@ export default function PaybidAuctions() {
                 // Bornage en temps réel
                 const num = parseFloat(cleaned);
                 const maxClient = parseFloat(String(bidOpen?.fee_percent ?? 99));
-                if (!isNaN(num) && num > maxClient) {
-                  setFeePct(maxClient.toFixed(2));
+                if (!isNaN(num) && num >= maxClient) {
+                  // Plafond strict : borne juste sous le taux client
+                  setFeePct(Math.max(0.1, maxClient - 0.05).toFixed(2));
                   return;
                 }
                 setFeePct(cleaned);
@@ -193,7 +185,7 @@ export default function PaybidAuctions() {
         <View style={styles.modalBg}>
           <View style={[styles.sheet, { borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl }]}>
             <View style={{ alignItems: "center", marginBottom: spacing.md }}>
-              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#FFA500", alignItems: "center", justifyContent: "center" }}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: paybidColors.primary.base, alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name="checkmark-circle" size={40} color="white" />
               </View>
               <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Offre envoyée</TText>
@@ -213,20 +205,20 @@ export default function PaybidAuctions() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { padding: spacing.lg },
   liveBadge: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
   liveDot: { width: 6, height: 6, borderRadius: 3 },
   tabsRow: { flexDirection: "row", gap: 8, paddingHorizontal: spacing.lg, marginBottom: 8 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, backgroundColor: paybidColors.neutrals.surface, borderWidth: 1.5, borderColor: paybidColors.neutrals.border, alignItems: "center" },
-  tabActive: { backgroundColor: paybidColors.primary.base, borderColor: paybidColors.primary.base },
-  card: { backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border, padding: spacing.md, marginBottom: 10 },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, alignItems: "center" },
+  tabActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: 10 },
   cardTop: { flexDirection: "row", alignItems: "center" },
-  flag: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
-  cityBadge: { flexDirection: "row", alignItems: "center", backgroundColor: paybidColors.primary.base, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
-  cardBody: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: paybidColors.neutrals.border },
-  cardFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: paybidColors.neutrals.border },
+  flag: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  cityBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.primary.base, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
+  cardBody: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: c.neutrals.border },
+  cardFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   empty: { alignItems: "center", padding: 40 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg },
 });

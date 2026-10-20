@@ -31,5 +31,9 @@ export const paybidDarkColors = {
     pendingSoft: "#3D2F0A",
     errorSoft: "#3D1414",
     infoSoft: "#0F1B47",
+    onSuccessSoft: "#34D399",
+    onPendingSoft: "#FCD34D",
+    onErrorSoft: "#FCA5A5",
+    onInfoSoft: "#93C5FD",
   },
 };

@@ -18,7 +18,7 @@ from . import router
 from core.config import IS_PROD
 from core.rate_limit import rate_limit
 from services.notify import notify_signup_otp
-from .models import VerifyOtpIn, ChannelOtpIn
+from .models import ChangeVerificationContactIn, VerifyOtpIn, ChannelOtpIn
 
 
 logger = logging.getLogger("sendbid.auth.otp")
@@ -88,6 +88,57 @@ async def verify_otp(payload: VerifyOtpIn):
     user = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
     token = create_access_token(payload.user_id)
     return {"access_token": token, "user": user}
+
+
+@router.post("/change-verification-contact", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
+async def change_verification_contact(payload: ChangeVerificationContactIn, user: dict = Depends(get_current_user)):
+    contact_type = payload.contact_type.strip().lower()
+    value = payload.value.strip()
+    if contact_type not in {"email", "phone"}:
+        raise HTTPException(status_code=400, detail="Type de contact invalide")
+
+    if contact_type == "email":
+        value = value.lower()
+        if "@" not in value or "." not in value.split("@")[-1]:
+            raise HTTPException(status_code=400, detail="Saisissez une adresse email valide")
+    else:
+        from services.phone import PhoneValidationError, validate_phone
+        try:
+            value, _ = validate_phone(value, user.get("country"))
+        except PhoneValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    existing = await db.users.find_one({contact_type: value, "id": {"$ne": user["id"]}}, {"_id": 0, "id": 1})
+    if existing:
+        label = "adresse email" if contact_type == "email" else "numéro de téléphone"
+        raise HTTPException(status_code=409, detail=f"Ce {label} est déjà utilisé par un autre compte")
+
+    code = gen_otp()
+    code_field = "email_code" if contact_type == "email" else "phone_code"
+    used_field = "email_used" if contact_type == "email" else "phone_used"
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {contact_type: value, f"{contact_type}_verified": False}},
+    )
+    await db.otp_codes.update_one(
+        {"user_id": user["id"]},
+        {"$set": {
+            code_field: code,
+            used_field: False,
+            "expires_at": iso(now_utc() + timedelta(minutes=3)),
+            "created_at": iso(now_utc()),
+        }, "$setOnInsert": {"user_id": user["id"]}},
+        upsert=True,
+    )
+    if contact_type == "email":
+        await notify_signup_otp(value, None, code, None, user.get("full_name", ""))
+    else:
+        from services.twilio_service import send_sms_otp
+        await send_sms_otp(value, code)
+    response = {"ok": True, "contact_type": contact_type, "value": value}
+    if not IS_PROD:
+        response["dev_otp"] = code
+    return response
 
 
 @router.post("/verify-email-otp")

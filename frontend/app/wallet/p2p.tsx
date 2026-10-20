@@ -7,7 +7,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
-import { PINPad } from "../../src/components/PINPad";
+import { PinGate } from "../../src/components/PinGate";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
@@ -18,6 +18,7 @@ import { useThemedColors } from "../../src/themeContext";
 // solde en évidence, contrastes corrects, layout aéré).
 export default function P2P() {
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -26,7 +27,6 @@ export default function P2P() {
   const [recipientName, setRecipientName] = useState("");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [pin, setPin] = useState("");
   const [pinModal, setPinModal] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -68,7 +68,7 @@ export default function P2P() {
   const insufficient = sendAmt > balance;
   const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient;
 
-  const submit = async () => {
+  const submit = async (pin: string, transactionToken?: string) => {
     setErr(null);
     if (!isFullyVerified(user)) {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);
@@ -76,10 +76,15 @@ export default function P2P() {
     }
     setLoading(true);
     try {
-      const { data } = await api.post("/wallet/p2p", { recipient_identifier: recipient, amount: sendAmt, note, pin });
+      const { data } = await api.post("/wallet/p2p", {
+        recipient_identifier: recipient,
+        amount: sendAmt,
+        note,
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
       await refreshMe();
       setPinModal(false);
-      setPin("");
       setSuccess({ amount: sendAmt, balance: data.new_balance });
     } catch (e: any) {
       setErr(apiError(e));
@@ -125,8 +130,8 @@ export default function P2P() {
             {success.amount.toFixed(2)} {walletCcy} envoyés à {recipientName || recipient}
           </TText>
           <View style={styles.balanceChip}>
-            <TText variant="caption" color="#065F46">{t("walletOps.newBalance")}</TText>
-            <TText variant="title" weight="extraBold" color="#065F46">{success.balance.toFixed(2)} {walletCcy}</TText>
+            <TText variant="caption" color={colors.status.success}>{t("walletOps.newBalance")}</TText>
+            <TText variant="title" weight="extraBold" color={colors.status.success}>{success.balance.toFixed(2)} {walletCcy}</TText>
           </View>
           <Button testID="p2p-new" title="Nouveau virement" icon="add-circle-outline" onPress={reset} variant="outline" style={{ marginTop: spacing.md }} />
         </View>
@@ -184,8 +189,8 @@ export default function P2P() {
             />
             {insufficient ? (
               <View style={styles.warnInline}>
-                <Ionicons name="alert-circle" size={14} color="#991B1B" />
-                <TText variant="label" color="#991B1B" style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {balance.toFixed(2)} {walletCcy}</TText>
+                <Ionicons name="alert-circle" size={14} color={colors.status.error} />
+                <TText variant="label" color={colors.status.error} style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {balance.toFixed(2)} {walletCcy}</TText>
               </View>
             ) : null}
             <Input
@@ -208,8 +213,8 @@ export default function P2P() {
               <View style={styles.recapRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
                 <View style={styles.freeChip}>
-                  <Ionicons name="gift" size={10} color="#065F46" />
-                  <TText variant="label" weight="extraBold" color="#065F46" style={{ marginLeft: 3 }}>{t("walletOps.free")}</TText>
+                  <Ionicons name="gift" size={10} color={colors.status.success} />
+                  <TText variant="label" weight="extraBold" color={colors.status.success} style={{ marginLeft: 3 }}>{t("walletOps.free")}</TText>
                 </View>
               </View>
               <View style={[styles.recapRow, { borderTopWidth: 1, borderTopColor: colors.neutrals.border, paddingTop: 10, marginTop: 6 }]}>
@@ -269,46 +274,36 @@ export default function P2P() {
         </View>
       </Modal>
 
-      <Modal visible={pinModal} transparent animationType="slide" onRequestClose={() => setPinModal(false)}>
-        <View style={styles.modal}>
-          <View style={styles.sheet}>
-            <View style={styles.modalIcon}>
-              <Ionicons name="lock-closed" size={26} color="white" />
-            </View>
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Confirmer avec PIN</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.md, marginTop: 4 }}>
-              Envoi de <TText weight="extraBold">{sendAmt.toFixed(2)} {walletCcy}</TText> à {recipientName || recipient}
-            </TText>
-            <PINPad pin={pin} onChange={setPin} />
-            {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: 8 }}>{err}</TText> : null}
-            <Button title="Valider" loading={loading} disabled={pin.length !== 6} onPress={submit} style={{ marginTop: 12 }} />
-            <TouchableOpacity onPress={() => { setPinModal(false); setPin(""); }} style={{ alignItems: "center", marginTop: 8 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={pinModal}
+        title="Confirmer le virement"
+        subtitle={`Envoyer ${sendAmt.toFixed(2)} ${walletCcy} à ${recipientName || recipient}`}
+        onSuccess={() => {}}
+        returnPinToCaller={submit}
+        onCancel={() => setPinModal(false)}
+        allowBiometric
+      />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  heroCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.primary.base, borderRadius: radii.xxl, padding: spacing.lg, marginBottom: spacing.lg },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  heroCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.primary.base, borderRadius: radii.xxl, padding: spacing.lg, marginBottom: spacing.lg },
   heroIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  sectionCard: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginBottom: spacing.md },
+  sectionCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: spacing.md },
   sectionHead: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  contactPreview: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, borderRadius: radii.lg, padding: 12 },
-  avatarSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
-  clearChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.neutrals.surface, alignItems: "center", justifyContent: "center" },
-  warnInline: { flexDirection: "row", alignItems: "center", backgroundColor: "#FEE2E2", borderRadius: radii.lg, padding: 8, marginTop: 4, marginBottom: 8 },
+  contactPreview: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, padding: 12 },
+  avatarSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  clearChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center" },
+  warnInline: { flexDirection: "row", alignItems: "center", backgroundColor: c.status.error + "22", borderRadius: radii.lg, padding: 8, marginTop: 4, marginBottom: 8 },
   pickBen: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 4 },
-  recapCard: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginBottom: spacing.sm },
+  recapCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: spacing.sm },
   recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6 },
-  freeChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#D1FAE5", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
-  successCard: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl, alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border },
-  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: "#10B981", alignItems: "center", justifyContent: "center" },
-  balanceChip: { backgroundColor: "#D1FAE5", borderRadius: radii.lg, padding: 12, marginTop: spacing.md, alignItems: "center", alignSelf: "stretch" },
+  freeChip: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.successSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
+  successCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl, alignItems: "center", borderWidth: 1, borderColor: c.neutrals.border },
+  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: c.accent.base, alignItems: "center", justifyContent: "center" },
+  balanceChip: { backgroundColor: c.overlays.successSoft, borderRadius: radii.lg, padding: 12, marginTop: spacing.md, alignItems: "center", alignSelf: "stretch" },
   modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
-  modalIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  modalIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", alignSelf: "center" },
 });

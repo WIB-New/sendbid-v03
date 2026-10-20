@@ -120,6 +120,13 @@ export default {
     aboutDescription: "SENDBID est une application innovante de transfert d'argent international qui connecte les expéditeurs aux agents locaux pour des remises d'argent multi-modes rapides et sécurisées.",
     confirmLogoutTitle: "Déconnecter tous les appareils",
     confirmLogoutMsg: "Toutes vos sessions actives seront fermées sur tous vos appareils.",
+    checkUpdate: "Rechercher une mise à jour",
+    checkUpdateSubtitle: "Version actuelle : {{version}}",
+    updateAvailableTitle: "Nouvelle version disponible",
+    updateAvailableMsg: "La version {{latest}} de SENDBID est disponible. Voulez-vous passer à la nouvelle version ?",
+    upToDate: "Votre application est déjà à jour.",
+    updateNow: "Mettre à jour",
+    later: "Plus tard",
   },
   sessions: {
     title: "Sessions actives",

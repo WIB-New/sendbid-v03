@@ -120,6 +120,13 @@ export default {
     aboutDescription: "SENDBID is an innovative international money transfer app that connects senders with local agents for fast, secure multi-mode remittances.",
     confirmLogoutTitle: "Sign out of all devices",
     confirmLogoutMsg: "All your active sessions will be closed on all your devices.",
+    checkUpdate: "Check for updates",
+    checkUpdateSubtitle: "Current version: {{version}}",
+    updateAvailableTitle: "New version available",
+    updateAvailableMsg: "SENDBID version {{latest}} is available. Do you want to update to the new version?",
+    upToDate: "Your app is already up to date.",
+    updateNow: "Update now",
+    later: "Later",
   },
   sessions: {
     title: "Active sessions",

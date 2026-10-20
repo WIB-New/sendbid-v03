@@ -38,6 +38,8 @@ export default function PreferencesScreen() {
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const themeCtx = useThemeTokens();
+  const colors = themeCtx.tokens;
+  const styles = makeStyles(themeCtx.tokens);
   const [theme, setTheme] = useState<string>(themeCtx.mode);
   const [secondary, setSecondary] = useState<string>(((user as any)?.secondary_currency as string) || "GBP");
   const [openLang, setOpenLang] = useState(false);
@@ -63,8 +65,8 @@ export default function PreferencesScreen() {
       <View style={styles.card}>
         {/* LANGUE — menu déroulant */}
         <TouchableOpacity testID="pref-lang-trigger" style={[styles.dropdownRow, styles.rowBorder]} onPress={() => setOpenLang(true)}>
-          <View style={[styles.icon, { backgroundColor: "#10B9811A" }]}>
-            <Ionicons name="language-outline" size={20} color="#10B981" />
+          <View style={[styles.icon, { backgroundColor: colors.accent.base + "1A" }]}>
+            <Ionicons name="language-outline" size={20} color={colors.accent.base} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Langue</TText>
@@ -75,8 +77,8 @@ export default function PreferencesScreen() {
 
         {/* THÈME — menu déroulant */}
         <TouchableOpacity testID="pref-theme-trigger" style={[styles.dropdownRow, styles.rowBorder]} onPress={() => setOpenTheme(true)}>
-          <View style={[styles.icon, { backgroundColor: "#6B72801A" }]}>
-            <Ionicons name="contrast-outline" size={20} color="#6B7280" />
+          <View style={[styles.icon, { backgroundColor: colors.neutrals.textSecondary + "1A" }]}>
+            <Ionicons name="contrast-outline" size={20} color={colors.neutrals.textSecondary} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Thème</TText>
@@ -87,8 +89,8 @@ export default function PreferencesScreen() {
 
         {/* DEVISES */}
         <View style={[styles.row, styles.rowBorder]}>
-          <View style={[styles.icon, { backgroundColor: "#10B9811A" }]}>
-            <Ionicons name="star" size={20} color="#10B981" />
+          <View style={[styles.icon, { backgroundColor: colors.accent.base + "1A" }]}>
+            <Ionicons name="star" size={20} color={colors.accent.base} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Devise principale</TText>
@@ -98,8 +100,8 @@ export default function PreferencesScreen() {
             <TText variant="label" weight="extraBold" color="white">{primary}</TText>
           </View>
         </View>        <TouchableOpacity testID="pref-cur-trigger" style={styles.dropdownRow} onPress={() => setOpenCur(true)}>
-          <View style={[styles.icon, { backgroundColor: "#F59E0B1A" }]}>
-            <Ionicons name="add-circle-outline" size={20} color="#F59E0B" />
+          <View style={[styles.icon, { backgroundColor: colors.status.pending + "1A" }]}>
+            <Ionicons name="add-circle-outline" size={20} color={colors.status.pending} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Devise secondaire</TText>
@@ -122,7 +124,7 @@ export default function PreferencesScreen() {
                 <TouchableOpacity key={c} testID={`pref-cur-${c}`} onPress={() => { saveCurrency(c); setOpenCur(false); }} style={styles.optRow}>
                   <Ionicons name="cash-outline" size={20} color={colors.primary.base} style={{ marginRight: 12 }} />
                   <TText variant="body" weight={secondary === c ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{c}</TText>
-                  {secondary === c ? <Ionicons name="checkmark-circle" size={22} color="#10B981" /> : null}
+                  {secondary === c ? <Ionicons name="checkmark-circle" size={22} color={colors.accent.base} /> : null}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -140,7 +142,7 @@ export default function PreferencesScreen() {
                 <TouchableOpacity key={l.code} testID={`pref-lang-${l.code}`} onPress={() => saveLang(l.code)} style={styles.optRow}>
                   <TText style={{ fontSize: 22, marginRight: 12 }}>{l.flag}</TText>
                   <TText variant="body" weight={locale === l.code ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{l.label}</TText>
-                  {locale === l.code ? <Ionicons name="checkmark-circle" size={22} color="#10B981" /> : null}
+                  {locale === l.code ? <Ionicons name="checkmark-circle" size={22} color={colors.accent.base} /> : null}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -156,11 +158,11 @@ export default function PreferencesScreen() {
             <ScrollView>
               {THEMES.map((t) => (
                 <TouchableOpacity key={t.key} testID={`pref-theme-${t.key}`} onPress={() => saveTheme(t.key)} style={styles.optRow}>
-                  <View style={[styles.icon, { backgroundColor: "#6B72801A" }]}>
-                    <Ionicons name={t.icon} size={20} color="#6B7280" />
+                  <View style={[styles.icon, { backgroundColor: colors.neutrals.textSecondary + "1A" }]}>
+                    <Ionicons name={t.icon} size={20} color={colors.neutrals.textSecondary} />
                   </View>
                   <TText variant="body" weight={theme === t.key ? "extraBold" : "semiBold"} style={{ flex: 1, marginLeft: 14 }}>{t.label}</TText>
-                  {theme === t.key ? <Ionicons name="checkmark-circle" size={22} color="#10B981" /> : null}
+                  {theme === t.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent.base} /> : null}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -171,17 +173,17 @@ export default function PreferencesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: "white", borderRadius: radii.xxl, overflow: "hidden" },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 14 },
   dropdownRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 16 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  activePill: { backgroundColor: "#10B981", paddingHorizontal: 12, paddingVertical: 5, borderRadius: radii.full },
+  activePill: { backgroundColor: c.accent.base, paddingHorizontal: 12, paddingVertical: 5, borderRadius: radii.full },
   chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radii.full, borderWidth: 1, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface },
-  chipActive: { backgroundColor: "#10B981", borderColor: "#10B981" },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface },
+  chipActive: { backgroundColor: c.accent.base, borderColor: c.accent.base },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "70%" },
-  optRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "70%" },
+  optRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
 });

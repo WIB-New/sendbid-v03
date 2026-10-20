@@ -235,7 +235,7 @@ export default function PaybidSignup() {
           </TText>
           <Input label="Mot de passe (8+ caractères)" value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
 
-          {err ? <TText variant="caption" color="#EF4444" style={{ marginVertical: 8 }}>{err}</TText> : null}
+          {err ? <TText variant="caption" color={paybidColors.status.error} style={{ marginVertical: 8 }}>{err}</TText> : null}
 
           <Button
             testID="paybid-signup-submit"

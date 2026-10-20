@@ -78,8 +78,13 @@ export async function initLocale(): Promise<LocaleCode> {
       return stored as LocaleCode;
     }
   } catch {}
-  const code: LocaleCode = "fr";
+  // Pas de choix mémorisé : on détecte la langue du système.
+  const device = (Localization.getLocales?.()[0]?.languageCode || "fr") as LocaleCode;
+  const code: LocaleCode = SUPPORTED_LOCALES.some((l) => l.code === device) ? device : "fr";
   i18n.locale = code;
+  if (code === "ar" && !I18nManager.isRTL) {
+    try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
+  }
   useLocale.setState({ locale: code });
   return code;
 }

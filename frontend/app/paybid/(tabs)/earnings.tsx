@@ -12,6 +12,7 @@ import { spacing, radii, shadows } from "../../../src/theme";
 
 export default function PaybidEarnings() {
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const [data, setData] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -28,8 +29,8 @@ export default function PaybidEarnings() {
 
   if (!data) return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
-      <Ionicons name={loadError ? "alert-circle-outline" : "trending-up"} size={40} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
-      <TText variant="caption" color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+      <Ionicons name={loadError ? "alert-circle-outline" : "trending-up"} size={40} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={loadError ? paybidColors.status.error : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
         {loadError || "Chargement…"}
       </TText>
       {loadError ? (
@@ -65,9 +66,9 @@ export default function PaybidEarnings() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   hero: { padding: spacing.xl, borderRadius: radii.xxl, alignItems: "flex-start" },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, marginBottom: 8 },
-  icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", padding: 40, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
+  icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  empty: { alignItems: "center", padding: 40, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
 });

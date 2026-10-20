@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Modal, TouchableOpacity, Alert } from "react-native";
+import { t } from "../../src/i18n";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { StepIndicator } from "../../src/components/StepIndicator";
-import { PINPad } from "../../src/components/PINPad";
+import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -15,6 +15,7 @@ import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function TransferStep3() {
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const draft = useDraft((s) => s.draft);
   const patchDraft = useDraft((s) => s.patchDraft);
@@ -23,9 +24,8 @@ export default function TransferStep3() {
   const user = useAuth((s) => s.user);
   const sendCcy = wallet?.currency || "EUR";
   const [pinModal, setPinModal] = useState(false);
-  const [pin, setPin] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [, setLoading] = useState(false);
+  const [, setErr] = useState<string | null>(null);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
 
@@ -48,8 +48,7 @@ export default function TransferStep3() {
   const total = draft.send_amount + fee + otherFees;
   const insufficient = !!wallet && wallet.balance < total;
 
-  const confirm = async () => {
-    if (pin.length !== 6) return;
+  const confirm = async (pin: string, transactionToken?: string) => {
     if (!isFullyVerified(user)) {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);
       return;
@@ -72,7 +71,11 @@ export default function TransferStep3() {
         purpose: draft.purpose,
         source_of_funds: draft.source_of_funds,
       });
-      const confirmed = await api.post("/transfers/confirm", { draft_id: draftRes.data.id, pin });
+      const confirmed = await api.post("/transfers/confirm", {
+        draft_id: draftRes.data.id,
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
       await refreshMe();
       patchDraft({ result: confirmed.data });
       setPinModal(false);
@@ -86,7 +89,7 @@ export default function TransferStep3() {
 
   return (
     <Screen title={t("transferFlow.recap")} back hero>
-      <StepIndicator step={3} total={4} />
+      <StepIndicator step={2} total={3} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.lg }}>
         Étape 3/4 — Vérifiez les informations
       </TText>
@@ -109,7 +112,7 @@ export default function TransferStep3() {
         ) : null}
       </View>
 
-      <View style={[styles.box, { backgroundColor: "white" }]}>
+      <View style={[styles.box, { backgroundColor: colors.neutrals.surface }]}>
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, letterSpacing: 0.5 }}>
           DÉTAIL DU TRANSFERT
         </TText>
@@ -120,7 +123,7 @@ export default function TransferStep3() {
         <Row label="Total à débiter" value={`${total.toFixed(2)} ${sendCcy}`} bold />
       </View>
 
-      <View style={[styles.box, { backgroundColor: "white" }]}>
+      <View style={[styles.box, { backgroundColor: colors.neutrals.surface }]}>
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
           INFORMATIONS COMPLÉMENTAIRES
         </TText>
@@ -147,7 +150,7 @@ export default function TransferStep3() {
       </View>
 
       {/* Disclaimer "Connaissez-vous bien cette personne ?" */}
-      <View style={[styles.box, { backgroundColor: "white", borderColor: colors.neutrals.border }]}>
+      <View style={[styles.box, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
           <Ionicons name="alert-circle" size={16} color={colors.status.pending} />
           <TText weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, fontSize: 13 }}>Connaissez-vous bien cette personne ?</TText>
@@ -156,10 +159,10 @@ export default function TransferStep3() {
           N&apos;envoyez jamais d&apos;argent sans vérifier. Une fois confirmé, le transfert ne peut plus être annulé.
         </TText>
         <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
-          <TouchableOpacity testID="know-ben-yes" onPress={() => setKnowBen(true)} style={[{ flex: 2, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === true ? { backgroundColor: "#10B981", borderColor: "#10B981" } : { borderColor: colors.neutrals.border, backgroundColor: "white" }]}>
+          <TouchableOpacity testID="know-ben-yes" onPress={() => setKnowBen(true)} style={[{ flex: 2, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === true ? { backgroundColor: colors.status.success, borderColor: colors.status.success } : { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
             <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === true ? "white" : colors.neutrals.textPrimary}>Oui, je la connais</TText>
           </TouchableOpacity>
-          <TouchableOpacity testID="know-ben-no" onPress={() => setKnowBen(false)} style={[{ flex: 1, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === false ? { backgroundColor: "#EF4444", borderColor: "#EF4444" } : { borderColor: colors.neutrals.border, backgroundColor: "white" }]}>
+          <TouchableOpacity testID="know-ben-no" onPress={() => setKnowBen(false)} style={[{ flex: 1, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === false ? { backgroundColor: colors.status.error, borderColor: colors.status.error } : { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
             <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === false ? "white" : colors.neutrals.textPrimary}>Non</TText>
           </TouchableOpacity>
         </View>
@@ -179,27 +182,22 @@ export default function TransferStep3() {
         style={{ marginTop: spacing.md, paddingVertical: 12 }}
       />
 
-      <Modal visible={pinModal} transparent animationType="slide" onRequestClose={() => setPinModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
-            <TText variant="subtitle" weight="bold" align="center">Entrez votre PIN</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.lg }}>
-              PIN 6 chiffres requis pour valider le transfert.
-            </TText>
-            <PINPad pin={pin} onChange={setPin} />
-            {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: 8 }}>{err}</TText> : null}
-            <Button testID="confirm-pin-submit" title="Valider" loading={loading} disabled={pin.length !== 6} onPress={confirm} style={{ marginTop: 16 }} />
-            <TouchableOpacity onPress={() => { setPinModal(false); setPin(""); }} style={{ alignItems: "center", marginTop: 12 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={pinModal}
+        title="Valider et payer"
+        subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
+        onSuccess={() => {}}
+        returnPinToCaller={confirm}
+        onCancel={() => setPinModal(false)}
+        allowBiometric
+      />
     </Screen>
   );
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 }}>
       <TText variant="body" color={colors.neutrals.textSecondary}>{label}</TText>
@@ -210,20 +208,20 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   heroBox: {
-    backgroundColor: colors.overlays.primarySoft, padding: spacing.lg,
+    backgroundColor: c.overlays.primarySoft, padding: spacing.lg,
     borderRadius: radii.xl, alignItems: "center",
   },
   box: {
-    backgroundColor: colors.neutrals.surface, padding: spacing.lg,
-    borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border,
+    backgroundColor: c.neutrals.surface, padding: spacing.lg,
+    borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border,
     marginTop: spacing.md,
   },
-  divider: { height: 1, backgroundColor: colors.neutrals.border, marginVertical: 8 },
+  divider: { height: 1, backgroundColor: c.neutrals.border, marginVertical: 8 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalSheet: {
-    backgroundColor: colors.neutrals.surface,
+    backgroundColor: c.neutrals.surface,
     borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl,
     padding: spacing.lg, paddingBottom: spacing.xl,
   },

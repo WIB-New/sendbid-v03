@@ -62,6 +62,10 @@ def create_reset_token(user_id: str) -> str:
     return jwt.encode({"sub": user_id, "type": "reset", "exp": now_utc() + timedelta(minutes=RESET_TOKEN_MINUTES)}, JWT_SECRET, algorithm=JWT_ALG)
 
 
+def create_transaction_token(user_id: str) -> str:
+    return jwt.encode({"sub": user_id, "type": "transaction", "exp": now_utc() + timedelta(minutes=2)}, JWT_SECRET, algorithm=JWT_ALG)
+
+
 def decode_token(token: str) -> dict:
     return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALG])
 

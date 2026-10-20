@@ -16,8 +16,11 @@ import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
+import { useThemedPaybidColors } from "../../src/themeContext";
 
 export default function PaybidLoanRequest() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -120,20 +123,20 @@ function statusLabel(s?: string) {
 }
 function statusColor(s?: string) {
   switch ((s || "").toLowerCase()) {
-    case "pending": return "#F59E0B";
-    case "approved": return "#10B981";
-    case "repaid": return "#059669";
-    case "rejected": return "#EF4444";
-    default: return "#6B7280";
+    case "pending": return paybidColors.status.pending;
+    case "approved": return paybidColors.status.success;
+    case "repaid": return paybidColors.status.success;
+    case "rejected": return paybidColors.status.error;
+    default: return paybidColors.neutrals.textTertiary;
   }
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
-  formCard: { backgroundColor: paybidColors.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
-  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
   empty: { alignItems: "center", padding: 16 },
 });

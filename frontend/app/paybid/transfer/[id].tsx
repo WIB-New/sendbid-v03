@@ -83,12 +83,12 @@ const STATUS_META: Record<
   string,
   { label: string; icon: any; color: string }
 > = {
-  AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: "#F59E0B" },
-  PROCESSING: { label: "En cours", icon: "sync", color: "#3B82F6" },
-  READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: "#FFA500" },
+  AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: paybidColors.status.pending },
+  PROCESSING: { label: "En cours", icon: "sync", color: paybidColors.status.info },
+  READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: paybidColors.primary.base },
   VIP_DELIVERY: { label: "Livraison VIP", icon: "rocket", color: "#7C3AED" },
-  COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: "#10B981" },
-  CANCELED: { label: "Annulé", icon: "close-circle", color: "#EF4444" },
+  COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: paybidColors.status.success },
+  CANCELED: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
 };
 
 export default function PaybidTransferDetail() {
@@ -168,7 +168,7 @@ export default function PaybidTransferDetail() {
   const bgGradient = canStart
     ? paybidColors.gradients.hero
     : t.status === "COMPLETED"
-    ? (["#10B981", "#059669", "#059669"] as [string, string, string])
+    ? ([paybidColors.status.success, paybidColors.status.success, paybidColors.status.success] as [string, string, string])
     : paybidColors.gradients.hero;
 
   return (
@@ -271,14 +271,14 @@ export default function PaybidTransferDetail() {
             <ContactBtn
               icon="chatbubbles"
               label="Chat"
-              color="#022a6b"
+              color={paybidColors.accent.base}
               onPress={() => router.push(`/chat/${t.id}` as any)}
             />
             {(t.beneficiary?.city || t.beneficiary?.address) ? (
               <ContactBtn
                 icon="navigate"
                 label="Itinéraire"
-                color="#F59E0B"
+                color={paybidColors.status.pending}
                 onPress={() =>
                   openExternal(
                     "maps",

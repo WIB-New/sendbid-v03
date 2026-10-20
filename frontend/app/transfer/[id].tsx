@@ -10,7 +10,7 @@ import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { VerticalProgress, type ProgressStep } from "../../src/components/VerticalProgress";
-import { api } from "../../src/api";
+import { api, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -159,7 +159,7 @@ function buildMomo(tx: any): ProgressStep[] {
 
 function statusHero(s: string) {
   switch (s) {
-    case "COMPLETED": return { color: "#10B981", dark: "#065F46", label: "TERMINÉ", icon: "checkmark-circle" as const };
+    case "COMPLETED": return { color: "#04d46f", dark: "#028a49", label: "TERMINÉ", icon: "checkmark-circle" as const };
     case "FAILED": return { color: "#EF4444", dark: "#991B1B", label: "ÉCHEC", icon: "close-circle" as const };
     case "EXPIRED": return { color: "#F59E0B", dark: "#92400E", label: "EXPIRÉ", icon: "hourglass" as const };
     case "CANCELLED_USER": return { color: "#6B7280", dark: "#374151", label: "ANNULÉ", icon: "ban" as const };
@@ -173,6 +173,7 @@ function statusHero(s: string) {
 export default function TransferDetail() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const token = useAuth((s) => s.token);
@@ -218,7 +219,7 @@ export default function TransferDetail() {
               <Ionicons name="chevron-back" size={26} color={colors.neutrals.textPrimary} />
             </TouchableOpacity>
             <View style={{ alignItems: "center", marginTop: spacing.xxl }}>
-              <Ionicons name="warning-outline" size={56} color="#F59E0B" />
+              <Ionicons name="warning-outline" size={56} color={colors.status.pending} />
               <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
                 Impossible d&apos;afficher le détail
               </TText>
@@ -252,8 +253,7 @@ export default function TransferDetail() {
 
   const hero = statusHero(tx.status);
   const downloadReceipt = () => {
-    const base = process.env.EXPO_PUBLIC_BACKEND_URL || "";
-    const url = `${base}/api/transfers/${id}/receipt-pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+    const url = `${BASE}/api/transfers/${id}/receipt-pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
     Linking.openURL(url).catch(() => {
       Alert.alert("Téléchargement", "Impossible d'ouvrir le PDF. Le reçu sera bientôt disponible.");
     });
@@ -271,8 +271,8 @@ export default function TransferDetail() {
   const activeIdx = steps.findIndex((s) => s.state === "active");
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      <LinearGradient colors={[hero.dark, "#022a6b"]} style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
+      <LinearGradient colors={[hero.dark, colors.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -313,14 +313,14 @@ export default function TransferDetail() {
             label="EXPÉDITEUR"
             name={tx.sender_snapshot?.full_name || "Vous"}
             sub={tx.sender_snapshot?.country || "—"}
-            color="#3B82F6"
+            color={colors.status.info}
           />
           <Separator />
           <ActorRow
             label="BÉNÉFICIAIRE"
             name={tx.beneficiary?.full_name || "—"}
             sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${tx.destination_country} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}`}
-            color="#10B981"
+            color={colors.status.success}
           />
           {mode === "cash" ? (
             <>
@@ -329,7 +329,7 @@ export default function TransferDetail() {
                 label="AGENT"
                 name={tx.agent_snapshot?.profile_id || (tx.status === "BIDDING" ? "En attente…" : "—")}
                 sub={tx.agent_snapshot?.city || (tx.status === "BIDDING" ? "Sélection en cours" : "—")}
-                color="#F59E0B"
+                color={colors.status.pending}
                 rating={tx.agent_snapshot?.rating}
                 agentLevel={tx.agent_snapshot?.agent_level}
                 transfersCount={tx.agent_snapshot?.transfers_count}
@@ -347,7 +347,7 @@ export default function TransferDetail() {
           <FinRow label="Taux" value={Number(tx.fx_rate || 0).toFixed(4)} />
           <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <FinRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
-          <FinRow label="Bénéficiaire reçoit" value={`${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}`} tint="#10B981" bold last />
+          <FinRow label="Bénéficiaire reçoit" value={`${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}`} tint={colors.status.success} bold last />
         </View>
 
         {/* Dates */}
@@ -357,7 +357,7 @@ export default function TransferDetail() {
         <View style={styles.finBox}>
           <FinRow label="Envoyé le" value={new Date(tx.created_at).toLocaleString("fr-FR")} />
           {mode === "cash" && tx.assigned_at ? <FinRow label="Agent assigné" value={new Date(tx.assigned_at).toLocaleString("fr-FR")} /> : null}
-          {tx.completed_at ? <FinRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} tint="#10B981" /> : null}
+          {tx.completed_at ? <FinRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} tint={colors.status.success} /> : null}
           <FinRow label="Mode" value={mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"} last />
         </View>
 
@@ -373,12 +373,12 @@ export default function TransferDetail() {
         {/* Withdrawal code reminder for active cash transfers */}
         {mode === "cash" && tx.status !== "COMPLETED" && tx.withdrawal_code ? (
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.withdrawal_code)} style={styles.codeStrip}>
-            <Ionicons name="key" size={16} color="#065F46" />
+            <Ionicons name="key" size={16} color={colors.status.success} />
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <TText variant="label" color="#065F46">Code de retrait</TText>
+              <TText variant="label" color={colors.status.success}>Code de retrait</TText>
               <TText weight="extraBold" style={styles.codeStripValue}>{tx.withdrawal_code}</TText>
             </View>
-            <Ionicons name="copy-outline" size={16} color="#065F46" />
+            <Ionicons name="copy-outline" size={16} color={colors.status.success} />
           </TouchableOpacity>
         ) : null}
 
@@ -414,6 +414,8 @@ export default function TransferDetail() {
 }
 
 function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount }: { label: string; name: string; sub: string; color: string; rating?: number; agentLevel?: string; transfersCount?: number }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={styles.actorRow}>
       <View style={[styles.actorAvatar, { backgroundColor: color + "22", borderColor: color }]}>
@@ -431,7 +433,7 @@ function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount 
       </View>
       {rating ? (
         <View style={styles.ratingChip}>
-          <Ionicons name="star" size={12} color="#F59E0B" />
+          <Ionicons name="star" size={12} color={colors.status.pending} />
           <TText variant="label" weight="extraBold" style={{ marginLeft: 2 }}>{Number(rating).toFixed(1)}</TText>
         </View>
       ) : null}
@@ -439,9 +441,11 @@ function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount 
   );
 }
 
-function Separator() { return <View style={styles.separator} />; }
+function Separator() { const colors = useThemedColors(); const styles = makeStyles(colors); return <View style={styles.separator} />; }
 
 function FinRow({ label, value, bold, tint, last }: { label: string; value: string; bold?: boolean; tint?: string; last?: boolean }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={[styles.finRow, !last && { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }]}>
       <TText variant="caption" color={colors.neutrals.textSecondary}>{label}</TText>
@@ -450,7 +454,7 @@ function FinRow({ label, value, bold, tint, last }: { label: string; value: stri
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   backBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -461,18 +465,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   refChip: { alignSelf: "center", flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.1)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, marginTop: 10 },
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, backgroundColor: c.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
-  actorsBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, paddingHorizontal: spacing.md },
+  actorsBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: spacing.md },
   actorRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
   actorAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 2 },
-  separator: { height: 1, backgroundColor: colors.neutrals.border },
-  ratingChip: { flexDirection: "row", alignItems: "center", backgroundColor: "#FEF3C7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.full },
+  separator: { height: 1, backgroundColor: c.neutrals.border },
+  ratingChip: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.goldSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radii.full },
   sectionTitle: { letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8, marginLeft: 4 },
-  finBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, paddingHorizontal: spacing.md },
+  finBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: spacing.md },
   finRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 },
-  progressBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md },
-  codeStrip: { flexDirection: "row", alignItems: "center", backgroundColor: "#E6F8F0", borderWidth: 1, borderColor: "#10B981", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md },
-  codeStripValue: { letterSpacing: 4, color: "#065F46", fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
+  progressBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md },
+  codeStrip: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.successSoft, borderWidth: 1, borderColor: c.status.success, borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md },
+  codeStripValue: { letterSpacing: 4, color: c.status.success, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
 
 });

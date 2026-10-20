@@ -22,6 +22,7 @@ const SERVICES = [
 
 export default function PaybidDashboard() {
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [data, setData] = useState<any>(null);
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
@@ -123,7 +124,7 @@ export default function PaybidDashboard() {
             </View>
             {/* Toggle dispo */}
             <TouchableOpacity onPress={toggleAvail} style={[styles.statusPill, { backgroundColor: available ? "rgba(255,165,0,0.32)" : "rgba(255,255,255,0.18)" }]}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: available ? "#FFA500" : "#9CA3AF", marginRight: 6 }} />
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary, marginRight: 6 }} />
               <TText variant="label" weight="extraBold" color="white">{available ? "EN LIGNE" : "HORS LIGNE"}</TText>
             </TouchableOpacity>
           </View>
@@ -162,18 +163,13 @@ export default function PaybidDashboard() {
           </View>
         </View>
 
-        {/* ===== 4 quick actions — palette HARMONISÉE (item 9) ===== */}
-        <View style={styles.quickRow}>
-          <QuickAction icon="qr-code" color="#6366F1" label="Scanner" onPress={() => router.push("/paybid/scan" as any)} />
-          <QuickAction icon="cash" color="#10B981" label="Déclarer les espèces" onPress={() => router.push("/paybid/cash" as any)} />
-          <QuickAction icon="arrow-up-circle" color="#F59E0B" label="Verser au siège" onPress={() => router.push("/paybid/float" as any)} />
-          <QuickAction icon="trophy" color="#EC4899" label="Gains" onPress={() => router.push("/paybid/(tabs)/earnings" as any)} />
-        </View>
+        {/* ===== SECTION PRINCIPALE — opérations métier de l'agent ===== */}
+        <TText variant="subtitle" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Mes opérations</TText>
 
         {/* ===== CTA "Offres en temps réel" — design INCHANGÉ, juste l'icône à gauche passe en MARRON (item 2) ===== */}
-        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions" as any)} style={{ marginTop: spacing.xl }}>
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions" as any)}>
           <LinearGradient
-            colors={hasLiveBids ? ["#FFA500", "#F59E0B"] : [paybidColors.primary.base, paybidColors.primary.dark]}
+            colors={hasLiveBids ? [paybidColors.primary.base, paybidColors.status.pending] : [paybidColors.primary.base, paybidColors.primary.dark]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={styles.liveCta}
           >
@@ -195,10 +191,10 @@ export default function PaybidDashboard() {
           </LinearGradient>
         </TouchableOpacity>
 
-        {/* ===== Mes dernières missions ===== */}
-        <View style={{ marginTop: spacing.xl }}>
+        {/* ===== Transferts assignés — à payer (missions) ===== */}
+        <View style={{ marginTop: spacing.lg }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Mes dernières missions</TText>
+            <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Transferts assignés — à payer</TText>
             <TouchableOpacity onPress={() => router.push("/paybid/(tabs)/transfers" as any)}>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Voir plus</TText>
             </TouchableOpacity>
@@ -233,6 +229,35 @@ export default function PaybidDashboard() {
           )}
         </View>
 
+        {/* ===== Opérations au guichet — encaissement / décaissement ===== */}
+        <View style={{ marginTop: spacing.xl }}>
+          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Opérations au guichet</TText>
+          <View style={styles.guichetOpsRow}>
+            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashin" as any)}>
+              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.success }]}>
+                <Ionicons name="arrow-down-circle" size={20} color="white" />
+              </View>
+              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Encaissement</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Recharger un compte client</TText>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashout" as any)}>
+              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.error }]}>
+                <Ionicons name="arrow-up-circle" size={20} color="white" />
+              </View>
+              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Décaissement</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Payer retrait ou transfert</TText>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ===== 4 quick actions — palette HARMONISÉE (item 9) ===== */}
+        <View style={styles.quickRow}>
+          <QuickAction icon="qr-code" color="#6366F1" label="Scanner" onPress={() => router.push("/paybid/scan" as any)} />
+          <QuickAction icon="cash" color={paybidColors.status.success} label="Déclarer les espèces" onPress={() => router.push("/paybid/cash" as any)} />
+          <QuickAction icon="arrow-up-circle" color={paybidColors.status.pending} label="Verser au siège" onPress={() => router.push("/paybid/float" as any)} />
+          <QuickAction icon="trophy" color="#EC4899" label="Gains" onPress={() => router.push("/paybid/(tabs)/earnings" as any)} />
+        </View>
+
         {/* ===== Services (parité SendBID — conteneur brown, items white) ===== */}
         <View style={{ marginTop: spacing.xl }}>
           <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Services</TText>
@@ -256,7 +281,10 @@ export default function PaybidDashboard() {
 }
 
 function QuickAction({ icon, color, label, onPress }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return (
+
     <TouchableOpacity style={styles.quickBtn} onPress={onPress} activeOpacity={0.7}>
       <View style={[styles.quickIcon, { backgroundColor: color }]}>
         <Ionicons name={icon} size={20} color="white" />
@@ -266,12 +294,12 @@ function QuickAction({ icon, color, label, onPress }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", marginBottom: spacing.md, gap: 8 },
-  avatar: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatar: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImg: { width: "100%", height: "100%" },
-  notifBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: paybidColors.neutrals.surface, borderWidth: 1, borderColor: paybidColors.neutrals.border, alignItems: "center", justifyContent: "center" },
-  badge: { position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: paybidColors.status.error, alignItems: "center", justifyContent: "center" },
+  notifBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
+  badge: { position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.status.error, alignItems: "center", justifyContent: "center" },
 
   // Hero CAISSE card
   heroCard: { borderRadius: radii.xxl, paddingHorizontal: spacing.md, paddingVertical: spacing.md, overflow: "hidden" },
@@ -287,6 +315,11 @@ const styles = StyleSheet.create({
   kpiCol: { flex: 1, alignItems: "center" },
   kpiSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
 
+  // Opérations au guichet — encaissement / décaissement
+  guichetOpsRow: { flexDirection: "row", gap: 10 },
+  guichetOpBtn: { flex: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 8, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
+  guichetOpIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+
   // Quick actions transparentes
   quickRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: spacing.md },
   quickBtn: { flex: 1, alignItems: "center", backgroundColor: "transparent", paddingVertical: 8 },
@@ -295,13 +328,13 @@ const styles = StyleSheet.create({
   // Live CTA
   liveCta: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.xl, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   liveIconWrap: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
-  liveBlinker: { position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: "#EF4444", top: -2, right: -2, borderWidth: 2, borderColor: "white" },
+  liveBlinker: { position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: paybidColors.status.error, top: -2, right: -2, borderWidth: 2, borderColor: c.neutrals.surface },
   liveBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.25)", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
 
   // Mes missions
-  row: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, marginBottom: 8 },
+  row: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
   rowIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", padding: spacing.lg, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  empty: { alignItems: "center", padding: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
 
   // Services brown container — fond MARRON UNI #54280f (item 1)
   servicesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, backgroundColor: "#54280f", borderRadius: radii.xl, borderWidth: 1, borderColor: "#3D1C0A", padding: 8 },

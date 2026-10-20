@@ -11,8 +11,11 @@ import { api } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
+import { useThemedPaybidColors } from "../../src/themeContext";
 
 export default function PaybidAgencyOps() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [ops, setOps] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,8 +49,8 @@ export default function PaybidAgencyOps() {
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         {error ? (
           <View style={styles.empty}>
-            <Ionicons name="alert-circle-outline" size={42} color="#B91C1C" />
-            <TText variant="caption" color="#B91C1C" style={{ marginTop: 8, textAlign: "center" }}>{error}</TText>
+            <Ionicons name="alert-circle-outline" size={42} color={paybidColors.status.error} />
+            <TText variant="caption" color={paybidColors.status.error} style={{ marginTop: 8, textAlign: "center" }}>{error}</TText>
           </View>
         ) : ops.length === 0 ? (
           <View style={styles.empty}>
@@ -70,9 +73,9 @@ export default function PaybidAgencyOps() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   empty: { alignItems: "center", padding: 40 },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: c.neutrals.border },
 });

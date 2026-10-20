@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
+import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, Alert, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,6 +7,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
+import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { colors, spacing, radii } from "../../src/theme";
@@ -155,11 +156,21 @@ export default function AddBeneficiary() {
         <View style={{ flex: 1 }}><Input testID="ben-first" label="Prénom *" value={firstName} onChangeText={setFirstName} icon="person-outline" /></View>
         <View style={{ flex: 1 }}><Input testID="ben-last" label="Nom *" value={lastName} onChangeText={setLastName} icon="person-outline" /></View>
       </View>
-      <Input testID="ben-email" label="Email (optionnel)" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
-      <Input testID="ben-phone" label="Téléphone *" value={phone} onChangeText={setPhone} icon="call-outline" keyboardType="phone-pad" />
+      <Input testID="ben-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+      <PhoneFieldSplit
+        testID="ben-phone"
+        label="Numéro de téléphone *"
+        value={phone}
+        onChange={setPhone}
+        countryHint={country?.country_code}
+        onCountryAutoFilled={(code) => {
+          const selected = corridors.find((item) => item.country_code === code);
+          if (selected) setCountry(selected);
+        }}
+      />
+      <Input testID="ben-address" label="Adresse" value={address} onChangeText={setAddress} icon="home-outline" multiline />
 
-      {/* Pays — autocomplete obligatoire */}
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>Pays *</TText>
+      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays *</TText>
       <TouchableOpacity testID="ben-country-pick" style={styles.selector} onPress={() => setShowCountry(true)}>
         {country ? (
           <TText variant="body" weight="semiBold">{country.flag} {country.country_name} ({country.country_code})</TText>
@@ -169,24 +180,25 @@ export default function AddBeneficiary() {
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
 
-      {/* Ville — autocomplete obligatoire */}
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>Ville *</TText>
-      <TouchableOpacity
-        testID="ben-city-pick"
-        style={[styles.selector, !country && { opacity: 0.5 }]}
-        onPress={() => country && setShowCity(true)}
-        disabled={!country}
-      >
-        {city ? (
-          <TText variant="body" weight="semiBold">{city}</TText>
-        ) : (
-          <TText variant="body" color={colors.neutrals.textTertiary}>{country ? "Sélectionner une ville" : "Choisir d'abord un pays"}</TText>
-        )}
-        <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-      </TouchableOpacity>
-
-      <Input testID="ben-address" label="Adresse (optionnel)" value={address} onChangeText={setAddress} icon="home-outline" multiline />
-      <Input testID="ben-pobox" label="Boîte postale (optionnel)" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" />
+      <View style={[styles.twoColumns, { marginTop: spacing.md }]}>
+        <View style={{ flex: 1 }}>
+          <Input testID="ben-pobox" label="Boîte postale" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Ville *</TText>
+          <TouchableOpacity
+            testID="ben-city-pick"
+            style={[styles.selector, !country && { opacity: 0.5 }]}
+            onPress={() => country && setShowCity(true)}
+            disabled={!country}
+          >
+            <TText variant="body" weight={city ? "semiBold" : "regular"} color={city ? colors.neutrals.textPrimary : colors.neutrals.textTertiary} numberOfLines={1} style={{ flex: 1 }}>
+              {city || (country ? "Sélectionner" : "Pays d’abord")}
+            </TText>
+            <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Mode de remise par défaut */}
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>Mode de remise par défaut</TText>
@@ -202,8 +214,8 @@ export default function AddBeneficiary() {
               onPress={() => setDefaultMode(m.key as any)}
               style={[styles.modePill, active && styles.modePillActive, !supported && { opacity: 0.4 }]}
             >
-              <Ionicons name={m.icon} size={16} color={active ? "white" : colors.primary.base} />
-              <TText variant="caption" weight="extraBold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>
+              <Ionicons name={m.icon} size={22} color={active ? "white" : colors.primary.base} />
+              <TText variant="label" weight="extraBold" align="center" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginTop: 7, lineHeight: 15 }} numberOfLines={2}>
                 {m.label}
               </TText>
             </TouchableOpacity>
@@ -222,7 +234,7 @@ export default function AddBeneficiary() {
           </View>
           <Input testID="ben-bank-name" label="Nom de la banque *" value={bankName} onChangeText={setBankName} icon="business-outline" />
           <Input testID="ben-iban" label="IBAN / RIB *" value={iban} onChangeText={(v) => setIban(v.toUpperCase())} icon="card-outline" autoCapitalize="characters" />
-          <Input testID="ben-bic" label="BIC / SWIFT (optionnel)" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" />
+          <Input testID="ben-bic" label="BIC / SWIFT" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" />
         </View>
       ) : null}
 
@@ -362,13 +374,14 @@ const styles = StyleSheet.create({
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     backgroundColor: colors.neutrals.surface, borderRadius: radii.xl,
     borderWidth: 1, borderColor: colors.neutrals.border,
-    paddingHorizontal: spacing.lg, height: 52,
+    paddingHorizontal: spacing.md, height: 52,
   },
+  twoColumns: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   modePill: {
-    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
+    flex: 1, minHeight: 82, alignItems: "center", justifyContent: "center",
     backgroundColor: colors.neutrals.surface, borderRadius: radii.lg,
     borderWidth: 1.5, borderColor: colors.neutrals.border,
-    paddingVertical: 12,
+    paddingVertical: 10, paddingHorizontal: 4,
   },
   modePillActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
   modeBox: {

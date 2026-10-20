@@ -9,7 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { SendBidLogo } from "../../src/components/Logo";
-import { api } from "../../src/api";
+import { api, BASE } from "../../src/api";
+import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
@@ -23,8 +24,10 @@ import { useThemedColors } from "../../src/themeContext";
 export default function OfficialReceipt() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
   const router = useRouter();
+  const token = useAuth((s) => s.token);
   const [tx, setTx] = useState<any>(null);
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export default function OfficialReceipt() {
   if (!tx) return null;
 
   const status = tx.status as string;
-  const statusColor = status === "COMPLETED" ? "#10B981" : status === "FAILED" ? "#EF4444" : "#F59E0B";
+  const statusColor = status === "COMPLETED" ? colors.status.success : status === "FAILED" ? colors.status.error : colors.status.pending;
   const statusLabel = status === "COMPLETED" ? "Terminé" : status === "FAILED" ? "Échec" : "En cours";
 
   const share = async () => {
@@ -47,13 +50,13 @@ export default function OfficialReceipt() {
   };
 
   const downloadPDF = () => {
-    const url = `${process.env.EXPO_PUBLIC_BACKEND_URL || ""}/api/transfers/${tx.id}/receipt-pdf`;
+    const url = `${BASE}/api/transfers/${tx.id}/receipt-pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
     Linking.openURL(url);
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
+      <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
@@ -110,14 +113,14 @@ export default function OfficialReceipt() {
           <Divider />
 
           {/* EXPÉDITEUR */}
-          <SectionTitle label="EXPÉDITEUR" icon="person-outline" color="#3B82F6" />
+          <SectionTitle label="EXPÉDITEUR" icon="person-outline" color={colors.status.info} />
           <PaperRow label="Nom" value={tx.sender_snapshot?.full_name || "—"} />
           <PaperRow label="Pays" value={tx.sender_snapshot?.country || "—"} />
 
           <Divider />
 
           {/* BÉNÉFICIAIRE */}
-          <SectionTitle label="BÉNÉFICIAIRE" icon="people-outline" color="#10B981" />
+          <SectionTitle label="BÉNÉFICIAIRE" icon="people-outline" color={colors.status.success} />
           <PaperRow label="Nom" value={tx.beneficiary?.full_name || "—"} />
           <PaperRow label="Pays" value={tx.destination_country || "—"} />
           {tx.beneficiary?.phone ? <PaperRow label="Téléphone" value={tx.beneficiary.phone} /> : null}
@@ -125,14 +128,14 @@ export default function OfficialReceipt() {
           <Divider />
 
           {/* FINANCIER */}
-          <SectionTitle label="FINANCIER" icon="cash-outline" color="#F59E0B" />
+          <SectionTitle label="FINANCIER" icon="cash-outline" color={colors.status.pending} />
           <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <PaperRow label="Taux de change" value={Number(tx.fx_rate || 0).toFixed(4)} />
           <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
           <View style={styles.receivedRow}>
             <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary}>REÇU PAR LE BÉNÉFICIAIRE</TText>
-            <TText variant="title" weight="extraBold" color="#10B981" style={{ marginTop: 4 }}>
+            <TText variant="title" weight="extraBold" color={colors.status.success} style={{ marginTop: 4 }}>
               {Number(tx.receive_amount).toFixed(0)} {tx.destination_currency}
             </TText>
           </View>
@@ -188,7 +191,7 @@ export default function OfficialReceipt() {
             title="PDF"
             icon="download-outline"
             onPress={downloadPDF}
-            style={{ flex: 1, backgroundColor: "#10B981" }}
+            style={{ flex: 1, backgroundColor: colors.accent.base }}
           />
         </View>
       </ScrollView>
@@ -197,6 +200,8 @@ export default function OfficialReceipt() {
 }
 
 function PaperRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={styles.prow}>
       <TText variant="caption" color={colors.neutrals.textSecondary}>{label}</TText>
@@ -206,6 +211,8 @@ function PaperRow({ label, value, bold }: { label: string; value: string; bold?:
 }
 
 function SectionTitle({ label, icon, color }: { label: string; icon: keyof typeof Ionicons.glyphMap; color: string }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={styles.secTitle}>
       <View style={[styles.secIcon, { backgroundColor: color + "22" }]}>
@@ -218,9 +225,11 @@ function SectionTitle({ label, icon, color }: { label: string; icon: keyof typeo
   );
 }
 
-function Divider() { return <View style={styles.divider} />; }
+function Divider() { const colors = useThemedColors(); const styles = makeStyles(colors); return <View style={styles.divider} />; }
 
 function NotchRow({ top }: { top?: boolean }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={[styles.notchRow, top ? { top: -10 } : { bottom: -10 }]}>
       {Array.from({ length: 16 }).map((_, i) => (
@@ -230,16 +239,16 @@ function NotchRow({ top }: { top?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   heroBody: { alignItems: "center", marginTop: spacing.md },
   logoChip: { width: 56, height: 56, borderRadius: radii.lg, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" },
-  sheet: { flex: 1, backgroundColor: colors.neutrals.background },
+  sheet: { flex: 1, backgroundColor: c.neutrals.background },
   sheetInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
   paper: {
-    backgroundColor: "white",
+    backgroundColor: c.neutrals.surface,
     borderRadius: 16,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
@@ -249,14 +258,14 @@ const styles = StyleSheet.create({
   },
   paperHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  divider: { height: 1, backgroundColor: colors.neutrals.border, marginVertical: spacing.md, borderStyle: "dashed", borderWidth: 0.5, borderColor: colors.neutrals.border },
+  divider: { height: 1, backgroundColor: c.neutrals.border, marginVertical: spacing.md, borderStyle: "dashed", borderWidth: 0.5, borderColor: c.neutrals.border },
   prow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
   secTitle: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
   secIcon: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  receivedRow: { backgroundColor: "#E6F8F0", padding: spacing.md, borderRadius: radii.lg, alignItems: "center", marginTop: 8 },
+  receivedRow: { backgroundColor: c.overlays.successSoft, padding: spacing.md, borderRadius: radii.lg, alignItems: "center", marginTop: 8 },
   qrWrap: { flexDirection: "row", alignItems: "center" },
-  qrBox: { width: 140, height: 140, backgroundColor: "white", padding: 6, borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  qrBox: { width: 140, height: 140, backgroundColor: "white", padding: 6, borderWidth: 1, borderColor: c.neutrals.border, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   mono: { fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
   notchRow: { position: "absolute", left: 8, right: 8, flexDirection: "row", justifyContent: "space-between" },
-  notch: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.neutrals.background },
+  notch: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.neutrals.background },
 });

@@ -199,6 +199,50 @@ class TestV7ChannelOtpFlow:
         user = r2.json().get("user", {})
         assert user.get("has_pin") is True
 
+    def test_10_change_verification_email_and_verify(self, session, fresh_user):
+        new_email = f"changed_{_rand_suffix()}@example.com"
+        r = session.post(
+            f"{API}/auth/change-verification-contact",
+            headers=_auth(fresh_user["token"]),
+            json={"contact_type": "email", "value": new_email},
+            timeout=20,
+        )
+        assert r.status_code == 200, r.text
+        code = r.json().get("dev_otp")
+        assert code
+        verified = session.post(
+            f"{API}/auth/verify-email-otp",
+            headers=_auth(fresh_user["token"]),
+            json={"code": code},
+            timeout=20,
+        )
+        assert verified.status_code == 200, verified.text
+        me = session.get(f"{API}/auth/me", headers=_auth(fresh_user["token"]), timeout=15).json()["user"]
+        assert me["email"] == new_email
+        assert me["email_verified"] is True
+
+    def test_11_change_verification_phone_and_verify(self, session, fresh_user):
+        new_phone = _rand_phone()
+        r = session.post(
+            f"{API}/auth/change-verification-contact",
+            headers=_auth(fresh_user["token"]),
+            json={"contact_type": "phone", "value": new_phone},
+            timeout=20,
+        )
+        assert r.status_code == 200, r.text
+        code = r.json().get("dev_otp")
+        assert code
+        verified = session.post(
+            f"{API}/auth/verify-phone-otp",
+            headers=_auth(fresh_user["token"]),
+            json={"code": code},
+            timeout=20,
+        )
+        assert verified.status_code == 200, verified.text
+        me = session.get(f"{API}/auth/me", headers=_auth(fresh_user["token"]), timeout=15).json()["user"]
+        assert me["phone"] == new_phone
+        assert me["phone_verified"] is True
+
 
 # ---------------------------------------------------------------------------
 # 2) mark-verification-popup-shown — idempotent

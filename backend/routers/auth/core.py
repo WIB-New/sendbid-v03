@@ -179,3 +179,44 @@ async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user))
     await db.users.update_one({"id": user["id"]}, {"$set": patch})
     fresh = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
     return {"ok": True, "user": clean_doc(fresh)}
+
+
+class BeneficiaryPrefillIn(BaseModel):
+    phone: str
+    country: Optional[str] = None
+
+
+@router.post("/beneficiary-prefill", dependencies=[Depends(rate_limit("auth:prefill", 10, 60))])
+async def beneficiary_prefill(payload: BeneficiaryPrefillIn):
+    """Pré-remplissage d'inscription pour un bénéficiaire sans compte.
+
+    Si une fiche bénéficiaire existe avec ce numéro (match normalisé E.164 /
+    suffixe), on renvoie uniquement les champs d'identité/adresse — jamais
+    l'identité de l'expéditeur ni de détails financiers. Rate-limité contre
+    l'énumération.
+    """
+    from services.phone import phone_match_digits, phones_match
+    digits = phone_match_digits(payload.phone)
+    if len(digits) < 8:
+        return {"found": False}
+    tail = digits[-9:] if len(digits) >= 9 else digits
+    import re as _re
+    candidates = await db.beneficiaries.find(
+        {"$or": [
+            {"phone_digits": {"$regex": _re.escape(tail) + "$"}},
+            {"phone": {"$regex": _re.escape(tail) + "$"}},
+        ]},
+        {"_id": 0, "full_name": 1, "first_name": 1, "last_name": 1,
+         "city": 1, "country": 1, "phone": 1, "phone_digits": 1},
+    ).to_list(10)
+    for b in candidates:
+        if phones_match(b.get("phone") or b.get("phone_digits"), payload.phone):
+            return {
+                "found": True,
+                "first_name": b.get("first_name"),
+                "last_name": b.get("last_name"),
+                "full_name": b.get("full_name"),
+                "city": b.get("city"),
+                "country": b.get("country"),
+            }
+    return {"found": False}

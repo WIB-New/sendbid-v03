@@ -66,6 +66,33 @@ export default function SignUp() {
     },
   });
 
+  // Pré-remplissage bénéficiaire : si le numéro correspond à une fiche
+  // créée par un expéditeur (transfert espèces en cours), on pré-remplit
+  // l'identité et la ville. Jamais d'écrasement d'un champ déjà saisi.
+  useEffect(() => {
+    if (!phoneField.valid || !phoneField.e164) return;
+    let cancelled = false;
+    api.post("/auth/beneficiary-prefill", { phone: phoneField.e164 })
+      .then((r) => {
+        if (cancelled || !r.data?.found) return;
+        const d = r.data;
+        if (d.first_name) setFirstName((v) => (v.trim() ? v : d.first_name));
+        if (d.last_name) setLastName((v) => (v.trim() ? v : d.last_name));
+        if (!d.first_name && d.full_name) {
+          const parts = String(d.full_name).trim().split(/\s+/);
+          setFirstName((v) => (v.trim() ? v : parts[0] || ""));
+          setLastName((v) => (v.trim() ? v : parts.slice(1).join(" ")));
+        }
+        if (d.city) setCity((v) => (v.trim() ? v : d.city));
+        if (d.country) {
+          const m = countries.find((c) => c.country_code === d.country);
+          if (m) setCountry((v) => (v ? v : m));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [phoneField.valid, phoneField.e164, countries]);
+
   // Changement de pays : maj indicatif (via phoneField), on vide la ville
   // et le numéro déjà saisi est revalidé par le hook.
   const pickCountry = (item: Country) => {
@@ -170,10 +197,10 @@ export default function SignUp() {
   return (
     <Screen title={t("auth2.signupTitle")} back>
       <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md }}>
-        Rejoignez SENDBID
+        {t("auth2.signupTitle")}
       </TText>
       <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.xl }}>
-        Créez votre compte en 60 secondes. Vérifications email & téléphone après création du PIN.
+        {t("auth2.signupSubtitle")}
       </TText>
 
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -185,7 +212,7 @@ export default function SignUp() {
         </View>
       </View>
 
-      <Input testID="signup-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+      <Input testID="signup-email" label={t("auth2.email")} value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
 
       {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
       <TouchableOpacity testID="signup-country" onPress={() => setShowCountry(true)} activeOpacity={0.8}
@@ -193,7 +220,7 @@ export default function SignUp() {
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="globe-outline" size={20} color={colors.neutrals.textSecondary} />
           <TText style={{ marginLeft: 10 }} color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-            {country ? `${country.flag || ""} ${country.country_name} (${country.country_code})` : "Pays de résidence"}
+            {country ? `${country.flag || ""} ${country.country_name} (${country.country_code})` : t("auth2.country")}
           </TText>
         </View>
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
@@ -220,11 +247,11 @@ export default function SignUp() {
           <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
         </TouchableOpacity>
       ) : (
-        <Input testID="signup-city" label="Ville" value={city} onChangeText={setCity} onBlur={() => setCityTouched(true)} icon="location-outline" placeholder={country ? `Ville (${country.country_name})` : "Ex: Paris"} />
+        <Input testID="signup-city" label={t("paybid.city")} value={city} onChangeText={setCity} onBlur={() => setCityTouched(true)} icon="location-outline" placeholder={country ? `Ville (${country.country_name})` : "Ex: Paris"} />
       )}
 
       <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
-      <Input testID="signup-password-confirm" label="Confirmer le mot de passe" value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />
+      <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />
 
       <View style={{ flexDirection: "row", gap: 4, marginBottom: spacing.sm }}>
         {[0, 1, 2, 3].map((i) => (
@@ -242,18 +269,18 @@ export default function SignUp() {
           {terms ? <Ionicons name="checkmark" size={16} color="white" /> : null}
         </View>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1, marginLeft: 10 }}>
-          J&apos;accepte les <TText variant="caption" weight="bold" color={colors.primary.base}>Conditions Générales d&apos;Utilisation</TText> et la <TText variant="caption" weight="bold" color={colors.primary.base}>Politique de Confidentialité</TText>.
+          {t("auth2.termsAccept")}
         </TText>
       </TouchableOpacity>
 
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
 
-      <Button testID="signup-submit" title="Créer mon compte" onPress={submit} loading={loading} disabled={!canSubmit} />
+      <Button testID="signup-submit" title={t("auth2.createAccount")} onPress={submit} loading={loading} disabled={!canSubmit} />
 
       <View style={{ flexDirection: "row", justifyContent: "center", marginTop: spacing.lg }}>
-        <TText variant="caption" color={colors.neutrals.textSecondary}>Déjà un compte ? </TText>
+        <TText variant="caption" color={colors.neutrals.textSecondary}>{t("auth2.alreadyAccount")} </TText>
         <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
-          <TText variant="caption" weight="bold" color={colors.primary.base}>Se connecter</TText>
+          <TText variant="caption" weight="bold" color={colors.primary.base}>{t("welcome.logIn")}</TText>
         </TouchableOpacity>
       </View>
 
@@ -277,7 +304,7 @@ export default function SignUp() {
             <TouchableOpacity testID="signup-country-close" onPress={() => setShowCountry(false)} style={{ padding: 6 }}>
               <Ionicons name="close" size={26} />
             </TouchableOpacity>
-            <TText weight="extraBold" style={{ marginLeft: 8 }}>Sélectionner un pays</TText>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>{t("home.selectCountry")}</TText>
           </View>
           <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>

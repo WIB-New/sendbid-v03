@@ -270,6 +270,98 @@ async def seed_demo_data():
         })
         await db.wallets.insert_one({"id": gen_id(), "user_id": runner_user_id, "balance": 850.0, "currency": "EUR", "created_at": iso(now_utc())})
 
+    # ── Agence démo PAYBID : responsable + guichets + contrôleur ──
+    # Le responsable = responsable@paybid.app — rôle "agent" obligatoire :
+    # l'app PAYBID et les endpoints /agent/* exigent user.role == "agent".
+    # Chaque guichet a son compte, sa caisse (agent_floats), ses opérations.
+    if not await db.users.find_one({"email": "responsable@paybid.app"}):
+        resp_user_id = gen_id()
+        resp_agent_id = gen_id()
+        await db.users.insert_one({
+            "id": resp_user_id, "profile_id": "PBHQ01", "email": "responsable@paybid.app",
+            "phone": "+221771000000", "full_name": "Responsable Agence Dakar",
+            "password_hash": hash_password("Resp@123!"),
+            "pin_hash": hash_password("123456"), "pin_attempts": 0, "pin_locked_until": None,
+            "email_verified": True, "phone_verified": True,
+            "kyc_tier": 3, "kyc_status": "verified",
+            "biometric_enabled": False, "biometric_token": None,
+            "avatar_url": None, "language": "fr", "theme": "light",
+            "notif_prefs": {"push": True, "email": True, "sms": False},
+            "role": "agent", "agent_id": resp_agent_id,
+            "created_at": iso(now_utc()),
+        })
+        await db.agents.insert_one({
+            "id": resp_agent_id, "user_id": resp_user_id, "profile_id": "PBHQ01",
+            "full_name": "Responsable Agence Dakar", "legal_name": "Agence Dakar Centre",
+            "agency_name": "Agence Dakar Centre",
+            "city": "Dakar", "country": "SN", "country_code": "SN",
+            "address": "Plateau, Av. Lamine Guèye",
+            "lat": 14.6937, "lng": -17.4441,
+            "rating": 4.7, "transfers_count": 320,
+            "available": True, "kyc_tier": 3, "kyc_status": "verified",
+            "status": "approved", "agent_type": "super_agent",
+            "float_currency": "XOF",
+            "created_at": iso(now_utc()),
+        })
+        await db.agent_floats.insert_one({
+            "id": gen_id(), "agent_id": resp_agent_id, "currency": "XOF",
+            "balance": 500000.0, "declared_at": iso(now_utc()),
+            "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
+        })
+        await db.wallets.insert_one({"id": gen_id(), "user_id": resp_user_id, "balance": 0.0, "currency": "EUR", "created_at": iso(now_utc())})
+        logger.info("[seed] Agence démo — responsable créé : responsable@paybid.app (super_agent)")
+
+    hq_agent = await db.agents.find_one({"profile_id": "PBHQ01"}, {"id": 1})
+    if hq_agent:
+        # Guichets (collaborateurs rattachés — caisse propre chacun)
+        for i, g in enumerate([
+            {"email": "guichet1@paybid.app", "pwd": "Guichet@123!", "name": "Ousmane Ba",
+             "phone": "+221771000001", "label": "Guichet 1 — Accueil", "float": 150000.0, "pid": "PBG001"},
+            {"email": "guichet2@paybid.app", "pwd": "Guichet@123!", "name": "Aïda Fall",
+             "phone": "+221771000002", "label": "Guichet 2 — Encaissements", "float": 200000.0, "pid": "PBG002"},
+            {"email": "controleur@paybid.app", "pwd": "Ctrl@123!", "name": "Seydou Ndiaye",
+             "phone": "+221771000003", "label": None, "float": None, "pid": "PBCT01", "controller": True},
+        ]):
+            if not await db.users.find_one({"email": g["email"]}):
+                uid, aid = gen_id(), gen_id()
+                await db.users.insert_one({
+                    "id": uid, "profile_id": g["pid"], "email": g["email"],
+                    "phone": g["phone"], "full_name": g["name"],
+                    "password_hash": hash_password(g["pwd"]),
+                    "pin_hash": hash_password("123456"), "pin_attempts": 0, "pin_locked_until": None,
+                    "email_verified": True, "phone_verified": True,
+                    "kyc_tier": 2, "kyc_status": "verified",
+                    "biometric_enabled": False, "biometric_token": None,
+                    "avatar_url": None, "language": "fr", "theme": "light",
+                    "notif_prefs": {"push": True, "email": True, "sms": False},
+                    "role": "agent", "agent_id": aid,
+                    "created_at": iso(now_utc()),
+                })
+                await db.agents.insert_one({
+                    "id": aid, "user_id": uid, "profile_id": g["pid"],
+                    "full_name": g["name"],
+                    "agency_name": "Agence Dakar Centre",
+                    "city": "Dakar", "country": "SN", "country_code": "SN",
+                    "available": True, "kyc_tier": 2, "kyc_status": "verified",
+                    "status": "approved",
+                    "agent_type": "controller" if g.get("controller") else "guichet",
+                    "parent_agent_id": hq_agent["id"],
+                    "guichet_label": g.get("label"),
+                    "float_currency": "XOF",
+                    "created_at": iso(now_utc()),
+                })
+                if g.get("float") is not None:
+                    await db.agent_floats.insert_one({
+                        "id": gen_id(), "agent_id": aid, "currency": "XOF",
+                        "balance": g["float"], "declared_at": iso(now_utc()),
+                        "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
+                    })
+                await db.wallets.insert_one({
+                    "id": gen_id(), "user_id": uid, "balance": 0.0, "currency": "EUR",
+                    "created_at": iso(now_utc()),
+                })
+                logger.info(f"[seed] Agence démo — compte créé : {g['email']} ({'contrôleur' if g.get('controller') else 'guichet'})")
+
     # Client démo "demo@sendbid.app" — KYC Silver, wallet 500 €
     if not await db.users.find_one({"email": "demo@sendbid.app"}):
         demo2_id = gen_id()

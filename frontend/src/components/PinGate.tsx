@@ -56,7 +56,7 @@ type Props = {
    * Si fourni, le PIN saisi sera renvoyé au parent via onSuccess(pin) au lieu d'être vérifié par /auth/verify-pin.
    * Utile pour les endpoints (transfer/confirm, wallet/p2p…) qui acceptent déjà le PIN dans le payload.
    */
-  returnPinToCaller?: (pin: string) => void;
+  returnPinToCaller?: (pin: string, transactionToken?: string) => void;
 };
 
 export function PinGate({
@@ -105,19 +105,20 @@ export function PinGate({
         cancelLabel: "Annuler",
       });
       if (r.success) {
-        // Biométrie OK → on considère l'utilisateur authentifié localement
-        if (returnPinToCaller) {
-          // On ne connaît pas le PIN ; le caller doit avoir une voie sans PIN (sinon désactiver allowBiometric)
-          // Pour les flows qui exigent un PIN serveur, ce cas est un no-op : on bascule sur la saisie PIN.
+        const biometricToken = await secureGet(BIO_TOKEN_KEY);
+        if (!biometricToken) {
           setBioAvailable(false);
-          setErr(null);
+          return;
+        }
+        const { data } = await api.post("/auth/biometric-verify", { biometric_token: biometricToken });
+        if (returnPinToCaller) {
+          returnPinToCaller("", data.transaction_token);
         } else {
           onSuccess();
         }
       }
-    } catch {
-      // L'utilisateur peut annuler → on reste sur l'écran PIN
-      setErr(null);
+    } catch (e: any) {
+      setErr(e?.response ? apiError(e) : null);
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ export function PinGate({
 
   // Auto-déclenchement biométrique à l'ouverture (UX fluide)
   useEffect(() => {
-    if (visible && bioAvailable && !returnPinToCaller) {
+    if (visible && bioAvailable) {
       // Délai léger pour laisser le modal s'animer
       const t = setTimeout(tryBiometric, 250);
       return () => clearTimeout(t);
@@ -190,7 +191,7 @@ export function PinGate({
             </TText>
           ) : null}
 
-          {bioAvailable && !returnPinToCaller ? (
+          {bioAvailable ? (
             <TouchableOpacity
               testID="pingate-biometric"
               onPress={tryBiometric}

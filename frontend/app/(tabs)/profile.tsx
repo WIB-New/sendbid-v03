@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Image, Alert, Platform, ScrollView, Linking } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Image, Alert, Platform, ScrollView, Linking, Modal, ActivityIndicator } from "react-native";
+import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,8 +9,24 @@ import { TText } from "../../src/components/TText";
 import { SendBidLogo } from "../../src/components/Logo";
 import { useAuth } from "../../src/store";
 import { t, useLocale } from "../../src/i18n";
-import { colors, spacing, radii } from "../../src/theme";
-import { useThemedColors } from "../../src/themeContext";
+import { spacing, radii, lightPaletteRef } from "../../src/theme";
+import { useThemeTokens } from "../../src/themeContext";
+import { api } from "../../src/api";
+import { showToast } from "../../src/toastBus";
+
+const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant || "sendbid";
+
+function isNewerVersion(latest: string, current: string): boolean {
+  const pa = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const a = pa[i] || 0, b = pb[i] || 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return false;
+}
 
 /**
  * Profil v6.0 — Pure Fintech Design (Revolut/Wise/N26 inspired)
@@ -42,10 +59,30 @@ export default function Profile() {
   // Abonnement i18n pour re-render sur changement de locale
   useLocale((s) => s.locale);
   const router = useRouter();
+  const { tokens } = useThemeTokens();
+  const colors = tokens;
+  const styles = makeStyles(tokens);
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [busy, setBusy] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{ latest: string; url: string; notes: string } | null>(null);
+
+  const checkUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const { data } = await api.get("/app-version", { params: { variant: APP_VARIANT } });
+      if (isNewerVersion(data?.latest_version, APP_VERSION)) {
+        setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
+      } else {
+        showToast(t("profile.upToDate"), "success");
+      }
+    } catch {
+      showToast("Impossible de joindre le serveur. Vérifiez votre connexion.", "error");
+    } finally { setCheckingUpdate(false); }
+  };
 
   useFocusEffect(React.useCallback(() => { refreshMe().catch(() => {}); }, [refreshMe]));
   if (!user) return null;
@@ -77,14 +114,14 @@ export default function Profile() {
 
   // Mes sections — RGPD retiré (l'action "Supprimer mon compte" est déplacée dans "Mon compte")
   const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string }[] = [
-    { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: "#022a6b" },
+    { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: colors.primary.light },
     { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings", tint: "#8B5CF6" },
-    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: "#F59E0B" },
-    { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "help-circle", tint: "#10B981" },
+    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending },
+    { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "help-circle", tint: colors.status.success },
   ];
 
   return (
-    <LinearGradient colors={["#022a6b", "#052080"]} style={{ flex: 1 }} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}>
+    <LinearGradient colors={[...colors.gradients.primary]} style={{ flex: 1 }} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}>
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         {/* Header */}
         <View style={styles.header}>
@@ -94,7 +131,7 @@ export default function Profile() {
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>
           {/* User Hero Card — fond vert unicolore (thème) */}
-          <View style={[styles.userHero, { backgroundColor: "#10B981" }]}>
+          <View style={[styles.userHero, { backgroundColor: colors.accent.base }]}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <View style={styles.avatarWrapBig}>
                 {user.avatar_url ? (
@@ -152,6 +189,22 @@ export default function Profile() {
             ))}
           </View>
 
+          {/* Mise à jour de l'application */}
+          <View style={[styles.card, { marginTop: spacing.lg }]}>
+            <TouchableOpacity testID="profile-check-update" onPress={checkUpdate} disabled={checkingUpdate} activeOpacity={0.7} style={[styles.row, { paddingVertical: 16 }]}>
+              <View style={[styles.rowIcon, { backgroundColor: colors.overlays.primarySoft, width: 44, height: 44, borderRadius: 22 }]}>
+                {checkingUpdate ? <ActivityIndicator size="small" color={colors.primary.light} /> : <Ionicons name="cloud-download-outline" size={22} color={colors.primary.light} />}
+              </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <TText variant="body" weight="extraBold">{t("profile.checkUpdate")}</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                  {t("profile.checkUpdateSubtitle", { version: APP_VERSION })}
+                </TText>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.neutrals.textTertiary} />
+            </TouchableOpacity>
+          </View>
+
           {/* Sessions actives — Zone de danger */}
           <View style={{ marginTop: spacing.lg }}>
             <View style={styles.sectionHead}>
@@ -161,25 +214,25 @@ export default function Profile() {
             </View>
             <View style={styles.card}>
               <View style={[styles.row, { paddingVertical: 16 }]}>
-                <View style={[styles.rowIcon, { backgroundColor: "rgba(16,185,129,0.18)" }]}>
-                  <Ionicons name="phone-portrait" size={20} color="#10B981" />
+                <View style={[styles.rowIcon, { backgroundColor: colors.overlays.successSoft }]}>
+                  <Ionicons name="phone-portrait" size={20} color={colors.status.success} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <TText variant="body" weight="semiBold">{t("profile.thisDevice")}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{Platform.OS === "web" ? "Web" : Platform.OS} • {t("profile.activeNow")}</TText>
                 </View>
-                <View style={styles.activeChip}><TText variant="label" weight="bold" color="#10B981">{t("profile.active")}</TText></View>
+                <View style={styles.activeChip}><TText variant="label" weight="bold" color={colors.status.success}>{t("profile.active")}</TText></View>
               </View>
               <TouchableOpacity
                 testID="logout-all-devices"
                 style={styles.disconnectAllRow}
                 onPress={() => Alert.alert(t("profile.confirmLogoutTitle"), t("profile.confirmLogoutMsg"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.confirm"), style: "destructive", onPress: onLogout }])}
               >
-                <View style={[styles.rowIcon, { backgroundColor: "rgba(239,68,68,0.12)" }]}>
-                  <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+                <View style={[styles.rowIcon, { backgroundColor: colors.overlays.errorSoft }]}>
+                  <Ionicons name="log-out-outline" size={20} color={colors.status.error} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="semiBold" color="#EF4444">{t("profile.disconnectAllDevices")}</TText>
+                  <TText variant="body" weight="semiBold" color={colors.status.error}>{t("profile.disconnectAllDevices")}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("profile.disconnectAllSubtitle")}</TText>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
@@ -215,15 +268,47 @@ export default function Profile() {
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
       </SafeAreaView>
+
+      {/* Popup mise à jour disponible */}
+      <Modal visible={!!updateInfo} transparent animationType="fade" onRequestClose={() => setUpdateInfo(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalIconWrap}>
+              <Ionicons name="rocket-outline" size={30} color={colors.primary.light} />
+            </View>
+            <TText variant="title" weight="extraBold" align="center">{t("profile.updateAvailableTitle")}</TText>
+            <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+              {t("profile.updateAvailableMsg", { latest: updateInfo?.latest || "" })}
+            </TText>
+            {updateInfo?.notes ? (
+              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{updateInfo.notes}</TText>
+            ) : null}
+            <TouchableOpacity
+              testID="update-now-btn"
+              style={styles.modalPrimaryBtn}
+              onPress={() => {
+                const url = updateInfo?.url;
+                setUpdateInfo(null);
+                if (url) Linking.openURL(url).catch(() => showToast("Impossible d'ouvrir le lien.", "error"));
+              }}
+            >
+              <TText variant="body" weight="extraBold" color="white">{t("profile.updateNow")}</TText>
+            </TouchableOpacity>
+            <TouchableOpacity style={{ marginTop: 12, paddingVertical: 6 }} onPress={() => setUpdateInfo(null)}>
+              <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>{t("profile.later")}</TText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </LinearGradient>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   iconBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   scrollInner: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 30 },
-  userCard: { backgroundColor: "white", borderRadius: radii.xxl, padding: spacing.lg },
+  userCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg },
   userHero: { borderRadius: radii.xxl, padding: spacing.xl, marginTop: spacing.sm },
   avatarWrapBig: { position: "relative" },
   avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.18)" },
@@ -234,27 +319,31 @@ const styles = StyleSheet.create({
   editBtnDark: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
   userRow: { flexDirection: "row", alignItems: "center" },
   avatarWrap: { position: "relative" },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.primary.base + "22" },
-  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: c.primary.base + "22" },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base },
   userMeta: { flexDirection: "row", marginTop: 6, gap: 6 },
   kycChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
-  lvlChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: "#FEF3C7" },
-  editBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  lvlChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: c.overlays.goldSoft },
+  editBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   sectionHead: { paddingHorizontal: spacing.sm, marginBottom: 8 },
-  card: { backgroundColor: "white", borderRadius: radii.xxl, overflow: "hidden" },
-  tocChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, borderWidth: 1, borderColor: colors.primary.base + "33" },
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, overflow: "hidden" },
+  tocChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, borderWidth: 1, borderColor: c.primary.base + "33" },
   unifiedCard: { paddingTop: 4, paddingBottom: 4 },
-  innerSectionHead: { paddingHorizontal: spacing.md, paddingTop: 14, paddingBottom: 8, borderTopWidth: 6, borderTopColor: "#F8FAFC" },
+  innerSectionHead: { paddingHorizontal: spacing.md, paddingTop: 14, paddingBottom: 8, borderTopWidth: 6, borderTopColor: c.neutrals.border },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 14 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   rowIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  activeChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: "rgba(16,185,129,0.15)" },
-  disconnectAllRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 14, borderTopWidth: 1, borderTopColor: "#F1F5F9" },
-  dangerZone: { padding: spacing.md, borderTopWidth: 1, borderTopColor: "#FEE2E2", backgroundColor: "#FEF2F2" },
-  dangerBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, marginTop: 8, backgroundColor: "white", borderRadius: radii.lg, borderWidth: 1, borderColor: "#FCA5A5" },
+  activeChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: c.overlays.successSoft },
+  disconnectAllRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.neutrals.border },
+  dangerZone: { padding: spacing.md, borderTopWidth: 1, borderTopColor: c.neutrals.border, backgroundColor: c.overlays.errorSoft },
+  dangerBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, marginTop: 8, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.status.error },
   aboutCard: { borderRadius: radii.xxl, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
   aboutLogo: { width: 36, height: 36, borderRadius: radii.lg, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
   socialRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: spacing.sm },
   socialBtn: { width: 28, height: 28, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
-  logoutBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#EF4444", paddingVertical: 16, borderRadius: radii.xxl, marginTop: spacing.lg },
+  logoutBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.status.error, paddingVertical: 16, borderRadius: radii.xxl, marginTop: spacing.lg },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: spacing.lg },
+  modalCard: { width: "100%", maxWidth: 380, backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl, alignItems: "center" },
+  modalIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
+  modalPrimaryBtn: { marginTop: spacing.lg, width: "100%", backgroundColor: c.primary.base, borderRadius: radii.lg, paddingVertical: 14, alignItems: "center" },
 });

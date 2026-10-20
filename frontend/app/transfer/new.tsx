@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Modal, FlatList } from "react-native";
+import { t } from "../../src/i18n";
+import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -9,6 +9,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { StepIndicator } from "../../src/components/StepIndicator";
 import { api } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useAuth, useDraft } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
@@ -20,6 +21,8 @@ const DELIVERY_MODES = [
   { key: "bank", label: "Virement bancaire", icon: "business-outline" as const },
   { key: "momo", label: "Portefeuille mobile", icon: "phone-portrait-outline" as const },
 ];
+const PURPOSES = ["Aide familiale", "Épargne", "Éducation", "Investissement", "Autres"];
+const SOURCES = ["Salaire", "Autres revenus", "Économies", "Investissements", "Emprunts et découverts bancaires", "Autre"];
 
 type Corridor = {
   country_code: string;
@@ -39,8 +42,9 @@ type Corridor = {
 
 export default function TransferStep1() {
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
-  const params = useLocalSearchParams<{ beneficiary_id?: string }>();
+  const params = useLocalSearchParams<{ beneficiary_id?: string; send_amount?: string; fee_percent?: string; mode?: string }>();
   const setDraft = useDraft((s) => s.setDraft);
   const wallet = useAuth((s) => s.wallet);
   // Devise d'envoi = devise locale du portefeuille (ex. XAF pour un compte CM)
@@ -54,11 +58,16 @@ export default function TransferStep1() {
   const [selectedBen, setSelectedBen] = useState<any>(null);
 
   // Saisie bidirectionnelle des montants (identique à Accueil)
-  const [sendAmountStr, setSendAmountStr] = useState("100");
+  const [sendAmountStr, setSendAmountStr] = useState(params.send_amount || "");
   const [receiveAmountStr, setReceiveAmountStr] = useState("");
   const [editing, setEditing] = useState<"send" | "receive">("send");
 
-  const [mode, setMode] = useState("cash");
+  const [mode, setMode] = useState(params.mode || "cash");
+  const [feeInput, setFeeInput] = useState(params.fee_percent || "1");
+  const [purpose, setPurpose] = useState(PURPOSES[0]);
+  const [source, setSource] = useState(SOURCES[0]);
+  const [showPurpose, setShowPurpose] = useState(false);
+  const [showSource, setShowSource] = useState(false);
   const [search, setSearch] = useState("");
   const [benQuery, setBenQuery] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -152,15 +161,28 @@ export default function TransferStep1() {
 
   const sendAmt = parseFloat(sendAmountStr || "0") || 0;
   const receiveAmt = parseFloat(receiveAmountStr || "0") || 0;
+  const feePercent = parseFloat(feeInput.replace(",", ".")) || 0;
+  const feeAmount = sendAmt * feePercent / 100;
 
   const next = () => {
     setErr(null);
-    if (!country) return setErr("Sélectionnez un pays");
-    if (sendAmt <= 0) return setErr("Montant invalide");
-    if (!selectedBen) return setErr("Sélectionnez un bénéficiaire");
+    const fail = (message: string) => {
+      setErr(message);
+      showToast(message, "error");
+    };
+    if (!country) return fail("Sélectionnez un pays.");
+    if (sendAmt <= 0) return fail("Saisissez un montant valide.");
+    if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
+    if (mode === "cash" && (feePercent < 0.5 || feePercent > 10)) return fail("Le pourcentage de frais doit être compris entre 0,5 % et 10 %.");
     if (!country.delivery_modes.includes(mode)) {
-      return setErr(`Mode "${mode}" indisponible pour ${country.country_name}`);
+      return fail(`Mode "${mode}" indisponible pour ${country.country_name}.`);
     }
+    if (benDataMissing) return fail(benDataMissing);
+    const deliveryDetails = mode === "cash"
+      ? { city: selectedBen.city, phone: selectedBen.phone }
+      : mode === "bank"
+      ? { bank_name: selectedBen.bank_name, bank_account: selectedBen.bank_account || selectedBen.iban }
+      : { momo_operator: selectedBen.momo_operator, momo_number: selectedBen.momo_phone || selectedBen.momo_number };
     setDraft({
       destination_country: country.country_code,
       destination_country_name: country.country_name,
@@ -172,8 +194,12 @@ export default function TransferStep1() {
       send_currency: walletCcy,
       delivery_mode: mode,
       beneficiary: selectedBen,
+      fee_percent: feePercent,
+      purpose,
+      source_of_funds: source,
+      delivery_details: deliveryDetails,
     });
-    router.push("/transfer/details");
+    router.push("/transfer/recap");
   };
 
   const filtered = corridors.filter(
@@ -182,9 +208,9 @@ export default function TransferStep1() {
 
   return (
     <Screen title="Nouveau transfert" back hero>
-      <StepIndicator step={1} total={4} />
+      <StepIndicator step={1} total={3} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-        Étape 1/4 — Informations principales
+        Étape 1/3 — Informations et frais
       </TText>
 
       {/* Pays du bénéficiaire */}
@@ -278,6 +304,36 @@ export default function TransferStep1() {
         })}
       </View>
 
+      {/* === Frais du transfert — remise en espèces uniquement (enchère à la baisse) === */}
+      {mode === "cash" ? (
+        <View style={styles.feeSection}>
+          <View style={{ flex: 1 }}>
+            <TText variant="body" weight="extraBold">Frais du transfert</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 3 }}>Choisissez entre 0,5 % et 10 %. Les agents enchériront à la baisse.</TText>
+          </View>
+          <View style={styles.feeInputRow}>
+            <View style={styles.feeControl}>
+              <TextInput
+                testID="fee-custom"
+                value={feeInput}
+                onChangeText={(value) => setFeeInput(value.replace(/[^0-9.,]/g, ""))}
+                keyboardType="decimal-pad"
+                style={[styles.feeTextInput, { color: colors.neutrals.textPrimary }]}
+                placeholder="1"
+                placeholderTextColor={colors.neutrals.textTertiary}
+              />
+              <View style={styles.percentBox}>
+                <TText variant="body" weight="extraBold" color={colors.primary.base}>%</TText>
+              </View>
+            </View>
+          </View>
+          <View style={styles.feePreview}>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>Frais estimés</TText>
+            <TText variant="body" weight="extraBold" color={colors.primary.base}>{feeAmount.toFixed(2)} {walletCcy}</TText>
+          </View>
+        </View>
+      ) : null}
+
       {/* === Bénéficiaire — recherche dynamique === */}
       <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg }}>
         À qui voulez-vous envoyer de l&apos;argent ?
@@ -362,15 +418,15 @@ export default function TransferStep1() {
       {/* Avertissement données insuffisantes pour le mode choisi */}
       {selectedBen && benDataMissing ? (
         <View style={styles.warnBox}>
-          <Ionicons name="alert-circle" size={18} color="#92400E" />
+          <Ionicons name="alert-circle" size={18} color={colors.status.pending} />
           <View style={{ flex: 1, marginLeft: 8 }}>
-            <TText variant="caption" weight="extraBold" color="#92400E">Informations incomplètes</TText>
-            <TText variant="label" color="#92400E" style={{ marginTop: 2 }}>
+            <TText variant="caption" weight="extraBold" color={colors.status.pending}>Informations incomplètes</TText>
+            <TText variant="label" color={colors.status.pending} style={{ marginTop: 2 }}>
               {benDataMissing}
             </TText>
             <TouchableOpacity testID="ben-update-info" style={styles.updateInfoBtn} onPress={() => router.push({ pathname: "/beneficiaries/add", params: { edit_id: selectedBen.id } } as any)}>
-              <Ionicons name="create-outline" size={14} color="#92400E" />
-              <TText variant="label" weight="extraBold" color="#92400E" style={{ marginLeft: 4 }}>
+              <Ionicons name="create-outline" size={14} color={colors.status.pending} />
+              <TText variant="label" weight="extraBold" color={colors.status.pending} style={{ marginLeft: 4 }}>
                 Mettre à jour les informations
               </TText>
             </TouchableOpacity>
@@ -378,11 +434,56 @@ export default function TransferStep1() {
         </View>
       ) : null}
 
+      <View style={styles.complianceRow}>
+        <View style={{ flex: 1 }}>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Motif du transfert</TText>
+          <TouchableOpacity testID="purpose-dropdown" style={styles.compactDropdown} onPress={() => setShowPurpose(true)}>
+            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{purpose}</TText>
+            <Ionicons name="chevron-down" size={16} color={colors.neutrals.textSecondary} />
+          </TouchableOpacity>
+        </View>
+        <View style={{ flex: 1 }}>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Origine des fonds</TText>
+          <TouchableOpacity testID="source-dropdown" style={styles.compactDropdown} onPress={() => setShowSource(true)}>
+            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{source}</TText>
+            <Ionicons name="chevron-down" size={16} color={colors.neutrals.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{err}</TText> : null}
 
       <View style={{ marginTop: spacing.xl }}>
         <Button testID="transfer-next-1" title="Continuer" onPress={next} icon="arrow-forward" />
       </View>
+
+      <Modal visible={showPurpose} transparent animationType="slide" onRequestClose={() => setShowPurpose(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPurpose(false)}>
+          <TouchableOpacity activeOpacity={1} style={styles.choiceSheet}>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Motif du transfert</TText>
+            {PURPOSES.map((item) => (
+              <TouchableOpacity key={item} style={styles.choiceRow} onPress={() => { setPurpose(item); setShowPurpose(false); }}>
+                <TText weight={purpose === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{item}</TText>
+                {purpose === item ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
+              </TouchableOpacity>
+            ))}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      <Modal visible={showSource} transparent animationType="slide" onRequestClose={() => setShowSource(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowSource(false)}>
+          <TouchableOpacity activeOpacity={1} style={styles.choiceSheet}>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Origine des fonds</TText>
+            {SOURCES.map((item) => (
+              <TouchableOpacity key={item} style={styles.choiceRow} onPress={() => { setSource(item); setShowSource(false); }}>
+                <TText weight={source === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{item}</TText>
+                {source === item ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
+              </TouchableOpacity>
+            ))}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Country picker modal */}
       <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
@@ -445,11 +546,11 @@ export default function TransferStep1() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   selector: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    backgroundColor: colors.neutrals.background,
-    borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border,
+    backgroundColor: c.neutrals.background,
+    borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border,
     paddingHorizontal: spacing.lg, height: 52,
   },
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
@@ -458,58 +559,68 @@ const styles = StyleSheet.create({
   receiveDisplay: {
     flex: 1,
     height: 56,
-    borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.xl,
-    backgroundColor: colors.neutrals.surface,
+    borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.xl,
+    backgroundColor: c.neutrals.surface,
     paddingHorizontal: spacing.lg,
     flexDirection: "row", alignItems: "center",
   },
   currencyChip: {
-    backgroundColor: colors.overlays.primarySoft, paddingHorizontal: 10, paddingVertical: 6,
+    backgroundColor: c.overlays.primarySoft, paddingHorizontal: 10, paddingVertical: 6,
     borderRadius: radii.full, marginBottom: 12,
   },
   fxBox: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.overlays.primarySoft, padding: 10,
+    backgroundColor: c.overlays.primarySoft, padding: 10,
     borderRadius: radii.lg, marginTop: 4,
   },
+  feeSection: { marginTop: spacing.md, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.xl, padding: spacing.md },
+  feeInputRow: { marginTop: 10 },
+  feeControl: { height: 50, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, backgroundColor: c.neutrals.background, paddingRight: 6, overflow: "hidden" },
+  feeTextInput: { flex: 1, minWidth: 0, height: "100%", paddingHorizontal: 14, fontSize: 17, fontWeight: "700" },
+  percentBox: { width: 42, height: 38, borderRadius: radii.md, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.primary.base + "33", backgroundColor: c.overlays.primarySoft },
+  feePreview: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, padding: 10, marginTop: 8 },
+  complianceRow: { flexDirection: "row", gap: 10, marginTop: spacing.lg },
+  compactDropdown: { height: 48, flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 10 },
+  choiceSheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "80%" },
+  choiceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   modeChip: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
     paddingVertical: 10, paddingHorizontal: 6, borderRadius: radii.full,
-    backgroundColor: colors.neutrals.surface, borderWidth: 1.5, borderColor: colors.neutrals.border,
+    backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border,
   },
 
   svcCard: {
     flex: 1,
-    backgroundColor: colors.neutrals.surface,
+    backgroundColor: c.neutrals.surface,
     paddingVertical: 12, paddingHorizontal: 8,
-    borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.neutrals.border,
+    borderRadius: radii.lg, borderWidth: 1.5, borderColor: c.neutrals.border,
     alignItems: "center", justifyContent: "flex-start",
     minHeight: 120,
   },
-  svcCardActiveGreen: { borderColor: "#10B981", backgroundColor: "rgba(16,185,129,0.06)" },
-  svcCardActiveOrange: { borderColor: "#F59E0B", backgroundColor: "rgba(245,158,11,0.06)" },
+  svcCardActiveGreen: { borderColor: c.accent.base, backgroundColor: c.accent.base + "12" },
+  svcCardActiveOrange: { borderColor: c.status.pending, backgroundColor: c.status.pending + "12" },
   svcIcon: { width: 40, height: 40, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   tagPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.full },
 
   selectedBenRow: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.overlays.primarySoft, borderRadius: radii.xl,
-    borderWidth: 1.5, borderColor: colors.primary.base, padding: 10, marginTop: 8,
+    backgroundColor: c.overlays.primarySoft, borderRadius: radii.xl,
+    borderWidth: 1.5, borderColor: c.primary.base, padding: 10, marginTop: 8,
   },
-  benAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
-  benAvatarSm: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
-  clearBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.neutrals.surface, alignItems: "center", justifyContent: "center" },
-  suggestBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginTop: 6, overflow: "hidden" },
+  benAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  benAvatarSm: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  clearBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center" },
+  suggestBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginTop: 6, overflow: "hidden" },
   suggestRow: { flexDirection: "row", alignItems: "center", padding: 10 },
-  suggestRowSep: { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
-  createBenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 10, borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 14 },
+  suggestRowSep: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
+  createBenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 10, borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 14 },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 8, marginLeft: 4 },
 
-  warnBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: "#FEF3C7", borderWidth: 1, borderColor: "#FCD34D", borderRadius: radii.lg, padding: 10, marginTop: 8 },
-  updateInfoBtn: { flexDirection: "row", alignItems: "center", backgroundColor: "white", borderWidth: 1, borderColor: "#FCD34D", borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 },
+  warnBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.pendingSoft, borderWidth: 1, borderColor: c.status.pending + "55", borderRadius: radii.lg, padding: 10, marginTop: 8 },
+  updateInfoBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.status.pending + "55", borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 },
 
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  modalSheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "70%" },
-  modalSheetTall: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "85%", height: "85%" },
-  modalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
+  modalSheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "70%" },
+  modalSheetTall: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "85%", height: "85%" },
+  modalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
 });

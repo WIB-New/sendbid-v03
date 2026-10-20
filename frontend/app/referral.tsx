@@ -23,6 +23,7 @@ const STEPS = [
 export default function Referral() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const [stats, setStats] = useState<any>({ invited: 0, earned: 0, bonuses: 0 });
@@ -44,8 +45,8 @@ export default function Referral() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      <LinearGradient colors={["#022a6b", "#022a6b", "#3A4D8F"]} style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
+      <LinearGradient colors={[colors.primary.base, colors.primary.base, "#3A4D8F"]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
@@ -55,7 +56,7 @@ export default function Referral() {
             <View style={{ width: 36 }} />
           </View>
           <View style={styles.heroBody}>
-            <Ionicons name="gift" size={52} color="#FCD34D" />
+            <Ionicons name="gift" size={52} color={colors.status.pending} />
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 10 }}>
               Invitez et gagnez 5 €
             </TText>
@@ -89,11 +90,11 @@ export default function Referral() {
 
         {/* Stats */}
         <View style={styles.statsRow}>
-          <StatBox label="Invités" value={invited} color="#022a6b" icon="people-outline" />
+          <StatBox label="Invités" value={invited} color={colors.primary.base} icon="people-outline" />
           <View style={styles.sep} />
-          <StatBox label="Gagnés" value={`${stats.earned || 0} €`} color="#10B981" icon="cash-outline" />
+          <StatBox label="Gagnés" value={`${stats.earned || 0} €`} color={colors.accent.base} icon="cash-outline" />
           <View style={styles.sep} />
-          <StatBox label="Bonus" value={stats.bonuses || 0} color="#F59E0B" icon="gift-outline" />
+          <StatBox label="Bonus" value={stats.bonuses || 0} color={colors.status.pending} icon="gift-outline" />
         </View>
 
         {/* Progress bar towards next milestone */}
@@ -103,7 +104,7 @@ export default function Referral() {
             <TText variant="caption" color={colors.primary.base} weight="extraBold">{invited}/{milestone} amis</TText>
           </View>
           <View style={styles.pTrack}>
-            <LinearGradient colors={["#10B981", "#059669"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.pFill, { width: `${progress}%` }]} />
+            <LinearGradient colors={[colors.accent.base, colors.accent.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.pFill, { width: `${progress}%` }]} />
           </View>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>
             {milestone - invited} amis restants pour débloquer +20 € bonus
@@ -113,8 +114,8 @@ export default function Referral() {
         {/* Steps */}
         <View style={styles.stepsBox}>
           <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-            <Ionicons name="information-circle" size={16} color="#92400E" />
-            <TText variant="caption" weight="extraBold" style={{ marginLeft: 6, color: "#92400E" }}>Comment ça marche ?</TText>
+            <Ionicons name="information-circle" size={16} color={colors.status.pending} />
+            <TText variant="caption" weight="extraBold" style={{ marginLeft: 6, color: colors.status.pending }}>Comment ça marche ?</TText>
           </View>
           {STEPS.map((s) => (
             <View key={s.n} style={styles.stepRow}>
@@ -125,7 +126,7 @@ export default function Referral() {
                 <TText variant="caption" weight="extraBold">{s.title}</TText>
                 <TText variant="label" color={colors.neutrals.textSecondary}>{s.desc}</TText>
               </View>
-              <Ionicons name={s.icon as any} size={18} color="#92400E" />
+              <Ionicons name={s.icon as any} size={18} color={colors.status.pending} />
             </View>
           ))}
         </View>
@@ -137,6 +138,8 @@ export default function Referral() {
 }
 
 function StatBox({ label, value, color, icon }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={{ flex: 1, alignItems: "center" }}>
       <View style={[styles.statIcon, { backgroundColor: color + "1A" }]}>
@@ -148,23 +151,23 @@ function StatBox({ label, value, color, icon }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   heroBody: { alignItems: "center", marginTop: spacing.md },
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, backgroundColor: c.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
-  codeBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 2, borderColor: colors.primary.base, padding: spacing.lg, alignItems: "center" },
+  codeBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 2, borderColor: c.primary.base, padding: spacing.lg, alignItems: "center" },
   codeValue: { letterSpacing: 4, marginTop: 8 },
-  smallBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "white", borderRadius: radii.full, borderWidth: 1.5, borderColor: colors.primary.base },
-  statsRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginTop: spacing.md },
-  sep: { width: 1, height: 40, backgroundColor: colors.neutrals.border },
+  smallBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, backgroundColor: c.neutrals.surface, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base },
+  statsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginTop: spacing.md },
+  sep: { width: 1, height: 40, backgroundColor: c.neutrals.border },
   statIcon: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  milestoneBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginTop: spacing.md },
-  pTrack: { height: 8, borderRadius: 4, backgroundColor: colors.overlays.primarySoft, overflow: "hidden" },
+  milestoneBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginTop: spacing.md },
+  pTrack: { height: 8, borderRadius: 4, backgroundColor: c.overlays.primarySoft, overflow: "hidden" },
   pFill: { height: 8, borderRadius: 4 },
-  stepsBox: { backgroundColor: "#FEF3C7", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: "#FDE68A" },
+  stepsBox: { backgroundColor: c.overlays.pendingSoft, borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: c.status.pending },
   stepRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
-  stepNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: "#92400E", alignItems: "center", justifyContent: "center" },
+  stepNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: c.status.pending, alignItems: "center", justifyContent: "center" },
 });

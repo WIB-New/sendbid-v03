@@ -66,6 +66,28 @@ async def validate_phone(phone: str) -> dict:
         return {"valid": True, "formatted": phone, "country": None, "carrier_name": None, "line_type": "unknown", "fraud_risk": "unknown"}
 
 
+async def send_sms(phone: str, body: str) -> bool:
+    """Envoie un SMS libre via Twilio. Best-effort : no-op si désactivé."""
+    if not _enabled():
+        logger.info(f"[twilio] DISABLED — would send SMS to {phone}: {body[:80]}")
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as cx:
+            r = await cx.post(
+                MESSAGES_BASE,
+                auth=(TWILIO_SID, TWILIO_TOKEN),
+                data={"From": TWILIO_FROM, "To": phone, "Body": body},
+            )
+        if r.status_code not in (200, 201):
+            logger.error(f"[twilio] sms send failed {r.status_code}: {r.text[:200]}")
+            return False
+        logger.info(f"[twilio] sms sent to {phone} sid={r.json().get('sid')}")
+        return True
+    except Exception as e:
+        logger.error(f"[twilio] sms exception: {e}")
+        return False
+
+
 async def send_sms_otp(phone: str, code: str) -> bool:
     """Send an SMS OTP via Twilio. Returns True on success, False on failure.
     On failure (or if disabled), it's a no-op (best-effort)."""

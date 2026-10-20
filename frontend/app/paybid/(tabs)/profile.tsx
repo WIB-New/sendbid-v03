@@ -25,6 +25,7 @@ import {
   Linking,
   Switch,
 } from "react-native";
+import { useThemedPaybidColors } from "../../../src/themeContext";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -46,6 +47,8 @@ const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
 ];
 
 export default function PaybidProfile() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   useLocale((s) => s.locale);
   const router = useRouter();
   const logoutStore = useAuth((s) => s.logout);
@@ -104,8 +107,8 @@ export default function PaybidProfile() {
 
   if (!me) return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
-      <Ionicons name={loadError ? "alert-circle-outline" : "person-outline"} size={40} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
-      <TText variant="caption" color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+      <Ionicons name={loadError ? "alert-circle-outline" : "person-outline"} size={40} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={loadError ? paybidColors.status.error : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
         {loadError || "Chargement…"}
       </TText>
       {loadError ? (
@@ -118,10 +121,10 @@ export default function PaybidProfile() {
   const { user, agent, wallet } = me;
 
   const KYC: any = {
-    0: { l: "Niveau 0", c: "#9CA3AF" },
-    1: { l: "Niveau 1", c: "#60A5FA" },
-    2: { l: "Niveau 2", c: "#34D399" },
-    3: { l: "Niveau 3", c: "#A78BFA" },
+    0: { l: "Niveau 0", c: paybidColors.neutrals.textTertiary },
+    1: { l: "Niveau 1", c: paybidColors.status.info },
+    2: { l: "Niveau 2", c: paybidColors.status.success },
+    3: { l: "Niveau 3", c: paybidColors.status.info },
   };
   const kyc = KYC[agent?.kyc_tier ?? user?.kyc_tier ?? 2] || KYC[2];
 
@@ -133,6 +136,13 @@ export default function PaybidProfile() {
     icon: any;
     tint: string;
   }[] = [
+    {
+      title: "Wallet",
+      subtitle: "Solde, recharges et historique du portefeuille",
+      route: "/paybid/(tabs)/wallet",
+      icon: "wallet",
+      tint: paybidColors.status.success,
+    },
     {
       title: "Mon compte",
       subtitle: "Informations personnelles, ID profil, contact",
@@ -152,14 +162,14 @@ export default function PaybidProfile() {
       subtitle: "Programme de fidélité agent (Bronze → Platine)",
       route: "/profile-loyalty",
       icon: "trophy",
-      tint: "#F59E0B",
+      tint: paybidColors.status.pending,
     },
     {
       title: "Support",
       subtitle: "Aide, conditions, signaler un problème",
       route: "/profile-help",
       icon: "help-circle",
-      tint: "#10B981",
+      tint: paybidColors.status.success,
     },
   ];
 
@@ -280,7 +290,7 @@ export default function PaybidProfile() {
             <View style={styles.statsRow}>
               <Stat
                 icon="star"
-                color="#FCD34D"
+                color={paybidColors.status.pending}
                 value={`${agent?.rating || 0}`}
                 label="Note moy."
               />
@@ -328,7 +338,7 @@ export default function PaybidProfile() {
                       : "radio-button-off"
                   }
                   size={20}
-                  color={agent?.available !== false ? "#10B981" : "#EF4444"}
+                  color={agent?.available !== false ? paybidColors.status.success : paybidColors.status.error}
                 />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
@@ -351,7 +361,7 @@ export default function PaybidProfile() {
                 onValueChange={toggleAvailability}
                 disabled={togglingAvail}
                 trackColor={{
-                  false: "#D1D5DB",
+                  false: paybidColors.neutrals.border,
                   true: paybidColors.primary.base,
                 }}
                 thumbColor="white"
@@ -379,7 +389,7 @@ export default function PaybidProfile() {
                 icon="map"
                 label="Adresse"
                 value={agent.address}
-                tint="#3B82F6"
+                tint={paybidColors.status.info}
               />
             ) : null}
             <DetailRow
@@ -388,13 +398,13 @@ export default function PaybidProfile() {
               value={(agent?.delivery_modes || [])
                 .join(" · ")
                 .toUpperCase() || "—"}
-              tint="#F59E0B"
+              tint={paybidColors.status.pending}
             />
             <DetailRow
               icon="cash"
               label="Solde wallet"
               value={`${Number(wallet?.balance || 0).toFixed(2)} ${wallet?.currency || "EUR"}`}
-              tint="#10B981"
+              tint={paybidColors.status.success}
               last
             />
           </View>
@@ -458,7 +468,7 @@ export default function PaybidProfile() {
                   { backgroundColor: "rgba(16,185,129,0.18)" },
                 ]}
               >
-                <Ionicons name="phone-portrait" size={20} color="#10B981" />
+                <Ionicons name="phone-portrait" size={20} color={paybidColors.status.success} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold">
@@ -473,7 +483,7 @@ export default function PaybidProfile() {
                 </TText>
               </View>
               <View style={styles.activeChip}>
-                <TText variant="label" weight="bold" color="#10B981">
+                <TText variant="label" weight="bold" color={paybidColors.status.success}>
                   Actif
                 </TText>
               </View>
@@ -502,10 +512,10 @@ export default function PaybidProfile() {
                   { backgroundColor: "rgba(239,68,68,0.12)" },
                 ]}
               >
-                <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+                <Ionicons name="log-out-outline" size={20} color={paybidColors.status.error} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="semiBold" color="#EF4444">
+                <TText variant="body" weight="semiBold" color={paybidColors.status.error}>
                   Se déconnecter
                 </TText>
                 <TText
@@ -618,7 +628,10 @@ function SectionTitle({ label }: { label: string }) {
 }
 
 function DetailRow({ icon, label, value, tint, last }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return (
+
     <View
       style={[
         styles.row,
@@ -629,10 +642,10 @@ function DetailRow({ icon, label, value, tint, last }: any) {
       <View
         style={[
           styles.rowIcon,
-          { backgroundColor: (tint || "#022a6b") + "1A" },
+          { backgroundColor: (tint || paybidColors.accent.base) + "1A" },
         ]}
       >
-        <Ionicons name={icon} size={18} color={tint || "#022a6b"} />
+        <Ionicons name={icon} size={18} color={tint || paybidColors.accent.base} />
       </View>
       <View style={{ flex: 1, marginLeft: 12 }}>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
@@ -665,7 +678,7 @@ const statStyles = StyleSheet.create({
   },
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -709,9 +722,9 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#10B981",
+    backgroundColor: c.status.success,
     borderWidth: 3,
-    borderColor: paybidColors.primary.base,
+    borderColor: c.primary.base,
   },
   idChip: {
     flexDirection: "row",
@@ -752,7 +765,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   card: {
-    backgroundColor: "white",
+    backgroundColor: c.neutrals.surface,
     borderRadius: radii.xxl,
     overflow: "hidden",
   },
@@ -762,7 +775,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   rowIcon: {
     width: 36,
     height: 36,
@@ -782,7 +795,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: c.neutrals.border,
   },
   aboutCard: {
     borderRadius: radii.xxl,
@@ -817,7 +830,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EF4444",
+    backgroundColor: c.status.error,
     paddingVertical: 16,
     borderRadius: radii.xxl,
     marginTop: spacing.lg,

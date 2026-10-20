@@ -74,7 +74,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/request-email-change", { new_email: trimmed }).catch(() => {});
+      await api.post("/auth/request-email-change", { new_email: trimmed });
       setStep(2);
       setMsgType("warning");
       setMsg(`Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification.`);
@@ -88,7 +88,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/confirm-email-change", { new_email: newEmail.trim(), otp }).catch(() => {});
+      await api.post("/auth/confirm-email-change", { new_email: newEmail.trim(), otp });
       await refreshMe();
       setShowEmailFlow(false);
       setMsgType("success");
@@ -107,7 +107,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/request-phone-otp", { phone: trimmed }).catch(() => {});
+      await api.post("/auth/request-phone-otp", { phone: trimmed });
       setStep(2);
       setMsgType("warning");
       setMsg(`Un code OTP a été envoyé par SMS au ${trimmed}. Saisissez-le pour valider la modification.`);
@@ -121,7 +121,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/confirm-phone-otp", { phone: newPhone.trim(), otp }).catch(() => {});
+      await api.post("/auth/verify-phone-otp", { code: otp });
       await refreshMe();
       setShowPhoneFlow(false);
       setMsgType("success");

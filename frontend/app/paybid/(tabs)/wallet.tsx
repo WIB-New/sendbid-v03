@@ -36,36 +36,6 @@ import { paybidColors } from "../../../src/paybidTheme";
 // 4 quick actions — v02 : la recharge wallet passe par le partenaire de zone
 // (dépôt d'espèces), plus par le parcours client espèce/carte/PayPal.
 // Sorties d'argent agence : espèces (Retirer), wallet (Envoyer), virement bancaire.
-const QUICK = [
-  {
-    key: "recharge",
-    icon: "add-circle" as const,
-    labelKey: "home.addMoney",
-    color: "#10B981",
-    route: "/paybid/cash-recharge?kind=wallet",
-  },
-  {
-    key: "withdraw",
-    icon: "arrow-down-circle" as const,
-    labelKey: "home.withdraw",
-    color: "#54280f",
-    route: "/wallet/withdraw",
-  },
-  {
-    key: "send",
-    icon: "paper-plane" as const,
-    labelKey: "home.send",
-    color: "#FFA500",
-    route: "/wallet/p2p",
-  },
-  {
-    key: "bank",
-    icon: "business" as const,
-    labelKey: "delivery.bank",
-    color: "#8B5CF6",
-    route: "/wallet/bank-transfer",
-  },
-];
 
 function tint(type: string) {
   const x = (type || "").toLowerCase();
@@ -78,8 +48,8 @@ function tint(type: string) {
     x.includes("agent_commission") ||
     x.includes("transfer_release")
   )
-    return "#10B981";
-  return "#EF4444";
+    return paybidColors.status.success;
+  return paybidColors.status.error;
 }
 function iconOf(type: string): keyof typeof Ionicons.glyphMap {
   const x = (type || "").toLowerCase();
@@ -110,6 +80,39 @@ function formatLabel(tx: any): string {
 }
 
 export default function PaybidWalletTab() {
+  const paybidColors = useThemedPaybidColors();
+  const QUICK = [
+    {
+      key: "recharge",
+      icon: "add-circle" as const,
+      labelKey: "home.addMoney",
+      color: paybidColors.status.success,
+      route: "/paybid/cash-recharge?kind=wallet",
+    },
+    {
+      key: "withdraw",
+      icon: "arrow-down-circle" as const,
+      labelKey: "home.withdraw",
+      color: paybidColors.accent.base,
+      route: "/wallet/withdraw",
+    },
+    {
+      key: "send",
+      icon: "paper-plane" as const,
+      labelKey: "home.send",
+      color: paybidColors.primary.base,
+      route: "/wallet/p2p",
+    },
+    {
+      key: "bank",
+      icon: "business" as const,
+      labelKey: "delivery.bank",
+      color: "#8B5CF6",
+      route: "/wallet/bank-transfer",
+    },
+  ];
+
+  const styles = makeStyles(paybidColors);
   const colors = useThemedPaybidColors();
   const router = useRouter();
   const wallet = useAuth((s) => s.wallet);
@@ -489,7 +492,7 @@ function MenuRow({
       <TText
         variant="body"
         weight="semiBold"
-        color="#0F172A"
+        color={paybidColors.neutrals.textPrimary}
         numberOfLines={1}
         style={{ flex: 1, marginLeft: 12, fontSize: 14 }}
       >
@@ -511,10 +514,10 @@ const walletMenuStyles = StyleSheet.create({
     paddingVertical: 14,         // hauteur de ligne confortable
     paddingHorizontal: 16,
   },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border },
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   bg: { flex: 1 },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: {
@@ -596,7 +599,7 @@ const styles = StyleSheet.create({
   },
   menuCard: {
     // v13 — Spec utilisateur : popup lisible, ordonné, contenu intégralement visible
-    backgroundColor: "white",
+    backgroundColor: c.neutrals.surface,
     borderRadius: radii.xl,
     width: 260,                // largeur fixe suffisante pour les labels les plus longs
     overflow: "hidden",

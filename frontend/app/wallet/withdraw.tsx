@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Modal, TouchableOpacity, Platform, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, Alert } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
-import { PINPad } from "../../src/components/PINPad";
+import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -18,6 +18,7 @@ type Method = "cash" | "bank" | "momo" | "paypal";
 export default function Withdraw() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
   const walletCcy = wallet?.currency || "EUR";
   const user = useAuth((s) => s.user);
@@ -33,7 +34,6 @@ export default function Withdraw() {
   // paypal
   const [paypalEmail, setPaypalEmail] = useState("");
   // pin / state
-  const [pin, setPin] = useState("");
   const [pinModal, setPinModal] = useState(false);
   const [qr, setQr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -57,23 +57,31 @@ export default function Withdraw() {
     ? Number((platformPaypalFee + paypalProviderFee).toFixed(2))
     : 0;
 
-  const submitCash = async () => {
+  const submitCash = async (pin: string, transactionToken?: string) => {
     setErr(null); setLoading(true);
     try {
-      const { data } = await api.post("/wallet/withdraw-qr", { amount: parseFloat(amount), pin });
-      setQr(data); setPinModal(false); setPin("");
+      const { data } = await api.post("/wallet/withdraw-qr", {
+        amount: parseFloat(amount),
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
+      setQr(data); setPinModal(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
-  const submitOther = async () => {
+  const submitOther = async (pin: string, transactionToken?: string) => {
     setErr(null); setLoading(true);
     try {
       // Reuse the withdraw-qr endpoint as a generic debit endpoint for the demo
       // and immediately finalise with a "completed" stub. Real bank/momo routing
       // is wired by the back-office on production.
-      const { data } = await api.post("/wallet/withdraw-qr", { amount: parseFloat(amount), pin });
+      const { data } = await api.post("/wallet/withdraw-qr", {
+        amount: parseFloat(amount),
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
       await refreshMe();
-      setPinModal(false); setPin("");
+      setPinModal(false);
       Alert.alert(
         "Demande enregistrée",
         method === "bank"
@@ -86,12 +94,12 @@ export default function Withdraw() {
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
-  const submit = () => {
+  const submit = (pin: string, transactionToken?: string) => {
     if (!isFullyVerified(user)) {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);
       return;
     }
-    method === "cash" ? submitCash() : submitOther();
+    method === "cash" ? submitCash(pin, transactionToken) : submitOther(pin, transactionToken);
   };
   const canSubmit = parseFloat(amount || "0") > 0 && (
     method === "cash" || (method === "bank" && iban.length >= 8) || (method === "momo" && momoNumber.length >= 6) || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
@@ -188,7 +196,7 @@ export default function Withdraw() {
         <View style={styles.qrBox}>
           {/* v2 Lot 3.10 — Modèle aligné sur "Ajouter de l'argent > Espèces" (recharge.tsx) :
               QRCode rendu sur TOUTES les plateformes (web + natif) au lieu d'un placeholder Ionicons sur web */}
-          <QRCode value={qr.qr_token} size={200} color="#022a6b" backgroundColor="white" />
+          <QRCode value={qr.qr_token} size={200} color={colors.primary.base} backgroundColor="white" />
           <TText variant="title" weight="extraBold" color={colors.status.error} style={{ marginTop: 12 }}>
             -{qr.amount.toFixed(2)} {walletCcy}
           </TText>
@@ -203,27 +211,22 @@ export default function Withdraw() {
         </View>
       ) : null}
 
-      <Modal visible={pinModal} transparent animationType="slide" onRequestClose={() => setPinModal(false)}>
-        <View style={styles.modal}>
-          <View style={styles.sheet}>
-            <TText variant="subtitle" weight="bold" align="center">Saisissez votre PIN</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.md }}>
-              Confirmez le retrait de {amount} {walletCcy} ({method === "cash" ? "espèces (agent)" : method === "bank" ? "compte bancaire" : method === "paypal" ? "PayPal" : "portefeuille mobile"})
-            </TText>
-            <PINPad pin={pin} onChange={setPin} />
-            {err ? <TText variant="caption" color={colors.status.error} align="center">{err}</TText> : null}
-            <Button title="Valider" loading={loading} disabled={pin.length !== 6} onPress={submit} style={{ marginTop: 12 }} />
-            <TouchableOpacity onPress={() => { setPinModal(false); setPin(""); }} style={{ alignItems: "center", marginTop: 8 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={pinModal}
+        title="Confirmer le retrait"
+        subtitle={`Confirmez le retrait de ${amount} ${walletCcy} avec votre empreinte ou votre PIN`}
+        onSuccess={() => {}}
+        returnPinToCaller={submit}
+        onCancel={() => setPinModal(false)}
+        allowBiometric
+      />
     </Screen>
   );
 }
 
 function MethodChip({ active, onPress, icon, label }: { active: boolean; onPress: () => void; icon: any; label: string }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <TouchableOpacity onPress={onPress} style={[styles.methodChip, active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
       <Ionicons name={icon} size={14} color={active ? "white" : colors.primary.base} />
@@ -232,21 +235,21 @@ function MethodChip({ active, onPress, icon, label }: { active: boolean; onPress
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   methodsRow: { flexDirection: "row", gap: 6, marginVertical: spacing.md },
   balanceBox: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.overlays.primarySoft,
+    backgroundColor: c.overlays.primarySoft,
     paddingHorizontal: 12, paddingVertical: 10,
     borderRadius: radii.lg,
-    borderWidth: 1, borderColor: colors.primary.base + "33",
+    borderWidth: 1, borderColor: c.primary.base + "33",
   },
-  methodChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1.5, borderColor: colors.neutrals.border },
-  info: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.lg },
-  opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1.5, borderColor: colors.neutrals.border },
-  recapBox: { backgroundColor: colors.neutrals.surface, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, marginVertical: spacing.md },
-  qrBox: { backgroundColor: colors.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center", marginTop: spacing.lg },
-  successBox: { alignItems: "center", padding: spacing.xl, backgroundColor: colors.overlays.successSoft, borderRadius: radii.xl, marginTop: spacing.lg },
+  methodChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  info: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.lg },
+  opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  recapBox: { backgroundColor: c.neutrals.surface, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginVertical: spacing.md },
+  qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
+  successBox: { alignItems: "center", padding: spacing.xl, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, marginTop: spacing.lg },
   modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
 });

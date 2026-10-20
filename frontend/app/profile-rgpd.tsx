@@ -32,8 +32,14 @@ export default function ProfileRgpd() {
       description: "Recevez une archive de toutes vos données par email",
       tint: APP_PRIMARY_NAVY,
       onPress: async () => {
-        try { await import("../src/api").then(({ api }) => api.post("/auth/rgpd/export").catch(() => null)); } catch {}
-        showAlert("Votre demande d'export RGPD a été enregistrée. Vous recevrez votre archive sous 48h par email.");
+        try {
+          const { api, apiError } = await import("../src/api");
+          await api.post("/auth/rgpd/export");
+          showAlert("Votre demande d'export RGPD a été enregistrée. Vous recevrez votre archive sous 48h par email.");
+        } catch (e: any) {
+          const { apiError } = await import("../src/api");
+          showAlert(apiError(e));
+        }
       },
     },
     {
@@ -46,10 +52,12 @@ export default function ProfileRgpd() {
         const ok = await confirmAsync("Action irréversible. Tous les transferts en cours seront annulés. Confirmer ?");
         if (!ok) return;
         try {
-          await import("../src/api").then(({ api }) => api.post("/auth/rgpd/delete-account").catch(() => null));
+          const { api, apiError } = await import("../src/api");
+          await api.post("/auth/rgpd/delete-account", {});
           showAlert("Votre demande de suppression a été enregistrée. Votre compte sera supprimé sous 7 jours conformément au RGPD.");
-        } catch {
-          showAlert("Une erreur est survenue. Veuillez contacter le support.");
+        } catch (e: any) {
+          const { apiError } = await import("../src/api");
+          showAlert(apiError(e));
         }
       },
     },

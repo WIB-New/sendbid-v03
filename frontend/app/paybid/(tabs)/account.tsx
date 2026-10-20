@@ -30,12 +30,15 @@ import { useAuth } from "../../../src/store";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney, maskMoney } from "../../../src/utils/money";
+import { useThemedPaybidColors } from "../../../src/themeContext";
 
 const LOW_CASH_RATIO = 0.2;
 const todayKey = () => new Date().toISOString().slice(0, 10);
 const isToday = (d?: string) => !!d && new Date(d).toISOString().slice(0, 10) === todayKey();
 
 export default function PaybidAccount() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
@@ -51,9 +54,16 @@ export default function PaybidAccount() {
   const [lowCashAlert, setLowCashAlert] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [agentType, setAgentType] = useState<string>("");
+
   const isSuperAgent = (user as any)?.role === "super_agent"
     || (user as any)?.agent_type === "super_agent"
-    || (user as any)?.role === "agency_manager";
+    || (user as any)?.role === "agency_manager"
+    || (user as any)?.role === "agent_admin";
+  // Responsable + contrôleur : accès monitoring tous guichets
+  const canMonitor = isSuperAgent || agentType === "super_agent" || agentType === "controller";
+  // Seul le responsable agit (création guichet, demandes caisse)
+  const canManage = isSuperAgent || agentType === "super_agent";
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -64,12 +74,13 @@ export default function PaybidAccount() {
         api.get("/agent/float/movements?limit=50"),
         api.get("/agent/transfers?limit=5"),
         api.get("/agent/cash-recharge"),
+        api.get("/agent/me").catch(() => ({ data: null })),
       ];
-      if (isSuperAgent) {
-        promises.push(api.get("/agent/agency/cashboxes").catch(() => ({ data: { cashboxes: [] } })));
-        promises.push(api.get("/agent/agency/operations?limit=200").catch(() => ({ data: { items: [] } })));
-      }
-      const [floatR, movR, opR, reqR, cashboxR, agencyOpsR] = await Promise.all(promises);
+      // cashboxes/operations renvoient 403 pour un simple guichet — le catch absorbe
+      promises.push(api.get("/agent/agency/cashboxes").catch(() => ({ data: { cashboxes: [] } })));
+      promises.push(api.get("/agent/agency/operations?limit=200").catch(() => ({ data: { items: [] } })));
+      const [floatR, movR, opR, reqR, meR, cashboxR, agencyOpsR] = await Promise.all(promises);
+      if (meR?.data?.agent?.agent_type) setAgentType(meR.data.agent.agent_type);
       const items = floatR.data?.items || [];
       const main = items[0] || { balance: 0, currency: "XOF" };
       setFloatData({
@@ -90,7 +101,7 @@ export default function PaybidAccount() {
         .filter((m: any) => isToday(m.created_at))
         .reduce((acc: number, m: any) => acc + Number(m.amount_signed ?? m.amount ?? 0), 0);
       const morningFloat = balance - dayNet;
-      if (isSuperAgent && morningFloat > 0 && balance <= morningFloat * LOW_CASH_RATIO) {
+      if (canManage && morningFloat > 0 && balance <= morningFloat * LOW_CASH_RATIO) {
         const needed = Math.max(0, morningFloat - balance);
         const flag = `pb_replenish_${todayKey()}`;
         setLowCashAlert(
@@ -121,7 +132,7 @@ export default function PaybidAccount() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   // ── Dashboard du jour ──
-  const dashSource = isSuperAgent ? agencyOps : movements;
+  const dashSource = canMonitor ? agencyOps : movements;
   const todayMovs = dashSource.filter((m: any) => isToday(m.created_at));
   const dayIn = todayMovs.reduce((a: number, m: any) => a + Math.max(0, Number(m.amount_signed ?? m.amount ?? 0)), 0);
   const dayOut = todayMovs.reduce((a: number, m: any) => a + Math.max(0, -Number(m.amount_signed ?? m.amount ?? 0)), 0);
@@ -130,7 +141,7 @@ export default function PaybidAccount() {
     .reduce((a: number, m: any) => a + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0);
   // Ventilation par guichet (compte commun, attribution par opération)
   const perGuichet: Record<string, { name: string; total: number }> = {};
-  if (isSuperAgent) {
+  if (canMonitor) {
     for (const m of todayMovs) {
       const name = m.agent_name || "Guichet";
       const cur = perGuichet[m.agent_id || name] || { name, total: 0 };
@@ -148,16 +159,16 @@ export default function PaybidAccount() {
 
         {loadError ? (
           <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={16} color="#B91C1C" />
-            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
+            <Ionicons name="alert-circle" size={16} color={paybidColors.status.error} />
+            <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
           </View>
         ) : null}
 
         {/* Alerte seuil 20 % — item 5 */}
         {lowCashAlert ? (
           <View style={styles.alertBox}>
-            <Ionicons name="warning" size={16} color="#B45309" />
-            <TText variant="caption" color="#92400E" style={{ flex: 1, marginLeft: 8 }}>{lowCashAlert}</TText>
+            <Ionicons name="warning" size={16} color={paybidColors.overlays.onPendingSoft} />
+            <TText variant="caption" color={paybidColors.overlays.onPendingSoft} style={{ flex: 1, marginLeft: 8 }}>{lowCashAlert}</TText>
           </View>
         ) : null}
 
@@ -190,11 +201,11 @@ export default function PaybidAccount() {
           </View>
         </View>
 
-        {/* Demandes — niveau agence uniquement (guichet : compte commun, pas de demande) */}
-        {isSuperAgent ? (
+        {/* Demandes — responsable uniquement (guichet et contrôleur exclus) */}
+        {canManage ? (
           <View style={styles.row3}>
-            <ColorBtn icon="cash-outline" color="#022a6b" label="Besoin en caisse" onPress={() => router.push("/paybid/cash-recharge?kind=cash" as any)} />
-            <ColorBtn icon="wallet-outline" color="#10B981" label="Besoin en wallet" onPress={() => router.push("/paybid/cash-recharge?kind=wallet" as any)} />
+            <ColorBtn icon="cash-outline" color={paybidColors.accent.base} label="Besoin en caisse" onPress={() => router.push("/paybid/cash-recharge?kind=cash" as any)} />
+            <ColorBtn icon="wallet-outline" color={paybidColors.status.success} label="Besoin en wallet" onPress={() => router.push("/paybid/cash-recharge?kind=wallet" as any)} />
           </View>
         ) : (
           <View style={styles.infoBox}>
@@ -206,10 +217,10 @@ export default function PaybidAccount() {
         )}
 
         {/* Mon encours — avance plateforme */}
-        {isSuperAgent ? (
+        {canManage ? (
           <TouchableOpacity style={styles.encoursRow} activeOpacity={0.7} onPress={() => router.push("/paybid/loan-request" as any)}>
             <View style={[styles.encoursIcon, { backgroundColor: "rgba(245,158,11,0.14)" }]}>
-              <Ionicons name="card-outline" size={18} color="#F59E0B" />
+              <Ionicons name="card-outline" size={18} color={paybidColors.status.pending} />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TText weight="extraBold" style={{ fontSize: 13 }}>Mon encours</TText>
@@ -223,7 +234,7 @@ export default function PaybidAccount() {
         ) : null}
 
         {/* Suivi des demandes vers le partenaire de zone */}
-        {isSuperAgent && requests.length > 0 ? (
+        {canMonitor && requests.length > 0 ? (
           <>
             <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>
               Demandes en cours{pendingReqs ? ` (${pendingReqs})` : ""}
@@ -253,10 +264,15 @@ export default function PaybidAccount() {
           </>
         ) : null}
 
-        {/* Guichets — compte commun : on liste les guichets, pas des caisses */}
-        {isSuperAgent ? (
+        {/* Guichets — chaque guichet a son compte, sa caisse, ses opérations */}
+        {canMonitor ? (
           <>
-            <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>Guichets</TText>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.xl, marginBottom: 8 }}>
+              <TText variant="body" weight="extraBold">Guichets</TText>
+              <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
+                <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Gérer</TText>
+              </TouchableOpacity>
+            </View>
             {guichets.length === 0 ? (
               <View style={styles.empty}>
                 <Ionicons name="cube-outline" size={32} color={paybidColors.neutrals.textTertiary} />
@@ -274,7 +290,7 @@ export default function PaybidAccount() {
                   activeOpacity={0.7}
                 >
                   <View style={[styles.cashboxIcon, { backgroundColor: cb.available ? "rgba(16,185,129,0.15)" : "rgba(156,163,175,0.15)" }]}>
-                    <Ionicons name="person" size={18} color={cb.available ? "#10B981" : "#9CA3AF"} />
+                    <Ionicons name="person" size={18} color={cb.available ? paybidColors.status.success : paybidColors.neutrals.textTertiary} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <TText weight="extraBold" style={{ fontSize: 13 }}>{`Guichet ${idx + 1}`}</TText>
@@ -292,11 +308,11 @@ export default function PaybidAccount() {
         {/* Dashboard du jour */}
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>Dashboard du jour</TText>
         <View style={styles.dashCard}>
-          <DashKpi label="Encaissé" value={dayIn} currency={floatData.currency} color="#10B981" icon="arrow-down" />
-          <DashKpi label="Décaissé" value={dayOut} currency={floatData.currency} color="#EF4444" icon="arrow-up" />
-          <DashKpi label="Rechargé" value={dayReload} currency={floatData.currency} color="#022a6b" icon="add-circle" />
+          <DashKpi label="Encaissé" value={dayIn} currency={floatData.currency} color={paybidColors.status.success} icon="arrow-down" />
+          <DashKpi label="Décaissé" value={dayOut} currency={floatData.currency} color={paybidColors.status.error} icon="arrow-up" />
+          <DashKpi label="Rechargé" value={dayReload} currency={floatData.currency} color={paybidColors.accent.base} icon="add-circle" />
         </View>
-        {isSuperAgent && Object.keys(perGuichet).length > 0 ? (
+        {canMonitor && Object.keys(perGuichet).length > 0 ? (
           <View style={{ marginTop: 6 }}>
             {Object.values(perGuichet).map((g) => (
               <View key={g.name} style={styles.perRow}>
@@ -313,8 +329,8 @@ export default function PaybidAccount() {
           const sign = Number(m.amount_signed || m.amount || 0);
           return (
             <TouchableOpacity key={m.id || Math.random()} onPress={() => setDetail(m)} style={styles.histRow} activeOpacity={0.7}>
-              <View style={[styles.histIcon, { backgroundColor: sign >= 0 ? "#ECFDF5" : "#FEF2F2" }]}>
-                <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? "#10B981" : "#EF4444"} />
+              <View style={[styles.histIcon, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+                <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <TText weight="semiBold" style={{ textTransform: "capitalize", fontSize: 13 }}>
@@ -325,7 +341,7 @@ export default function PaybidAccount() {
                   {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""}
                 </TText>
               </View>
-              <TText weight="extraBold" color={sign >= 0 ? "#10B981" : "#EF4444"} style={{ fontSize: 12 }}>
+              <TText weight="extraBold" color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} style={{ fontSize: 12 }}>
                 {sign >= 0 ? "+" : ""}{formatMoney(Math.abs(sign), m.currency || floatData.currency)}
               </TText>
               <Ionicons name="chevron-forward" size={14} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 4 }} />
@@ -336,17 +352,17 @@ export default function PaybidAccount() {
         {/* Opérations en Caisse — conservées (item 8) */}
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>Opérations en Caisse</TText>
         <View style={styles.agencyContainer}>
-          <AgencyBtn icon="arrow-down-circle" color="#10B981" label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
-          <AgencyBtn icon="arrow-up-circle" color="#EF4444" label="Décaisser" hint="Payer retrait ou transfert" onPress={() => router.push("/paybid/agency/cashout" as any)} />
-          <AgencyBtn icon="business" color="#F59E0B" label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
-          <AgencyBtn icon="document-text" color="#022a6b" label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
+          <AgencyBtn icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
+          <AgencyBtn icon="arrow-up-circle" color={paybidColors.status.error} label="Décaisser" hint="Payer retrait ou transfert" onPress={() => router.push("/paybid/agency/cashout" as any)} />
+          <AgencyBtn icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
+          <AgencyBtn icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
         </View>
 
         {/* Mes opérations (transferts) */}
         <SectionHeader label="Mes opérations" onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />
         {operations.length === 0 ? <EmptyRow text="Aucune opération récente" /> : operations.slice(0, 5).map((op: any) => (
           <TouchableOpacity key={op.id || op._id || Math.random()} onPress={() => router.push(`/paybid/transfer/${op.id}` as any)} style={styles.histRow} activeOpacity={0.7}>
-            <View style={[styles.histIcon, { backgroundColor: "#EFE0D2" }]}>
+            <View style={[styles.histIcon, { backgroundColor: paybidColors.overlays.primarySoft }]}>
               <Ionicons name="paper-plane" size={16} color={paybidColors.primary.base} />
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
@@ -373,10 +389,10 @@ export default function PaybidAccount() {
                 <Ionicons name="close" size={22} color={paybidColors.neutrals.textPrimary} />
               </TouchableOpacity>
             </View>
-            <View style={[styles.detailIcon, { alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? "#ECFDF5" : "#FEF2F2" }]}>
-              <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? "#10B981" : "#EF4444"} />
+            <View style={[styles.detailIcon, { alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+              <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
-            <TText weight="extraBold" align="center" style={{ fontSize: 24 }} color={Number(detail.amount_signed ?? 0) >= 0 ? "#10B981" : "#EF4444"}>
+            <TText weight="extraBold" align="center" style={{ fontSize: 24 }} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error}>
               {Number(detail.amount_signed ?? 0) >= 0 ? "+" : ""}{formatMoney(Math.abs(Number(detail.amount_signed ?? detail.amount ?? 0)), detail.currency || floatData.currency)}
             </TText>
             <View style={{ marginTop: 14 }}>
@@ -408,17 +424,20 @@ function statusLabel(s?: string) {
 }
 function statusColor(s?: string) {
   switch ((s || "").toLowerCase()) {
-    case "pending": return "#F59E0B";
-    case "in_progress": return "#022a6b";
-    case "delivered": return "#10B981";
-    case "verified": return "#059669";
-    case "rejected": return "#EF4444";
-    default: return "#6B7280";
+    case "pending": return paybidColors.status.pending;
+    case "in_progress": return paybidColors.accent.base;
+    case "delivered": return paybidColors.status.success;
+    case "verified": return paybidColors.status.success;
+    case "rejected": return paybidColors.status.error;
+    default: return paybidColors.neutrals.textTertiary;
   }
 }
 
 function ColorBtn({ icon, color, label, onPress }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return (
+
     <TouchableOpacity onPress={onPress} style={[styles.colorBtn, { backgroundColor: color }]} activeOpacity={0.85}>
       <Ionicons name={icon} size={18} color="white" />
       <TText variant="label" weight="extraBold" color="white" align="center" style={{ marginTop: 4, fontSize: 10 }} numberOfLines={2}>
@@ -441,7 +460,10 @@ function DashKpi({ label, value, currency, color, icon }: any) {
 }
 
 function AgencyBtn({ icon, color, label, hint, onPress }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return (
+
     <TouchableOpacity onPress={onPress} style={styles.agencyBtn} activeOpacity={0.7}>
       <View style={[styles.agencyIcon, { backgroundColor: color + "1A" }]}>
         <Ionicons name={icon} size={20} color={color} />
@@ -465,6 +487,8 @@ function SectionHeader({ label, onSeeAll }: any) {
 }
 
 function EmptyRow({ text }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textTertiary}>{text}</TText></View>;
 }
 
@@ -477,29 +501,29 @@ function DL({ label, value, mono }: { label: string; value: string; mono?: boole
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   cashCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md },
   walletLine: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.2)" },
-  alertBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: "#FEF3C7", borderWidth: 1, borderColor: "#FDE68A", marginBottom: spacing.sm },
-  errorBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", marginBottom: spacing.sm },
-  infoBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.primarySoft, marginBottom: spacing.sm },
+  alertBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: c.overlays.pendingSoft, borderWidth: 1, borderColor: c.status.pending, marginBottom: spacing.sm },
+  errorBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error, marginBottom: spacing.sm },
+  infoBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: c.overlays.primarySoft, marginBottom: spacing.sm },
   row3: { flexDirection: "row", gap: 6, marginBottom: spacing.sm, marginTop: spacing.sm },
   colorBtn: { flex: 1, paddingVertical: 10, paddingHorizontal: 4, borderRadius: radii.lg, alignItems: "center", justifyContent: "center" },
-  encoursRow: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, marginTop: spacing.sm },
+  encoursRow: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginTop: spacing.sm },
   encoursIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  reqRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
-  dashCard: { flexDirection: "row", backgroundColor: paybidColors.neutrals.surface, padding: 14, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
-  perRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border },
-  histRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  dashCard: { flexDirection: "row", backgroundColor: c.neutrals.surface, padding: 14, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  perRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
+  histRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   histIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  agencyContainer: { backgroundColor: paybidColors.neutrals.surface, padding: 12, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
-  agencyBtn: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border },
+  agencyContainer: { backgroundColor: c.neutrals.surface, padding: 12, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  agencyBtn: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   agencyIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: 20 },
-  cashboxRow: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  cashboxRow: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   cashboxIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   detailIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   modalOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: spacing.lg, zIndex: 99 },
-  modalCard: { width: "100%", maxWidth: 420, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  modalCard: { width: "100%", maxWidth: 420, backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
 });

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin, require_verified_user
+from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id
 
 load_dotenv()
@@ -39,7 +39,8 @@ class CreateOrderIn(BaseModel):
 
 class CaptureOrderIn(BaseModel):
     order_id: str
-    pin: str
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
 
 
 async def _paypal_token() -> str:
@@ -122,9 +123,7 @@ async def create_order(payload: CreateOrderIn, user: dict = Depends(require_veri
 @router.post("/capture")
 async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_current_user)):
     """Capture a PayPal-approved order. Requires PIN. Credits wallet atomically."""
-    if not payload.pin or len(payload.pin) != 6:
-        raise HTTPException(status_code=400, detail="Code PIN à 6 chiffres requis")
-    await require_pin(user["id"], payload.pin)
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
 
     order_doc = await db.paypal_orders.find_one({"id": payload.order_id, "user_id": user["id"]})
     if not order_doc:

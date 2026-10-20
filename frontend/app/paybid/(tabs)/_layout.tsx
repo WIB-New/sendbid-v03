@@ -31,8 +31,8 @@ export default function PaybidTabsLayout() {
       {/* Item 2 — Onglet Offres SUPPRIMÉ du tab bar, intégré dans Transferts */}
       <Tabs.Screen name="auctions" options={{ href: null }} />
       <Tabs.Screen name="transfers" options={{ title: "Transferts", tabBarIcon: ({ color }) => <Icon name="paper-plane" color={color} /> }} />
-      {/* Item 5 — Portefeuille (clone Sendbid avec design Paybid) */}
-      <Tabs.Screen name="wallet" options={{ title: "Portefeuille", tabBarIcon: ({ color }) => <Icon name="wallet" color={color} /> }} />
+      {/* Portefeuille retiré de la barre — accessible via Profil → Wallet */}
+      <Tabs.Screen name="wallet" options={{ href: null }} />
       {/* "Gestion" = pilotage de l'agence (caisse commune, guichets, encours) */}
       <Tabs.Screen name="account" options={{ title: "Gestion", tabBarIcon: ({ color }) => <Icon name="briefcase" color={color} /> }} />
       {/* Item 5 — Onglet "Gains" masqué : l'historique des commissions est dans Portefeuille */}

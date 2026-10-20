@@ -17,6 +17,7 @@ import { useThemedColors } from "../../src/themeContext";
 export default function BankTransfer() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const params = useLocalSearchParams<{ contact_name?: string; iban?: string; bank_name?: string; bic_swift?: string }>();
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -48,7 +49,7 @@ export default function BankTransfer() {
 
   // Une fois le PIN validé, on exécute l'API. Le PIN est inclus dans le payload
   // pour respecter le contrat backend (BankWithdrawIn exige `pin`) + defence-in-depth.
-  const submitWithPin = async (pin: string) => {
+  const submitWithPin = async (pin: string, transactionToken?: string) => {
     setPinOpen(false);
     const v = parseFloat(amount.replace(",", "."));
     setBusy(true);
@@ -56,7 +57,8 @@ export default function BankTransfer() {
       await api.post("/wallet/withdraw", {
         amount: v,
         method: "bank",
-        pin,
+        pin: pin || undefined,
+        transaction_token: transactionToken,
         details: { iban, holder, bank, bic },
       });
       // Rafraîchir le solde localement + dans le store auth
@@ -74,7 +76,7 @@ export default function BankTransfer() {
   return (
     <Screen title={t("walletOps.bankTitle")} back hero scroll={false}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
-        <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.balanceCard}>
+        <LinearGradient colors={[colors.primary.base, colors.primary.base]} style={styles.balanceCard}>
           <TText variant="caption" color="rgba(255,255,255,0.7)">Solde Portefeuille disponible</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
             {wallet ? `${wallet.balance.toFixed(2)} ${wallet.currency || "EUR"}` : "…"}
@@ -118,8 +120,8 @@ export default function BankTransfer() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   balanceCard: { borderRadius: radii.xxl, padding: spacing.lg, marginBottom: spacing.lg },
   infoRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.md },
-  saveCheck: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: colors.overlays.primarySoft, borderRadius: radii.lg, marginTop: spacing.sm },
+  saveCheck: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, marginTop: spacing.sm },
 });

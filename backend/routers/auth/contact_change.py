@@ -1,5 +1,6 @@
 """Auth submodule (split from auth.py)."""
 import logging
+import jwt
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -7,16 +8,18 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from core.db import db, now_utc, iso, clean_doc
+from core.config import JWT_SECRET, JWT_ALG
 from core.deps import get_current_user
 from core.security import (
     gen_id, hash_password, verify_password, create_access_token,
     gen_otp,
 )
+from services.notify import send_sms, send_email
 from routers.notifications import create_notification
 
 from . import router
 from core.rate_limit import rate_limit
-from .models import PhoneOtpIn, EmailChangeIn
+from .models import PhoneOtpIn, EmailChangeIn, ConfirmEmailChangeIn
 
 
 logger = logging.getLogger("sendbid.auth.contact_change")
@@ -34,15 +37,20 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
     if not phone or len(phone) < 6:
         raise HTTPException(status_code=400, detail="Numéro invalide")
     code = f"{__import__('secrets').randbelow(1_000_000):06d}"
-    await db.phone_otps.update_one(
+    # Écrit dans otp_codes (même collection que verify-phone-otp)
+    await db.otp_codes.update_one(
         {"user_id": user["id"]},
-        {"$set": {"user_id": user["id"], "phone": phone, "code": code, "created_at": iso(now_utc())}},
+        {"$set": {
+            "user_id": user["id"], "phone_code": code, "phone_used": False,
+            "expires_at": iso(now_utc() + timedelta(minutes=10)),
+            "created_at": iso(now_utc()),
+        }},
         upsert=True,
     )
     await db.users.update_one({"id": user["id"]}, {"$set": {"phone": phone, "phone_verified": False}})
     # Envoi SMS en best-effort
     try:
-        await notify_signup_otp(phone, code)  # réutilise le même canal
+        await send_sms(phone, f"SENDBID — Votre code de vérification : {code}\nValide 10 minutes. Ne le partagez jamais.")
     except Exception:
         pass
     return {"ok": True, "sent_to": phone[-4:]}
@@ -64,19 +72,63 @@ async def request_email_change(payload: EmailChangeIn, user: dict = Depends(get_
     existing = await db.users.find_one({"email": new_email})
     if existing:
         raise HTTPException(status_code=409, detail="Cette adresse est déjà utilisée par un autre compte")
-    # Token de confirmation JWT 48h
+    # Token de confirmation JWT 48h (lien) + code OTP 6 chiffres (saisie in-app)
     token = jwt.encode(
         {"sub": user["id"], "new_email": new_email, "exp": (now_utc() + timedelta(hours=48)).timestamp()},
-        JWT_SECRET, algorithm="HS256",
+        JWT_SECRET, algorithm=JWT_ALG,
     )
+    otp = gen_otp()
     await db.email_change_requests.update_one(
         {"user_id": user["id"]},
-        {"$set": {"user_id": user["id"], "new_email": new_email, "token": token, "created_at": iso(now_utc())}},
+        {"$set": {
+            "user_id": user["id"], "new_email": new_email, "token": token,
+            "otp": otp, "expires_at": iso(now_utc() + timedelta(minutes=15)),
+            "created_at": iso(now_utc()),
+        }},
         upsert=True,
     )
-    # Envoi email best-effort (dev: log seulement)
+    # Envoi email best-effort
     try:
-        await notify_password_reset(new_email, token)  # réutilise le canal email
+        html = f"<p>Votre code de confirmation SENDBID : <b>{otp}</b></p><p>Valide 15 minutes. Ne le partagez jamais.</p>"
+        await send_email(new_email, "SENDBID — Confirmez votre nouvelle adresse email", html)
     except Exception:
         pass
+    logger.info(f"[EMAIL-CHANGE] user={user['id']} new={new_email} otp={otp}")
     return {"ok": True, "sent_to": new_email}
+
+
+@router.post("/confirm-email-change")
+async def confirm_email_change(payload: ConfirmEmailChangeIn, user: dict = Depends(get_current_user)):
+    """Confirme le changement d'email : soit via le code OTP reçu, soit via le token du lien."""
+    rec = await db.email_change_requests.find_one({"user_id": user["id"]})
+    if not rec:
+        raise HTTPException(status_code=400, detail="Aucune demande de changement en cours")
+
+    new_email = rec["new_email"]
+    if payload.otp:
+        if datetime.fromisoformat(rec["expires_at"]) < now_utc():
+            raise HTTPException(status_code=400, detail="Code expiré — renvoyez un nouveau code")
+        if rec.get("otp") != payload.otp.strip():
+            raise HTTPException(status_code=400, detail="Code de confirmation incorrect")
+    elif payload.token:
+        try:
+            data = jwt.decode(payload.token, JWT_SECRET, algorithms=[JWT_ALG])
+            if data.get("sub") != user["id"] or data.get("new_email") != new_email:
+                raise HTTPException(status_code=400, detail="Lien de confirmation invalide")
+        except jwt.InvalidTokenError:
+            raise HTTPException(status_code=400, detail="Lien de confirmation invalide ou expiré")
+    else:
+        raise HTTPException(status_code=400, detail="Code ou lien de confirmation requis")
+
+    # Re-vérifie l'unicité au moment de l'application
+    clash = await db.users.find_one({"email": new_email, "id": {"$ne": user["id"]}})
+    if clash:
+        raise HTTPException(status_code=409, detail="Cette adresse est déjà utilisée par un autre compte")
+
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {"email": new_email, "email_verified": True}},
+    )
+    await db.email_change_requests.delete_one({"user_id": user["id"]})
+    logger.info(f"[EMAIL-CHANGE] confirmed user={user['id']} new={new_email}")
+    return {"ok": True, "email": new_email}

@@ -23,7 +23,8 @@ class TransferDraftIn(BaseModel):
 
 class ConfirmTransferIn(BaseModel):
     draft_id: str
-    pin: str
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
 
 
 class BidIn(BaseModel):

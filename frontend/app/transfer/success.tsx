@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Share, Platform, ScrollView } from "react-native";
+import { useLocale } from "../../src/i18n";
+import { View, StyleSheet, TouchableOpacity, Share, Platform, ScrollView, Animated, Easing } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
-import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
@@ -23,6 +22,7 @@ import { useThemedColors } from "../../src/themeContext";
 export default function TransferSuccess() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
   const router = useRouter();
   const [t, setT] = useState<any>(null);
@@ -68,26 +68,27 @@ export default function TransferSuccess() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
+      <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")}>
               <Ionicons name="close" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Confirmation</TText>
+            <TText variant="body" weight="extraBold" color="white">Transfert initié</TText>
             <View style={{ width: 22 }} />
           </View>
           <View style={styles.heroBody}>
-            <LinearGradient colors={["#10B981", "#059669"]} style={styles.checkCircle}>
+            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
               <Ionicons name="checkmark" size={52} color="white" />
             </LinearGradient>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-              Transfert enregistré
+              Transfert créé
             </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4 }}>
-              Votre transfert est en cours de traitement. Le bénéficiaire pourra retirer les fonds dans l&apos;agence indiquée.
+            <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 6, lineHeight: 18 }}>
+              Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
             </TText>
+            <AnimatedGlobe />
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -102,7 +103,7 @@ export default function TransferSuccess() {
             value={t.beneficiary?.full_name || "—"}
             sub={t.destination_country}
           />
-          <Row label="Statut" value="Confirmé" tint="#10B981" last statusBadge={"confirmed" as any} />
+          <Row label="Statut" value={t.status || "BIDDING"} tint={colors.status.success} last statusBadge={(t.status || "BIDDING") as any} />
         </View>
 
         {/* CTAs — v13 : sur UNE MÊME LIGNE (spec utilisateur) */}
@@ -134,8 +135,8 @@ export default function TransferSuccess() {
         {/* Code de retrait — EN BAS DE PAGE (dernier élément), copier/partager */}
         <View style={styles.codeCard}>
           <View style={styles.codeHeader}>
-            <Ionicons name="key" size={16} color="#10B981" />
-            <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: "#065F46" }}>
+            <Ionicons name="key" size={16} color={colors.status.success} />
+            <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: colors.status.success }}>
               CODE DE RETRAIT UNIQUE
             </TText>
           </View>
@@ -151,12 +152,12 @@ export default function TransferSuccess() {
 
           <View style={styles.codeActionsRow}>
             <TouchableOpacity testID="copy-code" style={styles.smallBtn} onPress={copyCode}>
-              <Ionicons name="copy-outline" size={18} color="#065F46" />
-              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Copier</TText>
+              <Ionicons name="copy-outline" size={18} color={colors.status.success} />
+              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Copier</TText>
             </TouchableOpacity>
             <TouchableOpacity testID="share-code" style={styles.smallBtn} onPress={share}>
-              <Ionicons name="share-social-outline" size={18} color="#065F46" />
-              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: "#065F46" }}>Partager</TText>
+              <Ionicons name="share-social-outline" size={18} color={colors.status.success} />
+              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Partager</TText>
             </TouchableOpacity>
           </View>
         </View>
@@ -176,7 +177,7 @@ export default function TransferSuccess() {
           try { await Share.share({ message: msg }); } catch {}
         }}
       >
-        <LinearGradient colors={["#10B981", "#059669"]} style={styles.chatFabInner}>
+        <LinearGradient colors={colors.gradients.success} style={styles.chatFabInner}>
           <Ionicons name="chatbubble-ellipses" size={26} color="white" />
         </LinearGradient>
       </TouchableOpacity>
@@ -184,7 +185,39 @@ export default function TransferSuccess() {
   );
 }
 
+function AnimatedGlobe() {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
+  const rotation = React.useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 5000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [rotation]);
+  const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  return (
+    <View style={styles.globeWrap}>
+      <Ionicons name="earth" size={48} color="white" />
+      <View style={styles.globeOrbit} />
+      <Animated.View style={[styles.participantsOrbit, { transform: [{ rotate }] }]}>
+        <View style={[styles.participantDot, styles.senderDot]}><Ionicons name="person" size={13} color={colors.primary.base} /></View>
+        <View style={[styles.participantDot, styles.agentDot]}><Ionicons name="storefront" size={13} color={colors.primary.base} /></View>
+        <View style={[styles.participantDot, styles.receiverDot]}><Ionicons name="person-circle" size={14} color={colors.primary.base} /></View>
+      </Animated.View>
+    </View>
+  );
+}
+
 function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: string; value: string; sub?: string; tint?: string; last?: boolean; mono?: boolean; statusBadge?: string }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={[styles.row, !last && styles.rowSep]}>
       <TText variant="caption" color={colors.neutrals.textSecondary}>{label}</TText>
@@ -202,66 +235,73 @@ function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: stri
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.sm },
   heroBody: { alignItems: "center", marginTop: spacing.lg },
+  globeWrap: { width: 112, height: 112, borderRadius: 56, marginTop: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
+  globeOrbit: { position: "absolute", width: 94, height: 38, borderRadius: 47, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
+  participantsOrbit: { position: "absolute", width: 104, height: 104 },
+  participantDot: { position: "absolute", width: 26, height: 26, borderRadius: 13, backgroundColor: "white", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.status.success },
+  senderDot: { top: -2, left: 39 },
+  agentDot: { right: -2, top: 48 },
+  receiverDot: { bottom: -2, left: 15 },
   checkCircle: {
     width: 100, height: 100, borderRadius: 50,
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#10B981", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
+    shadowColor: c.status.success, shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
   card: {
-    flex: 1, backgroundColor: colors.neutrals.background,
+    flex: 1, backgroundColor: c.neutrals.background,
     borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl,
     marginTop: -spacing.lg,
   },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
   detailsBox: {
-    backgroundColor: colors.neutrals.surface,
+    backgroundColor: c.neutrals.surface,
     borderRadius: radii.xl,
-    borderWidth: 1, borderColor: colors.neutrals.border,
+    borderWidth: 1, borderColor: c.neutrals.border,
     paddingHorizontal: spacing.md,
   },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 },
-  rowSep: { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
+  rowSep: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   mono: { fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
   codeCard: {
     marginTop: spacing.lg,
-    backgroundColor: "#E6F8F0",
-    borderWidth: 1.5, borderColor: "#10B981",
+    backgroundColor: c.overlays.successSoft,
+    borderWidth: 1.5, borderColor: c.status.success,
     borderRadius: radii.xl,
     padding: spacing.lg,
     alignItems: "center",
   },
   codeHeader: { flexDirection: "row", alignItems: "center" },
   codeValue: {
-    letterSpacing: 6, marginVertical: 8, color: "#065F46",
+    letterSpacing: 6, marginVertical: 8, color: c.status.success,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
   },
   codeActionsRow: { flexDirection: "row", gap: 12, marginTop: 14 },
   smallBtn: {
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 14, paddingVertical: 8,
-    backgroundColor: "white", borderRadius: radii.full,
-    borderWidth: 1, borderColor: "#10B981",
+    backgroundColor: c.neutrals.surface, borderRadius: radii.full,
+    borderWidth: 1, borderColor: c.status.success,
   },
   qrBox: {
     marginTop: spacing.lg,
-    backgroundColor: colors.neutrals.surface,
-    borderWidth: 1, borderColor: colors.neutrals.border,
+    backgroundColor: c.neutrals.surface,
+    borderWidth: 1, borderColor: c.neutrals.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     alignItems: "center",
   },
-  qrWebFallback: { width: 180, height: 180, backgroundColor: "white", padding: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.md },
+  qrWebFallback: { width: 180, height: 180, backgroundColor: c.neutrals.surface, padding: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.md },
   infoBox: {
     flexDirection: "row", alignItems: "flex-start",
     marginTop: spacing.lg,
-    backgroundColor: colors.overlays.primarySoft,
+    backgroundColor: c.overlays.primarySoft,
     borderRadius: radii.lg, padding: spacing.md,
-    borderWidth: 1, borderColor: colors.primary.base + "33",
+    borderWidth: 1, borderColor: c.primary.base + "33",
   },
   chatFab: { position: "absolute", right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30, elevation: 6 },
   chatFabInner: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },

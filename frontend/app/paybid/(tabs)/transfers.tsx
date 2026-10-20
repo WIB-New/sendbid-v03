@@ -17,6 +17,7 @@ const CATS = [
 
 export default function PaybidTransfers() {
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [list, setList] = useState<any[]>([]);
   const [cat, setCat] = useState("active");
@@ -51,12 +52,12 @@ export default function PaybidTransfers() {
       {/* === ITEM 2 : Section "Offres en temps réel" intégrée en haut de Transferts === */}
       <TouchableOpacity
         testID="auctions-section"
-        onPress={() => router.push("/paybid/auctions" as any)}
+        onPress={() => router.push("/paybid/(tabs)/auctions" as any)}
         activeOpacity={0.85}
         style={styles.auctionsBanner}
       >
-        <View style={[styles.icon, { backgroundColor: "#F59E0B" + "22" }]}>
-          <Ionicons name="flash" size={22} color="#F59E0B" />
+        <View style={[styles.icon, { backgroundColor: paybidColors.status.pending + "22" }]}>
+          <Ionicons name="flash" size={22} color={paybidColors.status.pending} />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <TText weight="extraBold" color={paybidColors.neutrals.textPrimary}>Offres en temps réel</TText>
@@ -81,8 +82,8 @@ export default function PaybidTransfers() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name={loadError ? "alert-circle-outline" : "paper-plane-outline"} size={36} color={loadError ? "#B91C1C" : paybidColors.neutrals.textTertiary} />
-            <TText color={loadError ? "#B91C1C" : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+            <Ionicons name={loadError ? "alert-circle-outline" : "paper-plane-outline"} size={36} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />
+            <TText color={loadError ? paybidColors.status.error : paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
               {loadError || "Aucun transfert"}
             </TText>
           </View>
@@ -105,12 +106,12 @@ export default function PaybidTransfers() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   tabsRow: { flexDirection: "row", gap: 8, paddingHorizontal: spacing.lg, marginBottom: 8 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, backgroundColor: paybidColors.neutrals.surface, borderWidth: 1.5, borderColor: paybidColors.neutrals.border, alignItems: "center" },
-  tabActive: { backgroundColor: paybidColors.primary.base, borderColor: paybidColors.primary.base },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, marginBottom: 8 },
-  icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
-  auctionsBanner: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 14, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: "#F59E0B" + "55" },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, alignItems: "center" },
+  tabActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
+  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
+  icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  auctionsBanner: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 14, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: c.status.pending + "55" },
   empty: { alignItems: "center", padding: 40 },
 });

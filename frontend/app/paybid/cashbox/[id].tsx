@@ -15,8 +15,11 @@ import { api } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
+import { useThemedPaybidColors } from "../../../src/themeContext";
 
 export default function CashboxDetail() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<any>(null);
@@ -53,7 +56,7 @@ export default function CashboxDetail() {
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         {err ? (
-          <View style={styles.errorBox}><TText color="#EF4444">{err}</TText></View>
+          <View style={styles.errorBox}><TText color={paybidColors.status.error}>{err}</TText></View>
         ) : !cb ? (
           <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textSecondary}>Chargement…</TText></View>
         ) : (
@@ -93,8 +96,8 @@ export default function CashboxDetail() {
               const sign = Number(m.amount_signed || m.amount || 0);
               return (
                 <View key={m.id} style={styles.movRow}>
-                  <View style={[styles.movIcon, { backgroundColor: sign >= 0 ? "#ECFDF5" : "#FEF2F2" }]}>
-                    <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? "#10B981" : "#EF4444"} />
+                  <View style={[styles.movIcon, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+                    <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <TText weight="semiBold" style={{ textTransform: "capitalize", fontSize: 13 }}>
@@ -104,7 +107,7 @@ export default function CashboxDetail() {
                       {m.created_at?.slice(0, 16).replace("T", " ")}
                     </TText>
                   </View>
-                  <TText weight="extraBold" color={sign >= 0 ? "#10B981" : "#EF4444"} style={{ fontSize: 12 }}>
+                  <TText weight="extraBold" color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} style={{ fontSize: 12 }}>
                     {sign >= 0 ? "+" : ""}{formatMoney(Math.abs(sign), m.currency || currency)}
                   </TText>
                 </View>
@@ -118,7 +121,10 @@ export default function CashboxDetail() {
 }
 
 function Info({ label, value, last }: any) {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   return (
+
     <View style={[styles.infoRow, !last && styles.infoBorder]}>
       <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{label}</TText>
       <TText weight="semiBold" style={{ marginLeft: 8, textAlign: "right", flex: 1 }} numberOfLines={2}>{value}</TText>
@@ -126,15 +132,15 @@ function Info({ label, value, last }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   balanceCard: { padding: spacing.lg, borderRadius: radii.xxl },
-  card: { backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border, overflow: "hidden" },
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, overflow: "hidden" },
   infoRow: { flexDirection: "row", padding: 14, alignItems: "center" },
-  infoBorder: { borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border },
-  movRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  infoBorder: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
+  movRow: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   movIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: 24 },
-  errorBox: { padding: 16, borderRadius: radii.lg, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA" },
+  errorBox: { padding: 16, borderRadius: radii.lg, backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error },
 });

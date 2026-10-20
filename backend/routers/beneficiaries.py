@@ -82,6 +82,9 @@ async def create_beneficiary(payload: BeneficiaryIn, user: dict = Depends(get_cu
         data["momo_phone"] = data["momo_number"]
     if not data.get("momo_number") and data.get("momo_phone"):
         data["momo_number"] = data["momo_phone"]
+    if data.get("phone"):
+        from services.phone import phone_match_digits
+        data["phone_digits"] = phone_match_digits(data["phone"])
     doc = {"id": gen_id(), "user_id": user["id"], **data, "favorite": False, "created_at": iso(now_utc())}
     await db.beneficiaries.insert_one(dict(doc))
     return clean_doc(dict(doc))

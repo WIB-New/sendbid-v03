@@ -20,6 +20,7 @@ import { spacing, radii } from "../../src/theme";
  */
 export default function PaybidScan() {
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [manualOpen, setManualOpen] = useState(false);
   const [code, setCode] = useState("");
@@ -175,22 +176,22 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", padding: spacing.lg },
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", marginRight: 4 },
   bannerRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderRadius: radii.xl },
   bannerIcon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
   scanFrame: { height: 280, marginTop: spacing.lg, borderRadius: radii.xxl, backgroundColor: "#1A0E06", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   frameCorner: { ...StyleSheet.absoluteFillObject, padding: 24 },
-  corner: { position: "absolute", width: 32, height: 32, borderColor: paybidColors.primary.light },
+  corner: { position: "absolute", width: 32, height: 32, borderColor: c.primary.light },
   cornerTL: { top: 24, left: 24, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 12 },
   cornerTR: { top: 24, right: 24, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
   cornerBL: { bottom: 24, left: 24, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
   cornerBR: { bottom: 24, right: 24, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
-  scanLine: { position: "absolute", left: 32, right: 32, height: 2, backgroundColor: paybidColors.primary.light, top: 32, opacity: 0.85 },
+  scanLine: { position: "absolute", left: 32, right: 32, height: 2, backgroundColor: c.primary.light, top: 32, opacity: 0.85 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", alignItems: "center", padding: spacing.lg },
-  resultCard: { backgroundColor: "white", padding: spacing.lg, borderRadius: radii.xxl, alignItems: "center", width: "100%", maxWidth: 360, borderWidth: 2, borderColor: paybidColors.status.success },
+  resultCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xxl, alignItems: "center", width: "100%", maxWidth: 360, borderWidth: 2, borderColor: c.status.success },
   resultIcon: { width: 72, height: 72, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-  sheet: { width: "100%", maxWidth: 420, backgroundColor: "white", padding: spacing.lg, borderRadius: radii.xxl },
-  codeInput: { backgroundColor: paybidColors.neutrals.background, borderRadius: radii.lg, borderWidth: 1, borderColor: paybidColors.neutrals.border, padding: 14, marginBottom: spacing.md, fontSize: 22, letterSpacing: 6, textAlign: "center", fontFamily: "monospace" },
+  sheet: { width: "100%", maxWidth: 420, backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xxl },
+  codeInput: { backgroundColor: c.neutrals.background, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, padding: 14, marginBottom: spacing.md, fontSize: 22, letterSpacing: 6, textAlign: "center", fontFamily: "monospace" },
 });

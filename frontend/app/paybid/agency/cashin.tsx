@@ -13,8 +13,11 @@ import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
+import { useThemedPaybidColors } from "../../../src/themeContext";
 
 export default function PaybidAgencyCashin() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [clientId, setClientId] = useState("");
   const [amount, setAmount] = useState("");
@@ -56,16 +59,16 @@ export default function PaybidAgencyCashin() {
           <View style={{ marginTop: 10 }}>
             <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
           </View>
-          <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={submit} style={{ marginTop: 14, backgroundColor: "#10B981" }} />
+          <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
-  formCard: { backgroundColor: paybidColors.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
 });

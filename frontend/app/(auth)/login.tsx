@@ -16,12 +16,14 @@ import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { t, useLocale } from "../../src/i18n";
 /**
  * Login v4.0 — Dark navy gradient header with logo + "Bon retour parmi nous",
  * white card with rounded corners holding form, teal "Se connecter",
  * separator "OU", biometric option, forgot password link, signup link.
  */
 export default function Login() {
+  useLocale((state) => state.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
@@ -177,10 +179,10 @@ export default function Login() {
           <View style={styles.headerBody}>
             <View style={styles.logoChip}><SendBidLogo size={40} /></View>
             <TText variant="title" weight="extraBold" color="white" style={{ marginTop: spacing.md }}>
-              Bon retour parmi nous
+              {t("auth.loginTitle")}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.8)" style={{ marginTop: 4 }}>
-              Connectez-vous pour gérer vos transferts
+              {t("auth.loginSubtitle")}
             </TText>
           </View>
         </SafeAreaView>
@@ -198,7 +200,7 @@ export default function Login() {
         >
           <Input
             testID="login-identifier"
-            label="Email, téléphone ou ID de profil"
+            label={t("auth.identifier")}
             labelColor="#000000"
             value={identifier}
             onChangeText={setIdentifier}
@@ -211,7 +213,7 @@ export default function Login() {
           />
           <Input
             testID="login-password"
-            label="Mot de passe"
+            label={t("auth.password")}
             labelColor="#000000"
             value={password}
             onChangeText={setPassword}
@@ -229,7 +231,7 @@ export default function Login() {
             style={styles.forgotRow}
           >
             <TText variant="caption" weight="semiBold" color={colors.primary.base}>
-              Mot de passe oublié ?
+              {t("auth.forgot")}
             </TText>
           </TouchableOpacity>
 
@@ -237,7 +239,7 @@ export default function Login() {
 
           <Button
             testID="login-submit"
-            title="Se connecter"
+            title={t("welcome.logIn")}
             onPress={submit}
             loading={loading}
             icon="arrow-forward"
@@ -254,18 +256,18 @@ export default function Login() {
             >
               <Ionicons name="finger-print" size={22} color={colors.primary.base} />
               <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 10 }}>
-                Connexion biométrique
+                {t("auth.biometric")}
               </TText>
             </TouchableOpacity>
           ) : null}
 
           <View style={styles.signupRow}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              Pas encore de compte ?{" "}
+              {t("auth.noAccount")}{" "}
             </TText>
             <TouchableOpacity testID="login-go-signup" onPress={() => router.replace("/(auth)/signup")}>
               <TText variant="caption" weight="bold" color={colors.primary.base}>
-                S&apos;inscrire
+                {t("auth.signUp")}
               </TText>
             </TouchableOpacity>
           </View>

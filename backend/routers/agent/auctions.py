@@ -89,6 +89,9 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     bid = {
         "id": gen_id(), "transfer_id": transfer_id,
         "round": transfer.get("auction_round", 1),
+        # phase "main" obligatoire : sans elle, l'offre d'un agent réel est
+        # exclue de la sélection de fin de round (qui filtre phase == "main")
+        "phase": "main",
         "agent_id": agent["id"], "agent_name": agent["full_name"],
         "agent_avatar": agent.get("avatar_url"),
         "agent_rating": agent.get("rating", 4.5),

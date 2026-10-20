@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_pin, require_verified_user
+from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
@@ -17,7 +17,7 @@ from .models import P2PTransferIn
 @router.post("/p2p")
 async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verified_user)):
     """Atomic P2P transfer: balance debit guarded by find_one_and_update with conditional filter."""
-    await require_pin(user["id"], payload.pin)
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
 

@@ -192,13 +192,20 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
 # ────────────────────────────────────────────────────────────────────
 # 5) Opérations consolidées de l'agence (super-agent)
 # ────────────────────────────────────────────────────────────────────
+def _monitor_root(agent: Dict[str, Any]) -> str:
+    """Agence à superviser : soi-même si responsable, parent si contrôleur."""
+    if agent.get("agent_type") == "super_agent":
+        return agent["id"]
+    return agent.get("parent_agent_id") or agent["id"]
+
+
 @router.get("/agency/operations")
 async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") != "super_agent":
-        raise HTTPException(status_code=403, detail="Réservé aux super-agents")
-    sub_ids = [a["id"] async for a in db.agents.find({"parent_agent_id": agent["id"]})]
-    sub_ids.append(agent["id"])
+    if agent.get("agent_type") not in ("super_agent", "controller"):
+        raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
+    sub_ids = [a["id"] async for a in db.agents.find({"parent_agent_id": _monitor_root(agent)})]
+    sub_ids.append(_monitor_root(agent))
     cursor = db.float_movements.find({"agent_id": {"$in": sub_ids}}).sort("created_at", -1).limit(limit)
     items = [clean_doc(d) async for d in cursor]
     # Enrichir avec le nom de l'agent
@@ -217,10 +224,10 @@ async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
 async def list_cashboxes(user=Depends(get_current_user)):
     """Renvoie la liste des caisses (sub-agents) sous la responsabilité du super-agent."""
     agent = await _get_agent(user)
-    if agent.get("agent_type") != "super_agent":
-        raise HTTPException(status_code=403, detail="Réservé aux super-agents")
+    if agent.get("agent_type") not in ("super_agent", "controller"):
+        raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
     cursor = db.agents.find(
-        {"parent_agent_id": agent["id"]},
+        {"parent_agent_id": _monitor_root(agent)},
         {"_id": 0, "id": 1, "full_name": 1, "city": 1, "country": 1, "profile_id": 1, "available": 1}
     )
     sub_agents = await cursor.to_list(200)
@@ -245,9 +252,9 @@ async def list_cashboxes(user=Depends(get_current_user)):
 @router.get("/agency/cashboxes/{cashbox_id}")
 async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") != "super_agent":
-        raise HTTPException(status_code=403, detail="Réservé aux super-agents")
-    sa = await db.agents.find_one({"id": cashbox_id, "parent_agent_id": agent["id"]}, {"_id": 0, "password_hash": 0})
+    if agent.get("agent_type") not in ("super_agent", "controller"):
+        raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
+    sa = await db.agents.find_one({"id": cashbox_id, "parent_agent_id": _monitor_root(agent)}, {"_id": 0, "password_hash": 0})
     if not sa:
         raise HTTPException(status_code=404, detail="Caisse introuvable")
     floats = await db.float_accounts.find({"agent_id": cashbox_id}, {"_id": 0}).to_list(10)

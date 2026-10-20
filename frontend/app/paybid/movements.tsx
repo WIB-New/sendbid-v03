@@ -16,6 +16,7 @@ import { api } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
+import { useThemedPaybidColors } from "../../src/themeContext";
 
 type Movement = {
   id: string;
@@ -31,6 +32,8 @@ type Movement = {
 };
 
 export default function PaybidMovements() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const [items, setItems] = useState<Movement[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,9 +80,9 @@ export default function PaybidMovements() {
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         {error ? (
-          <View style={{ padding: 16, borderRadius: 12, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", flexDirection: "row", alignItems: "center" }}>
-            <Ionicons name="alert-circle" size={18} color="#B91C1C" />
-            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{error}</TText>
+          <View style={{ padding: 16, borderRadius: 12, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error, flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="alert-circle" size={18} color={paybidColors.status.error} />
+            <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{error}</TText>
           </View>
         ) : filtered.length === 0 ? (
           <View style={styles.empty}>
@@ -91,8 +94,8 @@ export default function PaybidMovements() {
             const sign = Number(m.amount_signed ?? m.amount ?? 0);
             return (
               <TouchableOpacity key={m.id} onPress={() => setDetail(m)} style={styles.row} activeOpacity={0.7}>
-                <View style={[styles.iconWrap, { backgroundColor: sign >= 0 ? "#ECFDF5" : "#FEF2F2" }]}>
-                  <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={18} color={sign >= 0 ? "#10B981" : "#EF4444"} />
+                <View style={[styles.iconWrap, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+                  <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={18} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="semiBold" style={{ textTransform: "capitalize" }}>
@@ -102,7 +105,7 @@ export default function PaybidMovements() {
                     {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
                   </TText>
                 </View>
-                <TText weight="extraBold" color={sign >= 0 ? "#10B981" : "#EF4444"} style={{ fontSize: 13 }}>
+                <TText weight="extraBold" color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} style={{ fontSize: 13 }}>
                   {sign >= 0 ? "+" : ""}{formatMoney(Math.abs(sign), m.currency || "XOF")}
                 </TText>
                 <Ionicons name="chevron-forward" size={14} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 4 }} />
@@ -121,10 +124,10 @@ export default function PaybidMovements() {
                 <Ionicons name="close" size={22} color={paybidColors.neutrals.textPrimary} />
               </TouchableOpacity>
             </View>
-            <View style={[styles.iconWrap, { width: 56, height: 56, borderRadius: 28, alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? "#ECFDF5" : "#FEF2F2" }]}>
-              <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? "#10B981" : "#EF4444"} />
+            <View style={[styles.iconWrap, { width: 56, height: 56, borderRadius: 28, alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
+              <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
-            <TText weight="extraBold" align="center" style={{ fontSize: 24 }} color={Number(detail.amount_signed ?? 0) >= 0 ? "#10B981" : "#EF4444"}>
+            <TText weight="extraBold" align="center" style={{ fontSize: 24 }} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error}>
               {Number(detail.amount_signed ?? 0) >= 0 ? "+" : ""}{formatMoney(Math.abs(Number(detail.amount_signed ?? detail.amount ?? 0)), detail.currency || "XOF")}
             </TText>
             <View style={{ marginTop: 16 }}>
@@ -152,14 +155,14 @@ function DetailLine({ label, value, mono }: { label: string; value: string; mono
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   filterRow: { flexDirection: "row", paddingHorizontal: spacing.lg, marginTop: 10, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radii.full, borderWidth: 1, borderColor: paybidColors.neutrals.border, backgroundColor: paybidColors.neutrals.surface },
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 12, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: paybidColors.neutrals.border },
+  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: c.neutrals.border },
   iconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: 40 },
   modalOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: spacing.lg, zIndex: 99 },
-  modalCard: { width: "100%", maxWidth: 420, backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  modalCard: { width: "100%", maxWidth: 420, backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
 });

@@ -32,11 +32,11 @@ const STEPS: Step[] = [
     title: "Envoyez partout dans le monde",
     desc: "Transférez de l'argent dans 250 pays en quelques secondes, depuis votre mobile, avec les meilleurs taux.",
     heroImage: "https://images.pexels.com/photos/6631421/pexels-photo-6631421.jpeg",
-    heroGradient: ["#022a6b", "#052080", "#04d46f"],
+    heroGradient: [colors.primary.base, colors.primary.dark, "#04d46f"],
     badges: [
       { label: "250 pays", icon: "planet", color: "#04d46f", pos: { top: 6, right: -6 } },
-      { label: "Instantané", icon: "flash", color: "#F59E0B", pos: { bottom: 18, left: -10 } },
-      { label: "Meilleurs taux", icon: "trending-up", color: "#04ba28", pos: { top: "46%" as any, right: -16 } },
+      { label: "Instantané", icon: "flash", color: colors.status.pending, pos: { bottom: 18, left: -10 } },
+      { label: "Meilleurs taux", icon: "trending-up", color: colors.accent.dark, pos: { top: "46%" as any, right: -16 } },
     ],
   },
   {
@@ -44,11 +44,11 @@ const STEPS: Step[] = [
     title: "Cash, virement ou mobile",
     desc: "Choisissez librement le mode de remise : espèces, virement bancaire ou mobile.",
     heroImage: "https://images.pexels.com/photos/545065/pexels-photo-545065.jpeg",
-    heroGradient: ["#04ba28", "#04d46f", "#022a6b"],
+    heroGradient: [colors.accent.dark, "#04d46f", colors.primary.base],
     badges: [
       { label: "Cash", icon: "cash", color: "#04d46f", pos: { top: 10, left: -8 } },
       { label: "Mobile Money", icon: "phone-portrait", color: "#F97316", pos: { top: "40%" as any, right: -14 } },
-      { label: "Virement", icon: "business", color: "#022a6b", pos: { bottom: 10, left: "40%" as any } },
+      { label: "Virement", icon: "business", color: colors.primary.base, pos: { bottom: 10, left: "40%" as any } },
     ],
   },
   {
@@ -56,12 +56,12 @@ const STEPS: Step[] = [
     title: "Votre argent est protégé",
     desc: "Code PIN à 6 chiffres, biométrie, KYC vérifié, chiffrement AES-256, traçabilité, conformité AML/RGPD.",
     heroImage: "https://images.unsplash.com/photo-1660732106134-f3009a1e90ea",
-    heroGradient: ["#011645", "#022a6b", "#052080"],
+    heroGradient: ["#011645", colors.primary.base, colors.primary.dark],
     badges: [
       { label: "PIN", icon: "keypad", color: "#04d46f", pos: { top: 8, left: -6 } },
-      { label: "KYC", icon: "ribbon", color: "#022a6b", pos: { top: 8, right: -6 } },
-      { label: "AML", icon: "checkmark-done-circle", color: "#F59E0B", pos: { top: "50%" as any, left: -14 } },
-      { label: "RGPD", icon: "lock-closed", color: "#04ba28", pos: { top: "50%" as any, right: -14 } },
+      { label: "KYC", icon: "ribbon", color: colors.primary.base, pos: { top: 8, right: -6 } },
+      { label: "AML", icon: "checkmark-done-circle", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
+      { label: "RGPD", icon: "lock-closed", color: colors.accent.dark, pos: { top: "50%" as any, right: -14 } },
       { label: "Biométrie", icon: "finger-print", color: "#EC4899", pos: { bottom: 12, left: "42%" as any } },
     ],
   },
@@ -70,11 +70,11 @@ const STEPS: Step[] = [
     title: "Enchères agents en temps réel",
     desc: "Recevez les meilleures offres de nos agents en moins de 5 minutes. Le client choisit toujours le meilleur taux.",
     heroImage: "https://images.pexels.com/photos/12960362/pexels-photo-12960362.jpeg",
-    heroGradient: ["#022a6b", "#04d46f", "#04ba28"],
+    heroGradient: [colors.primary.base, "#04d46f", colors.accent.dark],
     badges: [
       { label: "5 tours", icon: "repeat", color: "#04d46f", pos: { top: 8, right: -6 } },
-      { label: "60s", icon: "timer", color: "#F59E0B", pos: { top: "50%" as any, left: -14 } },
-      { label: "Live", icon: "radio", color: "#EF4444", pos: { bottom: 14, right: -8 } },
+      { label: "60s", icon: "timer", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
+      { label: "Live", icon: "radio", color: colors.status.error, pos: { bottom: 14, right: -8 } },
     ],
   },
 ];
@@ -90,6 +90,7 @@ try {
 
 export default function Onboarding() {
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const [step, setStep] = useState(0);
   const cur = STEPS[step];
@@ -110,7 +111,7 @@ export default function Onboarding() {
   const next = () => (last ? router.replace("/welcome") : setStep((s) => s + 1));
 
   return (
-    <LinearGradient colors={["#022a6b", "#022a6b", "#142247"]} style={styles.bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+    <LinearGradient colors={[colors.primary.base, colors.primary.base, "#142247"]} style={styles.bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
           <View style={styles.dots}>
@@ -161,7 +162,7 @@ export default function Onboarding() {
                 key={b.label}
                 style={[
                   styles.badge,
-                  { backgroundColor: "white", borderColor: b.color, ...b.pos },
+                  { backgroundColor: colors.neutrals.surface, borderColor: b.color, ...b.pos },
                 ]}
               >
                 <Ionicons name={b.icon} size={12} color={b.color} />
@@ -203,7 +204,7 @@ export default function Onboarding() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   bg: { flex: 1 },
   topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   dots: { flexDirection: "row", gap: 6 },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md },
   desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 22 },
   cta: { padding: spacing.lg, paddingBottom: spacing.xl },
-  finalBtn: { backgroundColor: "#10B981" },
-  greenBtn: { backgroundColor: "#10B981" },
+  finalBtn: { backgroundColor: c.accent.base },
+  greenBtn: { backgroundColor: c.accent.base },
   backRow: { marginTop: 12 },
 });

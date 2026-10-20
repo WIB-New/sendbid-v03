@@ -7,11 +7,13 @@ class P2PTransferIn(BaseModel):
     recipient_identifier: str
     amount: float
     note: Optional[str] = None
-    pin: str
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
 
 
 class BankWithdrawIn(BaseModel):
     amount: float
     method: str = "bank"
     details: dict
-    pin: str
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None

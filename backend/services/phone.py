@@ -49,3 +49,30 @@ def validate_phone(raw: str, country_iso: str | None = None) -> tuple[str, str]:
     e164 = phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
     iso = detected or region or ""
     return e164, iso
+
+
+def phone_match_digits(raw: str | None) -> str:
+    """Retourne les chiffres du numéro en E.164 (sans '+') pour le matching
+    bénéficiaire↔compte. Fallback : digits only si parsing impossible."""
+    value = (raw or "").strip()
+    if not value:
+        return ""
+    try:
+        parsed = phonenumbers.parse(value, None)
+        if phonenumbers.is_valid_number(parsed):
+            return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164).lstrip("+")
+    except Exception:
+        pass
+    return "".join(ch for ch in value if ch.isdigit())
+
+
+def phones_match(a: str | None, b: str | None, min_suffix: int = 8) -> bool:
+    """Deux numéros matchent si leurs chiffres normalisés sont égaux ou
+    suffixe-identiques (≥ min_suffix) — couvre indicatif présent/absent."""
+    da, db_ = phone_match_digits(a), phone_match_digits(b)
+    if not da or not db_:
+        return False
+    if da == db_:
+        return True
+    shorter, longer = (da, db_) if len(da) <= len(db_) else (db_, da)
+    return len(shorter) >= min_suffix and longer.endswith(shorter)

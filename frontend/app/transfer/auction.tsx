@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Linking, Animated, Easing, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -26,6 +26,7 @@ const ROUND_DURATION = 60; // v13 — Spec utilisateur : 60s par tour (laisse pl
 export default function LiveAuction() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -306,8 +307,8 @@ export default function LiveAuction() {
             <TText weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>Aller à l&apos;accueil</TText>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
-            <Ionicons name="warning-outline" size={16} color="#EF4444" />
-            <TText weight="semiBold" color="#EF4444" style={{ marginLeft: 6 }}>Contacter le support en urgence</TText>
+            <Ionicons name="warning-outline" size={16} color={colors.status.error} />
+            <TText weight="semiBold" color={colors.status.error} style={{ marginLeft: 6 }}>Contacter le support en urgence</TText>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -317,19 +318,23 @@ export default function LiveAuction() {
 
 // === Bloc résultat assignation ===
 function AssignmentBlock({ transfer, agent, router, isCash }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const sendCcy = transfer?.send_currency || "EUR";
   const callAgent = () => {
-    const ph = agent?.phone || transfer?.agent_phone;
-    if (!ph) return;
-    if (Platform.OS === "web") (window as any).open?.(`tel:${ph}`);
-    else Linking.openURL(`tel:${ph}`);
+    const phone = agent?.phone || transfer?.agent_phone;
+    if (!phone) return;
+    router.push({
+      pathname: "/transfer/call",
+      params: { transfer_id: transfer?.id, phone, name: agent?.full_name || "Agent PAYBID" },
+    });
   };
 
   return (
     <View style={styles.assignBlock}>
       <View style={styles.assignTopRow}>
         <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="checkmark-circle" size={24} color="#10B981" />
+          <Ionicons name="checkmark-circle" size={24} color={colors.status.success} />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.3 }}>VOTRE TRANSFERT A ÉTÉ CONFIÉ À</TText>
@@ -358,9 +363,9 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
             RETRAIT EN AGENCE
           </TText>
           <Row label="Montant à retirer" value={`${Number(transfer.receive_amount).toLocaleString("fr-FR")} ${transfer.destination_currency}`} icon="wallet-outline" />
-          <Row label="Statut" value="Disponible · paiement confirmé" tint="#10B981" icon="checkmark-circle-outline" />
+          <Row label="Statut" value="Disponible · paiement confirmé" tint={colors.status.success} icon="checkmark-circle-outline" />
           <View style={styles.reminderBox}>
-            <Ionicons name="notifications-outline" size={14} color="#3B82F6" />
+            <Ionicons name="notifications-outline" size={14} color={colors.status.info} />
             <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }}>
               Rappels automatiques envoyés à l&apos;expéditeur et au bénéficiaire.
             </TText>
@@ -373,6 +378,8 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
 }
 
 function Row({ label, value, tint, icon, last }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={[styles.row, !last && styles.rowSep]}>
       {icon ? <Ionicons name={icon} size={16} color={colors.neutrals.textSecondary} style={{ marginRight: 8 }} /> : null}
@@ -384,6 +391,8 @@ function Row({ label, value, tint, icon, last }: any) {
 
 // === Carte agent détaillée — affichée pendant la phase BIDDING pour chaque offre reçue ===
 function AgentBidCard({ bid, transfer, isBest }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const sendCcy = transfer?.send_currency || "EUR";
   const fxRate = bid?.fx_rate || transfer?.fx_rate || 1;
   const receiveAmount = Number(transfer?.send_amount || 0) * fxRate;
@@ -426,7 +435,7 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
             <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginHorizontal: 6 }}>•</TText>
             <View style={{ flexDirection: "row" }}>
               {stars.map((on, i) => (
-                <Ionicons key={i} name={on ? "star" : "star-outline"} size={11} color="#F59E0B" />
+                <Ionicons key={i} name={on ? "star" : "star-outline"} size={11} color={colors.status.pending} />
               ))}
             </View>
             <TText variant="caption" weight="bold" color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }}>{rating.toFixed(1)}</TText>
@@ -460,6 +469,8 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
 }
 
 function DetailCell({ label, value, sublabel, icon, highlight }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <View style={[styles.detailCell, highlight && styles.detailCellHighlight]}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -472,34 +483,34 @@ function DetailCell({ label, value, sublabel, icon, highlight }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   banner: { borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.sm, overflow: "hidden", shadowColor: "#022a6b", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
   bannerHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  tourBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(16,185,129,0.25)", borderWidth: 1, borderColor: "#10B981", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  tourBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.accent.base + "40", borderWidth: 1, borderColor: c.accent.base, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   liveBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(239,68,68,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "white" },
   countdownRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", marginTop: 18, marginBottom: 6 },
   bigCountdown: { fontSize: 72, lineHeight: 78, includeFontPadding: false },
   cursorTrack: { height: 5, backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 3, marginTop: 16, position: "relative", overflow: "hidden" },
   cursorTrackInner: { height: 5, backgroundColor: "rgba(16,185,129,0.9)", borderRadius: 3 },
-  cursorBar: { position: "absolute", top: -3, width: 12, height: 12, borderRadius: 6, backgroundColor: "#10B981", shadowColor: "#10B981", shadowOpacity: 0.7, shadowRadius: 6 },
+  cursorBar: { position: "absolute", top: -3, width: 12, height: 12, borderRadius: 6, backgroundColor: c.accent.base, shadowColor: c.accent.base, shadowOpacity: 0.7, shadowRadius: 6 },
   bidChip: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", borderRadius: radii.lg, paddingHorizontal: 12, paddingVertical: 8, minWidth: 120 },
-  bidChipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#10B981" },
+  bidChipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.accent.base },
 
-  assignBlock: { borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.md, backgroundColor: "transparent" },
+  assignBlock: { borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.md, backgroundColor: "transparent" },
   assignTopRow: { flexDirection: "row", alignItems: "center" },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   rowSep: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.04)" },
-  callBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#10B981", paddingVertical: 12, borderRadius: 999, marginTop: 14 },
-  subBlock: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.neutrals.border },
-  reminderBox: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.infoSoft, padding: 10, borderRadius: radii.lg, marginTop: 8 },
+  callBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.accent.base, paddingVertical: 12, borderRadius: 999, marginTop: 14 },
+  subBlock: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: c.neutrals.border },
+  reminderBox: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.infoSoft, padding: 10, borderRadius: radii.lg, marginTop: 8 },
 
   actions: { marginTop: spacing.xl, gap: 10 },
   linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8 },
 
   // === Aucune offre reçue ===
-  emptyBidsCard: { backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.md },
-  forceRoundBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 12, borderRadius: radii.lg, marginTop: spacing.md },
+  emptyBidsCard: { backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.md },
+  forceRoundBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 12, borderRadius: radii.lg, marginTop: spacing.md },
 
   // === Bloc Milieu — Infos Client (entre bannière et cartes agent) ===
   clientInfoCard: {
@@ -514,10 +525,10 @@ const styles = StyleSheet.create({
   clientAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#052080", alignItems: "center", justifyContent: "center" },
   clientInfoGrid: { flexDirection: "row", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)", paddingTop: 6 },
   clientInfoCell: { flex: 1, alignItems: "flex-start", paddingHorizontal: 3 },
-  agentCard: { backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, padding: 10, marginBottom: 8, position: "relative" },
-  agentCardBest: { borderColor: colors.primary.base, borderWidth: 2 },
-  bestBadge: { position: "absolute", top: -8, left: 10, flexDirection: "row", alignItems: "center", backgroundColor: colors.primary.base, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
-  agentAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  agentCard: { backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, padding: 10, marginBottom: 8, position: "relative" },
+  agentCardBest: { borderColor: c.primary.base, borderWidth: 2 },
+  bestBadge: { position: "absolute", top: -8, left: 10, flexDirection: "row", alignItems: "center", backgroundColor: c.primary.base, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
+  agentAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   feeBadge: { alignItems: "flex-end", paddingLeft: 6 },
   detailGrid: { flexDirection: "row", flexWrap: "wrap", marginTop: 6, marginHorizontal: -2 },
   detailCell: { width: "33.33%", paddingHorizontal: 2, paddingVertical: 3 },

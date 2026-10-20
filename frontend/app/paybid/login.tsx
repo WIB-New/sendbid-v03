@@ -17,6 +17,7 @@ import { spacing, radii } from "../../src/theme";
 
 export default function PaybidLogin() {
   const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const router = useRouter();
   const setUser = useAuth((s) => s.setUser);
   const setWallet = useAuth((s) => s.setWallet);
@@ -64,7 +65,7 @@ export default function PaybidLogin() {
           {/* Lot 5 — Texte "Connexion agent" en marron du thème PAYBID (au lieu d'hériter du thème
                           texte sombre/blanc précédent qui rendait peu visible). */}
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
-          <TText variant="caption" color="#022a6b" weight="semiBold" style={{ marginBottom: spacing.lg }}>Identifiants fournis par votre superviseur SENDBID.</TText>
+          <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>Identifiants fournis par votre superviseur SENDBID.</TText>
           {/* Lot 5 — Inputs : fond blanc, texte noir, label bleu sombre #022a6b plus visible. */}
           <Input
             testID="paybid-email"
@@ -73,10 +74,10 @@ export default function PaybidLogin() {
             onChangeText={setEmail}
             icon="person-outline"
             autoCapitalize="none"
-            labelColor="#022a6b"
-            boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
-            style={{ color: "#0F172A" }}
-            placeholderTextColor="#6B7280"
+            labelColor={paybidColors.accent.base}
+            boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
+            style={{ color: paybidColors.neutrals.textPrimary }}
+            placeholderTextColor={paybidColors.neutrals.textTertiary}
           />
           <Input
             testID="paybid-password"
@@ -85,10 +86,10 @@ export default function PaybidLogin() {
             onChangeText={setPassword}
             icon="lock-closed-outline"
             secureTextEntry
-            labelColor="#022a6b"
-            boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
-            style={{ color: "#0F172A" }}
-            placeholderTextColor="#6B7280"
+            labelColor={paybidColors.accent.base}
+            boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
+            style={{ color: paybidColors.neutrals.textPrimary }}
+            placeholderTextColor={paybidColors.neutrals.textTertiary}
           />
           {err ? <TText variant="caption" color={paybidColors.status.error}>{err}</TText> : null}
           <View style={{ height: 8 }} />
@@ -104,10 +105,10 @@ export default function PaybidLogin() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   hero: { flex: 1.05 },
   heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   logoBox: { width: 96, height: 96, borderRadius: radii.xxl, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
-  formWrap: { flex: 1.2, backgroundColor: paybidColors.neutrals.background },
+  formWrap: { flex: 1.2, backgroundColor: c.neutrals.background },
   form: { padding: spacing.xl },
 });

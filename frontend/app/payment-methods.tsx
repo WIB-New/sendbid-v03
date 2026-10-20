@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { Input } from "../src/components/Input";
+import { PinGate } from "../src/components/PinGate";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
@@ -59,7 +60,6 @@ export default function PaymentMethods() {
   const [momoName, setMomoName] = useState("");
   const [momoPhone, setMomoPhone] = useState("");
   const [momoPinModal, setMomoPinModal] = useState(false);
-  const [momoPinCode, setMomoPinCode] = useState("");
   const [momoPinErr, setMomoPinErr] = useState<string | null>(null);
   const [momoLoading, setMomoLoading] = useState(false);
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
@@ -80,15 +80,14 @@ export default function PaymentMethods() {
       showAlert("Champ requis", "Renseignez votre nom & prénom, votre numéro et sélectionnez un opérateur.");
       return;
     }
-    setMomoPinErr(null); setMomoPinCode("");
+    setMomoPinErr(null);
     setMomoPinModal(true);
   };
 
-  const confirmMomoWithPin = async () => {
-    if (momoPinCode.length !== 6) { setMomoPinErr("Le PIN doit comporter 6 chiffres."); return; }
+  const confirmMomoWithPin = async (pin: string, transactionToken?: string) => {
     setMomoLoading(true); setMomoPinErr(null);
     try {
-      await api.post("/auth/verify-pin", { pin: momoPinCode });
+      await api.post("/auth/verify-pin", { pin: pin || undefined, transaction_token: transactionToken });
       const { data } = await api.post("/payment-methods", {
         type: "momo",
         provider: pickedProvider.id,
@@ -99,7 +98,7 @@ export default function PaymentMethods() {
       setMomoPinModal(false);
       setMomoModalOpen(false);
       setPickedProvider(null);
-      setMomoName(""); setMomoPhone(""); setMomoPinCode("");
+      setMomoName(""); setMomoPhone("");
       await load();
       if (data?.id) {
         setRecentlyAddedId(data.id);
@@ -390,32 +389,15 @@ export default function PaymentMethods() {
       </Modal>
 
       {/* Popup PIN */}
-      <Modal visible={momoPinModal} transparent animationType="fade" onRequestClose={() => setMomoPinModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface, maxWidth: 360, alignSelf: "center", marginBottom: 0 }]}>
-            <Ionicons name="lock-closed" size={32} color={themed.primary.base} style={{ alignSelf: "center" }} />
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }} color={themed.neutrals.textPrimary}>Confirmez avec votre PIN</TText>
-            <TText variant="caption" color={themed.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.md }}>
-              Saisissez votre code PIN à 6 chiffres pour finaliser l&apos;ajout de votre portefeuille {pickedProvider?.name || "mobile"}.
-            </TText>
-            <Input
-              label="Code PIN (6 chiffres)"
-              value={momoPinCode}
-              onChangeText={(v) => setMomoPinCode(v.replace(/\D/g, "").slice(0, 6))}
-              keyboardType="number-pad"
-              maxLength={6}
-              secureTextEntry
-              icon="keypad-outline"
-              testID="momo-pin-input"
-            />
-            {momoPinErr ? <TText variant="caption" color="#EF4444" style={{ marginBottom: 8 }}>{momoPinErr}</TText> : null}
-            <Button testID="momo-pin-confirm" title="Valider" icon="checkmark" onPress={confirmMomoWithPin} loading={momoLoading} disabled={momoPinCode.length !== 6} />
-            <TouchableOpacity onPress={() => setMomoPinModal(false)} style={{ alignSelf: "center", marginTop: 8, padding: 8 }}>
-              <TText variant="caption" color={themed.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={momoPinModal}
+        title="Ajouter le portefeuille mobile"
+        subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pickedProvider?.name || "ce portefeuille"}`}
+        onSuccess={() => {}}
+        returnPinToCaller={confirmMomoWithPin}
+        onCancel={() => setMomoPinModal(false)}
+        allowBiometric
+      />
     </View>
   );
 }

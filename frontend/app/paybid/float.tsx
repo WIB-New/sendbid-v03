@@ -27,6 +27,8 @@ import { spacing, radii } from "../../src/theme";
  *   au partenaire de zone (voir onglet Gestion).
  */
 export default function AgentFloat() {
+  const paybidColors = useThemedPaybidColors();
+  const styles = makeStyles(paybidColors);
   const pc = useThemedPaybidColors();
   const router = useRouter();
   const [floats, setFloats] = useState<any[]>([]);
@@ -82,7 +84,7 @@ export default function AgentFloat() {
       default: return "swap-horizontal-outline" as const;
     }
   };
-  const tint = (type: string) => type === "declare" || type === "cashin" ? "#FFA500" : type === "settlement" || type === "payout" ? "#EF4444" : pc.primary.base;
+  const tint = (type: string) => type === "declare" || type === "cashin" ? paybidColors.primary.base : type === "settlement" || type === "payout" ? paybidColors.status.error : pc.primary.base;
   const label = (type: string) => ({
     declare: "Déclaration", payout: "Paiement bénéficiaire",
     cashin: "Encaissement client", settlement: "Versement au siège",
@@ -93,9 +95,9 @@ export default function AgentFloat() {
     <Screen title="Gestion des espèces" back scroll={false}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
         {loadError ? (
-          <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", marginTop: spacing.sm }}>
-            <Ionicons name="alert-circle" size={16} color="#B91C1C" />
-            <TText variant="caption" color="#B91C1C" style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
+          <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error, marginTop: spacing.sm }}>
+            <Ionicons name="alert-circle" size={16} color={paybidColors.status.error} />
+            <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
           </View>
         ) : null}
         {/* Hero — solde float */}
@@ -153,7 +155,7 @@ export default function AgentFloat() {
                 <TText variant="label" color="#A89078">{new Date(m.created_at).toLocaleString("fr-FR")}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText weight="bold" color={m.amount_signed >= 0 ? "#FFA500" : "#EF4444"}>
+                <TText weight="bold" color={m.amount_signed >= 0 ? paybidColors.primary.base : paybidColors.status.error}>
                   {m.amount_signed >= 0 ? "+" : ""}{m.amount_signed.toLocaleString("fr-FR")}
                 </TText>
                 <TText variant="label" color="#A89078">{m.balance_after?.toLocaleString("fr-FR")} {m.currency}</TText>
@@ -188,7 +190,7 @@ export default function AgentFloat() {
             </TText>
             <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" />
             <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" />
-            <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => submit("settle")} style={{ marginTop: spacing.md, backgroundColor: "#EF4444" }} />
+            <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => submit("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.status.error }} />
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
@@ -196,15 +198,15 @@ export default function AgentFloat() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   hero: { borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.sm },
   btnRow: { flexDirection: "row", gap: 10, marginTop: spacing.md },
   action: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: radii.full },
-  infoCard: { backgroundColor: "#FDF5EA", borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: "#E8D5BA" },
-  list: { backgroundColor: "white", borderRadius: radii.xl, borderWidth: 1, borderColor: "#EED9BF", overflow: "hidden" },
+  infoCard: { backgroundColor: c.overlays.pendingSoft, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: c.neutrals.borderStrong },
+  list: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: "#EED9BF", overflow: "hidden" },
   move: { flexDirection: "row", alignItems: "center", padding: 12 },
   moveBorder: { borderBottomWidth: 1, borderBottomColor: "#F5E8D4" },
   moveIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
 });

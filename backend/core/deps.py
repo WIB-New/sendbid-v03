@@ -81,6 +81,20 @@ async def get_user_from_token(token: str) -> Optional[dict]:
         return None
 
 
+async def require_transaction_auth(user_id: str, pin: Optional[str] = None, transaction_token: Optional[str] = None) -> None:
+    if transaction_token:
+        try:
+            payload = decode_token(transaction_token)
+            if payload.get("type") == "transaction" and payload.get("sub") == user_id:
+                return
+        except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
+            pass
+        raise HTTPException(status_code=401, detail="Autorisation biométrique invalide ou expirée")
+    if not pin:
+        raise HTTPException(status_code=400, detail="Code PIN ou empreinte digitale requis")
+    await require_pin(user_id, pin)
+
+
 async def require_pin(user_id: str, pin: str) -> None:
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "pin_hash": 1, "pin_attempts": 1, "pin_locked_until": 1})
     if not user or not user.get("pin_hash"):

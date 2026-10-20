@@ -10,7 +10,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
-import { PINPad } from "../../src/components/PINPad";
+import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -35,6 +35,7 @@ const ORIGIN = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
 export default function Recharge() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
   const user = useAuth((s) => s.user);
@@ -62,12 +63,10 @@ export default function Recharge() {
   const [pplOrderId, setPplOrderId] = useState<string | null>(null);
   const [pplApproveUrl, setPplApproveUrl] = useState<string | null>(null);
   const [pplApproved, setPplApproved] = useState(false);
-  const [pplPin, setPplPin] = useState("");
   const [pplPinModal, setPplPinModal] = useState(false);
   // Cash QR — vrai flow backend
   const [cashQrToken, setCashQrToken] = useState<string | null>(null);
   const [cashQrExpiresAt, setCashQrExpiresAt] = useState<string | null>(null);
-  const [cashPin, setCashPin] = useState("");
   const [cashPinModal, setCashPinModal] = useState(false);
 
   useEffect(() => {
@@ -146,13 +145,17 @@ export default function Recharge() {
     }
   };
 
-  const capturePaypal = async () => {
+  const capturePaypal = async (pin: string, transactionToken?: string) => {
     if (!pplOrderId) return;
     setErr(null); setLoading(true);
     try {
-      const { data } = await api.post("/paypal/capture", { order_id: pplOrderId, pin: pplPin });
+      const { data } = await api.post("/paypal/capture", {
+        order_id: pplOrderId,
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
       await refreshMe();
-      setPplPinModal(false); setPplPin(""); setPplApproved(false); setPplOrderId(null);
+      setPplPinModal(false); setPplApproved(false); setPplOrderId(null);
       setPaid({ amount: data.amount, currency: data.currency || walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -161,15 +164,19 @@ export default function Recharge() {
     setCashPinModal(true);
   };
 
-  const confirmCashQr = async () => {
+  const confirmCashQr = async (pin: string, transactionToken?: string) => {
     setErr(null); setLoading(true);
     try {
       const a = parseFloat(amount.replace(",", "."));
       if (!a || a <= 0) throw new Error("Montant invalide");
-      const { data } = await api.post("/wallet/recharge-qr", { amount: a, pin: cashPin });
+      const { data } = await api.post("/wallet/recharge-qr", {
+        amount: a,
+        pin: pin || undefined,
+        transaction_token: transactionToken,
+      });
       setCashQrToken(data.qr_token);
       setCashQrExpiresAt(data.expires_at);
-      setCashPinModal(false); setCashPin("");
+      setCashPinModal(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -272,7 +279,7 @@ export default function Recharge() {
                   <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   {cashQrToken ? (
                     <View style={styles.qrBox}>
-                      <QRCode value={cashQrToken} size={200} color="#022a6b" backgroundColor="white" />
+                      <QRCode value={cashQrToken} size={200} color={colors.primary.base} backgroundColor="white" />
                       <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12 }}>
                         Présentez ce QR à un agent SENDBID
                       </TText>
@@ -320,7 +327,7 @@ export default function Recharge() {
       </KeyboardAvoidingView>
 
       <Modal visible={!!checkoutUrl} animationType="slide" onRequestClose={() => setCheckoutUrl(null)}>
-        <View style={{ flex: 1, backgroundColor: "white" }}>
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.surface }}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={() => setCheckoutUrl(null)} style={{ padding: 8 }}><Ionicons name="close" size={24} color={colors.neutrals.textPrimary} /></TouchableOpacity>
             <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>Paiement sécurisé</TText>
@@ -357,7 +364,7 @@ export default function Recharge() {
 
       {/* PayPal WebView */}
       <Modal visible={!!pplApproveUrl} animationType="slide" onRequestClose={() => { setPplApproveUrl(null); setPplOrderId(null); }}>
-        <View style={{ flex: 1, backgroundColor: "white" }}>
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.surface }}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={() => { setPplApproveUrl(null); setPplOrderId(null); }} style={{ padding: 8 }}>
               <Ionicons name="close" size={24} color={colors.neutrals.textPrimary} />
@@ -396,54 +403,38 @@ export default function Recharge() {
       </Modal>
 
       {/* PIN modal for PayPal capture */}
-      <Modal visible={pplPinModal} transparent animationType="slide" onRequestClose={() => setPplPinModal(false)}>
-        <View style={styles.pinSheetBg}>
-          <View style={styles.pinSheet}>
-            <Ionicons name="logo-paypal" size={32} color="#003087" style={{ alignSelf: "center" }} />
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Confirmer la recharge PayPal</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.md }}>
-              Saisissez votre PIN à 6 chiffres pour créditer votre wallet.
-            </TText>
-            <PINPad pin={pplPin} onChange={setPplPin} />
-            {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: 6 }}>{err}</TText> : null}
-            <Button title="Valider et créditer" loading={loading} disabled={pplPin.length !== 6} onPress={capturePaypal} style={{ marginTop: 12 }} />
-            <TouchableOpacity onPress={() => { setPplPinModal(false); setPplPin(""); }} style={{ alignItems: "center", marginTop: 8 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={pplPinModal}
+        title="Confirmer la recharge PayPal"
+        subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
+        onSuccess={() => {}}
+        returnPinToCaller={capturePaypal}
+        onCancel={() => setPplPinModal(false)}
+        allowBiometric
+      />
 
       {/* PIN modal for Cash QR generation */}
-      <Modal visible={cashPinModal} transparent animationType="slide" onRequestClose={() => setCashPinModal(false)}>
-        <View style={styles.pinSheetBg}>
-          <View style={styles.pinSheet}>
-            <Ionicons name="cash" size={32} color="#10B981" style={{ alignSelf: "center" }} />
-            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Confirmer le dépôt en espèces</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.md }}>
-              Saisissez votre PIN pour générer un QR sécurisé valable 15 min.
-            </TText>
-            <PINPad pin={cashPin} onChange={setCashPin} />
-            {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: 6 }}>{err}</TText> : null}
-            <Button title="Générer le QR" loading={loading} disabled={cashPin.length !== 6} onPress={confirmCashQr} style={{ marginTop: 12 }} />
-            <TouchableOpacity onPress={() => { setCashPinModal(false); setCashPin(""); }} style={{ alignItems: "center", marginTop: 8 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <PinGate
+        visible={cashPinModal}
+        title="Confirmer le dépôt en espèces"
+        subtitle="Confirmez avec votre empreinte ou votre PIN pour générer le QR sécurisé"
+        onSuccess={() => {}}
+        returnPinToCaller={confirmCashQr}
+        onCancel={() => setCashPinModal(false)}
+        allowBiometric
+      />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   methodsRow: { flexDirection: "row", gap: 6, marginBottom: spacing.md },
   balanceBox: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.overlays.primarySoft,
+    backgroundColor: c.overlays.primarySoft,
     paddingHorizontal: 12, paddingVertical: 10,
     borderRadius: radii.lg,
-    borderWidth: 1, borderColor: colors.primary.base + "33",
+    borderWidth: 1, borderColor: c.primary.base + "33",
     marginBottom: spacing.md,
   },
   methodChip: {
@@ -451,25 +442,25 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     paddingHorizontal: 6, paddingVertical: 10,
     borderRadius: radii.full,
-    backgroundColor: colors.neutrals.surface,
-    borderWidth: 1.5, borderColor: colors.neutrals.border,
+    backgroundColor: c.neutrals.surface,
+    borderWidth: 1.5, borderColor: c.neutrals.border,
   },
   info: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.overlays.primarySoft, padding: spacing.md,
+    backgroundColor: c.overlays.primarySoft, padding: spacing.md,
     borderRadius: radii.lg, marginBottom: spacing.lg,
   },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: colors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.neutrals.border, marginBottom: 8 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1.5, borderColor: c.neutrals.border, marginBottom: 8 },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   pkgGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: spacing.md },
-  pkgCard: { width: "48%", padding: spacing.md, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface, alignItems: "center", justifyContent: "center", minHeight: 88 },
-  pkgCardActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
-  qrBox: { backgroundColor: colors.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center", marginTop: spacing.lg },
-  successBox: { backgroundColor: colors.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
-  opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1.5, borderColor: colors.neutrals.border },
-  modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.neutrals.border },
-  limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: colors.primary.base + "33" },
-  cashInfoBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: "#D1FAE5", borderWidth: 1, borderColor: "#10B981", borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md },
+  pkgCard: { width: "48%", padding: spacing.md, borderRadius: radii.lg, borderWidth: 1.5, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center", minHeight: 88 },
+  pkgCardActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
+  qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
+  successBox: { backgroundColor: c.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
+  opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
+  limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
+  cashInfoBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.successSoft, borderWidth: 1, borderColor: c.accent.base, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md },
   pinSheetBg: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  pinSheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  pinSheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
 });
