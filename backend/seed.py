@@ -113,7 +113,6 @@ async def seed_demo_data():
         demo_id = gen_id()
         demo_phone = "+33612345678"
         if await db.users.find_one({"phone": demo_phone}):
-            import random
             demo_phone = f"+33709{random.randint(100000, 999999)}"
         await db.users.insert_one({
             "id": demo_id, "profile_id": "SB100001", "email": DEMO_CLIENT_EMAIL,
