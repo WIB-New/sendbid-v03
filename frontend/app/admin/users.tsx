@@ -20,6 +20,7 @@ export default function AdminUsers() {
   const [creditReason, setCreditReason] = useState("");
   const [creditLoading, setCreditLoading] = useState(false);
   const [creditMsg, setCreditMsg] = useState<string | null>(null);
+  const [tempPwd, setTempPwd] = useState<string | null>(null);
   const [actBusy, setActBusy] = useState(false);
 
   const adminAction = async (fn: () => Promise<any>, okMsg: string) => {
@@ -71,7 +72,7 @@ export default function AdminUsers() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>Aucun utilisateur</TText></View>}
         renderItem={({ item }) => (
-          <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
+          <TouchableOpacity onPress={() => { setTempPwd(null); setSelected(item); }} style={styles.row}>
             <View style={styles.avatar}><Ionicons name="person" size={18} color="white" /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <TText weight="semiBold">{item.full_name || "\u2014"}</TText>
@@ -87,8 +88,8 @@ export default function AdminUsers() {
         )}
       />
 
-      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
+      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => { setSelected(null); setTempPwd(null); }}>
+        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => { setSelected(null); setTempPwd(null); }}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>
             {selected ? (
               <>
@@ -151,6 +152,54 @@ export default function AdminUsers() {
                       style={{ flex: 1 }}
                     />
                   </View>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Button
+                      title="Réinit. PIN"
+                      icon="keypad-outline"
+                      loading={actBusy}
+                      onPress={() =>
+                        adminAction(
+                          () =>
+                            api.post("/admin-ops/users/reset-pin", {
+                              user_id: selected.id,
+                              reason: "Réinitialisation PIN depuis la console admin",
+                            }),
+                          "PIN effacé — l'utilisateur devra en recréer un"
+                        )
+                      }
+                      variant="outline"
+                      style={{ flex: 1 }}
+                    />
+                    <Button
+                      title="Réinit. mot de passe"
+                      icon="key-outline"
+                      loading={actBusy}
+                      onPress={async () => {
+                        if (actBusy) return;
+                        setActBusy(true);
+                        try {
+                          const { data } = await api.post("/admin-ops/users/reset-password", {
+                            user_id: selected.id,
+                            reason: "Réinitialisation mot de passe depuis la console admin",
+                          });
+                          setTempPwd(data.temporary_password || null);
+                          showToast("Mot de passe réinitialisé — sessions révoquées", "success");
+                        } catch (e: any) {
+                          showToast(apiError(e), "error");
+                        } finally {
+                          setActBusy(false);
+                        }
+                      }}
+                      variant="outline"
+                      style={{ flex: 1 }}
+                    />
+                  </View>
+                  {tempPwd ? (
+                    <View style={{ backgroundColor: colors.overlays.goldSoft || colors.neutrals.background, borderRadius: radii.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.neutrals.border }}>
+                      <TText variant="caption" weight="extraBold" color={colors.primary.base}>Mot de passe temporaire (à communiquer une fois)</TText>
+                      <TText weight="extraBold" style={{ fontSize: 18, letterSpacing: 1, marginTop: 4 }} selectable>{tempPwd}</TText>
+                    </View>
+                  ) : null}
                   <Button
                     title={selected.suspended ? "Réactiver le compte" : "Suspendre le compte"}
                     icon={selected.suspended ? "play-circle-outline" : "pause-circle-outline"}

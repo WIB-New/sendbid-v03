@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
-from core.security import gen_id
+from core.security import gen_id, hash_password
 
 router = APIRouter(prefix="/admin-ops", tags=["admin-ops"])
 super_router = APIRouter(prefix="/superadmin-ops", tags=["superadmin-ops"])
@@ -116,6 +116,11 @@ class BeneficiaryDeleteIn(BaseModel):
     reason: Optional[str] = None
 
 
+class CredentialResetIn(BaseModel):
+    user_id: str
+    reason: Optional[str] = None
+
+
 # =====================================================================
 # ADMIN ENDPOINTS (admin + super_admin)
 # =====================================================================
@@ -150,6 +155,51 @@ async def admin_kyc_update(payload: KycUpdateIn, user: dict = Depends(get_curren
     await db.kyc.update_one({"user_id": payload.user_id}, {"$set": {"tier": payload.tier, "status": payload.status, "reviewed_by": user.get("id"), "reviewed_at": iso(now_utc())}}, upsert=True)
     await _log_action(user, "kyc.update", "user", payload.user_id, before=before, after={"kyc_tier": payload.tier, "kyc_status": payload.status}, reason=payload.reason)
     return {"ok": True, "tier": payload.tier, "status": payload.status}
+
+
+@router.post("/users/reset-pin")
+async def admin_reset_pin(payload: CredentialResetIn, user: dict = Depends(get_current_user)):
+    """Réinitialise le code PIN d'un utilisateur (support).
+
+    Le PIN est simplement effacé — l'utilisateur devra en recréer un à sa
+    prochaine action sensible (clients : écran de création forcé au login ;
+    agents : bouton « Créer mon code PIN » dans PinGate). L'admin ne voit
+    jamais ni ne choisit le PIN, ce qui évite la transmission d'un secret.
+    """
+    await _require_admin(user)
+    target = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "pin_hash": 1, "email": 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    await db.users.update_one(
+        {"id": payload.user_id},
+        {"$set": {"pin_hash": None, "pin_attempts": 0, "pin_locked_until": None}},
+    )
+    await _log_action(user, "user.reset_pin", "user", payload.user_id, before={"had_pin": bool(target.get("pin_hash"))}, after={"pin_hash": None}, reason=payload.reason)
+    return {"ok": True, "pin_cleared": True}
+
+
+@router.post("/users/reset-password")
+async def admin_reset_password(payload: CredentialResetIn, user: dict = Depends(get_current_user)):
+    """Réinitialise le mot de passe d'un utilisateur (support).
+
+    Génère un mot de passe temporaire aléatoire, retourné UNE SEULE FOIS à
+    l'admin qui le communique à l'utilisateur. Les sessions actives de
+    l'utilisateur sont révoquées (il devra se reconnecter).
+    """
+    await _require_admin(user)
+    target = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "email": 1})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    import secrets, string
+    temp = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(10)) + "@1"
+    await db.users.update_one(
+        {"id": payload.user_id},
+        {"$set": {"password_hash": hash_password(temp)}},
+    )
+    # Révoque les sessions actives pour forcer une reconnexion avec le temporaire
+    await db.sessions.delete_many({"user_id": payload.user_id})
+    await _log_action(user, "user.reset_password", "user", payload.user_id, after={"password_reset": True}, reason=payload.reason)
+    return {"ok": True, "temporary_password": temp}
 
 
 @router.post("/wallet/adjust")

@@ -187,7 +187,18 @@ export default function RootLayout() {
     // === SENDBID (client) variant — default ===
     // PAYBID routes are blocked in this APK, SAUF sur le web (preview/admin)
     // où les agents peuvent tester l'app PAYBID sans changer de build.
-    if (inPaybid && Platform.OS !== "web") {
+    if (inPaybid && Platform.OS === "web") {
+      // Sur le web, /paybid exige un compte agent : un visiteur non connecté
+      // (ou un client SENDBID connecté) est renvoyé vers l'écran de login agent.
+      // Le return final est indispensable : sinon /paybid/login retombe dans la
+      // règle générique `!user && !isPublic` → /welcome et masque tout PAYBID.
+      const onPaybidAuth = segments[1] === "login" || segments[1] === "signup";
+      if ((!user || !isAgent) && !onPaybidAuth) {
+        router.replace("/paybid/login" as any);
+      }
+      return;
+    }
+    if (inPaybid) {
       router.replace(user ? "/(tabs)" : "/welcome");
       return;
     }
@@ -201,6 +212,12 @@ export default function RootLayout() {
     if (!user && !isPublic) {
       router.replace("/welcome");
     } else if (user && (inAuth || segments[0] === "welcome" || segments[0] === "onboarding")) {
+      // Un utilisateur SANS PIN (typiquement un agent fraîchement inscrit) doit
+      // pouvoir rester sur create-pin — sinon le reroutage par rôle le reboucle
+      // vers /paybid/(tabs) et il ne peut jamais créer son code.
+      if (inAuth && segments[1] === "create-pin" && (user as any).has_pin === false) {
+        return;
+      }
       // Post-login routing basé sur le rôle
       const role = (user as any).role;
       if (isAgent) {
