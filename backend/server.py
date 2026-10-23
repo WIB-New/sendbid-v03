@@ -163,6 +163,72 @@ async def on_startup():
     except Exception:
         logger.exception("[seed] lock acquisition failed")
     asyncio.create_task(_verification_reminder_loop())
+    asyncio.create_task(_auction_watchdog_loop())
+
+
+async def _auction_watchdog_loop():
+    """Répare les enchères/assignations bloquées (crash worker, redeploy, agent muet).
+
+    1) BIDDING plus vieux que BIDDING_TTL_MIN (5 rounds × 60s + marge) → le
+       worker asyncio est mort (restart/redeploy) → fallback ABSORBED/EXPIRED.
+    2) AGENT_ASSIGNED plus vieux que ASSIGNED_TTL_MIN → l'agent n'a jamais
+       remis le cash → une ré-enchère est tentée UNE fois (reauctioned),
+       puis fallback si elle échoue aussi.
+    """
+    import asyncio as _asyncio
+    from datetime import timedelta as _td
+    from core.db import db as _db, now_utc as _now, iso as _iso
+    from routers.transfers.auction import _run_fallback, start_auction
+    from routers.notifications import create_notification
+
+    BIDDING_TTL_MIN = 8    # 5 rounds × 60s = 5min + marge
+    ASSIGNED_TTL_MIN = 45  # délai max pour une remise cash
+
+    await _asyncio.sleep(30)  # laisser le boot se finir
+    while True:
+        try:
+            now = _now()
+            # 1) Enchères BIDDING fantômes
+            bcut = _iso(now - _td(minutes=BIDDING_TTL_MIN))
+            stuck = _db.transfers.find(
+                {"status": "BIDDING", "$or": [
+                    {"bidding_started_at": {"$lt": bcut}},
+                    {"bidding_started_at": {"$exists": False}, "created_at": {"$lt": bcut}},
+                ]},
+                {"_id": 0, "id": 1, "send_amount": 1, "fee_percent": 1},
+            ).limit(50)
+            async for t in stuck:
+                logger.warning(f"[watchdog] stuck BIDDING {t['id']} → fallback")
+                await _run_fallback(t["id"], float(t.get("send_amount") or 0), float(t.get("fee_percent") or 2.0))
+            # 2) Agents assignés muets
+            acut = _iso(now - _td(minutes=ASSIGNED_TTL_MIN))
+            muted = _db.transfers.find(
+                {"status": "AGENT_ASSIGNED", "agent_assigned_at": {"$lt": acut}},
+                {"_id": 0, "id": 1, "agent_id": 1, "send_amount": 1, "fee_percent": 1, "reauctioned": 1, "user_id": 1},
+            ).limit(50)
+            async for t in muted:
+                if t.get("reauctioned"):
+                    logger.warning(f"[watchdog] re-auction also failed {t['id']} → fallback")
+                    await _run_fallback(t["id"], float(t.get("send_amount") or 0), float(t.get("fee_percent") or 2.0))
+                else:
+                    logger.warning(f"[watchdog] assigned agent never paid {t['id']} → re-auction")
+                    await _db.bids.delete_many({"transfer_id": t["id"]})
+                    await _db.transfers.update_one({"id": t["id"]}, {
+                        "$set": {"status": "BIDDING", "reauctioned": True,
+                                 "bidding_started_at": _iso(now), "auction_round": 0},
+                        "$unset": {"agent_id": "", "agent_snapshot": "",
+                                   "selected_bid": "", "agent_assigned_at": "",
+                                   "simulated_assignment": ""},
+                    })
+                    try:
+                        await create_notification(t.get("user_id"), "Nouvel agent recherché",
+                                                  "L'agent assigné n'a pas pu honorer la remise — nous cherchons un autre agent.")
+                    except Exception:
+                        pass
+                    await start_auction(t["id"])
+        except Exception as e:
+            logger.warning(f"[watchdog] loop error: {e}")
+        await _asyncio.sleep(60)
 
 
 async def _verification_reminder_loop():

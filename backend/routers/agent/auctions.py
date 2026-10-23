@@ -63,6 +63,20 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
             )
     fee_min = max(0.5, transfer.get("fee_percent", 2.0) - 1.5)
     fee_max = transfer.get("fee_percent", 2.0)
+    # Capacité de caisse : si l'agent a déclaré un float dans la devise de remise
+    # et qu'il est insuffisant, il ne peut pas promettre une remise qu'il ne
+    # pourra pas honorer. (Float absent = compte démo non provisionné → autorisé.)
+    dest_cur = (transfer.get("destination_currency") or "").upper()
+    recv_amount = float(transfer.get("receive_amount") or 0)
+    if dest_cur and recv_amount > 0:
+        fl = await db.agent_floats.find_one(
+            {"agent_id": agent["id"], "currency": dest_cur}, {"_id": 0, "balance": 1}
+        )
+        if fl is not None and float(fl.get("balance") or 0) < recv_amount:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Caisse {dest_cur} insuffisante : votre float ({float(fl.get('balance') or 0):.0f} {dest_cur}) ne couvre pas la remise de {recv_amount:.0f} {dest_cur}. Rechargez votre caisse avant d'enchérir.",
+            )
     # Spec v6.4 : Les agents ne peuvent QUE baisser. Aucune offre >= au taux de l'expéditeur.
     if payload.bid_fee_percent >= fee_max:
         raise HTTPException(

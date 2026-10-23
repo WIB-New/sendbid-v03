@@ -1,6 +1,7 @@
 """Auction engine + bid endpoints + WebSocket handlers."""
 import asyncio
 import logging
+import os
 import random
 from typing import List, Optional
 
@@ -16,6 +17,11 @@ from . import router
 from .models import BidIn
 
 logger = logging.getLogger("sendbid.transfers.auction")
+
+# Mode démo : le moteur génère des réponses simulées au nom des agents du pool.
+# AUCTION_SIMULATE_BIDS=0 → production pure : seules les vraies offres manuelles
+# des agents comptent (les rounds tournent toujours pour leur laisser le temps).
+SIMULATE_BIDS = os.getenv("AUCTION_SIMULATE_BIDS", "1") != "0"
 
 
 async def simulate_non_cash_delivery(transfer_id: str):
@@ -58,6 +64,8 @@ async def start_auction(transfer_id: str):
         }
         agents = await db.agents.find(fallback_query, {"_id": 0}).to_list(200)
         logger.info(f"[auction] {transfer_id} no local agents for {target_country} → fallback {len(agents)} agents")
+    # Timestamp utilisé par le watchdog pour détecter les enchères bloquées
+    await db.transfers.update_one({"id": transfer_id}, {"$set": {"bidding_started_at": iso(now_utc())}})
     asyncio.create_task(run_auction(transfer_id, transfer, agents))
 
 
@@ -187,6 +195,8 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                 t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
                 if not t or t["status"] != "BIDDING" or t.get("agent_id"):
                     return
+                if not SIMULATE_BIDS:
+                    continue  # seules les offres réelles des agents comptent
                 # Décision agent (60% bid lower, 25% accept au taux client, 15% decline)
                 rnd = random.random()
                 if rnd < 0.15:
@@ -220,6 +230,10 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     "bid_fee_percent": bid_pct,
                     "eta_minutes": random.randint(10, 60),
                     "commission": _commission_breakdown(send_amount, bid_pct),
+                    # Marquage explicite : cette offre est générée par le moteur
+                    # (mode démo), PAS soumise par l'agent — ne pas la confondre
+                    # avec une enchère réelle (manual=True).
+                    "simulated": True,
                     "created_at": iso(now_utc()),
                 }
                 await db.bids.insert_one(dict(bid))
@@ -349,14 +363,23 @@ async def assign_agent(transfer_id: str, bid_id: str, auto: bool = False):
     if not bid:
         return None
     agent = await db.agents.find_one({"id": bid["agent_id"]}, {"_id": 0})
-    await db.transfers.update_one(
-        {"id": transfer_id},
+    # Assignation ATOMIQUE : la condition status=BIDDING + agent_id absent
+    # garantit qu'une seule assignation passe, même si deux chemins
+    # (auto fin de round + acceptation manuelle) courent en même temps.
+    upd = await db.transfers.update_one(
+        {"id": transfer_id, "status": "BIDDING",
+         "$or": [{"agent_id": {"$exists": False}}, {"agent_id": None}]},
         {"$set": {
             "status": "AGENT_ASSIGNED", "agent_id": bid["agent_id"],
             "agent_snapshot": agent, "selected_bid": bid,
             "agent_assigned_at": iso(now_utc()),
+            # true si l'offre gagnante était générée par le moteur (démo) —
+            # l'agent n'a pas réellement soumis cette enchère.
+            "simulated_assignment": bool(bid.get("simulated")),
         }},
     )
+    if upd.matched_count == 0:
+        return None  # déjà assigné / enchère terminée entre-temps
     await db.chat_rooms.insert_one({
         "id": gen_id(), "transfer_id": transfer_id,
         "participants": ["sender", "agent", "beneficiary"],
