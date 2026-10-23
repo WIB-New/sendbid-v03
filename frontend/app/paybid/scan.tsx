@@ -58,7 +58,7 @@ export default function PaybidScan() {
   const submit = async (input: string) => {
     setScanning(false);
     try {
-      const { data } = await api.post("/transfers/validate-code", { code: input.trim() });
+      const { data } = await api.post("/agent/scan/resolve", { code: input.trim() });
       setResult({ ok: true, code: input.trim(), ...data });
     } catch (e: any) {
       setResult({ ok: false, error: apiError(e) });
@@ -70,11 +70,22 @@ export default function PaybidScan() {
   const reset = () => { setResult(null); setScanning(true); };
 
   const completePayout = async () => {
-    if (!result?.id) return;
+    if (!result?.ok) return;
     setBusy(true);
     try {
-      const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code });
-      showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
+      if (result.kind === "withdraw" || result.kind === "recharge") {
+        // Dépôt / retrait wallet — exécution immédiate après PIN
+        await api.post("/agent/wallet-qr/complete", { qr_token: result.code });
+        showToast(
+          result.kind === "withdraw"
+            ? `Retrait remis — ${Number(result.amount).toFixed(2)} ${result.currency || "EUR"} débités du wallet client`
+            : `Dépôt encaissé — +${Number(result.amount).toFixed(2)} ${result.currency || "EUR"} crédités au client`,
+          "success",
+        );
+      } else {
+        const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code });
+        showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
+      }
       reset();
       router.replace("/paybid/(tabs)" as any);
     } catch (e: any) {
@@ -163,16 +174,30 @@ export default function PaybidScan() {
               <Ionicons name={result?.ok ? "checkmark-circle" : "close-circle"} size={48} color={result?.ok ? paybidColors.status.success : paybidColors.status.error} />
             </View>
             <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
-              {result?.ok ? "Code validé" : "Échec de validation"}
+              {!result?.ok ? "Échec de validation"
+                : result.kind === "withdraw" ? "Retrait wallet"
+                : result.kind === "recharge" ? "Dépôt wallet"
+                : "Code validé"}
             </TText>
             {result?.ok ? (
-              <View style={{ width: "100%", marginTop: spacing.md }}>
-                <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
-                <Row label="Pays" value={result.destination_country || "—"} />
-                <Row label="Montant à remettre" value={`${result.receive_amount?.toFixed?.(0) || "—"} ${result.destination_currency || ""}`} bold />
-                <Row label="Mode" value={`${(result.delivery_mode || "").toUpperCase()}${result.vip_delivery ? " · VIP" : ""}`} />
-                <Row label="Statut" value={result.status || "—"} />
-              </View>
+              result.kind === "withdraw" || result.kind === "recharge" ? (
+                <View style={{ width: "100%", marginTop: spacing.md }}>
+                  <Row label="Client" value={result.client_name || result.client_profile_id || "—"} />
+                  <Row
+                    label={result.kind === "withdraw" ? "Montant à remettre" : "Montant à encaisser"}
+                    value={`${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} bold
+                  />
+                  <Row label="Opération" value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
+                </View>
+              ) : (
+                <View style={{ width: "100%", marginTop: spacing.md }}>
+                  <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
+                  <Row label="Pays" value={result.destination_country || "—"} />
+                  <Row label="Montant à remettre" value={`${result.receive_amount?.toFixed?.(0) || "—"} ${result.destination_currency || ""}`} bold />
+                  <Row label="Mode" value={`${(result.delivery_mode || "").toUpperCase()}${result.vip_delivery ? " · VIP" : ""}`} />
+                  <Row label="Statut" value={result.status || "—"} />
+                </View>
+              )
             ) : (
               <TText color={paybidColors.status.error} align="center" style={{ marginTop: spacing.md }}>
                 {result?.error}
@@ -181,7 +206,10 @@ export default function PaybidScan() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg, width: "100%" }}>
               <Button title="Re-scanner" variant="outline" onPress={reset} style={{ flex: 1, borderColor: paybidColors.primary.base }} textStyle={{ color: paybidColors.primary.base } as any} />
               {result?.ok ? (
-                <Button title="Confirmer remise" icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy} style={{ flex: 1, backgroundColor: paybidColors.status.success }} />
+                <Button
+                  title={result.kind === "withdraw" ? "Remettre les espèces" : result.kind === "recharge" ? "Encaisser les espèces" : "Confirmer remise"}
+                  icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy} style={{ flex: 1, backgroundColor: paybidColors.status.success }}
+                />
               ) : null}
             </View>
           </View>
