@@ -122,6 +122,10 @@ async def moderate_agent(payload: AgentModerationIn, user: dict = Depends(get_cu
             "moderated_at": iso(now_utc()),
             "moderated_by": user.get("id"),
             "moderation_reason": payload.reason,
+            # L'approbation admin = agent vérifié : le moteur d'enchères exige
+            # kyc_tier >= 3 alors que le signup laisse kyc_tier=0 — sans cela un
+            # agent validé resterait définitivement exclu des pools d'enchères.
+            **({"kyc_tier": 3} if new_status == "approved" else {}),
         }},
     )
     if upd.matched_count == 0:
