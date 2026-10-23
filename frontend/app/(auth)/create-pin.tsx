@@ -16,6 +16,7 @@ export default function CreatePin() {
   const colors = useThemedColors();
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
+  const currentUser = useAuth((s) => s.user);
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
   const [step, setStep] = useState<"create" | "confirm">("create");
@@ -71,8 +72,10 @@ export default function CreatePin() {
       // du PIN (has_pin passe à true → la gate considérerait ça comme un cold start).
       markFreshLogin();
       await refreshMe();
-      // PIN créé avec succès → l'utilisateur peut entrer dans l'app
-      router.replace("/(tabs)");
+      // PIN créé avec succès → redirection selon le rôle :
+      // agent → PAYBID, sinon accueil client SENDBID.
+      const role = useAuth.getState().user?.role || (currentUser as any)?.role;
+      router.replace(role === "agent" || role === "agent_admin" || role === "super_agent" ? ("/paybid/(tabs)" as any) : "/(tabs)");
     } catch (e: any) {
       setErr(apiError(e));
     } finally {

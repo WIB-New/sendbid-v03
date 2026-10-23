@@ -28,6 +28,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRouter } from "expo-router";
 import { TText } from "./TText";
 import { Button } from "./Button";
 import { PINPad } from "./PINPad";
@@ -72,12 +73,15 @@ export function PinGate({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [noPin, setNoPin] = useState(false);
+  const router = useRouter();
 
   // Init biométrie quand la modale s'ouvre
   useEffect(() => {
     if (!visible) return;
     setPin("");
     setErr(null);
+    setNoPin(false);
     (async () => {
       if (!allowBiometric || Platform.OS === "web") {
         setBioAvailable(false);
@@ -148,7 +152,10 @@ export function PinGate({
       onSuccess();
       setPin("");
     } catch (e: any) {
-      setErr(apiError(e) || "Code PIN incorrect");
+      const msg = apiError(e) || "Code PIN incorrect";
+      setErr(msg);
+      // Aucun PIN configuré → proposer la création plutôt que bloquer l'utilisateur
+      setNoPin(/non configuré|not configured/i.test(e?.response?.data?.detail || msg));
       setPin("");
     } finally {
       setLoading(false);
@@ -189,6 +196,15 @@ export function PinGate({
             <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: spacing.sm }}>
               {err}
             </TText>
+          ) : null}
+
+          {noPin ? (
+            <TouchableOpacity
+              onPress={() => { onCancel(); router.push("/(auth)/create-pin" as any); }}
+              style={{ marginTop: spacing.md, alignSelf: "center", paddingVertical: 8, paddingHorizontal: 16, borderRadius: radii.full, backgroundColor: APP_PRIMARY_NAVY }}
+            >
+              <TText variant="label" weight="extraBold" color="white">Créer mon code PIN</TText>
+            </TouchableOpacity>
           ) : null}
 
           {bioAvailable ? (
