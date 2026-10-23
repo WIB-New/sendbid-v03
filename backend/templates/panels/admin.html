@@ -19,6 +19,9 @@
     <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
     <a href="{{ url_prefix }}/{{ sr }}/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
     <a href="{{ url_prefix }}/{{ sr }}/auctions" class="{% if section == 'auctions' %}active{% endif %}"><span class="nav-icon">⚡</span>Enchères live</a>
+    <a href="{{ url_prefix }}/{{ sr }}/bids" class="{% if section == 'bids' %}active{% endif %}"><span class="nav-icon">🏷️</span>Offres</a>
+    <a href="{{ url_prefix }}/{{ sr }}/requests" class="{% if section == 'requests' %}active{% endif %}"><span class="nav-icon">🚨</span>Requêtes</a>
+    <a href="{{ url_prefix }}/{{ sr }}/notifications" class="{% if section == 'notifications' %}active{% endif %}"><span class="nav-icon">🔔</span>Notifications</a>
     <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><span class="nav-icon">💳</span>Wallets</a>
     <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><span class="nav-icon">📜</span>Audit logs</a>
   {% endif %}
@@ -39,6 +42,29 @@
       <div class="stat"><div class="stat-label">Guichets rattachés</div><div class="stat-value">{{ kpis.guichets_total }}</div><div class="stat-sub up">{{ kpis.guichets_available or 0 }} disponibles</div></div>
       {% endif %}
     </div>
+
+    {% if alerts %}
+    <div class="card" style="border-left:4px solid {% if alerts.total > 0 %}#F59E0B{% else %}#10B981{% endif %}">
+      <div class="card-header">
+        <h2>🚨 Centre d'alertes {% if alerts.total > 0 %}<span class="pill pill-pending" style="margin-left:8px">{{ alerts.total }}</span>{% endif %}</h2>
+        <a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests" class="btn btn-ghost">Tout traiter →</a>
+      </div>
+      {% if alerts.total == 0 %}
+        <div class="empty"><div class="emoji">✅</div>Aucune alerte en attente — tout est sous contrôle.</div>
+      {% else %}
+        <table>
+          <tbody>
+            {% if alerts.cash_requests %}<tr><td>💰 Demandes de recharge caisse</td><td><b>{{ alerts.cash_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.loan_requests %}<tr><td>🏦 Demandes d'avance (encours)</td><td><b>{{ alerts.loan_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.open_disputes %}<tr><td>⚖️ Litiges ouverts</td><td><b>{{ alerts.open_disputes }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Arbitrer</a></td></tr>{% endif %}
+            {% if alerts.bidding_stuck %}<tr><td>⚡ Enchères bloquées >15 min</td><td><b>{{ alerts.bidding_stuck }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/auctions">Voir</a></td></tr>{% endif %}
+            {% if alerts.pending_agents %}<tr><td>👨‍💼 Agents en attente de validation</td><td><b>{{ alerts.pending_agents }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/agents">Valider</a></td></tr>{% endif %}
+            {% if alerts.pending_kyc %}<tr><td>🛡️ KYC en attente</td><td><b>{{ alerts.pending_kyc }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/users">Vérifier</a></td></tr>{% endif %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+    {% endif %}
 
     <div class="card">
       <div class="card-header"><h2>Derniers transferts</h2><a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers" class="btn btn-ghost">Voir tout →</a></div>
@@ -232,6 +258,122 @@
             </tr>
           {% else %}
             <tr><td colspan="6"><div class="empty"><div class="emoji">⚡</div>Aucune enchère live actuellement.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'bids' %}
+    <div class="card">
+      <div class="card-header"><h2>🏷️ Offres d'enchères ({{ bids|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Offres réelles des agents + offres générées par le moteur (démo). Descendant strict &lt; frais client.</div>
+      <table>
+        <thead><tr><th>Transfert</th><th>Agent</th><th>Taux proposé</th><th>ETA</th><th>Type</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for b in bids %}
+            <tr>
+              <td><code style="font-size:12px">{{ (b.transfer_id or '')[:8] }}</code></td>
+              <td>{{ b.agent_name or (b.agent_id or '')[:8] }}</td>
+              <td><b>{{ '{:.2f}'.format(b.bid_fee_percent or 0) }} %</b></td>
+              <td>{{ b.eta_minutes or '—' }} min</td>
+              <td>
+                {% if b.simulated %}
+                  <span class="pill pill-neutral">moteur</span>
+                {% elif b.manual %}
+                  <span class="pill pill-approved" style="background:#D1FAE5;color:#065F46">réelle</span>
+                {% else %}
+                  <span class="pill pill-neutral">—</span>
+                {% endif %}
+              </td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (b.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="empty"><div class="emoji">🏷️</div>Aucune offre enregistrée.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'requests' %}
+    <div class="card">
+      <div class="card-header"><h2>💰 Demandes de trésorerie ({{ cash_requests|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Besoin en caisse / wallet poussés par les agences vers le partenaire de zone.</div>
+      <table>
+        <thead><tr><th>Agence / Guichet</th><th>Type</th><th>Montant</th><th>Auto</th><th>Statut</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for r in cash_requests %}
+            <tr>
+              <td><b>{{ r.agent_name }}</b></td>
+              <td>{{ '💳 Wallet' if r.kind == 'wallet' else '💵 Caisse' }}</td>
+              <td><b>{{ '{:,.0f}'.format(r.amount or 0).replace(',', ' ') }} {{ r.currency or 'XOF' }}</b></td>
+              <td>{{ '🤖 seuil 20 %' if r.auto else 'manuelle' }}</td>
+              <td><span class="pill pill-{{ r.status }}">{{ r.status or 'pending' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="empty"><div class="emoji">💰</div>Aucune demande de trésorerie.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>🏦 Demandes d'avance — encours ({{ loan_requests|length }})</h2></div>
+      <table>
+        <thead><tr><th>Agence</th><th>Montant</th><th>Motif</th><th>Statut</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for r in loan_requests %}
+            <tr>
+              <td><b>{{ r.agent_name }}</b></td>
+              <td><b>{{ '{:,.0f}'.format(r.amount or 0).replace(',', ' ') }} {{ r.currency or 'XOF' }}</b></td>
+              <td style="color:var(--text-muted)">{{ r.reason or '—' }}</td>
+              <td><span class="pill pill-{{ r.status }}">{{ r.status or 'pending' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji">🏦</div>Aucune demande d'avance.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>⚖️ Litiges ouverts ({{ disputes|length }})</h2></div>
+      <table>
+        <thead><tr><th>Transfert</th><th>Ouvert par</th><th>Motif</th><th>Statut</th><th>Ouvert le</th></tr></thead>
+        <tbody>
+          {% for d in disputes %}
+            <tr>
+              <td><code style="font-size:12px">{{ (d.transfer_id or '')[:10] }}</code></td>
+              <td>{{ (d.opened_by or '')[:8] }}</td>
+              <td>{{ d.reason or d.category or '—' }}</td>
+              <td><span class="pill pill-{{ d.status or 'open' }}">{{ d.status or 'open' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (d.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% elif section == 'notifications' %}
+    <div class="card">
+      <div class="card-header"><h2>🔔 Notifications émises ({{ notifications|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Journal des notifications envoyées aux utilisateurs des deux apps.</div>
+      <table>
+        <thead><tr><th>Destinataire</th><th>Titre</th><th>Message</th><th>Type</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for n in notifications %}
+            <tr>
+              <td><b>{{ n.recipient_name }}</b></td>
+              <td>{{ n.title or '—' }}</td>
+              <td style="color:var(--text-muted); max-width:340px">{{ n.body or '—' }}</td>
+              <td><span class="pill pill-neutral">{{ n.type or 'info' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (n.created_at or '')[:16].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji">🔔</div>Aucune notification enregistrée.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

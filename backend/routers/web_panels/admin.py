@@ -27,8 +27,23 @@ async def admin_dashboard(request: Request):
     kpis = await _admin_kpis()
     recent_transfers = await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(10)
     recent_agents = await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(8)
+
+    # ── Centre d'alertes consolidé : tout ce qui demande une action admin ──
+    pending_q = {"status": {"$nin": ["verified", "rejected", "delivered"]}}
+    alerts = {
+        "cash_requests": await db.cash_recharge_requests.count_documents(pending_q),
+        "loan_requests": await db.loan_requests.count_documents({"status": {"$in": ["pending", "in_progress"]}}),
+        "open_disputes": await db.disputes.count_documents({"status": {"$in": ["open", "investigating"]}}),
+        "bidding_stuck": await db.transfers.count_documents({"status": "BIDDING", "bidding_started_at": {"$lt": iso(now_utc() - _dt.timedelta(minutes=15))}}),
+        "pending_agents": await db.agents.count_documents({"status": "pending_verification"}),
+        "pending_kyc": await db.users.count_documents({"kyc_status": "pending"}),
+    }
+    alerts["total"] = sum(v for k, v in alerts.items() if k != "total")
+    latest_requests = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(5)
+
     ctx = _panel_base_ctx(request, "admin", user, section="dashboard",
-                          kpis=kpis, recent_transfers=recent_transfers, recent_agents=recent_agents)
+                          kpis=kpis, recent_transfers=recent_transfers, recent_agents=recent_agents,
+                          alerts=alerts, latest_requests=latest_requests)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -237,6 +252,60 @@ async def admin_verify_submit(
     })
     prefix = _url_prefix(request)
     return RedirectResponse(url=f"{prefix}/admin/users?verify=ok&user_id={user_id}", status_code=303)
+
+
+@router.get("/web/admin/requests", response_class=HTMLResponse)
+async def admin_requests(request: Request):
+    """Centre des requêtes : recharge caisse/wallet, avances, litiges ouverts."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    pending_q = {"status": {"$nin": ["verified", "rejected", "delivered"]}}
+    cash_reqs = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(100)
+    loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    # Enrichir avec le nom de l'agent
+    agent_ids = {r.get("agent_id") for r in cash_reqs + loan_reqs if r.get("agent_id")}
+    names: dict = {}
+    if agent_ids:
+        async for a in db.agents.find({"id": {"$in": list(agent_ids)}}, {"_id": 0, "id": 1, "full_name": 1, "legal_name": 1, "profile_id": 1}):
+            names[a["id"]] = a.get("legal_name") or a.get("full_name") or a.get("profile_id") or "—"
+    for r in cash_reqs + loan_reqs:
+        r["agent_name"] = names.get(r.get("agent_id"), "—")
+    ctx = _panel_base_ctx(request, "admin", user, section="requests", section_title="Requêtes & Alertes",
+                          cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes)
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.get("/web/admin/notifications", response_class=HTMLResponse)
+async def admin_notifications(request: Request):
+    """Journal des notifications émises par la plateforme (push/email/SMS)."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    items = await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(150)
+    # Noms des destinataires
+    user_ids = {n.get("user_id") for n in items if n.get("user_id")}
+    names: dict = {}
+    if user_ids:
+        async for u in db.users.find({"id": {"$in": list(user_ids)}}, {"_id": 0, "id": 1, "full_name": 1, "email": 1}):
+            names[u["id"]] = u.get("full_name") or u.get("email") or "—"
+    for n in items:
+        n["recipient_name"] = names.get(n.get("user_id"), "—")
+    ctx = _panel_base_ctx(request, "admin", user, section="notifications", section_title="Notifications",
+                        notifications=items)
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.get("/web/admin/bids", response_class=HTMLResponse)
+async def admin_bids(request: Request):
+    """Toutes les offres d'enchères — supervise les mises réelles vs simulées."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    bids = await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    ctx = _panel_base_ctx(request, "admin", user, section="bids", section_title="Offres d'enchères", bids=bids)
+    return templates.TemplateResponse("panels/admin.html", ctx)
 
 
 @router.get("/web/admin/auctions", response_class=HTMLResponse)

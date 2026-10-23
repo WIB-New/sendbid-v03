@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, 
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
+import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { FlooMoneyCard } from "../../src/components/FlooMoneyCard";
@@ -120,6 +121,7 @@ export default function Home() {
   }, [refreshMe]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   useEffect(() => {
     api.get("/corridors").then((r) => {

@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { api } from "../../../src/api";
@@ -36,6 +37,7 @@ export default function PaybidTransfers() {
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   const filtered = list.filter((t) => {
     if (cat === "all") return true;

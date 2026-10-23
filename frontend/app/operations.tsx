@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -58,7 +59,7 @@ export default function Operations() {
         id: w.id || `${w.created_at}-${w.amount}`,
         kind: "wallet" as const,
         title: w.label || w.type || w.kind || "Opération wallet",
-        subtitle: w.method || w.note || w.status || "Portefeuille",
+        subtitle: w.description || w.note || w.method || w.status || "Portefeuille",
         status: w.status,
         amount: Number(w.amount || 0),
         currency: w.currency || "EUR",
@@ -75,6 +76,7 @@ export default function Operations() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   const filtered = filter === "all" ? operations : operations.filter((o) => o.kind === filter);
 

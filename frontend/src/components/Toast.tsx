@@ -61,8 +61,14 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: () => void }) {
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const lastRef = useRef<{ msg: string; type: ToastType; at: number } | null>(null);
 
   const toast = useCallback((message: string, type: ToastType = "info") => {
+    // Anti-spam : ignore le même message identique < 8s (polling auto-refresh, retries…)
+    const now = Date.now();
+    const last = lastRef.current;
+    if (last && last.msg === message && last.type === type && now - last.at < 8000) return;
+    lastRef.current = { msg: message, type, at: now };
     const id = nextId.current++;
     setItems((prev) => [...prev.slice(-2), { id, message, type }]);
   }, []);

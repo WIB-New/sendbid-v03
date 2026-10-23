@@ -8,6 +8,7 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_pin
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
+from services.labels import enrich_tx
 
 from . import router
 
@@ -20,7 +21,8 @@ async def get_wallet(user: dict = Depends(get_current_user)):
 
 @router.get("/transactions")
 async def wallet_transactions(user: dict = Depends(get_current_user), limit: int = 50):
-    return await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    items = await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return [enrich_tx(tx) for tx in items]
 
 
 @router.get("/transactions/{tx_id}")
@@ -39,6 +41,6 @@ async def wallet_transaction_detail(tx_id: str, user: dict = Depends(get_current
         tr = await db.transfers.find_one({"id": tx["transfer_id"]}, {"_id": 0})
         if tr:
             tx["transfer"] = tr
-    return tx
+    return enrich_tx(tx)
 
 

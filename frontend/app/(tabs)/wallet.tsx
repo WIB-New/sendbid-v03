@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -71,6 +72,7 @@ export default function WalletTab() {
     setBusy(false);
   }, [refreshMe]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
   useLocale((st) => st.locale);
 
   const filtered = React.useMemo(() => {

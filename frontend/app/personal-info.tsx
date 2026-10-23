@@ -28,6 +28,8 @@ export default function PersonalInfo() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [country, setCountry] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [msgType, setMsgType] = useState<"success" | "warning" | "info">("success");
@@ -48,6 +50,8 @@ export default function PersonalInfo() {
     setEmail(user.email || "");
     setPhone(user.phone || "");
     setAddress((user as any).address || "");
+    setCity((user as any).city || "");
+    setCountry((user as any).country || "");
   }, [user]);
 
   const save = async () => {
@@ -57,6 +61,8 @@ export default function PersonalInfo() {
       await api.put("/auth/me", {
         full_name: `${firstName} ${lastName}`.trim(),
         address,
+        city: city.trim() || undefined,
+        country: country.trim() || undefined,
       });
       await refreshMe();
       setMsgType("success");
@@ -168,6 +174,19 @@ export default function PersonalInfo() {
       </View>
 
       <Input testID="pi-address" label="Adresse postale" value={address} onChangeText={setAddress} icon="location-outline" multiline />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Input testID="pi-city" label="Ville" value={city} onChangeText={setCity} icon="business-outline" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Input testID="pi-country" label="Pays (code ex: SN)" value={country} onChangeText={setCountry} icon="flag-outline" autoCapitalize="characters" maxLength={2} />
+        </View>
+      </View>
+      {(user as any)?.role === "agent" ? (
+        <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: -4, marginBottom: 8 }}>
+          Agent PAYBID : votre ville/pays détermine les offres d'enchères qui vous sont proposées.
+        </TText>
+      ) : null}
 
       {msg ? (
         <View style={[styles.inline, { backgroundColor: msgType === "success" ? "#D1FAE5" : msgType === "warning" ? "#FEF3C7" : "#FEE2E2" }]}>

@@ -4,6 +4,7 @@ import { showToast } from "../../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { SendBidLogo } from "../../../src/components/Logo";
@@ -61,6 +62,7 @@ export default function PaybidDashboard() {
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   const toggleAvail = async () => {
     const next = !available;

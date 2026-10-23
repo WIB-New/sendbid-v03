@@ -20,6 +20,7 @@ from fastapi import Depends, HTTPException
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
 from core.security import gen_id
+from services.labels import enrich_movement
 
 from . import router
 
@@ -214,6 +215,7 @@ async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
         agent_names[a["id"]] = a.get("legal_name") or a.get("full_name") or "—"
     for it in items:
         it["agent_name"] = agent_names.get(it.get("agent_id"), "—")
+        enrich_movement(it)
     return {"items": items}
 
 
@@ -262,5 +264,5 @@ async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
     return {
         "cashbox": clean_doc(sa),
         "floats": [clean_doc(f) for f in floats],
-        "movements": [clean_doc(m) for m in movements],
+        "movements": [enrich_movement(clean_doc(m)) for m in movements],
     }

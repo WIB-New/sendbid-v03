@@ -80,12 +80,12 @@ export default function TransferSuccess() {
           </View>
           <View style={styles.heroBody}>
             <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={52} color="white" />
+              <Ionicons name="checkmark" size={30} color="white" />
             </LinearGradient>
-            <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
+            <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
               Transfert créé
             </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 6, lineHeight: 18 }}>
+            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
               Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
             </TText>
             <AnimatedGlobe />
@@ -107,7 +107,7 @@ export default function TransferSuccess() {
         </View>
 
         {/* CTAs — v13 : sur UNE MÊME LIGNE (spec utilisateur) */}
-        <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.xl }}>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
           <TouchableOpacity
             testID="success-track"
             onPress={goTrack}
@@ -140,7 +140,7 @@ export default function TransferSuccess() {
               CODE DE RETRAIT UNIQUE
             </TText>
           </View>
-          <TText variant="display" weight="extraBold" align="center" style={styles.codeValue}>
+          <TText variant="title" weight="extraBold" align="center" style={styles.codeValue}>
             {t.withdrawal_code}
           </TText>
           <TText variant="caption" color={colors.neutrals.textSecondary} align="center">
@@ -159,28 +159,26 @@ export default function TransferSuccess() {
               <Ionicons name="share-social-outline" size={18} color={colors.status.success} />
               <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Partager</TText>
             </TouchableOpacity>
+            {/* Envoi WhatsApp — intégré à la carte (remplace l'ancien FAB flottant qui masquait le contenu) */}
+            <TouchableOpacity
+              testID="success-chat-fab"
+              style={styles.smallBtn}
+              onPress={async () => {
+                const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
+                const msg = `Bonjour ${t.beneficiary?.full_name || ""}, voici votre code de retrait SENDBID : ${t.withdrawal_code}. Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`;
+                if (Platform.OS !== "web" && phone) {
+                  const wa = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(msg)}`;
+                  try { const { Linking } = require("react-native"); await Linking.openURL(wa); return; } catch {}
+                }
+                try { await Share.share({ message: msg }); } catch {}
+              }}
+            >
+              <Ionicons name="logo-whatsapp" size={18} color={colors.status.success} />
+              <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>WhatsApp</TText>
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
-
-      {/* FAB chat flottant — préremplit message avec code de retrait */}
-      <TouchableOpacity
-        testID="success-chat-fab"
-        style={styles.chatFab}
-        onPress={async () => {
-          const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
-          const msg = `Bonjour ${t.beneficiary?.full_name || ""}, voici votre code de retrait SENDBID : ${t.withdrawal_code}. Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`;
-          if (Platform.OS !== "web" && phone) {
-            const wa = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(msg)}`;
-            try { const { Linking } = require("react-native"); await Linking.openURL(wa); return; } catch {}
-          }
-          try { await Share.share({ message: msg }); } catch {}
-        }}
-      >
-        <LinearGradient colors={colors.gradients.success} style={styles.chatFabInner}>
-          <Ionicons name="chatbubble-ellipses" size={26} color="white" />
-        </LinearGradient>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -204,7 +202,7 @@ function AnimatedGlobe() {
   const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
     <View style={styles.globeWrap}>
-      <Ionicons name="earth" size={48} color="white" />
+      <Ionicons name="earth" size={40} color="white" />
       <View style={styles.globeOrbit} />
       <Animated.View style={[styles.participantsOrbit, { transform: [{ rotate }] }]}>
         <View style={[styles.participantDot, styles.senderDot]}><Ionicons name="person" size={13} color={colors.primary.base} /></View>
@@ -236,21 +234,21 @@ function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: stri
 }
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
-  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.sm },
-  heroBody: { alignItems: "center", marginTop: spacing.lg },
-  globeWrap: { width: 112, height: 112, borderRadius: 56, marginTop: 12, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
-  globeOrbit: { position: "absolute", width: 94, height: 38, borderRadius: 47, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
-  participantsOrbit: { position: "absolute", width: 104, height: 104 },
-  participantDot: { position: "absolute", width: 26, height: 26, borderRadius: 13, backgroundColor: "white", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.status.success },
-  senderDot: { top: -2, left: 39 },
-  agentDot: { right: -2, top: 48 },
-  receiverDot: { bottom: -2, left: 15 },
+  heroBody: { alignItems: "center", marginTop: spacing.md },
+  globeWrap: { width: 88, height: 88, borderRadius: 44, marginTop: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
+  globeOrbit: { position: "absolute", width: 74, height: 30, borderRadius: 37, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
+  participantsOrbit: { position: "absolute", width: 80, height: 80 },
+  participantDot: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "white", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.status.success },
+  senderDot: { top: -1, left: 30 },
+  agentDot: { right: -1, top: 37 },
+  receiverDot: { bottom: -1, left: 11 },
   checkCircle: {
-    width: 100, height: 100, borderRadius: 50,
+    width: 60, height: 60, borderRadius: 30,
     alignItems: "center", justifyContent: "center",
-    shadowColor: c.status.success, shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    shadowColor: c.status.success, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
   card: {
     flex: 1, backgroundColor: c.neutrals.background,
@@ -268,19 +266,19 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   rowSep: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   mono: { fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) },
   codeCard: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     backgroundColor: c.overlays.successSoft,
     borderWidth: 1.5, borderColor: c.status.success,
     borderRadius: radii.xl,
-    padding: spacing.lg,
+    padding: spacing.md,
     alignItems: "center",
   },
   codeHeader: { flexDirection: "row", alignItems: "center" },
   codeValue: {
-    letterSpacing: 6, marginVertical: 8, color: c.status.success,
+    fontSize: 26, letterSpacing: 4, marginVertical: 6, color: c.status.success,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
   },
-  codeActionsRow: { flexDirection: "row", gap: 12, marginTop: 14 },
+  codeActionsRow: { flexDirection: "row", gap: 8, marginTop: 12, flexWrap: "wrap", justifyContent: "center" },
   smallBtn: {
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 14, paddingVertical: 8,
@@ -303,6 +301,4 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     borderRadius: radii.lg, padding: spacing.md,
     borderWidth: 1, borderColor: c.primary.base + "33",
   },
-  chatFab: { position: "absolute", right: 20, bottom: 24, width: 60, height: 60, borderRadius: 30, elevation: 6 },
-  chatFabInner: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
 });

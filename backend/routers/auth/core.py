@@ -176,7 +176,18 @@ async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user))
     if not patch:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
     patch["updated_at"] = iso(now_utc())
+    if "country" in patch and patch["country"]:
+        patch["country"] = patch["country"].strip().upper()[:2]
     await db.users.update_one({"id": user["id"]}, {"$set": patch})
+    # Propagation AGENT : la zone (ville/pays) du profil agent pilote
+    # l'éligibilité aux enchères — sans sync, un agent qui déménage
+    # continuerait à recevoir les offres de son ancienne zone.
+    if user.get("role") == "agent" and (patch.get("city") or patch.get("country")):
+        agent_patch = {k: patch[k] for k in ("city", "country") if patch.get(k)}
+        agent_patch["updated_at"] = patch["updated_at"]
+        agent_id = user.get("agent_id")
+        q = {"id": agent_id} if agent_id else {"user_id": user["id"]}
+        await db.agents.update_one(q, {"$set": agent_patch})
     fresh = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
     return {"ok": True, "user": clean_doc(fresh)}
 

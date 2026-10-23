@@ -22,6 +22,7 @@ import {
   Modal,
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -141,6 +142,7 @@ export default function PaybidWalletTab() {
       load();
     }, [load])
   );
+  useAutoRefresh(load, 20000);
   useLocale((st) => st.locale);
 
   const filtered = React.useMemo(() => {

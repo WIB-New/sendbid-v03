@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id
+from services.labels import enrich_movement
 
 router = APIRouter(prefix="/agent/float", tags=["agent-float"])
 
@@ -176,4 +177,4 @@ async def list_movements(
     if currency:
         q["currency"] = currency
     items = await db.agent_float_movements.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
-    return {"items": items}
+    return {"items": [enrich_movement(m) for m in items]}

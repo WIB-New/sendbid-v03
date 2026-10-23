@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Modal, ScrollView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -36,6 +37,7 @@ export default function Notifications() {
   }, []);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   const markRead = async (id: string) => {
     try { await api.post(`/notifications/${id}/read`); } catch {}

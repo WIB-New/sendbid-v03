@@ -22,6 +22,7 @@ import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Button } from "../../../src/components/Button";
@@ -130,6 +131,7 @@ export default function PaybidAccount() {
     } finally { setRefreshing(false); }
   }, [user, isSuperAgent]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   // ── Dashboard du jour ──
   const dashSource = canMonitor ? agencyOps : movements;

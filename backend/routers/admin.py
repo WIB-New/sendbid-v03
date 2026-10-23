@@ -163,6 +163,33 @@ async def reconciliation(user: dict = Depends(get_current_user)):
     return {"movements": agg}
 
 
+@router.get("/requests")
+async def list_requests(user: dict = Depends(get_current_user)):
+    """Centre de requêtes : trésorerie agences + avances + litiges ouverts."""
+    await _require_admin(user)
+    pending_q = {"status": {"$nin": ["verified", "rejected", "delivered"]}}
+    cash_reqs = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(100)
+    loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"cash_requests": cash_reqs, "loan_requests": loan_reqs, "disputes": open_disputes}
+
+
+@router.get("/notifications")
+async def list_notifications(user: dict = Depends(get_current_user), limit: int = 150):
+    """Journal des notifications émises par la plateforme."""
+    await _require_admin(user)
+    items = await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"items": items, "count": len(items)}
+
+
+@router.get("/bids")
+async def list_bids(user: dict = Depends(get_current_user), limit: int = 200):
+    """Toutes les offres d'enchères (réelles + simulées moteur)."""
+    await _require_admin(user)
+    items = await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"items": items, "count": len(items)}
+
+
 @router.get("/users")
 async def list_users(
     user: dict = Depends(get_current_user),
@@ -179,3 +206,25 @@ async def list_users(
         ]
     items = await db.users.find(q, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).to_list(limit)
     return {"items": items, "count": len(items)}
+
+
+@router.get("/users/{user_id}")
+async def get_user_detail(user_id: str, user: dict = Depends(get_current_user)):
+    """Fiche détaillée d'un utilisateur pour la page admin dédiée :
+    infos compte + profil agent (si rôle agent) + wallet + compteurs d'activité."""
+    await _require_admin(user)
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
+    if not u:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    u["has_pin"] = bool((await db.users.find_one({"id": user_id}, {"_id": 0, "pin_hash": 1})).get("pin_hash"))
+    agent = None
+    if u.get("role") == "agent" or u.get("agent_id"):
+        q = {"id": u["agent_id"]} if u.get("agent_id") else {"user_id": user_id}
+        agent = await db.agents.find_one(q, {"_id": 0})
+    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    stats = {
+        "transfers_sent": await db.transfers.count_documents({"user_id": user_id}),
+        "transfers_completed": await db.transfers.count_documents({"user_id": user_id, "status": "COMPLETED"}),
+        "disputes": await db.disputes.count_documents({"user_id": user_id}),
+    }
+    return {"user": u, "agent": agent, "wallet": wallet, "stats": stats}

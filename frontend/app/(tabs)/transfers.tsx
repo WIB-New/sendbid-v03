@@ -2,6 +2,7 @@ import React, { useCallback, useState, useMemo } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
+import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -50,6 +51,7 @@ export default function Transfers() {
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
 
   const filtered = useMemo(() => {
     let items = list;

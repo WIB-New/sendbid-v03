@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id, hash_password
+from routers.notifications import create_notification
 
 router = APIRouter(prefix="/admin-ops", tags=["admin-ops"])
 super_router = APIRouter(prefix="/superadmin-ops", tags=["superadmin-ops"])
@@ -227,6 +228,15 @@ async def admin_wallet_adjust(payload: BalanceAdjustIn, user: dict = Depends(get
         "note": payload.reason, "status": "completed",
         "created_at": iso(now_utc()),
     })
+    # Notification claire au client — zéro opération silencieuse, même admin.
+    direction = "crédité" if payload.delta >= 0 else "débité"
+    body = f"Votre compte a été {direction} de {abs(payload.delta):,.2f} {currency} par l'équipe SENDBID."
+    if payload.reason:
+        body += f" Motif : {payload.reason}."
+    try:
+        await create_notification(payload.user_id, "Ajustement de votre compte", body, type_="wallet")
+    except Exception:
+        pass
     await _log_action(user, "wallet.adjust", "wallet", wallet["id"], before={"balance": old_balance}, after={"balance": new_balance}, reason=payload.reason)
     return {"ok": True, "old_balance": old_balance, "new_balance": new_balance, "currency": currency}
 

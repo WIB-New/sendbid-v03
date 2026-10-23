@@ -66,6 +66,8 @@ export default function WalletOperationDetail() {
   const counterpart = transfer?.beneficiary?.full_name || tx?.counterpart_name || tx?.peer_name || (isIncoming ? "Recharge SENDBID" : "SENDBID");
   const txCategory = useMemo(() => {
     if (!tx) return "Général";
+    // Libellé métier fourni par le backend (propre, FR) — prioritaire
+    if (tx.label) return tx.label;
     if (tx.type.startsWith("recharge")) return "Argent ajouté";
     if (tx.type === "refund") return "Remboursement";
     if (tx.type === "fee") return "Frais";

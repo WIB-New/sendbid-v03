@@ -63,7 +63,11 @@ export function apiError(e: any): string {
 }
 
 export function wsUrl(path: string, token?: string | null): string {
-  const base = (BASE || "").replace(/^http/, "ws");
+  let base = (BASE || "").replace(/^http/, "ws");
+  // BASE vide → mode proxy same-origin (dev LAN) : on dérive l'hôte WS de la page.
+  if (!base && typeof window !== "undefined" && window.location?.host) {
+    base = `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
+  }
   const sep = path.includes("?") ? "&" : "?";
   return token ? `${base}${path}${sep}token=${encodeURIComponent(token)}` : `${base}${path}`;
 }

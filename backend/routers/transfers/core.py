@@ -30,11 +30,12 @@ async def _notify_beneficiary_sms(transfer: dict) -> None:
             return
         sender = (transfer.get("sender_snapshot") or {}).get("full_name") or "Un expéditeur SENDBID"
         amount = f"{transfer.get('receive_amount', 0):.0f} {transfer.get('destination_currency', '')}".strip()
-        url = os.getenv("SENDBID_APP_URL", "https://sendbid.app/download")
+        url = os.getenv("SENDBID_APP_URL", "https://sendbid.51-195-109-156.sslip.io")
         body = (
             f"SENDBID — {sender} vous a envoyé {amount}.\n"
-            f"Code de retrait : {transfer.get('withdrawal_code')}\n"
-            f"Retirez chez un agent PAYBID, ou recevez-le dans l'app : {url}"
+            f"Votre code de retrait : {transfer.get('withdrawal_code')}\n"
+            f"Presentez ce code chez un agent PAYBID pour retirer vos especes.\n"
+            f"SENDBID : recevez et envoyez de l'argent simplement. Telechargez l'app : {url}"
         )
         from services.twilio_service import send_sms
         await send_sms(phone, body)
