@@ -44,6 +44,20 @@ async def start_auction(transfer_id: str):
         agent_query["$and"][0] = {}
     agents = await db.agents.find(agent_query, {"_id": 0}).to_list(200)
     logger.info(f"[auction] {transfer_id} eligible_agents={len(agents)} country={target_country}")
+    # Fallback démo/produit : si AUCUN agent n'existe dans le pays de destination,
+    # on élargit à tous les agents disponibles plutôt que de laisser l'enchère
+    # tourner 5 rounds dans le vide → ABSORBED/EXPIRED garanti.
+    if not agents:
+        fallback_query = {
+            "$and": [
+                {"$or": [{"available": True}, {"available": {"$exists": False}}]},
+                {"$or": [{"kyc_tier": {"$gte": 3}}, {"kyc_tier": {"$exists": False}}]},
+                {"suspended": {"$ne": True}},
+                {"has_overdue_transfer": {"$ne": True}},
+            ],
+        }
+        agents = await db.agents.find(fallback_query, {"_id": 0}).to_list(200)
+        logger.info(f"[auction] {transfer_id} no local agents for {target_country} → fallback {len(agents)} agents")
     asyncio.create_task(run_auction(transfer_id, transfer, agents))
 
 

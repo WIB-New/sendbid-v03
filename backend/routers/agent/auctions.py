@@ -45,14 +45,22 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
         raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {transfer.get('status')})")
     if transfer.get("agent_id"):
         raise HTTPException(status_code=409, detail="Un agent a déjà été assigné")
-    # STRICT — Refuser tout agent dont le pays diffère du pays destination du transfert
+    # STRICT — Refuser tout agent dont le pays diffère du pays destination,
+    # SAUF si aucun agent n'existe dans le pays destination (fallback élargi,
+    # cohérent avec start_auction : les agents d'autres pays couvrent alors l'offre).
     target_country = (transfer.get("destination_country") or "").upper()
     agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
     if target_country and agent_country and agent_country != target_country:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Vous ne pouvez enchérir que sur des transferts vers votre pays ({agent_country}).",
+        local_exists = await db.agents.find_one(
+            {"country_code": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+        ) or await db.agents.find_one(
+            {"country": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
         )
+        if local_exists:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Vous ne pouvez enchérir que sur des transferts vers votre pays ({agent_country}).",
+            )
     fee_min = max(0.5, transfer.get("fee_percent", 2.0) - 1.5)
     fee_max = transfer.get("fee_percent", 2.0)
     # Spec v6.4 : Les agents ne peuvent QUE baisser. Aucune offre >= au taux de l'expéditeur.
