@@ -119,7 +119,7 @@ export default function DeclareCashScreen() {
         <TText variant="title" weight="extraBold">Déclarer les espèces</TText>
       </View>
 
-      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {loadError ? (
           <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error, marginBottom: spacing.sm }}>
             <Ionicons name="alert-circle" size={16} color={paybidColors.status.error} />

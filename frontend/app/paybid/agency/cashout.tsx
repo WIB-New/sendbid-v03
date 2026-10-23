@@ -45,7 +45,7 @@ export default function PaybidAgencyCashout() {
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Décaisser</TText>
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
           <Ionicons name="arrow-up-circle" size={36} color="white" />
           <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Payer un retrait ou transfert</TText>

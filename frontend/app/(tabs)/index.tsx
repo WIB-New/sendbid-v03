@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, Modal, FlatList, TextInput } from "react-native";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, Modal, FlatList, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -199,6 +199,8 @@ export default function Home() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        // @ts-ignore — inset clavier auto (iOS 13+ / Android)
+        automaticallyAdjustKeyboardInsets
       >
         {/* Header */}
         <View style={styles.header}>
@@ -571,6 +573,7 @@ export default function Home() {
 
       {/* Country picker */}
       <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowCountry(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.modalSheetTall}>
             <TText variant="subtitle" weight="bold">Pays de destination</TText>
@@ -594,6 +597,7 @@ export default function Home() {
             />
           </TouchableOpacity>
         </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Le rappel de vérification quotidien est géré par

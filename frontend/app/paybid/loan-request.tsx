@@ -64,7 +64,7 @@ export default function PaybidLoanRequest() {
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Mon encours</TText>
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
           <Ionicons name="card" size={36} color="white" />
           <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1, marginTop: 8 }}>

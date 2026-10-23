@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Modal } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Modal, KeyboardAvoidingView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -310,6 +310,7 @@ export default function PaymentMethods() {
 
       {/* === Modal d'ajout Mobile Money === */}
       <Modal visible={momoModalOpen} transparent animationType="slide" onRequestClose={() => setMomoModalOpen(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setMomoModalOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
             <View style={[styles.modalHandle, { backgroundColor: themed.neutrals.border }]} />
@@ -387,6 +388,7 @@ export default function PaymentMethods() {
             </TouchableOpacity>
           </TouchableOpacity>
         </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Popup PIN */}

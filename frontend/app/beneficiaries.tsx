@@ -90,7 +90,7 @@ export default function Beneficiaries() {
         </SafeAreaView>
       </LinearGradient>
 
-      <ScrollView style={[styles.card, { backgroundColor: colors.neutrals.background }]} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[styles.card, { backgroundColor: colors.neutrals.background }]} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {/* Country filter chips avec drapeaux */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 4 }}>
           <TouchableOpacity onPress={() => setCountry(null)} style={[styles.chip, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }, !country && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>

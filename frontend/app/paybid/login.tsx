@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,8 +25,8 @@ export default function PaybidLogin() {
   const router = useRouter();
   const setSession = useAuth((s) => s.setSession);
   const getBio = useAuth((s) => s.getBiometricToken);
-  const [email, setEmail] = useState("agent@paybid.app");
-  const [password, setPassword] = useState("Agent@123!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [pinGateOpen, setPinGateOpen] = useState(false);
@@ -119,6 +119,12 @@ export default function PaybidLogin() {
         </SafeAreaView>
       </LinearGradient>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.formWrap}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          // @ts-ignore — inset clavier auto (iOS 13+ / Android)
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+        >
         <SafeAreaView edges={["bottom"]} style={styles.form}>
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
           <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>Identifiants fournis par votre superviseur SENDBID.</TText>
@@ -163,6 +169,7 @@ export default function PaybidLogin() {
             </TText>
           </TouchableOpacity>
         </SafeAreaView>
+        </ScrollView>
       </KeyboardAvoidingView>
 
       <PinGate

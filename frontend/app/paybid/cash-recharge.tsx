@@ -87,7 +87,7 @@ export default function PaybidCashRecharge() {
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>{title}</TText>
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
           <Ionicons name={icon} size={36} color="white" />
           <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>{title}</TText>

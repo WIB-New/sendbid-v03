@@ -252,6 +252,8 @@ export default function PaybidTransferDetail() {
         ]}
         contentContainerStyle={styles.cardInner}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {/* ===== Quick contact buttons ===== */}
         {t.beneficiary?.phone ? (

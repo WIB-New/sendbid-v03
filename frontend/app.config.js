@@ -52,6 +52,7 @@ module.exports = ({ config }) => ({
       backgroundColor: isPaybid ? "#994A26" : "#00147E",
     },
     package: isPaybid ? "com.paybid.app" : "com.sendbid.app",
+    softwareKeyboardLayoutMode: "pan",
     // ⚠️ DOIT MATCHER les package_name déclarés dans google-services.json (sinon le
     //     task ':app:processReleaseGoogleServices' du build Android échoue avec
     //     "No matching client found for package name 'XXX'").
