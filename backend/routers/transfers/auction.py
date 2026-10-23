@@ -480,13 +480,19 @@ def register_websocket(app):
         if not user or user.get("role") != "agent":
             await ws.close(code=4403)
             return
-        agent_id = user["id"]
+        # broadcast_agents() cible les ids de profils agents (db.agents.id) :
+        # on enregistre le socket sous l'user_id ET l'agent profile id.
+        agent = await db.agents.find_one({"user_id": user["id"]}, {"_id": 0, "id": 1})
+        agent_id = (agent or {}).get("id") or user.get("agent_id") or user["id"]
         await manager.connect_agent(agent_id, ws)
+        await manager.connect_agent(user["id"], ws)
         try:
             await ws.send_json({"event": "agent_connected", "agent_id": agent_id, "ts": iso(now_utc())})
             while True:
                 await ws.receive_text()
         except WebSocketDisconnect:
             manager.disconnect_agent(agent_id, ws)
+            manager.disconnect_agent(user["id"], ws)
         except Exception:
             manager.disconnect_agent(agent_id, ws)
+            manager.disconnect_agent(user["id"], ws)

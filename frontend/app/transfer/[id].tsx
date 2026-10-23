@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
+import QRCode from "react-native-qrcode-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { TText } from "../../src/components/TText";
@@ -381,6 +382,18 @@ export default function TransferDetail() {
             </View>
             <Ionicons name="copy-outline" size={16} color={colors.status.success} />
           </TouchableOpacity>
+        ) : null}
+
+        {/* QR de retrait — l'expéditeur peut le partager au bénéficiaire */}
+        {mode === "cash" && tx.status !== "COMPLETED" && tx.qr_token ? (
+          <View style={{ alignItems: "center", marginTop: spacing.md }}>
+            <View style={{ backgroundColor: "white", padding: 10, borderRadius: radii.md, borderWidth: 1, borderColor: colors.neutrals.border }}>
+              <QRCode value={tx.qr_token} size={150} backgroundColor="white" color="#0A0E2E" />
+            </View>
+            <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
+              À faire scanner par l'agent PAYBID (ou partagez le code au bénéficiaire)
+            </TText>
+          </View>
         ) : null}
 
         {/* Actions — v5 : 3 boutons mini-pills compacts STRICTEMENT alignés sur UNE ligne.

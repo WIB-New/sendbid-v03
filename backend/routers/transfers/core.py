@@ -8,14 +8,14 @@ from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, require_transaction_auth, require_verified_user
-from core.security import gen_id, gen_withdrawal_code, sign_qr_payload
+from core.security import gen_id, gen_withdrawal_code, sign_qr_payload, verify_qr_payload
 from routers.notifications import create_notification
 from services.phone import phone_match_digits, phones_match
 
 from . import router
 from .models import TransferDraftIn, ConfirmTransferIn, ValidateCodeIn, ExtendPickupIn
 
-PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "NOTIFIED"}
+PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "NOTIFIED", "ABSORBED"}
 TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER"}
 
 
@@ -215,8 +215,25 @@ async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_curre
     if not t:
         t = await db.transfers.find_one({"qr_token": code}, {"_id": 0})
     if not t:
-        raise HTTPException(status_code=404, detail="Aucun transfert trouvé pour ce code")
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
+        # Décoder le token signé pour distinguer un vrai QR de retrait d'un
+        # autre QR de l'app (recharge wallet, retrait wallet, SBTag, lien).
+        decoded = verify_qr_payload(code)
+        if decoded:
+            if decoded.get("type") == "transfer_pickup" and decoded.get("transfer_id"):
+                t = await db.transfers.find_one({"id": decoded["transfer_id"]}, {"_id": 0})
+            elif decoded.get("withdrawal_code"):
+                t = await db.transfers.find_one({"withdrawal_code": decoded["withdrawal_code"]}, {"_id": 0})
+            if not t:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ce QR n'est pas un QR de retrait de transfert (recharge/paiement détecté). Scannez le QR affiché dans « Transferts reçus » ou sur la fiche du transfert.",
+                )
+        if not t:
+            raise HTTPException(
+                status_code=404,
+                detail="Aucun transfert trouvé pour ce code — vérifiez qu'il s'agit du QR/code de retrait du transfert.",
+            )
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}:
         raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {t.get('status')})")
     # Strip out internal/sensitive fields
     return {

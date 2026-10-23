@@ -170,7 +170,7 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
     tx = await db.transfers.find_one({"withdrawal_code": code})
     if not tx:
         raise HTTPException(status_code=404, detail="Code introuvable ou expiré")
-    if tx.get("status") not in ("AGENT_ASSIGNED", "VIP_DELIVERY", "PROCESSING"):
+    if tx.get("status") not in ("AGENT_ASSIGNED", "VIP_DELIVERY", "PROCESSING", "ABSORBED"):
         raise HTTPException(status_code=400, detail=f"Statut transfert incompatible: {tx.get('status')}")
 
     # Marquer le transfert comme complété

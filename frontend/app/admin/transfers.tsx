@@ -27,6 +27,23 @@ export default function AdminTransfers() {
   const [selected, setSelected] = useState<any>(null);
   const [overrideReason, setOverrideReason] = useState("");
   const [actBusy, setActBusy] = useState(false);
+  const [bids, setBids] = useState<any[]>([]);
+
+  const loadBids = async (transferId: string) => {
+    try {
+      const { data } = await api.get(`/transfers/${transferId}/bids`);
+      setBids(data || []);
+    } catch { /* silencieux — le polling ne doit pas spammer de toasts */ }
+  };
+
+  // Flux d'offres en direct : rafraîchi toutes les 4s tant que la fiche est ouverte
+  useEffect(() => {
+    setBids([]);
+    if (!selected) return;
+    loadBids(selected.id);
+    const iv = setInterval(() => loadBids(selected.id), 4000);
+    return () => clearInterval(iv);
+  }, [selected?.id]);
 
   const overrideStatus = async (newStatus: string) => {
     if (actBusy) return;
@@ -108,6 +125,29 @@ export default function AdminTransfers() {
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />
                   <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />
+                  <KV l="Round enchère" v={String(selected.auction_round || "—")} />
+                </View>
+                {/* Enchères en direct — offres des agents triées par frais croissants */}
+                <View style={{ marginTop: spacing.md }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                    <Ionicons name="hammer-outline" size={16} color={colors.primary.base} />
+                    <TText variant="label" weight="bold">Offres agents ({bids.length}){selected.status === "BIDDING" ? " — LIVE" : ""}</TText>
+                  </View>
+                  {bids.length === 0 ? (
+                    <TText variant="caption" color={colors.neutrals.textTertiary}>Aucune offre pour l'instant.</TText>
+                  ) : bids.slice(0, 10).map((b, i) => (
+                    <View key={b.id || i} style={[styles.bidRow, i === 0 && styles.bidBest]}>
+                      <View style={{ flex: 1 }}>
+                        <TText variant="caption" weight="semiBold">{b.agent_name || "Agent"}{b.same_city ? " · même ville" : ""}</TText>
+                        <TText variant="caption" color={colors.neutrals.textTertiary}>
+                          Tour {b.round || 1} · {b.bid_fee_percent}% · ETA {b.eta_minutes || "—"} min{b.manual ? " · offre réelle" : " · auto"}
+                        </TText>
+                      </View>
+                      <TText variant="label" weight="extraBold" color={i === 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                        {b.commission?.client_fee_amount != null ? `${Number(b.commission.client_fee_amount).toFixed(2)}` : `${b.bid_fee_percent}%`}
+                      </TText>
+                    </View>
+                  ))}
                 </View>
                 <View style={{ marginTop: spacing.md, gap: 8 }}>
                   <Input
@@ -167,5 +207,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 8 },
   icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg },
+  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "90%" },
+  bidRow: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 8, borderRadius: radii.md, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 4 },
+  bidBest: { borderColor: colors.status.success, backgroundColor: colors.overlays?.primarySoft || "#F0F9F4" },
 });

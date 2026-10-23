@@ -127,6 +127,8 @@ export default function ReceivedTransfers() {
                       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 6, flex: 1 }}>
                         {t.status === "BIDDING" || t.status === "PENDING_PAYMENT"
                           ? "Recherche d'un agent en cours — le code de retrait apparaîtra dès l'assignation."
+                          : t.status === "ABSORBED"
+                          ? "Prise en charge par la plateforme — un agent vous contactera pour la remise."
                           : "Le code de retrait n'est pas encore disponible pour ce statut."}
                       </TText>
                     </View>
