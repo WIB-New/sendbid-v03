@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Alert, ScrollView } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -55,7 +56,7 @@ export default function KycCorporate() {
   }, []);
 
   const submitL1 = async () => {
-    if (!legalName || !regNum || !cEmail || !cPhone) { Alert.alert("Champs requis", "Raison sociale, numéro d'enregistrement, email et téléphone sont obligatoires."); return; }
+    if (!legalName || !regNum || !cEmail || !cPhone) { showToast("Champs requis — Raison sociale, numéro d'enregistrement, email et téléphone sont obligatoires.", "error"); return; }
     setBusy(true);
     try {
       await api.post("/kyc/corporate/level1", {
@@ -64,11 +65,11 @@ export default function KycCorporate() {
         activity_code: activityCode, contact_email: cEmail, contact_phone: cPhone,
       });
       setStep(2);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); } finally { setBusy(false); }
+    } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
 
   const submitL2 = async () => {
-    if (!kbisUploaded || !statutesUploaded) { Alert.alert("Documents requis", "Kbis et statuts sont obligatoires."); return; }
+    if (!kbisUploaded || !statutesUploaded) { showToast("Documents requis — Kbis et statuts sont obligatoires.", "error"); return; }
     setBusy(true);
     try {
       await api.post("/kyc/corporate/level2", {
@@ -76,11 +77,11 @@ export default function KycCorporate() {
         ubos: uboName ? [{ full_name: uboName, ownership_pct: 100 }] : [],
       });
       setStep(3);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); } finally { setBusy(false); }
+    } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
 
   const submitL3 = async () => {
-    if (!repName || !repDob || !idUploaded || !selfieUploaded) { Alert.alert("Champs requis", "Nom, date de naissance, ID et selfie sont obligatoires."); return; }
+    if (!repName || !repDob || !idUploaded || !selfieUploaded) { showToast("Champs requis — Nom, date de naissance, ID et selfie sont obligatoires.", "error"); return; }
     setBusy(true);
     try {
       await api.post("/kyc/corporate/level3", {
@@ -90,8 +91,9 @@ export default function KycCorporate() {
         id_front_url: "demo://id-front.jpg", selfie_url: "demo://selfie.jpg",
         address_proof_url: "demo://address.pdf",
       });
-      Alert.alert("Vérification soumise", "Votre dossier entreprise est validé. Plafond annuel : 500 000 €", [{ text: "OK", onPress: () => router.back() }]);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); } finally { setBusy(false); }
+      showToast("Dossier entreprise validé — plafond annuel : 500 000 €", "success");
+      router.back();
+    } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
 
   return (

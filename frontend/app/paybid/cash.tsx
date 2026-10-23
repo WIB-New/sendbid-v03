@@ -11,7 +11,8 @@
  *   - CTA principal : déclarer une nouvelle entrée d'espèces
  */
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, Platform } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Platform } from "react-native";
+import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -97,15 +98,15 @@ export default function DeclareCashScreen() {
 
   const submitDeclaration = async () => {
     const v = parseFloat((amount || "").replace(",", "."));
-    if (!v || v <= 0) { Alert.alert("Montant invalide"); return; }
+    if (!v || v <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
       await api.post("/agent/float/declare", { amount: v, note });
       setAmount(""); setNote(""); setShowDeclareForm(false);
       await load();
-      Alert.alert("Espèces déclarées", `${v.toFixed(2)} ${data.currency} ajoutés à votre caisse.`);
+      showToast(`${v.toFixed(2)} ${data.currency} ajoutés à votre caisse.`, "success");
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 
@@ -161,7 +162,7 @@ export default function DeclareCashScreen() {
             <TText variant="body" weight="extraBold" style={{ marginBottom: 8 }}>Nouvelle déclaration</TText>
             <Input
               testID="cash-amount"
-              placeholder="Montant (EUR)"
+              placeholder={`Montant (${data.currency || "XOF"})`}
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"

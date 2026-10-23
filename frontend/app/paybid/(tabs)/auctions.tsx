@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Modal, Alert } from "react-native";
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from "react-native";
+import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,6 +8,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { api, apiError, wsUrl } from "../../../src/api";
+import { PinGate } from "../../../src/components/PinGate";
 import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -25,6 +27,7 @@ export default function PaybidAuctions() {
   const [err, setErr] = useState<string | null>(null);
   const [wsAlive, setWsAlive] = useState(false);
   const [commissionMsg, setCommissionMsg] = useState<string | null>(null);
+  const [pinBidOpen, setPinBidOpen] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   const load = useCallback(async () => {
@@ -78,8 +81,9 @@ export default function PaybidAuctions() {
       }
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: parseInt(eta) });
       const c = data?.commission;
+      const cur = c?.currency || bidOpen?.send_currency || "EUR";
       const msg = c
-        ? `Offre envoyée ✓\nFrais client : ${c.client_fee_amount.toFixed(2)}€ (${c.client_fee_pct}%)\nCommission entreprise (20%) : ${c.company_share.toFixed(2)}€\nVotre gain net si sélectionné : ${c.agent_net.toFixed(2)}€`
+        ? `Offre envoyée\nFrais client : ${c.client_fee_amount.toFixed(2)} ${cur} (${c.client_fee_pct}%)\nCommission entreprise (20%) : ${c.company_share.toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${c.agent_net.toFixed(2)} ${cur}`
         : `Frais ${feePct}% · ETA ${eta} min`;
       setCommissionMsg(msg);
       setBidOpen(null); load();
@@ -124,7 +128,7 @@ export default function PaybidAuctions() {
             <View style={styles.cardBody}>
               <View>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le client envoie</TText>
-                <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{Number(item.send_amount).toFixed(0)} EUR</TText>
+                <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{Number(item.send_amount).toFixed(0)} {item.send_currency || "EUR"}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le bénéficiaire reçoit</TText>
@@ -139,11 +143,10 @@ export default function PaybidAuctions() {
         )}
       />
 
-      <Modal visible={!!bidOpen} transparent animationType="slide" onRequestClose={() => setBidOpen(null)}>
-        <View style={styles.modalBg}>
-          <View style={styles.sheet}>
+      <CenteredModal visible={!!bidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
+          <View>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Enchérir</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>{bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_country} · {Number(bidOpen?.send_amount || 0).toFixed(0)} EUR</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>{bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_country} · {Number(bidOpen?.send_amount || 0).toFixed(0)} {bidOpen?.send_currency || "EUR"}</TText>
             {bidOpen ? (
               <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
                 <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
@@ -174,16 +177,14 @@ export default function PaybidAuctions() {
             />
             <Input label="ETA (minutes)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
             {err ? <TText color={paybidColors.status.error}>{err}</TText> : null}
-            <Button title="Envoyer mon offre" onPress={submitBid} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+            <Button title="Envoyer mon offre" onPress={() => setPinBidOpen(true)} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
             <TouchableOpacity onPress={() => setBidOpen(null)} style={{ alignSelf: "center", marginTop: 8 }}><TText color={paybidColors.neutrals.textSecondary}>Annuler</TText></TouchableOpacity>
           </View>
-        </View>
-      </Modal>
+      </CenteredModal>
 
       {/* Modal de confirmation de commission après dépôt d'offre */}
-      <Modal visible={!!commissionMsg} transparent animationType="fade" onRequestClose={() => setCommissionMsg(null)}>
-        <View style={styles.modalBg}>
-          <View style={[styles.sheet, { borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl }]}>
+      <CenteredModal visible={!!commissionMsg} onClose={() => setCommissionMsg(null)} colors={paybidColors}>
+          <View>
             <View style={{ alignItems: "center", marginBottom: spacing.md }}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: paybidColors.primary.base, alignItems: "center", justifyContent: "center" }}>
                 <Ionicons name="checkmark-circle" size={40} color="white" />
@@ -199,8 +200,16 @@ export default function PaybidAuctions() {
             </TText>
             <Button title="J'ai compris" onPress={() => setCommissionMsg(null)} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
           </View>
-        </View>
-      </Modal>
+      </CenteredModal>
+
+      <PinGate
+        visible={pinBidOpen}
+        title="Confirmer votre offre"
+        subtitle="Cette enchère vous engage — confirmez avec votre empreinte ou votre code PIN"
+        onSuccess={() => { setPinBidOpen(false); submitBid(); }}
+        onCancel={() => setPinBidOpen(false)}
+        allowBiometric
+      />
     </SafeAreaView>
   );
 }

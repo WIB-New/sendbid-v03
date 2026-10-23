@@ -68,7 +68,7 @@ export default function CashboxDetail() {
                 {cb.full_name || "—"}
               </TText>
               <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 4 }}>
-                {cb.available ? "🟢 En ligne" : "🔴 Hors ligne"} · {cb.city || "—"} · ID {cb.profile_id || cb.id?.slice(-8)}
+                {cb.available ? "En ligne" : "Hors ligne"} · {cb.city || "—"} · ID {cb.profile_id || cb.id?.slice(-8)}
               </TText>
               <TText variant="caption" color="rgba(255,255,255,0.65)" style={{ marginTop: 8 }}>
                 Opérations effectuées sur la caisse commune de l&apos;agence.

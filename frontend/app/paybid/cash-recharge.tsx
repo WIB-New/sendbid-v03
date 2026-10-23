@@ -11,7 +11,8 @@
  * Les demandes récentes sont listées sous le formulaire.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from "react-native";
+import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -54,7 +55,7 @@ export default function PaybidCashRecharge() {
 
   const submit = async () => {
     const n = parseFloat(amount.replace(",", "."));
-    if (!Number.isFinite(n) || n <= 0) { Alert.alert("Erreur", "Montant invalide"); return; }
+    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
       await api.post("/agent/cash-recharge", {
@@ -64,15 +65,15 @@ export default function PaybidCashRecharge() {
         target: "zone_partner",
         note: note.trim() || undefined,
       });
-      Alert.alert(
-        "Demande envoyée",
+      showToast(
         isWallet
-          ? `Votre demande de recharge wallet de ${formatMoney(n)} a été transmise à votre partenaire de zone.`
-          : `Votre demande de ${formatMoney(n)} en espèces a été transmise à votre partenaire de zone — livraison sous une heure.`,
-        [{ text: "OK", onPress: () => { setAmount(""); setNote(""); load(); } }]
+          ? `Demande de recharge wallet de ${formatMoney(n)} transmise à votre partenaire de zone.`
+          : `Demande de ${formatMoney(n)} en espèces transmise — livraison sous une heure.`,
+        "success"
       );
+      setAmount(""); setNote(""); load();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

@@ -2,7 +2,7 @@
  * /chat/[transferId].tsx — Chat 3 parties partagé Sendbid + Paybid.
  *
  * Backend: GET/POST /transfers/{id}/chat (auth 3 niveaux : sender / agent / admin).
- * - Étiquettes de rôle visibles : 👤 Expéditeur · 🛡️ Agent · 🎯 Bénéficiaire
+ * - Étiquettes de rôle visibles : Expéditeur · Agent · Bénéficiaire
  * - Détection automatique du rôle courant via `my_role` renvoyé par le backend
  * - Polling toutes les 4s pour récupérer les nouveaux messages
  * - Bouton "Appeler l'agent" si numéro disponible (côté expéditeur uniquement)
@@ -19,7 +19,7 @@ import {
   ActivityIndicator,
   Linking,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
@@ -41,12 +41,12 @@ type Participants = {
   beneficiary?: { name?: string };
 };
 
-const ROLE_META: Record<string, { label: string; emoji: string; color: string; bg: string }> = {
-  sender: { label: "Expéditeur", emoji: "👤", color: "#022a6b", bg: "#022a6b" },
-  agent: { label: "Agent", emoji: "🛡️", color: "#F59E0B", bg: "#F59E0B" },
-  beneficiary: { label: "Bénéficiaire", emoji: "🎯", color: "#10B981", bg: "#10B981" },
-  admin: { label: "Admin", emoji: "⚙️", color: "#7C3AED", bg: "#7C3AED" },
-  system: { label: "Système", emoji: "🤖", color: "#6B7280", bg: "#6B7280" },
+const ROLE_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }> = {
+  sender: { label: "Expéditeur", icon: "person", color: "#022a6b", bg: "#022a6b" },
+  agent: { label: "Agent", icon: "shield-checkmark", color: "#F59E0B", bg: "#F59E0B" },
+  beneficiary: { label: "Bénéficiaire", icon: "flag", color: "#10B981", bg: "#10B981" },
+  admin: { label: "Admin", icon: "settings", color: "#7C3AED", bg: "#7C3AED" },
+  system: { label: "Système", icon: "chatbubble-ellipses", color: "#6B7280", bg: "#6B7280" },
 };
 
 // (Nuance #B91C1C partagée avec les éléments de vérification — voir VerificationReminder.tsx)
@@ -63,6 +63,7 @@ function formatTime(iso: string) {
 }
 
 export default function ChatScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useThemedColors();
   const { transferId } = useLocalSearchParams<{ transferId: string }>();
@@ -167,7 +168,7 @@ export default function ChatScreen() {
             variant="caption"
             color={colors.neutrals.textSecondary}
           >
-            3 parties · {myMeta.emoji} Vous êtes l’{myMeta.label.toLowerCase()}
+            3 parties · Vous êtes l’{myMeta.label.toLowerCase()}
           </TText>
         </View>
         {!isAgentSide && agentPhone ? (
@@ -259,7 +260,7 @@ export default function ChatScreen() {
                         { backgroundColor: meta.color + "22" },
                       ]}
                     >
-                      <TText style={{ fontSize: 14 }}>{meta.emoji}</TText>
+                      <Ionicons name={meta.icon} size={14} color={meta.color} />
                     </View>
                   ) : null}
                   <View style={{ maxWidth: "78%" }}>
@@ -278,7 +279,7 @@ export default function ChatScreen() {
                         weight="bold"
                         style={{ fontSize: 10, color: meta.color }}
                       >
-                        {meta.emoji} {meta.label}
+                        {meta.label}
                         {m.author_name &&
                         m.author_name !== meta.label
                           ? ` · ${m.author_name}`
@@ -343,7 +344,7 @@ export default function ChatScreen() {
             {
               borderTopColor: colors.neutrals.border,
               backgroundColor: colors.neutrals.surface,
-              paddingBottom: Platform.OS === "ios" ? 22 : 10,
+              paddingBottom: Math.max(insets.bottom, Platform.OS === "ios" ? 12 : 10),
             },
           ]}
         >
@@ -407,7 +408,7 @@ function ParticipantPill({
         },
       ]}
     >
-      <TText style={{ fontSize: 12 }}>{meta.emoji}</TText>
+      <Ionicons name={meta.icon} size={12} color={meta.color} />
       <View style={{ marginLeft: 6, flex: 1 }}>
         <TText
           variant="label"

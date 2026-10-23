@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useEffect } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing } from "react-native";
+import { showToast } from "../../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -67,7 +68,7 @@ export default function PaybidDashboard() {
     try { await api.post("/agent/availability", { available: next }); }
     catch (e: any) {
       setAvailable(!next);
-      Alert.alert("Erreur", e?.response?.data?.detail || "Impossible de changer la disponibilité.");
+      showToast(e?.response?.data?.detail || "Impossible de changer la disponibilité.", "error");
     }
   };
 
@@ -102,7 +103,7 @@ export default function PaybidDashboard() {
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Bonjour</TText>
-            <TText variant="subtitle" weight="extraBold">{(agent.full_name || "Agent").split(" ")[0]} 👋</TText>
+            <TText variant="subtitle" weight="extraBold">{(agent.full_name || "Agent").split(" ")[0]}</TText>
             <TText variant="label" color={paybidColors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{agent.profile_id || "PB000000"}</TText>
           </View>
           <SendBidLogo size={32} />
@@ -158,7 +159,7 @@ export default function PaybidDashboard() {
             <View style={styles.kpiSep} />
             <View style={styles.kpiCol}>
               <TText variant="caption" color="rgba(255,255,255,0.75)">Note</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.rating || "—"} ⭐</TText>
+              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.rating || "—"}/5</TText>
             </View>
           </View>
         </View>

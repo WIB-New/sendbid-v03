@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -68,7 +69,8 @@ export default function AddCard() {
         exp_year: 2000 + parseInt(exp.split("/")[1]),
         save,
       });
-      Alert.alert("Carte ajoutée", `${brand.name} •••• ${last4} a bien été enregistrée.`, [{ text: "OK", onPress: () => router.back() }]);
+      showToast(`Carte ajoutée — ${brand.name} •••• ${last4} a bien été enregistrée.`, "success");
+      router.back();
     } catch (e: any) {
       setErr(apiError(e));
     } finally { setBusy(false); }

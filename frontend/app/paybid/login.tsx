@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
+import { showToast } from "../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as LocalAuth from "expo-local-authentication";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { SendBidLogo } from "../../src/components/Logo";
+import { PinGate } from "../../src/components/PinGate";
+import { markFreshLogin } from "../../src/components/AppLockGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { useThemedPaybidColors } from "../../src/themeContext";
@@ -19,29 +23,83 @@ export default function PaybidLogin() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
-  const setUser = useAuth((s) => s.setUser);
-  const setWallet = useAuth((s) => s.setWallet);
+  const setSession = useAuth((s) => s.setSession);
+  const getBio = useAuth((s) => s.getBiometricToken);
   const [email, setEmail] = useState("agent@paybid.app");
   const [password, setPassword] = useState("Agent@123!");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pinGateOpen, setPinGateOpen] = useState(false);
+  const [postLoginUser, setPostLoginUser] = useState<any>(null);
+  const [bioToken, setBioToken] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    getBio().then(setBioToken).catch(() => {});
+  }, []);
+
+  const finalizeSession = async (u: any) => {
+    markFreshLogin();
+    await setSession(u._access_token || (await AsyncStorage.getItem("sb_token")) || "", { ...u, _access_token: undefined });
+    router.replace("/paybid/(tabs)" as any);
+  };
 
   const submit = async () => {
     setErr(null); setLoading(true);
     try {
       const { data } = await api.post("/auth/login", { identifier: email, password });
-      await AsyncStorage.setItem("sb_token", data.access_token);
-      const me = await api.get("/auth/me");
-      if (me.data.user.role !== "agent") {
+      if (data.user?.role !== "agent") {
         setErr("Ce compte n'est pas un compte agent PAYBID");
-        await AsyncStorage.removeItem("sb_token");
         return;
       }
-      await AsyncStorage.setItem("sb_user", JSON.stringify(me.data.user));
-      setUser(me.data.user);
-      if (me.data.wallet) setWallet(me.data.wallet);
-      router.replace("/paybid/(tabs)" as any);
+      const hasPin = !!(data.user?.has_pin || data.user?.pin_hash);
+      if (!hasPin) {
+        // Agent sans PIN : création obligatoire avant d'entrer
+        await setSession(data.access_token, data.user);
+        router.replace({ pathname: "/(auth)/create-pin" as any, params: { user_id: data.user?.id, skip_otp: "1" } });
+        return;
+      }
+      // A un PIN : token stocké pour l'interceptor /auth/verify-pin,
+      // session publiée seulement après validation du PIN
+      await AsyncStorage.setItem("sb_token", data.access_token);
+      setPostLoginUser({ ...data.user, _access_token: data.access_token });
+      setPinGateOpen(true);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
+  };
+
+  const onPinGateSuccess = async () => {
+    if (!postLoginUser) { setPinGateOpen(false); return; }
+    setPinGateOpen(false);
+    await finalizeSession(postLoginUser);
+    setPostLoginUser(null);
+  };
+
+  const onPinGateCancel = async () => {
+    setPinGateOpen(false);
+    setPostLoginUser(null);
+    try { await AsyncStorage.removeItem("sb_token"); } catch {}
+    try { await AsyncStorage.removeItem("sb_user"); } catch {}
+  };
+
+  const biometricLogin = async () => {
+    if (!bioToken) {
+      showToast("Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Sécurité.", "info");
+      return;
+    }
+    setErr(null);
+    try {
+      if (Platform.OS !== "web") {
+        const r = await LocalAuth.authenticateAsync({ promptMessage: "Authentification PAYBID", fallbackLabel: "Mot de passe" });
+        if (!r.success) return;
+      }
+      const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken });
+      if (data.user?.role !== "agent") {
+        setErr("Ce compte n'est pas un compte agent PAYBID");
+        return;
+      }
+      markFreshLogin();
+      await setSession(data.access_token, data.user);
+      router.replace("/paybid/(tabs)" as any);
+    } catch (e: any) { setErr(apiError(e)); }
   };
 
   return (
@@ -62,11 +120,8 @@ export default function PaybidLogin() {
       </LinearGradient>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.formWrap}>
         <SafeAreaView edges={["bottom"]} style={styles.form}>
-          {/* Lot 5 — Texte "Connexion agent" en marron du thème PAYBID (au lieu d'hériter du thème
-                          texte sombre/blanc précédent qui rendait peu visible). */}
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
           <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>Identifiants fournis par votre superviseur SENDBID.</TText>
-          {/* Lot 5 — Inputs : fond blanc, texte noir, label bleu sombre #022a6b plus visible. */}
           <Input
             testID="paybid-email"
             label="Email agent"
@@ -94,6 +149,14 @@ export default function PaybidLogin() {
           {err ? <TText variant="caption" color={paybidColors.status.error}>{err}</TText> : null}
           <View style={{ height: 8 }} />
           <Button testID="paybid-submit" title="Se connecter" loading={loading} onPress={submit} icon="arrow-forward" style={{ backgroundColor: paybidColors.primary.base }} />
+          {bioToken ? (
+            <TouchableOpacity testID="paybid-bio-login" onPress={biometricLogin} style={styles.bioRow}>
+              <Ionicons name="finger-print" size={22} color={paybidColors.primary.base} />
+              <TText variant="caption" weight="extraBold" color={paybidColors.primary.base} style={{ marginLeft: 8 }}>
+                Connexion biométrique
+              </TText>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity testID="paybid-go-signup" onPress={() => router.push("/paybid/signup" as any)} style={{ alignSelf: "center", marginTop: spacing.md }}>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
               Pas encore agent ? <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Créer un compte</TText>
@@ -101,6 +164,12 @@ export default function PaybidLogin() {
           </TouchableOpacity>
         </SafeAreaView>
       </KeyboardAvoidingView>
+
+      <PinGate
+        visible={pinGateOpen}
+        onSuccess={onPinGateSuccess}
+        onCancel={onPinGateCancel}
+      />
     </View>
   );
 }
@@ -111,4 +180,5 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   logoBox: { width: 96, height: 96, borderRadius: radii.xxl, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
   formWrap: { flex: 1.2, backgroundColor: c.neutrals.background },
   form: { padding: spacing.xl },
+  bioRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: spacing.md, paddingVertical: 10 },
 });

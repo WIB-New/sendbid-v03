@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { View, StyleSheet, Alert, TouchableOpacity, RefreshControl, ScrollView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,7 +30,7 @@ export default function Sessions() {
   useEffect(() => { load(); }, []);
 
   const revokeOne = async (id: string) => {
-    try { await api.post("/sessions/revoke", { session_id: id }); await load(); } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    try { await api.post("/sessions/revoke", { session_id: id }); await load(); } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
   const logoutAll = () => {

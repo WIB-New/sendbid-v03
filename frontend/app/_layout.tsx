@@ -158,6 +158,19 @@ export default function RootLayout() {
         // v16 — routes Profil supplémentaires (item Paybid 19/06/2026)
         "preferences",
         "notifications-settings",
+        // v17 — menu Wallet agent (item retour testeur 07/2026) : plafonds,
+        // reçus, contacts, documents, limites renvoyaient au Tableau faute
+        // d'être dans la whitelist.
+        "payment-",
+        "receipts",
+        "contacts",
+        "documents",
+        "limits",
+        "operations",
+        "change-",
+        "scheduled-transfers",
+        "settings",
+        "qrscan",
         "_sitemap",
         "+not-found",
       ];

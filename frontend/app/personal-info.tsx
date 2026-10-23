@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, Alert, TouchableOpacity, Platform, Modal } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
+import CenteredModal from "../src/components/CenteredModal";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -70,7 +72,7 @@ export default function PersonalInfo() {
   const submitEmailStep1 = async () => {
     const trimmed = (newEmail || "").trim();
     if (!trimmed || trimmed === email) {
-      Alert.alert(t("authMsg.emailInvalid"), "Saisissez une nouvelle adresse email différente de l'actuelle.");
+      showToast("Saisissez une nouvelle adresse email différente de l'actuelle.", "info");
       return;
     }
     try {
@@ -79,12 +81,12 @@ export default function PersonalInfo() {
       setMsgType("warning");
       setMsg(`Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification.`);
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     }
   };
   const submitEmailStep2 = async () => {
     if (!otp || otp.length < 4) {
-      Alert.alert("Code requis", "Saisissez le code OTP reçu par email.");
+      showToast("Code requis — Saisissez le code OTP reçu par email.", "error");
       return;
     }
     try {
@@ -94,7 +96,7 @@ export default function PersonalInfo() {
       setMsgType("success");
       setMsg("Adresse email mise à jour avec succès.");
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     }
   };
 
@@ -103,7 +105,7 @@ export default function PersonalInfo() {
   const submitPhoneStep1 = async () => {
     const trimmed = (newPhone || "").trim();
     if (!trimmed || trimmed === phone) {
-      Alert.alert("Téléphone invalide", "Saisissez un nouveau numéro différent de l'actuel.");
+      showToast("Téléphone invalide — Saisissez un nouveau numéro différent de l'actuel.", "error");
       return;
     }
     try {
@@ -112,12 +114,12 @@ export default function PersonalInfo() {
       setMsgType("warning");
       setMsg(`Un code OTP a été envoyé par SMS au ${trimmed}. Saisissez-le pour valider la modification.`);
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     }
   };
   const submitPhoneStep2 = async () => {
     if (!otp || otp.length < 4) {
-      Alert.alert("Code requis", "Saisissez le code OTP reçu par SMS.");
+      showToast("Code requis — Saisissez le code OTP reçu par SMS.", "error");
       return;
     }
     try {
@@ -127,7 +129,7 @@ export default function PersonalInfo() {
       setMsgType("success");
       setMsg("Numéro de téléphone mis à jour avec succès.");
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     }
   };
 
@@ -175,51 +177,43 @@ export default function PersonalInfo() {
 
       <Button testID="pi-save" title="Enregistrer" icon="checkmark" onPress={save} loading={busy} style={{ marginTop: spacing.lg }} />
 
-      {/* Modal Email change */}
-      <Modal visible={showEmailFlow} transparent animationType="slide" onRequestClose={() => setShowEmailFlow(false)}>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setShowEmailFlow(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier l'adresse email" : "Vérification email"}</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
-              {step === 1 ? "Saisissez votre nouvelle adresse email." : "Saisissez le code OTP reçu par email."}
-            </TText>
-            {step === 1 ? (
-              <>
-                <Input testID="pi-new-email" label="Nouvelle adresse email" value={newEmail} onChangeText={setNewEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
-                <Button testID="pi-email-step1" title="Envoyer le code" icon="paper-plane-outline" onPress={submitEmailStep1} style={{ marginTop: 12 }} />
-              </>
-            ) : (
-              <>
-                <Input testID="pi-otp-email" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
-                <Button testID="pi-email-step2" title="Confirmer la modification" icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
-              </>
-            )}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      {/* Modal Email change — centrée (safe-area + clavier) */}
+      <CenteredModal visible={showEmailFlow} onClose={() => setShowEmailFlow(false)}>
+        <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier l'adresse email" : "Vérification email"}</TText>
+        <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
+          {step === 1 ? "Saisissez votre nouvelle adresse email." : "Saisissez le code OTP reçu par email."}
+        </TText>
+        {step === 1 ? (
+          <>
+            <Input testID="pi-new-email" label="Nouvelle adresse email" value={newEmail} onChangeText={setNewEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+            <Button testID="pi-email-step1" title="Envoyer le code" icon="paper-plane-outline" onPress={submitEmailStep1} style={{ marginTop: 12 }} />
+          </>
+        ) : (
+          <>
+            <Input testID="pi-otp-email" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
+            <Button testID="pi-email-step2" title="Confirmer la modification" icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
+          </>
+        )}
+      </CenteredModal>
 
-      {/* Modal Phone change */}
-      <Modal visible={showPhoneFlow} transparent animationType="slide" onRequestClose={() => setShowPhoneFlow(false)}>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setShowPhoneFlow(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier le téléphone" : "Vérification SMS"}</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
-              {step === 1 ? "Saisissez votre nouveau numéro de téléphone." : "Saisissez le code OTP reçu par SMS."}
-            </TText>
-            {step === 1 ? (
-              <>
-                <Input testID="pi-new-phone" label="Nouveau numéro" value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" />
-                <Button testID="pi-phone-step1" title="Envoyer le code SMS" icon="paper-plane-outline" onPress={submitPhoneStep1} style={{ marginTop: 12 }} />
-              </>
-            ) : (
-              <>
-                <Input testID="pi-otp-phone" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
-                <Button testID="pi-phone-step2" title="Confirmer la modification" icon="checkmark" onPress={submitPhoneStep2} style={{ marginTop: 12 }} />
-              </>
-            )}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      {/* Modal Phone change — centrée */}
+      <CenteredModal visible={showPhoneFlow} onClose={() => setShowPhoneFlow(false)}>
+        <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier le téléphone" : "Vérification SMS"}</TText>
+        <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
+          {step === 1 ? "Saisissez votre nouveau numéro de téléphone." : "Saisissez le code OTP reçu par SMS."}
+        </TText>
+        {step === 1 ? (
+          <>
+            <Input testID="pi-new-phone" label="Nouveau numéro" value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" />
+            <Button testID="pi-phone-step1" title="Envoyer le code SMS" icon="paper-plane-outline" onPress={submitPhoneStep1} style={{ marginTop: 12 }} />
+          </>
+        ) : (
+          <>
+            <Input testID="pi-otp-phone" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
+            <Button testID="pi-phone-step2" title="Confirmer la modification" icon="checkmark" onPress={submitPhoneStep2} style={{ marginTop: 12 }} />
+          </>
+        )}
+      </CenteredModal>
     </Screen>
   );
 }

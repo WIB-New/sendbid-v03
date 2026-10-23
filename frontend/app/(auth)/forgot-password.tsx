@@ -49,7 +49,7 @@ export default function ForgotPassword() {
       {sent ? (
         <View style={{ backgroundColor: colors.overlays.successSoft, padding: spacing.md, borderRadius: 12, marginBottom: spacing.lg }}>
           <TText variant="caption" weight="bold" color={colors.status.success}>
-            Lien envoyé ✓
+            Lien envoyé
           </TText>
           <TText variant="caption" color={colors.neutrals.textSecondary}>
             Consultez votre boîte mail. Lien valide 10 minutes.

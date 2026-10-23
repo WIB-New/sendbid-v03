@@ -9,8 +9,9 @@
 import React, { useCallback, useState } from "react";
 import {
   View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity,
-  TextInput, Alert, KeyboardAvoidingView, Platform,
+  TextInput, KeyboardAvoidingView, Platform,
 } from "react-native";
+import { showToast } from "../../../src/toastBus";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -66,7 +67,7 @@ export default function AgencyGuichets() {
 
   const createGuichet = async () => {
     if (!form.label.trim() || !form.full_name.trim() || !form.email.trim() || !form.password) {
-      Alert.alert("Champs requis", "Libellé, nom du collaborateur, email et mot de passe sont obligatoires.");
+      showToast("Libellé, nom du collaborateur, email et mot de passe sont obligatoires.", "error");
       return;
     }
     setSubmitting(true);
@@ -78,12 +79,12 @@ export default function AgencyGuichets() {
         phone: form.phone.trim(),
         password: form.password,
       });
-      Alert.alert("Guichet créé", `${form.label} — le collaborateur peut se connecter avec ${form.email.trim()}.`);
+      showToast(`Guichet « ${form.label} » créé — connexion possible avec ${form.email.trim()}.`, "success");
       setForm({ label: "", full_name: "", email: "", phone: "", password: "" });
       setShowForm(false);
       await load();
     } catch (e: any) {
-      Alert.alert("Erreur", e?.response?.data?.detail || "Création impossible.");
+      showToast(e?.response?.data?.detail || "Création impossible.", "error");
     } finally {
       setSubmitting(false);
     }

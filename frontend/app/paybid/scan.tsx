@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Animated, Easing, Alert, Modal, TextInput, Platform, KeyboardAvoidingView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
+import CenteredModal from "../../src/components/CenteredModal";
+import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
@@ -27,7 +31,18 @@ export default function PaybidScan() {
   const [scanning, setScanning] = useState(true);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [pinConfirm, setPinConfirm] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const [camPermission, requestCamPermission] = useCameraPermissions();
   const lineY = useRef(new Animated.Value(0)).current;
+
+  const isNative = Platform.OS !== "web";
+
+  useEffect(() => {
+    if (isNative && camPermission && !camPermission.granted && camPermission.canAskAgain) {
+      requestCamPermission();
+    }
+  }, [isNative, camPermission]);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -59,11 +74,11 @@ export default function PaybidScan() {
     setBusy(true);
     try {
       const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code });
-      Alert.alert("Remise confirmée", `Vous avez gagné +${Number(data.earned_eur).toFixed(2)} EUR`);
+      showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
       reset();
       router.replace("/paybid/(tabs)" as any);
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally {
       setBusy(false);
     }
@@ -90,6 +105,15 @@ export default function PaybidScan() {
         </LinearGradient>
 
         <View style={styles.scanFrame}>
+          {isNative && camPermission?.granted ? (
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              enableTorch={torch}
+              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+              onBarcodeScanned={scanning ? ({ data }: { data: string }) => { if (data && !result) submit(data); } : undefined}
+            />
+          ) : null}
           <View style={styles.frameCorner} pointerEvents="none">
             <View style={[styles.corner, styles.cornerTL]} />
             <View style={[styles.corner, styles.cornerTR]} />
@@ -97,16 +121,37 @@ export default function PaybidScan() {
             <View style={[styles.corner, styles.cornerBR]} />
           </View>
           {scanning ? (<Animated.View style={[styles.scanLine, { transform: [{ translateY }] }]} />) : null}
-          <Ionicons name="qr-code-outline" size={120} color="rgba(255,255,255,0.18)" />
+          {!(isNative && camPermission?.granted) ? (
+            <Ionicons name="qr-code-outline" size={120} color="rgba(255,255,255,0.18)" />
+          ) : null}
         </View>
 
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
-          Tenez le QR client à l&apos;intérieur du cadre
+          {isNative && camPermission?.granted
+            ? "Tenez le QR client à l'intérieur du cadre"
+            : isNative
+              ? "Autorisez l'accès à la caméra pour scanner, ou saisissez le code manuellement"
+              : "Caméra indisponible sur le web — saisissez le code manuellement"}
         </TText>
+        {isNative && camPermission && !camPermission.granted ? (
+          <TouchableOpacity onPress={requestCamPermission} style={{ alignSelf: "center", marginTop: 6 }}>
+            <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Autoriser la caméra</TText>
+          </TouchableOpacity>
+        ) : null}
 
         <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg }}>
           <Button testID="paybid-scan-manual" title="Saisir le code" icon="keypad-outline" variant="outline" style={{ flex: 1, borderColor: paybidColors.primary.base }} textStyle={{ color: paybidColors.primary.base } as any} onPress={() => setManualOpen(true)} />
-          <Button testID="paybid-scan-flash" title="Lampe" icon="flashlight-outline" variant="ghost" style={{ flex: 1 }} onPress={() => Alert.alert("Lampe", "Disponible en build natif")} />
+          <Button
+            testID="paybid-scan-flash"
+            title={torch ? "Lampe ON" : "Lampe"}
+            icon={torch ? "flashlight" : "flashlight-outline"}
+            variant="ghost"
+            style={{ flex: 1 }}
+            onPress={() => {
+              if (isNative && camPermission?.granted) setTorch((t) => !t);
+              else showToast("Autorisez la caméra pour utiliser la lampe", "info");
+            }}
+          />
         </View>
       </View>
 
@@ -136,33 +181,38 @@ export default function PaybidScan() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg, width: "100%" }}>
               <Button title="Re-scanner" variant="outline" onPress={reset} style={{ flex: 1, borderColor: paybidColors.primary.base }} textStyle={{ color: paybidColors.primary.base } as any} />
               {result?.ok ? (
-                <Button title="Confirmer remise" icon="checkmark" onPress={completePayout} loading={busy} style={{ flex: 1, backgroundColor: paybidColors.status.success }} />
+                <Button title="Confirmer remise" icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy} style={{ flex: 1, backgroundColor: paybidColors.status.success }} />
               ) : null}
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* Manual input */}
-      <Modal visible={manualOpen} transparent animationType="slide" onRequestClose={() => setManualOpen(false)}>
-        <KeyboardAvoidingView style={styles.modalBg} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={styles.sheet}>
-            <TText variant="subtitle" weight="bold">Saisir le code de retrait</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-              Code à 10 chiffres fourni par le client
-            </TText>
-            <TextInput
-              testID="paybid-scan-code" value={code} onChangeText={setCode}
-              keyboardType={Platform.OS === "web" ? "default" : "number-pad"}
-              maxLength={10} placeholder="XXXXXXXXXX" style={styles.codeInput}
-            />
-            <Button testID="paybid-scan-submit" title="Vérifier" onPress={() => submit(code)} disabled={code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
-            <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
-              <TText color={paybidColors.neutrals.textSecondary}>Annuler</TText>
-            </TouchableOpacity>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      {/* Manual input — centrée */}
+      <CenteredModal visible={manualOpen} onClose={() => setManualOpen(false)} colors={paybidColors}>
+        <TText variant="subtitle" weight="bold">Saisir le code de retrait</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
+          Code à 10 chiffres fourni par le client
+        </TText>
+        <TextInput
+          testID="paybid-scan-code" value={code} onChangeText={setCode}
+          keyboardType={Platform.OS === "web" ? "default" : "number-pad"}
+          maxLength={10} placeholder="XXXXXXXXXX" style={styles.codeInput}
+        />
+        <Button testID="paybid-scan-submit" title="Vérifier" onPress={() => submit(code)} disabled={code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
+        <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
+          <TText color={paybidColors.neutrals.textSecondary}>Annuler</TText>
+        </TouchableOpacity>
+      </CenteredModal>
+
+      <PinGate
+        visible={pinConfirm}
+        title="Confirmer la remise"
+        subtitle="Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+        onSuccess={() => { setPinConfirm(false); completePayout(); }}
+        onCancel={() => setPinConfirm(false)}
+        allowBiometric
+      />
     </SafeAreaView>
   );
 }

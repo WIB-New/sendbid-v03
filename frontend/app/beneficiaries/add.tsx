@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { useLocale } from "../../src/i18n";
-import { View, StyleSheet, Alert, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -101,19 +102,19 @@ export default function AddBeneficiary() {
 
   const submit = async () => {
     if (!firstName || !lastName || !country || !phone) {
-      Alert.alert("Champs requis", "Prénom, nom, pays et téléphone sont obligatoires.");
+      showToast("Champs requis — Prénom, nom, pays et téléphone sont obligatoires.", "error");
       return;
     }
     if (!city) {
-      Alert.alert("Ville requise", "Sélectionnez la ville du bénéficiaire.");
+      showToast("Ville requise — Sélectionnez la ville du bénéficiaire.", "error");
       return;
     }
     if (defaultMode === "bank" && (!iban || !bankName)) {
-      Alert.alert("Coordonnées bancaires", "IBAN et nom de la banque sont requis pour un virement bancaire.");
+      showToast("Coordonnées bancaires — IBAN et nom de la banque sont requis pour un virement bancaire.", "error");
       return;
     }
     if (defaultMode === "momo" && (!momoOperator || !momoPhone)) {
-      Alert.alert("Mobile Money", "Opérateur et numéro de téléphone sont requis.");
+      showToast("Mobile Money — Opérateur et numéro de téléphone sont requis.", "error");
       return;
     }
     setBusy(true);
@@ -300,7 +301,7 @@ export default function AddBeneficiary() {
                   onPress={() => { setCountry(item); setShowCountry(false); setSearchCountry(""); }}
                 >
                   {/* v2 — drapeau en élément séparé, fontSize 22, fallback flagEmoji */}
-                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code) || "🌍"}</TText>
+                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
                   <View style={{ flex: 1 }}>
                     <TText variant="body" weight="semiBold">{item.country_name}</TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary}>

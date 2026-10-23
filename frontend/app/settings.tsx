@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Switch, TouchableOpacity, Platform, Alert, Modal, ScrollView } from "react-native";
+import { showToast } from "../src/toastBus";
+import { View, StyleSheet, Switch, TouchableOpacity, Platform, Modal, ScrollView } from "react-native";
 import * as LocalAuth from "expo-local-authentication";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -21,8 +22,8 @@ const CURRENCIES = [
   { code: "EUR", label: "Euro", flag: "🇪🇺" },
   { code: "USD", label: "US Dollar", flag: "🇺🇸" },
   { code: "GBP", label: "British Pound", flag: "🇬🇧" },
-  { code: "XOF", label: "Franc CFA UEMOA", flag: "🌍" },
-  { code: "XAF", label: "Franc CFA CEMAC", flag: "🌍" },
+  { code: "XOF", label: "Franc CFA UEMOA", flag: "" },
+  { code: "XAF", label: "Franc CFA CEMAC", flag: "" },
   { code: "MAD", label: "Dirham marocain", flag: "🇲🇦" },
 ];
 
@@ -85,7 +86,7 @@ export default function Settings() {
           const compat = await LocalAuth.hasHardwareAsync();
           const enrolled = await LocalAuth.isEnrolledAsync();
           if (!compat || !enrolled) {
-            Alert.alert("Biométrie indisponible", "Configurez Face ID / Touch ID dans les réglages de l'appareil.");
+            showToast("Biométrie indisponible — Configurez Face ID / Touch ID dans les réglages de l'appareil.", "error");
             return;
           }
           const r = await LocalAuth.authenticateAsync({ promptMessage: "Activer la biométrie SENDBID" });
@@ -95,7 +96,7 @@ export default function Settings() {
         await saveBio(data.biometric_token);
         setBio(true);
       } catch (e: any) {
-        Alert.alert("Erreur", apiError(e));
+        showToast(apiError(e), "error");
       }
     } else {
       await api.post("/auth/biometric-disable");

@@ -2,7 +2,8 @@
  * /paybid/agency/cashout.tsx — Décaissement client (payer retrait / transfert).
  */
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,17 +24,16 @@ export default function PaybidAgencyCashout() {
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!code.trim() || code.trim().length < 6) { Alert.alert("Erreur", "Veuillez saisir le code de retrait"); return; }
+    if (!code.trim() || code.trim().length < 6) { showToast("Veuillez saisir le code de retrait", "error"); return; }
     setBusy(true);
     try {
       const r = await api.post("/agent/agency/cashout", { withdrawal_code: code.trim().toUpperCase() });
       const amt = r.data?.amount || 0;
       const cur = r.data?.currency || "EUR";
-      Alert.alert("Retrait validé", `Remettez ${formatMoney(amt, cur)} au client.`, [
-        { text: "OK", onPress: () => router.back() }
-      ]);
+      showToast(`Retrait validé — remettez ${formatMoney(amt, cur)} au client.`, "success");
+      router.back();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

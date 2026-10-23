@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Alert, TouchableOpacity, ScrollView } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -32,15 +33,15 @@ export default function NewDispute() {
   }, []);
 
   const submit = async () => {
-    if (!transferId) { Alert.alert("Transfert requis", "Sélectionnez le transfert concerné."); return; }
-    if (description.trim().length < 10) { Alert.alert("Description trop courte", "Décrivez le problème en au moins 10 caractères."); return; }
+    if (!transferId) { showToast("Transfert requis — Sélectionnez le transfert concerné.", "error"); return; }
+    if (description.trim().length < 10) { showToast("Description trop courte — Décrivez le problème en au moins 10 caractères.", "error"); return; }
     setBusy(true);
     try {
       await api.post("/disputes", { transfer_id: transferId, reason, description });
-      Alert.alert("Litige ouvert", "Notre équipe vous répondra sous 24h.");
+      showToast("Litige ouvert — Notre équipe vous répondra sous 24h.", "success");
       router.back();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

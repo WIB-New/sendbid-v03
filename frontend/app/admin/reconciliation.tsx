@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, Alert } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -36,7 +37,7 @@ export default function AdminReco() {
       ]);
       setItems(reco.movements || []);
       setKpis(k);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);
   };
   useEffect(() => { load(); }, []);

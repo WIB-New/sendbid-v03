@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
-import { View, StyleSheet, TouchableOpacity, Share, Alert, ScrollView, Modal, Platform } from "react-native";
+import { showToast } from "../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, Share, ScrollView, Modal, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -57,7 +58,7 @@ export default function SBTagPage() {
 
   const onCopy = async () => {
     await Clipboard.setStringAsync(payLink);
-    Alert.alert("Copié", "Le lien de paiement a été copié dans le presse-papiers.");
+    showToast("Copié — Le lien de paiement a été copié dans le presse-papiers.", "success");
   };
 
   const onDownload = async () => {
@@ -65,7 +66,7 @@ export default function SBTagPage() {
       if (Platform.OS === "web") {
         const ref = qrRef.current;
         if (!ref?.toDataURL) {
-          Alert.alert("Impossible", "Composant QR non prêt — réessayez dans 1 seconde.");
+          showToast("Impossible — Composant QR non prêt — réessayez dans 1 seconde.", "error");
           return;
         }
         ref.toDataURL((b64: string) => {
@@ -88,13 +89,13 @@ export default function SBTagPage() {
           const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync();
           if (status === "granted") {
             await MediaLibrary.saveToLibraryAsync(uri);
-            Alert.alert("Enregistré", `Le QR code ${TAG_SHORT} a été enregistré dans votre galerie.`);
+            showToast(`QR code ${TAG_SHORT} enregistré dans votre galerie.`, "success");
             return;
           }
           if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(uri, { dialogTitle: `Enregistrer mon QR ${TAG_SHORT}`, mimeType: "image/png" });
           } else if (!canAskAgain) {
-            Alert.alert("Permission refusée", "Autorisez l'accès aux médias dans les paramètres pour enregistrer le QR.");
+            showToast("Permission refusée — Autorisez l'accès aux médias dans les paramètres pour enregistrer le QR.", "error");
           }
         } catch {
           if (await Sharing.isAvailableAsync()) {
@@ -103,7 +104,7 @@ export default function SBTagPage() {
         }
       });
     } catch (e: any) {
-      Alert.alert("Erreur", e?.message || "Téléchargement impossible. Essayez le bouton Partager.");
+      showToast("Téléchargement impossible — essayez le bouton Partager.", "error");
     }
   };
 

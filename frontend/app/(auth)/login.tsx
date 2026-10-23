@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Alert, Platform, ScrollView, KeyboardAvoidingView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -123,7 +124,7 @@ export default function Login() {
           await AsyncStorage.setItem("bio_prompt_seen", "1");
           setTimeout(() => {
             Alert.alert(
-              "Déverrouillage rapide 🔓",
+              "Déverrouillage rapide",
               "Activer Face ID / Empreinte digitale pour vous connecter d'un simple regard/toucher à chaque prochaine ouverture ?",
               [
                 { text: "Plus tard", style: "cancel" },
@@ -151,7 +152,7 @@ export default function Login() {
 
   const biometricLogin = async () => {
     if (!bioToken) {
-      Alert.alert("Biométrie non configurée", "Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Paramètres.");
+      showToast("Biométrie non configurée — Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Paramètres.", "info");
       return;
     }
     try {

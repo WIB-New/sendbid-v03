@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Switch, Platform, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Switch, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -8,7 +9,7 @@ import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
-import { api } from "../src/api";
+import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 const BIO_TOKEN_KEY = "sb_biometric_token";
@@ -61,7 +62,7 @@ export default function SecurityScreen() {
         await secureSet(BIO_TOKEN_KEY, bioToken);
         await AsyncStorage.setItem("biometric_enabled", "true");
         setBioEnabled(true);
-        if (!isWeb) Alert.alert("Activée", "Connexion biométrique activée. Vous pourrez vous connecter d'un simple toucher.");
+        if (!isWeb) showToast("Activée — Connexion biométrique activée. Vous pourrez vous connecter d'un simple toucher.", "success");
       } else {
         // Désactivation : on supprime le token local + serveur
         try { await api.post("/auth/biometric-disable"); } catch {}
@@ -70,8 +71,8 @@ export default function SecurityScreen() {
         setBioEnabled(false);
       }
     } catch (e: any) {
-      if (isWeb) (window as any).alert(e?.message || "Biométrie indisponible.");
-      else Alert.alert("Erreur", e?.message || "Activation biométrique impossible.");
+      if (isWeb) (window as any).alert("Biométrie indisponible sur cet appareil.");
+      else showToast(apiError(e) || "Activation biométrique impossible.", "error");
     } finally { setBusy(false); }
   };
 

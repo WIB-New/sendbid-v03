@@ -1,4 +1,5 @@
 import React from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, Platform, Alert, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -41,7 +42,7 @@ export default function Limits() {
         await api.post("/limits/upgrade-request").catch(() => {});
       } catch {}
       if (Platform.OS === "web") (window as any).alert(successMsg);
-      else Alert.alert("Demande enregistrée", successMsg);
+      else showToast(successMsg, "success");
     };
     if (Platform.OS === "web") {
       if ((window as any).confirm(confirmMsg)) await submit();

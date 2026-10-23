@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Platform, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -82,14 +83,11 @@ export default function Withdraw() {
       });
       await refreshMe();
       setPinModal(false);
-      Alert.alert(
-        "Demande enregistrée",
-        method === "bank"
+      showToast(method === "bank"
           ? `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`
           : method === "paypal"
           ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours… Délai 1-3 minutes.`
-          : `Transfert de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`,
-      );
+          : `Transfert de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`, "success");
       setQr({ ...data, _hideQr: true });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share, Alert } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -255,7 +256,7 @@ export default function TransferDetail() {
   const downloadReceipt = () => {
     const url = `${BASE}/api/transfers/${id}/receipt-pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
     Linking.openURL(url).catch(() => {
-      Alert.alert("Téléchargement", "Impossible d'ouvrir le PDF. Le reçu sera bientôt disponible.");
+      showToast("Téléchargement — Impossible d'ouvrir le PDF. Le reçu sera bientôt disponible.", "error");
     });
   };
   const shareTransfer = async () => {

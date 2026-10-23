@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Modal } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -30,7 +31,7 @@ const PREVIEW_COUNT = 2;
 
 const showAlert = (title: string, msg?: string) => {
   if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
-  else Alert.alert(title, msg);
+  else showToast(msg ? `${title} — ${msg}` : title, "info");
 };
 const confirmAsync = (title: string, msg: string): Promise<boolean> =>
   new Promise((resolve) => {

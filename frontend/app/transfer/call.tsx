@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Platform, Linking, Alert, Animated } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, Linking, Animated } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -50,13 +51,13 @@ export default function Call() {
   };
 
   const dialNative = async () => {
-    if (!phone) { Alert.alert("Numéro indisponible", "Aucun numéro n'est associé à cet agent."); return; }
+    if (!phone) { showToast("Numéro indisponible — Aucun numéro n'est associé à cet agent.", "error"); return; }
     const url = `tel:${phone.replace(/\s+/g, "")}`;
     if (Platform.OS === "web") {
-      Alert.alert("Appel indisponible sur le web", "Sur téléphone, cette action ouvrira directement votre composeur."); return;
+      showToast("Appel indisponible sur le web — Sur téléphone, cette action ouvrira directement votre composeur.", "error"); return;
     }
     const can = await Linking.canOpenURL(url);
-    if (!can) { Alert.alert("Impossible", "Votre appareil ne prend pas en charge les appels téléphoniques."); return; }
+    if (!can) { showToast("Impossible — Votre appareil ne prend pas en charge les appels téléphoniques.", "error"); return; }
     Linking.openURL(url);
   };
 

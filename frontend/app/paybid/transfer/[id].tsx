@@ -14,10 +14,10 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Platform,
   Linking,
 } from "react-native";
+import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -55,9 +55,9 @@ const openExternal = async (
     if (ok) await Linking.openURL(url);
     else if (kind === "whatsapp")
       await Linking.openURL(`https://wa.me/${target.replace(/[^\d]/g, "")}`);
-    else Alert.alert("Impossible d'ouvrir", url);
+    else showToast("Impossible d'ouvrir ce lien", "error");
   } catch {
-    Alert.alert("Erreur", "Impossible d'ouvrir cette action");
+    showToast("Impossible d'ouvrir cette action", "error");
   }
 };
 
@@ -119,7 +119,7 @@ export default function PaybidTransferDetail() {
       await api.post(`/agent/transfers/${id}/start`, {});
       await load();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally {
       setBusy(false);
     }
@@ -131,9 +131,9 @@ export default function PaybidTransferDetail() {
       const { data } = await api.post(`/agent/transfers/${id}/complete`, {
         code,
       });
-      Alert.alert(
-        "Transfert terminé",
-        `Vous avez gagné +${data.earned_eur.toFixed(2)} EUR`
+      showToast(
+        `Transfert terminé — +${data.earned_eur.toFixed(2)} ${data.currency || "EUR"} gagnés`,
+        "success"
       );
       router.back();
     } catch (e: any) {

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Alert, RefreshControl, ScrollView, Modal } from "react-native";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
+import { showToast } from "../../src/toastBus";
+import CenteredModal from "../../src/components/CenteredModal";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
+import { PinGate } from "../../src/components/PinGate";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
@@ -40,6 +43,7 @@ export default function AgentFloat() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pinMode, setPinMode] = useState<"declare" | "settle" | null>(null);
 
   const load = async () => {
     setRefreshing(true);
@@ -62,7 +66,7 @@ export default function AgentFloat() {
 
   const submit = async (mode: "declare" | "settle") => {
     const v = parseFloat(amount.replace(",", "."));
-    if (!v || v <= 0) { Alert.alert("Montant invalide", "Saisir un montant positif."); return; }
+    if (!v || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
     setBusy(true);
     try {
       const path = mode === "declare" ? "/agent/float/declare" : "/agent/float/settle";
@@ -71,7 +75,7 @@ export default function AgentFloat() {
       setShowDeclare(false); setShowSettle(false);
       await load();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 
@@ -165,35 +169,36 @@ export default function AgentFloat() {
         </View>
       </ScrollView>
 
-      {/* Modal Déclaration */}
-      <Modal visible={showDeclare} transparent animationType="slide" onRequestClose={() => setShowDeclare(false)}>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setShowDeclare(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Déclarer un approvisionnement</TText>
-            <TText variant="caption" color="#6B5A48" style={{ marginBottom: 14 }}>
-              Vous venez de recevoir physiquement un nouvel approvisionnement en espèces.
-            </TText>
-            <Input testID="float-declare-amount" label={`Montant en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
-            <Input testID="float-declare-reason" label="Référence (optionnel)" value={reason} onChangeText={setReason} icon="reader-outline" />
-            <Button testID="float-declare-submit" title="Confirmer la déclaration" icon="checkmark-circle" loading={busy} onPress={() => submit("declare")} style={{ marginTop: spacing.md }} />
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      {/* Modal Déclaration — centrée (safe-area + clavier) */}
+      <CenteredModal visible={showDeclare} onClose={() => setShowDeclare(false)} colors={paybidColors}>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Déclarer un approvisionnement</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
+          Vous venez de recevoir physiquement un nouvel approvisionnement en espèces.
+        </TText>
+        <Input testID="float-declare-amount" label={`Montant en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+        <Input testID="float-declare-reason" label="Référence (optionnel)" value={reason} onChangeText={setReason} icon="reader-outline" />
+        <Button testID="float-declare-submit" title="Confirmer la déclaration" icon="checkmark-circle" loading={busy} onPress={() => setPinMode("declare")} style={{ marginTop: spacing.md }} />
+      </CenteredModal>
 
-      {/* Modal Settlement */}
-      <Modal visible={showSettle} transparent animationType="slide" onRequestClose={() => setShowSettle(false)}>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setShowSettle(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Remise d&apos;excédent de cash</TText>
-            <TText variant="caption" color="#6B5A48" style={{ marginBottom: 14 }}>
-              Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).
-            </TText>
-            <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" />
-            <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" />
-            <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => submit("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.status.error }} />
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      {/* Modal Settlement — centrée */}
+      <CenteredModal visible={showSettle} onClose={() => setShowSettle(false)} colors={paybidColors}>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Remise d&apos;excédent de cash</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
+          Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).
+        </TText>
+        <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" />
+        <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" />
+        <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => setPinMode("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.status.error }} />
+      </CenteredModal>
+
+      <PinGate
+        visible={pinMode !== null}
+        title={pinMode === "declare" ? "Confirmer la déclaration" : "Confirmer le versement"}
+        subtitle="Confirmez avec votre empreinte ou votre code PIN"
+        onSuccess={() => { const m = pinMode; setPinMode(null); if (m) submit(m); }}
+        onCancel={() => setPinMode(null)}
+        allowBiometric
+      />
     </Screen>
   );
 }

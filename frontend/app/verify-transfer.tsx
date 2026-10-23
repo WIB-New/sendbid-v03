@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, StyleSheet, Alert } from "react-native";
+import { showToast } from "../src/toastBus";
+import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -18,7 +19,7 @@ export default function VerifyTransfer() {
   const verify = async () => {
     const trimmed = (ref || "").trim();
     if (!trimmed) {
-      Alert.alert("Référence requise", "Saisissez la référence ou l'ID du transfert.");
+      showToast("Référence requise — Saisissez la référence ou l'ID du transfert.", "error");
       return;
     }
     setBusy(true);
@@ -37,10 +38,10 @@ export default function VerifyTransfer() {
       if (found) {
         router.replace({ pathname: "/transfer/[id]", params: { id: found.id } } as any);
       } else {
-        Alert.alert("Introuvable", "Aucun transfert trouvé avec cette référence dans votre compte.");
+        showToast("Introuvable — Aucun transfert trouvé avec cette référence dans votre compte.", "error");
       }
     } catch (e: any) {
-      Alert.alert("Erreur", e?.response?.data?.detail || "Vérification impossible");
+      showToast(e?.response?.data?.detail || "Vérification impossible", "error");
     } finally {
       setBusy(false);
     }

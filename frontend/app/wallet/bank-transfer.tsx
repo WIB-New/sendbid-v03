@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Alert, TouchableOpacity, ScrollView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -67,7 +68,8 @@ export default function BankTransfer() {
         setWallet(r.data);
       } catch {}
       await refreshMe();
-      Alert.alert(t("walletOps2.transferSent"), `${v.toFixed(2)} ${wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, [{ text: "OK", onPress: () => router.back() }]);
+      showToast(`${v.toFixed(2)} ${wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
+      router.back();
     } catch (e: any) {
       setErr(apiError(e));
     } finally { setBusy(false); }

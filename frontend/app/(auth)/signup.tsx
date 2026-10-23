@@ -370,7 +370,7 @@ export default function SignUp() {
                 onPress={() => pickCountry(item)}
                 style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
               >
-                <TText style={{ fontSize: 22 }}>{item.flag || "🌍"}</TText>
+                <TText style={{ fontSize: 22 }}>{item.flag}</TText>
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country_code} • {item.currency || ""}</TText>

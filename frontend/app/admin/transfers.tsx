@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Alert, RefreshControl, FlatList, Modal } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
+import { Input } from "../../src/components/Input";
+import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api, apiError } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
@@ -22,6 +25,29 @@ export default function AdminTransfers() {
   const [status, setStatus] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState<any>(null);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [actBusy, setActBusy] = useState(false);
+
+  const overrideStatus = async (newStatus: string) => {
+    if (actBusy) return;
+    if (!overrideReason.trim()) { showToast("Saisissez un motif pour forcer le statut.", "error"); return; }
+    setActBusy(true);
+    try {
+      await api.post("/admin-ops/transfer/override-status", {
+        transfer_id: selected.id,
+        new_status: newStatus,
+        reason: overrideReason.trim(),
+      });
+      showToast(`Statut forcé : ${newStatus}`, "success");
+      setSelected(null);
+      setOverrideReason("");
+      load();
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setActBusy(false);
+    }
+  };
 
   const load = async () => {
     setRefreshing(true);
@@ -30,7 +56,7 @@ export default function AdminTransfers() {
       if (status !== "all") params.status = status;
       const { data } = await api.get("/admin/transfers", { params });
       setItems(data.items || []);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);
   };
   useEffect(() => { load(); }, [status]);
@@ -82,6 +108,39 @@ export default function AdminTransfers() {
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />
                   <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />
+                </View>
+                <View style={{ marginTop: spacing.md, gap: 8 }}>
+                  <Input
+                    label="Motif d'intervention"
+                    value={overrideReason}
+                    onChangeText={setOverrideReason}
+                    icon="create-outline"
+                    placeholder="ex : remise confirmée par téléphone"
+                  />
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Button
+                      title="Forcer COMPLETED"
+                      icon="checkmark-done"
+                      loading={actBusy}
+                      onPress={() => overrideStatus("COMPLETED")}
+                      style={{ flex: 1, backgroundColor: colors.status.success }}
+                    />
+                    <Button
+                      title="Geler"
+                      icon="snow-outline"
+                      loading={actBusy}
+                      onPress={() => overrideStatus("FROZEN")}
+                      variant="outline"
+                      style={{ flex: 1 }}
+                    />
+                    <Button
+                      title="Annuler"
+                      icon="close"
+                      loading={actBusy}
+                      onPress={() => overrideStatus("CANCELLED")}
+                      style={{ flex: 1, backgroundColor: colors.status.error }}
+                    />
+                  </View>
                 </View>
               </>
             ) : null}

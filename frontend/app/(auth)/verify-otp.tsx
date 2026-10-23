@@ -94,8 +94,8 @@ export default function VerifyOtp() {
       {(devOtps.email || devOtps.phone) ? (
         <View style={{ backgroundColor: colors.overlays.pendingSoft, padding: spacing.md, borderRadius: 12, marginBottom: spacing.lg }}>
           <TText variant="caption" weight="bold" color={colors.status.pending}>DEV — codes mockés :</TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary}>📧 Email : {devOtps.email}</TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary}>📱 SMS : {devOtps.phone}</TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary}>Email : {devOtps.email}</TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary}>SMS : {devOtps.phone}</TText>
         </View>
       ) : null}
 

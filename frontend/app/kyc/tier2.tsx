@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Alert, Modal, Platform, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, Modal, Platform, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
 import { useRouter } from "expo-router";
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
@@ -58,11 +59,8 @@ export default function KycTier2() {
       if (data.approved && data.promoted !== undefined) {
         setPolling(false);
         await refreshMe();
-        Alert.alert(
-          "KYC validé ✓",
-          "Niveau Gold débloqué !",
-          [{ text: "OK", onPress: () => router.back() }],
-        );
+        showToast("KYC validé — niveau Gold débloqué !", "success");
+        router.back();
         return;
       }
       const status = (data.status || "").toLowerCase();
@@ -85,7 +83,8 @@ export default function KycTier2() {
         await api.post("/kyc/tier2/complete", { session_id: session.session_id });
         await refreshMe();
         setOpen(false);
-        Alert.alert("KYC validé", "Niveau Gold débloqué !", [{ text: "OK", onPress: () => router.back() }]);
+        showToast("KYC validé — niveau Gold débloqué !", "success");
+        router.back();
       } catch (e: any) {
         setError(apiError(e));
       }
@@ -189,7 +188,7 @@ export default function KycTier2() {
               ) : null}
               <Button
                 testID="kyc-tier2-complete"
-                title={session?.provider === "mock" ? "Simuler la validation ✓" : "J'ai terminé — Vérifier le statut"}
+                title={session?.provider === "mock" ? "Simuler la validation" : "J'ai terminé — Vérifier le statut"}
                 onPress={completeMockOrPoll}
                 style={{ marginTop: 12 }}
               />

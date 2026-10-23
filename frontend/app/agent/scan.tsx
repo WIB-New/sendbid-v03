@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Animated, Easing, Alert, Modal, TextInput, Platform } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -103,7 +104,7 @@ export default function AgentScan() {
           icon="flashlight-outline"
           variant="ghost"
           style={{ flex: 1 }}
-          onPress={() => Alert.alert("Lampe torche", "Disponible avec PAYBID natif")}
+          onPress={() => showToast("Lampe torche — Disponible avec PAYBID natif", "info")}
         />
       </View>
 
@@ -136,7 +137,7 @@ export default function AgentScan() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg, width: "100%" }}>
               <Button title="Re-scanner" variant="outline" onPress={reset} style={{ flex: 1 }} />
               {result?.ok ? (
-                <Button title="Confirmer remise" icon="checkmark" onPress={() => { Alert.alert("Confirmé", "Fonds remis (démo)"); reset(); router.back(); }} style={{ flex: 1 }} />
+                <Button title="Confirmer remise" icon="checkmark" onPress={() => { showToast("Confirmé — Fonds remis (démo)", "success"); reset(); router.back(); }} style={{ flex: 1 }} />
               ) : null}
             </View>
           </View>

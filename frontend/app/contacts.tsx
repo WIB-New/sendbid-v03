@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, TextInput, Modal, Alert, Platform } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -15,7 +16,7 @@ type Contact = { id: string; full_name: string; profile_id?: string; email?: str
 // Cross-platform helpers (Alert.alert ne fonctionne pas sur web)
 const showAlert = (title: string, msg?: string) => {
   if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
-  else Alert.alert(title, msg);
+  else showToast(msg ? `${title} — ${msg}` : title, "info");
 };
 const confirmAsync = (title: string, msg: string): Promise<boolean> =>
   new Promise((resolve) => {

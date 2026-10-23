@@ -24,7 +24,9 @@ import {
   ScrollView,
   Linking,
   Switch,
+  ActivityIndicator,
 } from "react-native";
+import Constants from "expo-constants";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -36,6 +38,20 @@ import { useAuth } from "../../../src/store";
 import { AgentLevelBadge } from "../../../src/components/AgentLevelBadge";
 // theme hook intentionally not imported here — `paybidColors` is used statically.
 import { paybidColors } from "../../../src/paybidTheme";
+import CenteredModal from "../../../src/components/CenteredModal";
+import { showToast } from "../../../src/toastBus";
+
+const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
+
+function isNewerVersion(latest: string, current: string): boolean {
+  const l = (latest || "").split(".").map((n) => parseInt(n, 10) || 0);
+  const c = (current || "").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(l.length, c.length); i++) {
+    if ((l[i] || 0) > (c[i] || 0)) return true;
+    if ((l[i] || 0) < (c[i] || 0)) return false;
+  }
+  return false;
+}
 import { useLocale } from "../../../src/i18n";
 import { spacing, radii } from "../../../src/theme";
 
@@ -56,6 +72,25 @@ export default function PaybidProfile() {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingAvail, setTogglingAvail] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{ latest: string; url: string; notes: string } | null>(null);
+
+  const checkUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const { data } = await api.get("/app-version", { params: { variant: "paybid" } });
+      if (isNewerVersion(data?.latest_version, APP_VERSION)) {
+        setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
+      } else {
+        showToast(`PAYBID ${APP_VERSION} est à jour.`, "success");
+      }
+    } catch {
+      showToast("Impossible de joindre le serveur. Vérifiez votre connexion.", "error");
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -99,7 +134,7 @@ export default function PaybidProfile() {
       await api.post("/agent/availability", { available: next });
       await load();
     } catch (e: any) {
-      Alert.alert("Erreur", e?.response?.data?.detail || "Impossible de basculer");
+      showToast(e?.response?.data?.detail || "Impossible de basculer", "error");
     } finally {
       setTogglingAvail(false);
     }
@@ -456,6 +491,54 @@ export default function PaybidProfile() {
                 />
               </TouchableOpacity>
             ))}
+            <TouchableOpacity
+              testID="paybid-check-update"
+              onPress={checkUpdate}
+              activeOpacity={0.7}
+              style={[
+                styles.row,
+                {
+                  paddingVertical: 18,
+                  borderTopWidth: 1,
+                  borderTopColor: paybidColors.neutrals.border,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.rowIcon,
+                  {
+                    backgroundColor: paybidColors.overlays.primarySoft,
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                  },
+                ]}
+              >
+                <Ionicons name="cloud-download-outline" size={22} color={paybidColors.primary.base} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <TText variant="body" weight="extraBold">
+                  Mettre à jour l'application
+                </TText>
+                <TText
+                  variant="caption"
+                  color={paybidColors.neutrals.textSecondary}
+                  style={{ marginTop: 2 }}
+                >
+                  Version {APP_VERSION} · Vérifier une nouvelle version
+                </TText>
+              </View>
+              {checkingUpdate ? (
+                <ActivityIndicator size="small" color={paybidColors.primary.base} />
+              ) : (
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={paybidColors.neutrals.textTertiary}
+                />
+              )}
+            </TouchableOpacity>
           </View>
 
           {/* ===== Sessions ===== */}
@@ -590,6 +673,71 @@ export default function PaybidProfile() {
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
       </SafeAreaView>
+
+      {/* ===== Popup mise à jour disponible ===== */}
+      <CenteredModal visible={!!updateInfo} onClose={() => setUpdateInfo(null)}>
+        <View style={{ alignItems: "center" }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 32,
+              backgroundColor: paybidColors.overlays.primarySoft,
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: spacing.md,
+            }}
+          >
+            <Ionicons name="rocket-outline" size={30} color={paybidColors.primary.base} />
+          </View>
+          <TText variant="title" weight="extraBold" align="center">
+            Nouvelle version disponible
+          </TText>
+          <TText
+            variant="body"
+            color={paybidColors.neutrals.textSecondary}
+            align="center"
+            style={{ marginTop: 8 }}
+          >
+            PAYBID {updateInfo?.latest} est disponible. Vous utilisez la version {APP_VERSION}.
+          </TText>
+          {updateInfo?.notes ? (
+            <TText
+              variant="caption"
+              color={paybidColors.neutrals.textSecondary}
+              align="center"
+              style={{ marginTop: 8 }}
+            >
+              {updateInfo.notes}
+            </TText>
+          ) : null}
+          <TouchableOpacity
+            testID="paybid-update-now-btn"
+            style={{
+              marginTop: spacing.lg,
+              width: "100%",
+              backgroundColor: paybidColors.primary.base,
+              borderRadius: radii.lg,
+              paddingVertical: 14,
+              alignItems: "center",
+            }}
+            onPress={() => {
+              const url = updateInfo?.url;
+              setUpdateInfo(null);
+              if (url) Linking.openURL(url).catch(() => showToast("Impossible d'ouvrir le lien.", "error"));
+            }}
+          >
+            <TText variant="body" weight="extraBold" color="white">
+              Télécharger maintenant
+            </TText>
+          </TouchableOpacity>
+          <TouchableOpacity style={{ marginTop: 12, paddingVertical: 6 }} onPress={() => setUpdateInfo(null)}>
+            <TText variant="body" weight="semiBold" color={paybidColors.neutrals.textSecondary}>
+              Plus tard
+            </TText>
+          </TouchableOpacity>
+        </View>
+      </CenteredModal>
     </LinearGradient>
   );
 }

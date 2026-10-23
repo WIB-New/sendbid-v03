@@ -7,8 +7,9 @@
  * - Actions : Détails du transfert, Aller à l'accueil, Support d'urgence
  */
 import React, { useEffect, useRef, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, ScrollView, Alert, Animated, Easing } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -256,7 +257,7 @@ export default function LiveAuction() {
                     try {
                       await api.post(`/transfers/${transfer.id}/next-round`).catch(() => {});
                       setRoundEndedNoOffer(false);
-                      Alert.alert("Tour relancé", "D'autres agents à proximité sont contactés.");
+                      showToast("Tour relancé — D'autres agents à proximité sont contactés.", "success");
                     } catch { /* noop */ }
                   }}
                   style={styles.forceRoundBtn}

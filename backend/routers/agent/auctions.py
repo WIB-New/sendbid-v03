@@ -110,6 +110,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     client_fee_amount = round(transfer.get("send_amount", 0) * payload.bid_fee_percent / 100, 2)
     company_share = round(client_fee_amount * company_commission_pct / 100, 2)
     agent_net = round(client_fee_amount - company_share, 2)
+    cur = transfer.get("send_currency") or "EUR"
     return {
         "ok": True,
         "bid": clean_doc(dict(bid)),
@@ -119,10 +120,10 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
             "company_commission_pct": company_commission_pct,
             "company_share": company_share,
             "agent_net": agent_net,
-            "currency": "EUR",
+            "currency": cur,
             "message": (
-                f"Offre acceptée — Commission de l'entreprise : {company_share:.2f}€ (20%). "
-                f"Votre gain net : {agent_net:.2f}€ si vous êtes sélectionné."
+                f"Offre acceptée — Commission de l'entreprise : {company_share:.2f} {cur} (20%). "
+                f"Votre gain net : {agent_net:.2f} {cur} si vous êtes sélectionné."
             ),
         },
     }

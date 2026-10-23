@@ -89,7 +89,7 @@ export default function CreatePin() {
         Code à 6 chiffres requis pour toute opération financière.
       </TText>
       <TText variant="caption" color={colors.status.pending} align="center" style={{ marginBottom: spacing.xl }}>
-        ⚠️ Étape obligatoire — vous ne pourrez pas continuer sans créer votre PIN.
+        Étape obligatoire — vous ne pourrez pas continuer sans créer votre PIN.
       </TText>
 
       <View style={{ marginVertical: spacing.lg }}>

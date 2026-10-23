@@ -5,7 +5,8 @@
  * Affiche le montant demandé, la liste des demandes en cours et leur statut.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from "react-native";
+import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -40,15 +41,14 @@ export default function PaybidLoanRequest() {
 
   const submit = async () => {
     const n = parseFloat(amount.replace(",", "."));
-    if (!Number.isFinite(n) || n <= 0) { Alert.alert("Erreur", "Montant invalide"); return; }
+    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
       await api.post("/agent/loan-request", { amount: n, reason: reason.trim() || undefined });
-      Alert.alert("Demande envoyée", "Votre demande d'encours a été transmise à la plateforme. Vous serez notifié dès sa validation.", [
-        { text: "OK", onPress: () => { setAmount(""); setReason(""); load(); } }
-      ]);
+      showToast("Demande d'encours transmise — vous serez notifié dès sa validation.", "success");
+      setAmount(""); setReason(""); load();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

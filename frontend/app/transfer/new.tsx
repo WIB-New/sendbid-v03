@@ -220,7 +220,7 @@ export default function TransferStep1() {
       <TouchableOpacity testID="transfer-country" style={styles.selector} onPress={() => setShowCountry(true)}>
         <TText weight="semiBold">
           {country
-            ? `${country.flag || flagEmoji(country.country_code) || "🌍"} ${country.country_name}`
+            ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}`
             : "Sélectionner"}
         </TText>
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
@@ -501,7 +501,7 @@ export default function TransferStep1() {
               renderItem={({ item }) => (
                 <TouchableOpacity testID={`country-${item.country_code}`} style={styles.modalRow} onPress={() => { setCountry(item); setShowCountry(false); setSearch(""); }}>
                   {/* v2 — fallback flagEmoji + fontSize 22 + style emoji-friendly pour garantir l'affichage sur toutes les plateformes */}
-                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code) || "🌍"}</TText>
+                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
                   <View style={{ flex: 1 }}>
                     <TText weight="semiBold">{item.country_name}</TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary}>{item.capital || "—"} • {item.currency}</TText>

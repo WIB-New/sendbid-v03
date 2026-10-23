@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Share, Platform, Alert } from "react-native";
+import { showToast } from "../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Share, Platform } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -32,7 +33,7 @@ export default function Receipts() {
     const ref = `#${(t.reference || t.id).slice(-10).toUpperCase()}`;
     const msg = `Reçu SENDBID\nRéférence : ${ref}\nMontant : ${t.send_amount.toFixed(2)} ${t.send_currency || t.source_currency || "EUR"} → ${t.receive_amount.toFixed(0)} ${t.destination_currency}\nBénéficiaire : ${t.beneficiary?.full_name || "—"}\nDate : ${new Date(t.created_at).toLocaleDateString("fr-FR")}\nStatut : ${t.status}`;
     if (Platform.OS === "web") {
-      try { (await import("expo-clipboard")).setStringAsync(msg); Alert.alert("Reçu copié", "Le reçu a été copié dans le presse-papiers."); } catch {}
+      try { (await import("expo-clipboard")).setStringAsync(msg); showToast("Reçu copié — Le reçu a été copié dans le presse-papiers.", "success"); } catch {}
       return;
     }
     try { await Share.share({ message: msg, title: `Reçu ${ref}` }); } catch {}

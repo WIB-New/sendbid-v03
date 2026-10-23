@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { Alert, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen } from "../../src/components/Screen";
@@ -41,7 +42,8 @@ export default function KycTier1() {
       if (Platform.OS === "web") {
         setTimeout(() => router.back(), 800);
       } else {
-        Alert.alert("KYC validé", "Votre niveau est passé à Silver !", [{ text: "OK", onPress: () => router.back() }]);
+        showToast("KYC validé — niveau Silver débloqué !", "success");
+        router.back();
       }
     } catch (e: any) {
       setErr(apiError(e));

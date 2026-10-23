@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, Alert, Platform, ScrollView, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -34,7 +35,7 @@ export default function BeneficiaryDetail() {
         setCity(r.data?.city || "");
         setRelation(r.data?.relation || "");
       })
-      .catch(() => Alert.alert("Erreur", "Impossible de charger le bénéficiaire"));
+      .catch(() => showToast("Impossible de charger le bénéficiaire", "error"));
   }, [id]);
 
   const save = async () => {
@@ -45,7 +46,7 @@ export default function BeneficiaryDetail() {
       setB(r.data);
       setEdit(false);
     } catch (e: any) {
-      Alert.alert("Erreur", e?.response?.data?.detail || "Échec de la mise à jour");
+      showToast(e?.response?.data?.detail || "Échec de la mise à jour", "error");
     } finally { setBusy(false); }
   };
 
@@ -55,7 +56,7 @@ export default function BeneficiaryDetail() {
         await api.delete(`/beneficiaries/${id}`);
         router.back();
       } catch (e: any) {
-        Alert.alert("Erreur", e?.response?.data?.detail || "Échec de la suppression");
+        showToast(e?.response?.data?.detail || "Échec de la suppression", "error");
       }
     };
     if (Platform.OS === "web") {

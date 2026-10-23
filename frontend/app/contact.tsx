@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, Alert, TextInput as NativeTextInput, Platform, KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, TextInput as NativeTextInput, Platform, KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -39,7 +40,7 @@ export default function Contact() {
     setBusy(true);
     setTimeout(() => {
       setBusy(false);
-      Alert.alert("Message envoyé", "Nous vous répondrons sous 24h par email.");
+      showToast("Message envoyé — Nous vous répondrons sous 24h par email.", "success");
       setSubject(""); setMessage("");
     }, 800);
   };

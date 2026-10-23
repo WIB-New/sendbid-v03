@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Alert, RefreshControl, FlatList, TextInput, Modal } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, TextInput, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -19,6 +20,22 @@ export default function AdminUsers() {
   const [creditReason, setCreditReason] = useState("");
   const [creditLoading, setCreditLoading] = useState(false);
   const [creditMsg, setCreditMsg] = useState<string | null>(null);
+  const [actBusy, setActBusy] = useState(false);
+
+  const adminAction = async (fn: () => Promise<any>, okMsg: string) => {
+    if (actBusy) return;
+    setActBusy(true);
+    try {
+      await fn();
+      showToast(okMsg, "success");
+      setSelected(null);
+      load();
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setActBusy(false);
+    }
+  };
 
   const load = async () => {
     setRefreshing(true);
@@ -27,7 +44,7 @@ export default function AdminUsers() {
       if (search.trim().length >= 2) params.search = search.trim();
       const { data } = await api.get("/admin/users", { params });
       setItems(data.items || []);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);
   };
   useEffect(() => { load(); }, []);
@@ -84,6 +101,7 @@ export default function AdminUsers() {
                   <KV l="KYC" v={`${selected.kyc_status || "\u2014"} (Tier ${selected.kyc_tier ?? 0})`} />
                   <KV l="Email vérifié" v={selected.email_verified ? "Oui" : "Non"} />
                   <KV l="Téléphone vérifié" v={selected.phone_verified ? "Oui" : "Non"} />
+                  <KV l="Suspendu" v={selected.suspended ? "Oui" : "Non"} />
                   <KV l="Loyauté" v={`${selected.loyalty_level || "\u2014"} \u00b7 ${selected.loyalty_points ?? 0} pts`} />
                   <KV l="Langue" v={selected.language || "fr"} />
                   <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />
@@ -93,6 +111,63 @@ export default function AdminUsers() {
                     title="Créditer le wallet"
                     icon="cash-outline"
                     onPress={() => { setCreditUser(selected); setSelected(null); }}
+                  />
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Button
+                      title={`Valider KYC (T${Math.min((selected.kyc_tier ?? 0) + 1, 3)})`}
+                      icon="shield-checkmark-outline"
+                      loading={actBusy}
+                      onPress={() =>
+                        adminAction(
+                          () =>
+                            api.post("/admin-ops/kyc/update", {
+                              user_id: selected.id,
+                              tier: Math.min((selected.kyc_tier ?? 0) + 1, 3),
+                              status: "verified",
+                              reason: "Validation manuelle admin",
+                            }),
+                          "KYC validé"
+                        )
+                      }
+                      style={{ flex: 1, backgroundColor: colors.status.success }}
+                    />
+                    <Button
+                      title="Rejeter KYC"
+                      icon="close-circle-outline"
+                      loading={actBusy}
+                      onPress={() =>
+                        adminAction(
+                          () =>
+                            api.post("/admin-ops/kyc/update", {
+                              user_id: selected.id,
+                              tier: selected.kyc_tier ?? 0,
+                              status: "rejected",
+                              reason: "Rejet manuel admin",
+                            }),
+                          "KYC rejeté"
+                        )
+                      }
+                      variant="outline"
+                      style={{ flex: 1 }}
+                    />
+                  </View>
+                  <Button
+                    title={selected.suspended ? "Réactiver le compte" : "Suspendre le compte"}
+                    icon={selected.suspended ? "play-circle-outline" : "pause-circle-outline"}
+                    loading={actBusy}
+                    onPress={() =>
+                      adminAction(
+                        () =>
+                          api.post("/admin-ops/user/update", {
+                            user_id: selected.id,
+                            suspended: !selected.suspended,
+                            reason: "Action admin console",
+                          }),
+                        selected.suspended ? "Compte réactivé" : "Compte suspendu"
+                      )
+                    }
+                    variant={selected.suspended ? "outline" : undefined}
+                    style={selected.suspended ? undefined : { backgroundColor: colors.status.error }}
                   />
                 </View>
               </>

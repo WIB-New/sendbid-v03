@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { showToast } from "../src/toastBus";
 import React from "react";
 import { t, useLocale } from "../src/i18n";
 import { Platform, Alert } from "react-native";
@@ -14,7 +15,7 @@ export default function ProfileRgpd() {
   const router = useRouter();
   const showAlert = (msg: string) => {
     if (Platform.OS === "web") (window as any).alert(msg);
-    else Alert.alert("Export des données", msg);
+    else showToast(msg, "info");
   };
   const confirmAsync = (msg: string): Promise<boolean> =>
     new Promise((resolve) => {

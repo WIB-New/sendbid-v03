@@ -2,7 +2,8 @@
  * /paybid/agency/cashin.tsx — Encaissement client (recharger compte d'un client).
  */
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,16 +26,15 @@ export default function PaybidAgencyCashin() {
 
   const submit = async () => {
     const n = parseFloat(amount.replace(",", "."));
-    if (!clientId.trim()) { Alert.alert("Erreur", "Veuillez saisir l'ID du client"); return; }
-    if (!Number.isFinite(n) || n <= 0) { Alert.alert("Erreur", "Montant invalide"); return; }
+    if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
+    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
       await api.post("/agent/agency/cashin", { profile_id: clientId.trim().toUpperCase(), amount: n });
-      Alert.alert("Encaissement réussi", `${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, [
-        { text: "OK", onPress: () => router.back() }
-      ]);
+      showToast(`${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, "success");
+      router.back();
     } catch (e: any) {
-      Alert.alert("Erreur", apiError(e));
+      showToast(apiError(e), "error");
     } finally { setBusy(false); }
   };
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -7,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
-import { api } from "../src/api";
+import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { flagEmoji } from "../src/utils/dialCodes";
@@ -57,7 +58,7 @@ export default function Beneficiaries() {
     try {
       await api.post(`/beneficiaries/${b.id}/toggle-favorite`);
       load();
-    } catch (e: any) { Alert.alert("Erreur", e?.message || ""); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
   };
   const remove = (b: any) => {
     Alert.alert(b.full_name, "Supprimer ce bénéficiaire ?", [
@@ -93,12 +94,12 @@ export default function Beneficiaries() {
         {/* Country filter chips avec drapeaux */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 4 }}>
           <TouchableOpacity onPress={() => setCountry(null)} style={[styles.chip, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }, !country && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
-            <TText variant="caption" weight="extraBold" color={!country ? "white" : colors.neutrals.textPrimary}>🌍 Tous</TText>
+            <TText variant="caption" weight="extraBold" color={!country ? "white" : colors.neutrals.textPrimary}>Tous</TText>
           </TouchableOpacity>
           {countries.map((c) => (
             <TouchableOpacity key={c} onPress={() => setCountry(c)} style={[styles.chip, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }, country === c && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
               <TText variant="caption" weight="extraBold" color={country === c ? "white" : colors.neutrals.textPrimary}>
-                {flagEmoji(c) || "🏳️"} {c}
+                {flagEmoji(c)} {c}
               </TText>
             </TouchableOpacity>
           ))}
@@ -126,7 +127,7 @@ export default function Beneficiaries() {
                   onPress={() => setCollapsed((s) => ({ ...s, [code]: !isCollapsed }))}
                   style={[styles.groupHeader, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}
                 >
-                  <TText style={{ fontSize: 20 }}>{flagEmoji(code) || "🏳️"}</TText>
+                  <TText style={{ fontSize: 20 }}>{flagEmoji(code)}</TText>
                   <TText variant="body" weight="extraBold" style={{ flex: 1, marginLeft: 10 }} color={colors.neutrals.textPrimary}>{code}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{items.length}</TText>
                   <Ionicons name={isCollapsed ? "chevron-forward" : "chevron-down"} size={18} color={colors.neutrals.textSecondary} style={{ marginLeft: 8 }} />
@@ -191,7 +192,7 @@ function BenRow({ b, last, colors, onSend, onFav, onDelete }: any) {
       <View style={{ flex: 1, marginLeft: 12 }}>
         <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1}>{b.full_name}</TText>
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
-          <TText style={{ fontSize: 14 }}>{flagEmoji(b.country) || "🏳️"}</TText>
+          <TText style={{ fontSize: 14 }}>{flagEmoji(b.country)}</TText>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }}>
             {b.city ? `${b.city}, ${b.country}` : b.country}
           </TText>

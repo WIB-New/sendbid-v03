@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Alert, RefreshControl, FlatList, Modal, Platform } from "react-native";
+import { showToast } from "../../src/toastBus";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -21,7 +22,7 @@ export default function AdminAgents() {
       if (statusFilter !== "all") params.status = statusFilter;
       const { data } = await api.get("/admin/agents", { params });
       setItems(data.items || []);
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);
   };
   useEffect(() => { load(); }, [statusFilter]);
@@ -34,7 +35,7 @@ export default function AdminAgents() {
       await api.post("/admin/agents/moderate", { agent_id: selected.id, action });
       setSelected(null);
       await load();
-    } catch (e: any) { Alert.alert("Erreur", apiError(e)); }
+    } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
   const STATUSES = [

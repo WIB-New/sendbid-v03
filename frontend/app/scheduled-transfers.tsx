@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { showToast } from "../src/toastBus";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -95,7 +96,7 @@ export default function Scheduled() {
               </View>
             </View>
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
-              <Button title="Pause" icon="pause" variant="outline" style={{ flex: 1 }} onPress={() => Alert.alert("Mise en pause", "Fonctionnalité bientôt disponible")} />
+              <Button title="Pause" icon="pause" variant="outline" style={{ flex: 1 }} onPress={() => showToast("Mise en pause — Fonctionnalité bientôt disponible", "info")} />
               <Button title="Arrêter" icon="close" variant="ghost" style={{ flex: 1 }} textStyle={{ color: "#EF4444" } as any} onPress={() => cancel(s)} />
             </View>
           </View>

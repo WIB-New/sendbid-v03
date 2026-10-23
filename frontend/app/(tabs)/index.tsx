@@ -206,7 +206,7 @@ export default function Home() {
           <View style={{ flex: 1, marginLeft: 12, flexDirection: "row", alignItems: "center" }}>
             <View style={{ flex: 1 }}>
               <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}</TText>
-              <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]} 👋</TText>
+              <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]}</TText>
               <TText variant="label" color={colors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{user.profile_id}</TText>
             </View>
             <SendBidLogo size={40} />
@@ -581,7 +581,7 @@ export default function Home() {
               renderItem={({ item }) => (
                 <TouchableOpacity testID={`home-country-${item.country_code}`} style={styles.modalRow} onPress={() => { setCountry(item); setShowCountry(false); setSearch(""); }}>
                   {/* v2 — drapeau en élément séparé, fontSize 22, fallback flagEmoji robuste sur toutes plateformes */}
-                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code) || "🌍"}</TText>
+                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
                   <View style={{ flex: 1 }}>
                     <TText weight="semiBold">{item.country_name}</TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary}>{item.capital || "—"} • {item.currency}</TText>
