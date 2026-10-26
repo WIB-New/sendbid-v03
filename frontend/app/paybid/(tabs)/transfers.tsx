@@ -16,6 +16,17 @@ const CATS = [
   { key: "done", label: "Terminés" },
 ];
 
+const STATUS_META: Record<string, { label: string; tint: "pending" | "success" | "error" | "muted" }> = {
+  AGENT_ASSIGNED: { label: "À démarrer", tint: "pending" },
+  PROCESSING: { label: "En cours", tint: "pending" },
+  READY_FOR_PICKUP: { label: "Prêt pour retrait", tint: "pending" },
+  VIP_DELIVERY: { label: "Livraison VIP", tint: "pending" },
+  COMPLETED: { label: "Terminé", tint: "success" },
+  CANCELLED_USER: { label: "Annulé", tint: "error" },
+  FAILED: { label: "Échoué", tint: "error" },
+  EXPIRED: { label: "Expiré", tint: "muted" },
+};
+
 export default function PaybidTransfers() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
@@ -90,19 +101,46 @@ export default function PaybidTransfers() {
             </TText>
           </View>
         }
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.row} onPress={() => router.push({ pathname: "/paybid/transfer/[id]" as any, params: { id: item.id } })}>
-            <View style={styles.icon}><Ionicons name="paper-plane" size={18} color={paybidColors.primary.base} /></View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="semiBold">{item.beneficiary?.full_name || "—"}</TText>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {item.status}</TText>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <TText weight="bold">{Number(item.receive_amount).toFixed(0)} {item.destination_currency}</TText>
-              <TText variant="label" color={paybidColors.neutrals.textTertiary}>{new Date(item.created_at).toLocaleDateString("fr-FR")}</TText>
-            </View>
-          </TouchableOpacity>
-        )}
+        renderItem={({ item }) => {
+          const st = STATUS_META[item.status] || { label: item.status, tint: "muted" as const };
+          const tint = st.tint === "pending" ? paybidColors.status.pending : st.tint === "success" ? paybidColors.status.success : st.tint === "error" ? paybidColors.status.error : paybidColors.neutrals.textTertiary;
+          const initials = String(item.beneficiary?.full_name || "?").trim().charAt(0).toUpperCase();
+          return (
+            <TouchableOpacity style={styles.card} onPress={() => router.push({ pathname: "/paybid/transfer/[id]" as any, params: { id: item.id } })} activeOpacity={0.8}>
+              <View style={styles.cardTop}>
+                <View style={[styles.avatar, { backgroundColor: paybidColors.overlays.primarySoft }]}>
+                  <TText weight="extraBold" color={paybidColors.primary.base}>{initials}</TText>
+                </View>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                    {item.destination_city ? `${item.destination_city}, ` : ""}{item.destination_country} · {(item.delivery_mode || "cash").toUpperCase()}
+                  </TText>
+                </View>
+                <View style={[styles.statusChip, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
+                  <TText variant="label" weight="bold" color={tint}>{st.label}</TText>
+                </View>
+              </View>
+              <View style={styles.cardBottom}>
+                <View>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>À remettre</TText>
+                  <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base}>
+                    {Number(item.receive_amount).toFixed(0)} {item.destination_currency}
+                  </TText>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>
+                    {new Date(item.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                  </TText>
+                  <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
+                    <TText variant="label" weight="bold" color={paybidColors.primary.base}>Détail</TText>
+                    <Ionicons name="chevron-forward" size={12} color={paybidColors.primary.base} />
+                  </View>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
       />
     </SafeAreaView>
   );
@@ -114,6 +152,11 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   tabActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
   row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
   icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 12, marginBottom: 10 },
+  cardTop: { flexDirection: "row", alignItems: "center" },
+  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  statusChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, borderWidth: 1 },
+  cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   auctionsBanner: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 14, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: c.status.pending + "55" },
   empty: { alignItems: "center", padding: 40 },
 });

@@ -310,7 +310,13 @@ export default function TransferStep1() {
               onPress={() => setMode(m.key)}
             >
               <Ionicons name={m.icon} size={16} color={active ? "white" : colors.primary.base} />
-              <TText variant="label" weight="bold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 4 }}>
+              <TText
+                variant="label"
+                weight="bold"
+                color={active ? "white" : colors.neutrals.textPrimary}
+                numberOfLines={2}
+                style={{ marginLeft: 4, flexShrink: 1, fontSize: 10.5, textAlign: "center" }}
+              >
                 {m.label}
               </TText>
             </TouchableOpacity>
@@ -465,7 +471,12 @@ export default function TransferStep1() {
         </View>
       </View>
 
-      {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{err}</TText> : null}
+      {err ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-start", backgroundColor: colors.overlays.errorSoft, borderWidth: 1, borderColor: colors.status.error + "55", borderRadius: radii.lg, padding: 10, marginTop: 8 }}>
+          <Ionicons name="alert-circle" size={16} color={colors.status.error} />
+          <TText variant="caption" color={colors.status.error} style={{ flex: 1, marginLeft: 6 }}>{err}</TText>
+        </View>
+      ) : null}
 
       <View style={{ marginTop: spacing.xl }}>
         <Button testID="transfer-next-1" title="Continuer" onPress={next} icon="arrow-forward" />
@@ -599,8 +610,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   choiceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   modeChip: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center",
-    paddingVertical: 10, paddingHorizontal: 6, borderRadius: radii.full,
+    paddingVertical: 10, paddingHorizontal: 4, borderRadius: radii.lg,
     backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border,
+    minHeight: 44,
   },
 
   svcCard: {

@@ -62,26 +62,41 @@ export default function PaybidAuctions() {
   }, [filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  // === WebSocket bidirectionnel PAYBID — invitations temps réel ===
+  // === WebSocket bidirectionnel PAYBID — invitations temps réel + reconnexion ===
   useEffect(() => {
     if (!token) return;
-    try {
-      const url = wsUrl("/api/ws/agent", token);
-      const ws = new WebSocket(url);
-      wsRef.current = ws;
-      ws.onopen = () => setWsAlive(true);
-      ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started") {
-            load();
-          }
-        } catch {}
-      };
-      ws.onerror = () => setWsAlive(false);
-      ws.onclose = () => setWsAlive(false);
-      return () => { try { ws.close(); } catch {} };
-    } catch {}
+    let alive = true;
+    let retryTimer: any = null;
+    const connect = () => {
+      if (!alive) return;
+      try {
+        const url = wsUrl("/api/ws/agent", token);
+        const ws = new WebSocket(url);
+        wsRef.current = ws;
+        ws.onopen = () => setWsAlive(true);
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started") {
+              load();
+            }
+          } catch {}
+        };
+        ws.onerror = () => { try { ws.close(); } catch {} };
+        ws.onclose = () => {
+          setWsAlive(false);
+          if (alive) retryTimer = setTimeout(connect, 5000); // reconnexion auto
+        };
+      } catch {
+        if (alive) retryTimer = setTimeout(connect, 5000);
+      }
+    };
+    connect();
+    return () => {
+      alive = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      try { wsRef.current?.close(); } catch {}
+    };
   }, [token, load]);
 
   const submitBid = async () => {
@@ -115,9 +130,9 @@ export default function PaybidAuctions() {
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <TText variant="title" weight="extraBold">Offres en direct</TText>
-          <View style={[styles.liveBadge, { backgroundColor: wsAlive ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
-            <View style={[styles.liveDot, { backgroundColor: wsAlive ? paybidColors.neutrals.surface : paybidColors.neutrals.border }]} />
-            <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{wsAlive ? "LIVE" : "OFFLINE"}</TText>
+          <View style={[styles.liveBadge, { backgroundColor: wsAlive ? paybidColors.status.success : paybidColors.neutrals.textTertiary }]}>
+            <View style={[styles.liveDot, { backgroundColor: "white" }]} />
+            <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{wsAlive ? "LIVE" : "Synchro…"}</TText>
           </View>
         </View>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Posez votre offre dans la fenêtre de 60s · Synchro temps réel</TText>

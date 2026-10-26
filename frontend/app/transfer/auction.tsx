@@ -339,12 +339,15 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const sendCcy = transfer?.send_currency || "EUR";
+  const agentPhone = agent?.phone || transfer?.agent_phone;
   const callAgent = () => {
-    const phone = agent?.phone || transfer?.agent_phone;
-    if (!phone) return;
+    if (!agentPhone) {
+      showToast("Cet agent n'a pas de numéro de téléphone public — utilisez le chat ou WhatsApp.", "error");
+      return;
+    }
     router.push({
       pathname: "/transfer/call",
-      params: { transfer_id: transfer?.id, phone, name: agent?.full_name || "Agent PAYBID" },
+      params: { transfer_id: transfer?.id, phone: agentPhone, name: agent?.full_name || "Agent PAYBID" },
     });
   };
 
@@ -369,10 +372,17 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
         <Row label="Téléphone" value={agent?.phone || "—"} icon="call-outline" last />
       </View>
 
-      <TouchableOpacity onPress={callAgent} style={styles.callBtn}>
+      <TouchableOpacity onPress={callAgent} style={[styles.callBtn, !agentPhone && { opacity: 0.55 }]}>
         <Ionicons name="call" size={18} color="white" />
-        <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Appeler l&apos;agent</TText>
+        <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>
+          {agentPhone ? "Appeler l'agent" : "Appel indisponible"}
+        </TText>
       </TouchableOpacity>
+      {!agentPhone ? (
+        <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
+          Contactez l&apos;agent via le chat du transfert ou WhatsApp
+        </TText>
+      ) : null}
 
       {/* Cas retrait standard cash */}
       {isCash ? (

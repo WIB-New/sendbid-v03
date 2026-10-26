@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -47,6 +47,9 @@ export default function AddBeneficiary() {
   const colors = useThemedColors();
   const { toast } = useToast();
   const router = useRouter();
+  const params = useLocalSearchParams<{ edit_id?: string; return_to?: string }>();
+  const editId = params.edit_id || null;
+  const [editLoaded, setEditLoaded] = useState(false);
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -79,6 +82,35 @@ export default function AddBeneficiary() {
       setCorridors(list);
     }).catch(() => {});
   }, []);
+
+  // Mode édition : pré-remplir le formulaire avec les infos connues du
+  // bénéficiaire (venant de "Mettre à jour les informations").
+  useEffect(() => {
+    if (!editId || editLoaded) return;
+    api.get(`/beneficiaries/${editId}`)
+      .then((r) => {
+        const b = r.data || {};
+        setFirstName(b.first_name || String(b.full_name || "").split(" ")[0] || "");
+        setLastName(b.last_name || String(b.full_name || "").split(" ").slice(1).join(" ") || "");
+        setEmail(b.email || "");
+        setPhone(b.phone || "");
+        setAddress(b.address || "");
+        setPoBox(b.po_box || "");
+        setRelation(b.relation || "Famille");
+        const dm = String(b.default_delivery_mode || "cash").toLowerCase();
+        if (["cash", "bank", "momo"].includes(dm)) setDefaultMode(dm as any);
+        setBankName(b.bank_name || "");
+        setIban(b.iban || "");
+        setBicSwift(b.bic_swift || "");
+        setMomoOperator(b.momo_operator || "");
+        setMomoPhone(b.momo_phone || "");
+        const c = corridors.find((x) => x.country_code === b.country);
+        if (c) setCountry(c);
+        if (b.city) setCity(b.city);
+        setEditLoaded(true);
+      })
+      .catch(() => { showToast("Impossible de charger le bénéficiaire", "error"); setEditLoaded(true); });
+  }, [editId, corridors, editLoaded]);
 
   const cityOptions: string[] = useMemo(() => {
     if (!country) return [];
@@ -119,7 +151,7 @@ export default function AddBeneficiary() {
     }
     setBusy(true);
     try {
-      await api.post("/beneficiaries", {
+      const body = {
         full_name: `${firstName} ${lastName}`.trim(),
         first_name: firstName,
         last_name: lastName,
@@ -136,8 +168,13 @@ export default function AddBeneficiary() {
         bic_swift: defaultMode === "bank" ? bicSwift : undefined,
         momo_operator: defaultMode === "momo" ? momoOperator : undefined,
         momo_phone: defaultMode === "momo" ? momoPhone : undefined,
-      });
-      toast(`Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
+      };
+      if (editId) {
+        await api.put(`/beneficiaries/${editId}`, body);
+      } else {
+        await api.post("/beneficiaries", body);
+      }
+      toast(editId ? `Bénéficiaire « ${firstName} ${lastName} » mis à jour.` : `Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
       router.back();
     } catch (e: any) {
       toast(apiError(e), "error");
@@ -147,7 +184,7 @@ export default function AddBeneficiary() {
   const operatorLabel = MOMO_OPERATORS.find((o) => o.key === momoOperator)?.label || "Sélectionner un opérateur";
 
   return (
-    <Screen title="Nouveau bénéficiaire" back hero>
+    <Screen title={editId ? "Modifier le bénéficiaire" : "Nouveau bénéficiaire"} back hero>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
         Renseignez les informations du bénéficiaire. Pays et ville sont en sélection guidée.
       </TText>
