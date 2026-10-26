@@ -137,7 +137,9 @@ export default function PaybidTransferDetail() {
       );
       router.back();
     } catch (e: any) {
-      setErr(apiError(e));
+      const msg = apiError(e);
+      setErr(msg);
+      showToast(msg, "error");
     } finally {
       setBusy(false);
     }

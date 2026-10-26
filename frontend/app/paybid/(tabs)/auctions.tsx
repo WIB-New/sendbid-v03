@@ -238,7 +238,15 @@ export default function PaybidAuctions() {
             </View>
             <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.lg, padding: spacing.md }}>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base} style={{ marginBottom: 6 }}>DÉTAIL DE LA COMMISSION</TText>
-              <TText variant="caption" color={paybidColors.neutrals.textPrimary} style={{ lineHeight: 20 }}>{commissionMsg}</TText>
+              {(commissionMsg || "").split("\n").filter(Boolean).map((line, i) => {
+                const [label, value] = line.split(/:\s*/).length > 1 ? [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()] : [line, null];
+                return (
+                  <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: i === 0 ? 0 : 0.5, borderBottomColor: paybidColors.neutrals.border }}>
+                    <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ flex: 1 }}>{label}</TText>
+                    {value ? <TText variant="caption" weight="extraBold" color={paybidColors.neutrals.textPrimary}>{value}</TText> : null}
+                  </View>
+                );
+              })}
             </View>
             <TText variant="label" color={paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 8 }}>
               L&apos;attribution finale a lieu à la fin du round selon les autres offres.
