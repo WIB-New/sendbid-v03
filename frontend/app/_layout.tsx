@@ -171,6 +171,8 @@ export default function RootLayout() {
         "scheduled-transfers",
         "settings",
         "qrscan",
+        // Page publique de retrait (QR bénéficiaire sans compte)
+        "pickup",
         "_sitemap",
         "+not-found",
       ];
@@ -208,6 +210,8 @@ export default function RootLayout() {
       segments[0] === "onboarding" ||
       segments[0] === "welcome" ||
       segments[0] === "landing" ||
+      // QR de retrait public — bénéficiaire sans compte (lien reçu par SMS/email)
+      (segments[0] as string) === "pickup" ||
       inAuth;
     if (!user && !isPublic) {
       router.replace("/welcome");

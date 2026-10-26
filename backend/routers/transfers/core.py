@@ -26,21 +26,43 @@ async def _notify_beneficiary_sms(transfer: dict) -> None:
     try:
         ben = transfer.get("beneficiary") or {}
         phone = ben.get("phone")
-        if not phone:
+        email = (ben.get("email") or "").strip()
+        if not phone and not email:
             return
         sender = (transfer.get("sender_snapshot") or {}).get("full_name") or "Un expéditeur SENDBID"
         amount = f"{transfer.get('receive_amount', 0):.0f} {transfer.get('destination_currency', '')}".strip()
         url = os.getenv("SENDBID_APP_URL", "https://sendbid.51-195-109-156.sslip.io")
+        code = transfer.get("withdrawal_code")
         body = (
             f"SENDBID — {sender} vous a envoyé {amount}.\n"
-            f"Votre code de retrait : {transfer.get('withdrawal_code')}\n"
+            f"Votre code de retrait : {code}\n"
             f"Presentez ce code chez un agent PAYBID pour retirer vos especes.\n"
             f"SENDBID : recevez et envoyez de l'argent simplement. Telechargez l'app : {url}"
         )
-        from services.twilio_service import send_sms
-        await send_sms(phone, body)
+        if phone:
+            from services.twilio_service import send_sms
+            await send_sms(phone, body)
+        if email:
+            # Lien public /pickup : le bénéficiaire sans compte peut afficher
+            # son QR de retrait dans le navigateur — scannable par l'agent.
+            pickup_url = f"{url}/pickup?t={transfer.get('qr_token')}"
+            html = f"""
+            <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
+              <h2 style="color:#022a6b;margin-bottom:8px">Vous avez reçu de l'argent</h2>
+              <p><b>{sender}</b> vous a envoyé <b>{amount}</b> via SENDBID.</p>
+              <div style="background:#f1f5f9;border-radius:12px;padding:16px;text-align:center;margin:16px 0">
+                <div style="font-size:12px;color:#64748b">VOTRE CODE DE RETRAIT</div>
+                <div style="font-size:28px;font-weight:bold;letter-spacing:4px;color:#0f172a">{code}</div>
+              </div>
+              <p>Présentez ce code (ou votre QR) chez un agent <b>PAYBID</b> pour retirer vos espèces.</p>
+              <p><a href="{pickup_url}" style="color:#022a6b">Afficher mon QR de retrait</a></p>
+              <p style="color:#64748b;font-size:12px">SENDBID — recevez et envoyez de l'argent simplement.
+                 <a href="{url}" style="color:#022a6b">Ouvrir l'application</a></p>
+            </div>"""
+            from services.notify import send_email
+            await send_email(email, "SENDBID — Vous avez reçu de l'argent", html, plain=body)
     except Exception as e:
-        logger.warning(f"[transfers] beneficiary sms skipped: {e}")
+        logger.warning(f"[transfers] beneficiary notify skipped: {e}")
 
 logger = logging.getLogger("sendbid.transfers.core")
 
@@ -303,6 +325,11 @@ async def transfers_for_me(user: dict = Depends(get_current_user)):
         if phone_verified and t.get("status") in PICKUP_ELIGIBLE_STATUSES:
             item["withdrawal_code"] = t.get("withdrawal_code")
             item["qr_token"] = t.get("qr_token")
+        elif t.get("status") in PICKUP_ELIGIBLE_STATUSES and not phone_verified:
+            # Le transfert est prêt MAIS le compte n'a pas vérifié son numéro :
+            # on signale à l'app que le code existe — il faut juste vérifier
+            # le téléphone pour le débloquer (anti-vol de code).
+            item["code_locked"] = "verify_phone"
         out.append(item)
     return out
 

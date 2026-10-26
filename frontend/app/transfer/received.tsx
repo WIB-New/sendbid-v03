@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocale } from "../../src/i18n";
-import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl } from "react-native";
+import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Modal, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
@@ -8,9 +8,11 @@ import QRCode from "react-native-qrcode-svg";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
+import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { useAuth } from "../../src/store";
 import { showToast } from "../../src/toastBus";
 
 /**
@@ -25,6 +27,12 @@ export default function ReceivedTransfers() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Vérification téléphone — débloque le code de retrait (compte non vérifié)
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpMsg, setOtpMsg] = useState<string | null>(null);
+  const refreshMe = useAuth((s) => s.refreshMe);
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +46,38 @@ export default function ReceivedTransfers() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const startPhoneVerify = async () => {
+    setOtpBusy(true);
+    setOtpMsg(null);
+    try {
+      const { data } = await api.post("/auth/resend-phone-otp");
+      if (data?.dev_phone_otp) setOtpCode(String(data.dev_phone_otp));
+      setOtpOpen(true);
+      setOtpMsg("Code envoyé par SMS");
+    } catch (e) {
+      showToast(apiError(e), "error");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const confirmPhoneVerify = async () => {
+    if (otpCode.trim().length < 4) return;
+    setOtpBusy(true);
+    setOtpMsg(null);
+    try {
+      await api.post("/auth/verify-phone-otp", { code: otpCode.trim() });
+      setOtpOpen(false);
+      showToast("Numéro vérifié — votre code de retrait est disponible", "success");
+      await refreshMe();
+      load();
+    } catch (e) {
+      setOtpMsg(apiError(e));
+    } finally {
+      setOtpBusy(false);
+    }
+  };
 
   return (
     <Screen title="Transferts reçus" back>
@@ -64,6 +104,7 @@ export default function ReceivedTransfers() {
         {items.map((t) => {
           const open = expanded === t.id;
           const pickupReady = Boolean(t.withdrawal_code);
+          const codeLocked = t.code_locked === "verify_phone";
           return (
             <View key={t.id} style={[styles.card, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
               <TouchableOpacity onPress={() => setExpanded(open ? null : t.id)} activeOpacity={0.8}>
@@ -121,6 +162,18 @@ export default function ReceivedTransfers() {
                         </View>
                       ) : null}
                     </>
+                  ) : codeLocked ? (
+                    <View style={[styles.agentRow, { backgroundColor: colors.overlays.pendingSoft }]}>
+                      <Ionicons name="shield-checkmark-outline" size={16} color={colors.status.pending} />
+                      <View style={{ marginLeft: 6, flex: 1 }}>
+                        <TText variant="caption" color={colors.neutrals.textSecondary}>
+                          Votre code de retrait est prêt — vérifiez votre numéro de téléphone pour l'afficher.
+                        </TText>
+                        <TouchableOpacity onPress={startPhoneVerify} disabled={otpBusy} style={{ marginTop: 6, alignSelf: "flex-start", backgroundColor: colors.primary.base, borderRadius: radii.full, paddingHorizontal: 12, paddingVertical: 6 }}>
+                          <TText variant="label" weight="extraBold" color="white">{otpBusy ? "Envoi…" : "Vérifier mon numéro"}</TText>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
                   ) : (
                     <View style={[styles.agentRow, { backgroundColor: colors.overlays.pendingSoft }]}>
                       <Ionicons name="time-outline" size={16} color={colors.status.pending} />
@@ -139,6 +192,39 @@ export default function ReceivedTransfers() {
           );
         })}
       </ScrollView>
+
+      {/* Modal OTP — vérification du numéro pour débloquer le code de retrait */}
+      <Modal visible={otpOpen} transparent animationType="fade" onRequestClose={() => setOtpOpen(false)}>
+        <View style={styles.otpOverlay}>
+          <View style={[styles.otpSheet, { backgroundColor: colors.neutrals.surface }]}>
+            <Ionicons name="chatbubble-ellipses-outline" size={30} color={colors.primary.base} />
+            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>
+              Vérifier votre numéro
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+              Saisissez le code reçu par SMS pour débloquer votre code de retrait.
+            </TText>
+            <TextInput
+              value={otpCode}
+              onChangeText={setOtpCode}
+              keyboardType="number-pad"
+              maxLength={6}
+              placeholder="••••••"
+              placeholderTextColor={colors.neutrals.textTertiary}
+              style={[styles.otpInput, { borderColor: colors.neutrals.border, color: colors.neutrals.textPrimary }]}
+            />
+            {otpMsg ? (
+              <TText variant="caption" color={otpMsg.startsWith("Code envoyé") ? colors.status.success : colors.status.error} align="center" style={{ marginTop: 6 }}>
+                {otpMsg}
+              </TText>
+            ) : null}
+            <Button title="Valider" icon="checkmark" onPress={confirmPhoneVerify} loading={otpBusy} disabled={otpCode.trim().length < 4 || otpBusy} style={{ marginTop: spacing.md }} />
+            <TouchableOpacity onPress={() => setOtpOpen(false)} style={{ paddingVertical: 12 }}>
+              <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>Annuler</TText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -149,4 +235,7 @@ const styles = StyleSheet.create({
   codeValue: { letterSpacing: 4 },
   qrBox: { width: 152, height: 152, backgroundColor: "white", padding: 6, alignItems: "center", justifyContent: "center", borderRadius: radii.md },
   agentRow: { flexDirection: "row", alignItems: "center", borderRadius: radii.lg, padding: spacing.sm, marginTop: spacing.sm },
+  otpOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: spacing.xl },
+  otpSheet: { borderRadius: radii.xxl, padding: spacing.xl, alignItems: "center" },
+  otpInput: { borderWidth: 1.5, borderRadius: radii.lg, fontSize: 22, fontWeight: "800", letterSpacing: 8, textAlign: "center", paddingVertical: 12, paddingHorizontal: 20, marginTop: spacing.md, minWidth: 200 },
 });
