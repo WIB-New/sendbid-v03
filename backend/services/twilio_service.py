@@ -92,7 +92,7 @@ async def send_sms_otp(phone: str, code: str) -> bool:
     """Send an SMS OTP via Twilio. Returns True on success, False on failure.
     On failure (or if disabled), it's a no-op (best-effort)."""
     if not _enabled():
-        logger.info(f"[twilio] DISABLED — would send SMS to {phone} code={code}")
+        logger.info(f"[twilio] DISABLED — would send SMS to {phone} code=***")
         return False
     body = f"SENDBID — Votre code de vérification : {code}\nValable 10 min. Ne le partagez jamais."
     try:

@@ -350,11 +350,28 @@ async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: fl
     else:
         await db.transfers.update_one({"id": transfer_id}, {"$set": {"status": "EXPIRED"}})
         await manager.broadcast(transfer_id, {"event": "auction_expired"})
+        # REMBOURSEMENT — le client ne doit jamais perdre ses fonds.
+        # total_debit = send_amount + frais (débité à la confirmation).
         try:
-            await create_notification(transfer.get("user_id"), "Enchère expirée",
-                                      "Aucun agent disponible pour ce transfert. Vous pouvez relancer avec des frais plus attractifs.")
+            total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
+            if total > 0 and not transfer.get("refunded"):
+                upd = await db.wallets.find_one_and_update(
+                    {"user_id": transfer["user_id"]},
+                    {"$inc": {"balance": total}, "$set": {"updated_at": iso(now_utc())}},
+                    return_document=True,
+                )
+                if upd:
+                    await db.transfers.update_one({"id": transfer_id}, {"$set": {"refunded": True, "refunded_at": iso(now_utc())}})
+                    await db.wallet_tx.insert_one({
+                        "id": gen_id(), "user_id": transfer["user_id"], "wallet_id": upd.get("id"),
+                        "type": "refund", "amount": total, "currency": upd.get("currency", "EUR"),
+                        "counterparty": "SENDBID", "note": f"Remboursement transfert {transfer_id[:8].upper()} (enchère expirée)",
+                        "ref_transfer_id": transfer_id, "created_at": iso(now_utc()),
+                    })
+                    await create_notification(transfer["user_id"], "Transfert remboursé",
+                                              f"Aucun agent disponible — {total:.2f} {upd.get('currency', 'EUR')} recrédités sur votre wallet.")
         except Exception:
-            pass
+            logger.exception(f"[auction] refund failed for {transfer_id}")
 
 
 

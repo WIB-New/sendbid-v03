@@ -70,22 +70,34 @@ api.include_router(web_panels.router)  # Panels web HTML — sous /api/web/* pou
 # Stripe webhook (mounted at /api/webhook/stripe per playbook conventions)
 @api.post("/webhook/stripe")
 async def stripe_webhook(request: Request):
-    from services import payments as payments_service
+    """Stripe webhook — verification de signature OBLIGATOIRE.
 
-    if not payments_service.STRIPE_API_KEY:
-        raise HTTPException(status_code=503, detail="Stripe non configuré")
+    Sans signature valide, n'importe qui pourrait poster un session_id + paid
+    et créditer un wallet arbitraire. Le secret est dans STRIPE_WEBHOOK_SECRET.
+    """
+    from services import payments as payments_service
+    import stripe
+
+    if not payments_service.STRIPE_API_KEY or not os.environ.get("STRIPE_WEBHOOK_SECRET"):
+        raise HTTPException(status_code=503, detail="Stripe webhook non configuré")
     body = await request.body()
     signature = request.headers.get("Stripe-Signature", "")
     try:
-        client = payments_service._client(str(request.base_url))
-        webhook_response = await client.handle_webhook(body, signature)
+        event = stripe.Webhook.construct_event(body, signature, os.environ["STRIPE_WEBHOOK_SECRET"])
+    except stripe.SignatureVerificationError:
+        raise HTTPException(status_code=400, detail="Signature webhook invalide")
     except Exception as exc:  # noqa: BLE001
-        logger.exception("[stripe] webhook verification failed: %s", exc)
+        logger.exception("[stripe] webhook processing failed: %s", exc)
         raise HTTPException(status_code=400, detail="Webhook invalide")
 
-    session_id = webhook_response.session_id
-    if webhook_response.payment_status == "paid" and session_id:
-        # Update transaction + credit wallet (idempotent)
+    # Seul l'evenement checkout.session.completed nous interesse
+    if event.get("type") != "checkout.session.completed":
+        return {"received": True}
+    session = event["data"]["object"]
+    session_id = session.get("id")
+    if session.get("payment_status") == "paid" and session_id:
+        # Update transaction + credit wallet (idempotent) — conversion FX
+        # en devise du wallet, identique au polling /checkout/status.
         tx = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
         if tx and not tx.get("credited"):
             marker = await db.payment_transactions.find_one_and_update(
@@ -99,23 +111,33 @@ async def stripe_webhook(request: Request):
                 }},
             )
             if marker:
+                from services import fx
+                wallet = await db.wallets.find_one({"user_id": tx["user_id"]}, {"_id": 0, "currency": 1})
+                wallet_ccy = (wallet or {}).get("currency", "EUR")
+                credit_amount = tx["amount"]
+                if wallet_ccy != "EUR":
+                    try:
+                        credit_amount = round(tx["amount"] * await fx.cross_rate("EUR", wallet_ccy), 2)
+                    except Exception:
+                        pass
                 await db.wallets.update_one(
                     {"user_id": tx["user_id"]},
-                    {"$inc": {"balance": tx["amount"]}},
+                    {"$inc": {"balance": credit_amount}},
                 )
                 await db.wallet_tx.insert_one({
                     "id": tx["id"] + "-wh",
                     "user_id": tx["user_id"],
                     "type": "recharge_card",
-                    "amount": tx["amount"],
-                    "currency": "EUR",
+                    "amount": credit_amount,
+                    "currency": wallet_ccy,
+                    "charged_amount": tx["amount"], "charged_currency": "EUR",
                     "counterparty": "Carte bancaire (Stripe)",
                     "note": tx.get("label"),
                     "session_id": session_id,
                     "via": "webhook",
                     "created_at": iso(now_utc()),
                 })
-                logger.info("[stripe] webhook credited %s EUR to user=%s", tx["amount"], tx["user_id"])
+                logger.info("[stripe] webhook credited %.2f %s to user=%s", credit_amount, wallet_ccy, tx["user_id"])
     return {"received": True}
 
 
