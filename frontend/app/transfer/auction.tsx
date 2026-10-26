@@ -296,6 +296,23 @@ export default function LiveAuction() {
                 ? "Aucun agent disponible dans les frais souhaités — SENDBID prend en charge votre transfert directement. Délai de remise étendu."
                 : "Aucun agent n'a accepté votre transfert. Vous pouvez relancer avec des frais plus attractifs ou modifier les paramètres."}
             </TText>
+            {status === "EXPIRED" ? (
+              <TouchableOpacity
+                style={{ marginTop: 14, backgroundColor: "white", paddingVertical: 10, paddingHorizontal: 22, borderRadius: radii.full, alignSelf: "center" }}
+                onPress={async () => {
+                  try {
+                    setStatus("BIDDING");
+                    await api.post(`/transfers/${transfer.id}/retry-auction`);
+                    showToast("Enchère relancée — les agents sont à nouveau invités.", "success");
+                  } catch (e: any) {
+                    setStatus("EXPIRED");
+                    showToast(e?.response?.data?.detail || "Relance impossible", "error");
+                  }
+                }}
+              >
+                <TText weight="extraBold" color="#3D1414">Relancer l'enchère</TText>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
 
