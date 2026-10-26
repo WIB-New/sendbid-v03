@@ -83,10 +83,25 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
             {"agent_id": agent["id"], "currency": dest_cur}, {"_id": 0, "balance": 1}
         )
         if fl is not None and float(fl.get("balance") or 0) < recv_amount:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Caisse {dest_cur} insuffisante : votre float ({float(fl.get('balance') or 0):.0f} {dest_cur}) ne couvre pas la remise de {recv_amount:.0f} {dest_cur}. Rechargez votre caisse avant d'enchérir.",
-            )
+            # Fallback FX : une autre caisse (devise locale) couvre peut-être
+            # la remise après conversion — débit effectué en devise de la caisse.
+            covered = False
+            try:
+                from services import fx
+                for other in await db.agent_floats.find(
+                    {"agent_id": agent["id"], "currency": {"$ne": dest_cur}}, {"_id": 0}
+                ).to_list(10):
+                    rate = await fx.cross_rate(dest_cur, other["currency"])
+                    if float(other.get("balance") or 0) >= recv_amount * rate:
+                        covered = True
+                        break
+            except Exception:
+                pass
+            if not covered:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Caisse {dest_cur} insuffisante : votre float ({float(fl.get('balance') or 0):.0f} {dest_cur}) ne couvre pas la remise de {recv_amount:.0f} {dest_cur}. Rechargez votre caisse avant d'enchérir.",
+                )
     # Spec v6.4 : Les agents ne peuvent QUE baisser. Aucune offre >= au taux de l'expéditeur.
     if payload.bid_fee_percent >= fee_max:
         raise HTTPException(
@@ -178,7 +193,20 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
     if dest_cur and recv_amount > 0:
         fl = await db.agent_floats.find_one({"agent_id": agent["id"], "currency": dest_cur}, {"_id": 0, "balance": 1})
         if fl is not None and float(fl.get("balance") or 0) < recv_amount:
-            raise HTTPException(status_code=400, detail=f"Caisse {dest_cur} insuffisante pour cette remise.")
+            covered = False
+            try:
+                from services import fx
+                for other in await db.agent_floats.find(
+                    {"agent_id": agent["id"], "currency": {"$ne": dest_cur}}, {"_id": 0}
+                ).to_list(10):
+                    rate = await fx.cross_rate(dest_cur, other["currency"])
+                    if float(other.get("balance") or 0) >= recv_amount * rate:
+                        covered = True
+                        break
+            except Exception:
+                pass
+            if not covered:
+                raise HTTPException(status_code=400, detail=f"Caisse {dest_cur} insuffisante pour cette remise.")
     # Enregistrer l'acceptation comme une enchère au taux client puis assigner
     bid = {
         "id": gen_id(), "transfer_id": transfer_id,

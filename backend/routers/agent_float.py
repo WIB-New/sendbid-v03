@@ -80,15 +80,48 @@ async def debit_agent_float_for_transfer(agent_id: str, transfer: dict) -> tuple
     amount = float(transfer.get("receive_amount") or 0)
     if amount <= 0:
         return True, "Aucun montant à débiter"
-    # Atomic debit
+    # Atomic debit — caisse dans la devise de remise d'abord
     upd = await db.agent_floats.find_one_and_update(
         {"agent_id": agent_id, "currency": currency, "balance": {"$gte": amount}},
         {"$inc": {"balance": -amount}, "$set": {"updated_at": iso(now_utc())}},
         return_document=True,
     )
     if not upd:
-        cur = await _get_or_create_float(agent_id, currency)
-        return False, f"Float insuffisant : {cur['balance']:.0f} {currency} disponibles, {amount:.0f} requis"
+        # Fallback FX : la caisse de l'agent est dans sa devise LOCALE (XAF, XOF…)
+        # — on convertit le montant à remettre et on débite cette caisse-là.
+        from services import fx
+        agent_floats = await db.agent_floats.find(
+            {"agent_id": agent_id, "currency": {"$ne": currency}}, {"_id": 0}
+        ).to_list(10)
+        for fl in agent_floats:
+            try:
+                rate = await fx.cross_rate(currency, fl["currency"])
+            except Exception:
+                continue
+            local_equiv = round(amount * rate, 0)
+            upd = await db.agent_floats.find_one_and_update(
+                {"agent_id": agent_id, "currency": fl["currency"], "balance": {"$gte": local_equiv}},
+                {"$inc": {"balance": -local_equiv}, "$set": {"updated_at": iso(now_utc())}},
+                return_document=True,
+            )
+            if upd:
+                await record_float_movement(
+                    agent_id=agent_id, movement_type="payout",
+                    amount_signed=-local_equiv, currency=fl["currency"],
+                    reason=(
+                        f"Paiement bénéficiaire {transfer.get('beneficiary', {}).get('full_name', '')} "
+                        f"({amount:.0f} {currency} ≈ {local_equiv:.0f} {fl['currency']})"
+                    ),
+                    ref_transfer_id=transfer.get("id"),
+                    balance_after=upd.get("balance"),
+                )
+                return True, "OK"
+    if not upd:
+        # Float dans la devise cible absent ou insuffisant → message avec TOUTES
+        # les caisses de l'agent pour un diagnostic clair.
+        all_floats = await db.agent_floats.find({"agent_id": agent_id}, {"_id": 0}).to_list(10)
+        parts = ", ".join(f"{float(f.get('balance') or 0):.0f} {f.get('currency')}" for f in all_floats) or "aucune caisse"
+        return False, f"Caisse insuffisante pour {amount:.0f} {currency} — vos caisses : {parts}"
     after = (upd or {}).get("balance", None)
     await record_float_movement(
         agent_id=agent_id, movement_type="payout",
