@@ -28,7 +28,27 @@ export default function PaybidAuctions() {
   const [wsAlive, setWsAlive] = useState(false);
   const [commissionMsg, setCommissionMsg] = useState<string | null>(null);
   const [pinBidOpen, setPinBidOpen] = useState(false);
+  const [busyAct, setBusyAct] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+
+  const act = async (kind: "accept" | "decline") => {
+    if (!bidOpen || busyAct) return;
+    setBusyAct(kind);
+    setErr(null);
+    try {
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/${kind}`);
+      setBidOpen(null);
+      if (kind === "accept") {
+        setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
+      } else {
+        load();
+      }
+    } catch (e: any) {
+      setErr(apiError(e));
+    } finally {
+      setBusyAct(null);
+    }
+  };
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -145,16 +165,28 @@ export default function PaybidAuctions() {
 
       <CenteredModal visible={!!bidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Enchérir</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>{bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_country} · {Number(bidOpen?.send_amount || 0).toFixed(0)} {bidOpen?.send_currency || "EUR"}</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Offre de transfert</TText>
+            {/* Infos complètes : bénéficiaire, ville/pays, montants */}
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 4 }}>
+              {bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country}
+            </TText>
+            <TText variant="caption" weight="semiBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
+              Remise : {Number(bidOpen?.receive_amount || 0).toFixed(0)} {bidOpen?.destination_currency}
+            </TText>
             {bidOpen ? (
               <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
                 <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
                   Plafond client : {Number(bidOpen.fee_percent || 0).toFixed(2)}%
                 </TText>
-                <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
-                  Votre offre doit être strictement inférieure à {Number(bidOpen.fee_percent || 0).toFixed(2)}% — et plus basse que l'offre en tête. Enchère descendante uniquement.
-                </TText>
+                {bidOpen.best_bid_fee != null ? (
+                  <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 4 }}>
+                    ⚡ Meilleure offre actuelle : {Number(bidOpen.best_bid_fee).toFixed(2)}% — un autre agent propose moins. Votre offre doit être strictement inférieure.
+                  </TText>
+                ) : (
+                  <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
+                    Aucune offre pour l'instant — vous pouvez être le premier. Enchère descendante uniquement.
+                  </TText>
+                )}
               </View>
             ) : null}
             <Input
@@ -162,11 +194,9 @@ export default function PaybidAuctions() {
               value={feePct}
               onChangeText={(v) => {
                 const cleaned = v.replace(",", ".").replace(/[^0-9.]/g, "");
-                // Bornage en temps réel
                 const num = parseFloat(cleaned);
                 const maxClient = parseFloat(String(bidOpen?.fee_percent ?? 99));
                 if (!isNaN(num) && num >= maxClient) {
-                  // Plafond strict : borne juste sous le taux client
                   setFeePct(Math.max(0.1, maxClient - 0.05).toFixed(2));
                   return;
                 }
@@ -176,9 +206,24 @@ export default function PaybidAuctions() {
               icon="trending-down-outline"
             />
             <Input label="ETA (minutes)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
-            {err ? <TText color={paybidColors.status.error}>{err}</TText> : null}
+            {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
+            {/* 3 actions : enchérir / accepter direct / décliner */}
             <Button title="Envoyer mon offre" onPress={() => setPinBidOpen(true)} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
-            <TouchableOpacity onPress={() => setBidOpen(null)} style={{ alignSelf: "center", marginTop: 8 }}><TText color={paybidColors.neutrals.textSecondary}>Annuler</TText></TouchableOpacity>
+            <Button
+              title={`Accepter l'offre à ${Number(bidOpen?.fee_percent || 0).toFixed(2)}%`}
+              icon="checkmark-circle-outline"
+              variant="outline"
+              loading={busyAct === "accept"}
+              onPress={() => act("accept")}
+              style={{ marginTop: 8 }}
+            />
+            <TouchableOpacity
+              onPress={() => act("decline")}
+              disabled={busyAct === "decline"}
+              style={{ alignSelf: "center", marginTop: 10 }}
+            >
+              <TText color={paybidColors.status.error} weight="semiBold">{busyAct === "decline" ? "Refus…" : "Décliner cette offre"}</TText>
+            </TouchableOpacity>
           </View>
       </CenteredModal>
 

@@ -33,6 +33,7 @@ import { TText } from "./TText";
 import { Button } from "./Button";
 import { PINPad } from "./PINPad";
 import { api, apiError } from "../api";
+import { useAuth } from "../store";
 import { colors, spacing, radii } from "../theme";
 
 // v18 — Couleur primaire dynamique selon le variant APK (Paybid=marron, SendBid=navy).
@@ -90,6 +91,12 @@ export function PinGate({
     setPin("");
     setErr(null);
     setNoPin(false);
+    // L'utilisateur n'a JAMAIS créé de PIN (ex : agent inscrit puis connecté
+    // sans passer par l'étape create-pin) → afficher directement l'option
+    // de création au lieu de lui demander un code qui n'existe pas.
+    if (useAuth.getState().user?.has_pin === false) {
+      setNoPin(true);
+    }
     (async () => {
       if (!allowBiometric || Platform.OS === "web") {
         setBioAvailable(false);
@@ -200,9 +207,18 @@ export function PinGate({
             </TText>
           </View>
 
-          <View style={{ marginTop: spacing.lg }}>
-            <PINPad pin={pin} onChange={setPin} testIDPrefix="pingate" />
-          </View>
+          {noPin ? (
+            <View style={{ marginTop: spacing.lg, alignItems: "center" }}>
+              <Ionicons name="keypad-outline" size={34} color={APP_PRIMARY_NAVY} />
+              <TText variant="caption" weight="semiBold" color="#374151" align="center" style={{ marginTop: 8, paddingHorizontal: 8 }}>
+                Aucun code PIN n&apos;est encore configuré sur ce compte. Créez-le pour sécuriser vos opérations.
+              </TText>
+            </View>
+          ) : (
+            <View style={{ marginTop: spacing.lg }}>
+              <PINPad pin={pin} onChange={setPin} testIDPrefix="pingate" />
+            </View>
+          )}
 
           {err || submitError ? (
             <View style={{ marginTop: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12 }}>
@@ -214,12 +230,12 @@ export function PinGate({
           ) : null}
 
           {noPin ? (
-            <TouchableOpacity
+            <Button
+              title="Créer mon code PIN"
+              icon="key-outline"
               onPress={() => { onCancel(); router.push("/(auth)/create-pin" as any); }}
-              style={{ marginTop: spacing.md, alignSelf: "center", paddingVertical: 8, paddingHorizontal: 16, borderRadius: radii.full, backgroundColor: APP_PRIMARY_NAVY }}
-            >
-              <TText variant="label" weight="extraBold" color="white">Créer mon code PIN</TText>
-            </TouchableOpacity>
+              style={{ marginTop: spacing.md, backgroundColor: APP_PRIMARY_NAVY }}
+            />
           ) : null}
 
           {bioAvailable ? (
@@ -244,14 +260,16 @@ export function PinGate({
             </TouchableOpacity>
           ) : null}
 
-          <Button
-            testID="pingate-submit"
-            title={loading ? "Vérification…" : "Valider"}
-            onPress={submitPin}
-            loading={loading}
-            disabled={pin.length !== 6 || loading}
-            style={{ marginTop: spacing.lg, backgroundColor: APP_PRIMARY_NAVY }}
-          />
+          {noPin ? null : (
+            <Button
+              testID="pingate-submit"
+              title={loading ? "Vérification…" : "Valider"}
+              onPress={submitPin}
+              loading={loading}
+              disabled={pin.length !== 6 || loading}
+              style={{ marginTop: spacing.lg, backgroundColor: APP_PRIMARY_NAVY }}
+            />
+          )}
 
           <TouchableOpacity
             testID="pingate-cancel"

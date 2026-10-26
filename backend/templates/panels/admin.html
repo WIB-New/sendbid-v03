@@ -147,6 +147,8 @@
                 <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ u.id }}">💳 Créditer</a>
                 <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/verify?user_id={{ u.id }}">✓ Vérifier</a>
                 <button class="btn btn-sm" onclick="adminAction('kyc-update', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🛡️ KYC</button>
+                <button class="btn btn-sm" onclick="adminAction('reset-pin', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🔑 PIN</button>
+                <button class="btn btn-sm" onclick="adminAction('reset-pwd', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🔒 MDP</button>
                 <button class="btn btn-sm btn-warn" onclick="adminAction('suspend-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">⛔ Susp.</button>
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="adminAction('delete-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🗑️ Supp.</button>
@@ -638,6 +640,28 @@
               await apiCall('DELETE', '/superadmin-ops/user/' + userId + '?reason=' + encodeURIComponent(reason));
               setStatus('Utilisateur supprimé', false);
               setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'reset-pin') {
+        openModal('🔑 Réinitialiser le PIN', userName + ' — le code PIN sera effacé, l\'utilisateur devra en recréer un à la prochaine connexion',
+          `<label>Raison</label><input type="text" id="f-reason" placeholder="ex: utilisateur bloqué, PIN oublié" />`,
+          async () => {
+            try {
+              const reason = document.getElementById('f-reason').value.trim() || 'admin reset-pin';
+              await apiCall('POST', '/admin-ops/users/reset-pin', {user_id: userId, reason});
+              setStatus('PIN effacé — l\'utilisateur pourra en recréer un', false);
+              setTimeout(() => location.reload(), 1500);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'reset-pwd') {
+        openModal('🔒 Réinitialiser le mot de passe', userName + ' — un mot de passe temporaire sera généré et les sessions actives révoquées',
+          `<label>Raison</label><input type="text" id="f-reason" placeholder="ex: mot de passe oublié" />`,
+          async () => {
+            try {
+              const reason = document.getElementById('f-reason').value.trim() || 'admin reset-password';
+              const res = await apiCall('POST', '/admin-ops/users/reset-password', {user_id: userId, reason});
+              const tmp = res.temporary_password || '(non retourné)';
+              setStatus('Mot de passe temporaire : ' + tmp + ' — à communiquer une fois', false);
             } catch (e) { setStatus(e.message, true); }
           });
       } else if (action === 'reset-wallet') {

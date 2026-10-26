@@ -24,13 +24,23 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
     q: dict = {"status": "BIDDING"}
     auctions = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(50)
     city = (agent.get("city") or "").lower()
+    out = []
     for a in auctions:
+        # Offres déclinées par cet agent : masquées de sa liste
+        if agent["id"] in (a.get("declined_agent_ids") or []):
+            continue
         a_city = (a.get("destination_city") or a.get("beneficiary", {}).get("city") or "").lower()
         a["same_city"] = a_city == city
+        # Meilleure offre en cours (affichée à l'agent pour qu'il sache quoi battre)
+        best = await db.bids.find_one(
+            {"transfer_id": a["id"], "phase": "main"},
+            sort=[("bid_fee_percent", 1)],
+        )
+        a["best_bid_fee"] = best.get("bid_fee_percent") if best else None
+        out.append(a)
     if only_same_city:
-        auctions = [a for a in auctions if a["same_city"]]
-    # Compute remaining time per round (best-effort)
-    return auctions
+        out = [a for a in out if a["same_city"]]
+    return out
 
 
 
@@ -126,6 +136,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
         "created_at": iso(now_utc()),
     }
     await db.bids.insert_one(dict(bid))
+    # Broadcast : la nouvelle meilleure offre doit remonter chez les autres agents
     await manager.broadcast(transfer_id, {"event": "new_bid", "bid": clean_doc(dict(bid))})
     # Calculate commission breakdown for the agent UI confirmation
     company_commission_pct = 20.0  # company keeps 20% of agent's bid fee
@@ -149,4 +160,51 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
             ),
         },
     }
+
+
+@router.post("/auctions/{transfer_id}/accept")
+async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user)):
+    """L'agent ACCEPTE l'offre telle quelle (taux max du client) → assignation
+    immédiate sans attendre la fin du round. Atomique : une seule acceptation passe."""
+    agent = await _require_agent(user)
+    transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not transfer:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if transfer.get("status") != "BIDDING" or transfer.get("agent_id"):
+        raise HTTPException(status_code=409, detail="Offre déjà attribuée ou terminée")
+    # Caisse suffisante requise aussi pour l'acceptation directe
+    dest_cur = (transfer.get("destination_currency") or "").upper()
+    recv_amount = float(transfer.get("receive_amount") or 0)
+    if dest_cur and recv_amount > 0:
+        fl = await db.agent_floats.find_one({"agent_id": agent["id"], "currency": dest_cur}, {"_id": 0, "balance": 1})
+        if fl is not None and float(fl.get("balance") or 0) < recv_amount:
+            raise HTTPException(status_code=400, detail=f"Caisse {dest_cur} insuffisante pour cette remise.")
+    # Enregistrer l'acceptation comme une enchère au taux client puis assigner
+    bid = {
+        "id": gen_id(), "transfer_id": transfer_id,
+        "round": transfer.get("auction_round", 1), "phase": "main",
+        "agent_id": agent["id"], "agent_name": agent["full_name"],
+        "agent_rating": agent.get("rating", 4.5), "agent_city": agent.get("city"),
+        "same_city": (agent.get("city") or "").lower() == (transfer.get("destination_city") or (transfer.get("beneficiary") or {}).get("city") or "").lower(),
+        "bid_fee_percent": float(transfer.get("fee_percent") or 0),
+        "eta_minutes": None, "manual": True, "accepted_offer": True,
+        "created_at": iso(now_utc()),
+    }
+    await db.bids.insert_one(dict(bid))
+    from routers.transfers.auction import assign_agent
+    result = await assign_agent(transfer_id, bid["id"])
+    if not result:
+        raise HTTPException(status_code=409, detail="Trop tard — un autre agent vient d'être assigné")
+    return {"ok": True, "assigned": True, "fee_percent": bid["bid_fee_percent"]}
+
+
+@router.post("/auctions/{transfer_id}/decline")
+async def decline_auction(transfer_id: str, user: dict = Depends(get_current_user)):
+    """L'agent décline l'offre : elle disparaît de sa liste et il n'est plus invité."""
+    agent = await _require_agent(user)
+    await db.transfers.update_one(
+        {"id": transfer_id},
+        {"$addToSet": {"declined_agent_ids": agent["id"]}},
+    )
+    return {"ok": True}
 
