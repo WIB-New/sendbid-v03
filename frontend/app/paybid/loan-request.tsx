@@ -25,6 +25,7 @@ export default function PaybidLoanRequest() {
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,7 +35,7 @@ export default function PaybidLoanRequest() {
     try {
       const r = await api.get("/agent/loan-request");
       setRequests(r.data?.items || []);
-    } catch {}
+    } catch { setLoadError("Impossible de charger — tirez pour réessayer."); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);

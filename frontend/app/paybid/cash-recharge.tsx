@@ -33,6 +33,7 @@ export default function PaybidCashRecharge() {
   const isWallet = kind === "wallet";
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,7 +49,7 @@ export default function PaybidCashRecharge() {
     try {
       const r = await api.get("/agent/cash-recharge");
       setRequests(r.data?.items || []);
-    } catch {}
+    } catch { setLoadError("Impossible de charger — tirez pour réessayer."); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
