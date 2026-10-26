@@ -8,6 +8,8 @@ from pydantic import BaseModel
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
 from core.security import gen_id
+from core.rate_limit import rate_limit
+from services.notify import send_email, send_sms
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
@@ -75,3 +77,27 @@ async def report_contact(cid: str, payload: ReportIn, user: dict = Depends(get_c
     }
     await db.moderation_tickets.insert_one(dict(ticket))
     return {"ok": True, "ticket_id": ticket["id"]}
+
+
+class InviteIn(BaseModel):
+    email: Optional[str] = None
+    phone: Optional[str] = None
+
+
+@router.post("/invite", dependencies=[Depends(rate_limit("contacts:invite", 10, 60))])
+async def invite_contact(payload: InviteIn, user: dict = Depends(get_current_user)):
+    """Invitation SENDBID — envoi réel via email ou SMS au destinataire."""
+    if not payload.email and not payload.phone:
+        raise HTTPException(status_code=400, detail="Email ou téléphone requis")
+    inviter = user.get("full_name") or "Un utilisateur SENDBID"
+    link = "https://sendbid.app"  # lien public de téléchargement
+    if payload.email:
+        await send_email(
+            payload.email.strip(),
+            f"{inviter} vous invite à rejoindre SENDBID",
+            f"<p><b>{inviter}</b> vous invite à rejoindre <b>SENDBID</b> — transferts d'argent rapides et sécurisés.</p><p><a href='{link}'>Télécharger l'app</a></p>",
+            plain=f"{inviter} vous invite à rejoindre SENDBID : {link}",
+        )
+    if payload.phone:
+        await send_sms(payload.phone.strip(), f"{inviter} vous invite sur SENDBID — telechargez l'app : {link}")
+    return {"ok": True}

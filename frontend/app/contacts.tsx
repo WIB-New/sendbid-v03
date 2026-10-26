@@ -154,7 +154,7 @@ export default function Contacts() {
     );
     if (!ok) return;
     try {
-      await api.delete(`/contacts/${target.id}`).catch(() => {});
+      await api.delete(`/contacts/${target.id}`);
       setItems((prev) => prev.filter((x) => x.id !== target.id));
       showAlert("Contact supprimé", `${target.full_name} a été retiré de vos contacts.`);
     } catch (e: any) {
@@ -188,12 +188,24 @@ export default function Contacts() {
   const inviteByEmail = async () => {
     setAddOpen(false);
     const email = await promptAsync("Email à inviter :");
-    if (email) showAlert("Invitation envoyée", `Une invitation SENDBID a été envoyée à ${email}.`);
+    if (!email) return;
+    try {
+      await api.post("/contacts/invite", { email: email.trim() });
+      showAlert("Invitation envoyée", `Une invitation SENDBID a été envoyée à ${email}.`);
+    } catch (e: any) {
+      showAlert("Erreur", apiError(e));
+    }
   };
   const inviteBySms = async () => {
     setAddOpen(false);
     const phone = await promptAsync("Numéro à inviter :");
-    if (phone) showAlert("Invitation envoyée", `Une invitation SMS a été envoyée au ${phone}.`);
+    if (!phone) return;
+    try {
+      await api.post("/contacts/invite", { phone: phone.trim() });
+      showAlert("Invitation envoyée", `Une invitation SMS a été envoyée au ${phone}.`);
+    } catch (e: any) {
+      showAlert("Erreur", apiError(e));
+    }
   };
   const scanQr = () => {
     setAddOpen(false);

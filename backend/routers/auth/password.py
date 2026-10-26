@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Optional
 
+from core.rate_limit import rate_limit
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
@@ -25,7 +26,7 @@ from .models import ForgotPasswordIn, ResetPasswordIn, ChangePasswordIn
 logger = logging.getLogger("sendbid.auth.password")
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", dependencies=[Depends(rate_limit("auth:password:forgot-password", 10, 60))])
 async def forgot_password(payload: ForgotPasswordIn):
     user = await db.users.find_one({"email": payload.email.lower().strip()})
     if not user:
@@ -43,7 +44,7 @@ async def forgot_password(payload: ForgotPasswordIn):
     return response
 
 
-@router.post("/reset-password")
+@router.post("/reset-password", dependencies=[Depends(rate_limit("auth:password:reset-password", 10, 60))])
 async def reset_password(payload: ResetPasswordIn):
     try:
         decoded = decode_token(payload.token)

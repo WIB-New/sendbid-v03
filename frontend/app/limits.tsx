@@ -26,23 +26,29 @@ const TIERS = [
     monthly: 10000, perTx: 5000, daily: 10000,
     note: "Pièce d'identité scannée + selfie via Didit",
   },
+  {
+    tier: 3, label: "Platinum (KYC Tier 3)", color: colors.primary.base, icon: "medal-outline" as const,
+    monthly: 50000, perTx: 25000, daily: 50000,
+    note: "KYC renforcé — preuve d'adresse + revenus vérifiés",
+  },
 ];
 
 export default function Limits() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const user = useAuth((s) => s.user);
-  const currentTier = user?.kyc_tier ?? 0;
+  const currentTier = Math.min(Math.max(user?.kyc_tier ?? 0, 0), TIERS.length - 1);
 
   const requestUpgrade = async () => {
     const confirmMsg = "Confirmez-vous votre demande d'augmentation des limites ? Vous recevrez une réponse sous 48h par Email et messagerie interne.";
     const successMsg = "Votre demande a été prise en compte. Vous recevrez une réponse sous 48h par Email et messagerie interne.";
     const submit = async () => {
       try {
-        await api.post("/limits/upgrade-request").catch(() => {});
-      } catch {}
-      if (Platform.OS === "web") (window as any).alert(successMsg);
-      else showToast(successMsg, "success");
+        await api.post("/limits/upgrade-request");
+        showToast(successMsg, "success");
+      } catch (e: any) {
+        showToast("Impossible d'envoyer la demande — réessayez.", "error");
+      }
     };
     if (Platform.OS === "web") {
       if ((window as any).confirm(confirmMsg)) await submit();

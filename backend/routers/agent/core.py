@@ -4,6 +4,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Optional
 
+from core.rate_limit import rate_limit
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel
 
@@ -16,7 +17,7 @@ from . import router
 from .models import AgentSignupIn, BidIn, CompleteIn
 
 
-@router.post("/signup")
+@router.post("/signup", dependencies=[Depends(rate_limit("agent:core:signup", 10, 60))])
 async def agent_signup(payload: AgentSignupIn):
     email = payload.email.lower().strip()
     phone = payload.phone.strip()

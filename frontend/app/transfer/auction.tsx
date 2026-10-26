@@ -255,10 +255,12 @@ export default function LiveAuction() {
                 <TouchableOpacity
                   onPress={async () => {
                     try {
-                      await api.post(`/transfers/${transfer.id}/next-round`).catch(() => {});
+                      await api.post(`/transfers/${transfer.id}/next-round`);
                       setRoundEndedNoOffer(false);
                       showToast("Tour relancé — D'autres agents à proximité sont contactés.", "success");
-                    } catch { /* noop */ }
+                    } catch (e: any) {
+                      showToast("Impossible de relancer le tour — réessayez.", "error");
+                    }
                   }}
                   style={styles.forceRoundBtn}
                 >

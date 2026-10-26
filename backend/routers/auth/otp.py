@@ -73,7 +73,7 @@ async def resend_otp(body: dict):
     return response
 
 
-@router.post("/verify-otp")
+@router.post("/verify-otp", dependencies=[Depends(rate_limit("auth:otp:verify-otp", 10, 60))])
 async def verify_otp(payload: VerifyOtpIn):
     from datetime import datetime
     rec = await db.otp_codes.find_one({"user_id": payload.user_id})
@@ -141,7 +141,7 @@ async def change_verification_contact(payload: ChangeVerificationContactIn, user
     return response
 
 
-@router.post("/verify-email-otp")
+@router.post("/verify-email-otp", dependencies=[Depends(rate_limit("auth:otp:verify-email-otp", 10, 60))])
 async def verify_email_otp(payload: ChannelOtpIn, user: dict = Depends(get_current_user)):
     """Vérifie UNIQUEMENT le code OTP email pour l'utilisateur authentifié."""
     from datetime import datetime
@@ -164,7 +164,7 @@ async def verify_email_otp(payload: ChannelOtpIn, user: dict = Depends(get_curre
     return {"ok": True, "email_verified": True}
 
 
-@router.post("/verify-phone-otp")
+@router.post("/verify-phone-otp", dependencies=[Depends(rate_limit("auth:otp:verify-phone-otp", 10, 60))])
 async def verify_phone_otp(payload: ChannelOtpIn, user: dict = Depends(get_current_user)):
     """Vérifie UNIQUEMENT le code OTP SMS pour l'utilisateur authentifié."""
     from datetime import datetime
@@ -185,7 +185,7 @@ async def verify_phone_otp(payload: ChannelOtpIn, user: dict = Depends(get_curre
     return {"ok": True, "phone_verified": True}
 
 
-@router.post("/resend-email-otp")
+@router.post("/resend-email-otp", dependencies=[Depends(rate_limit("auth:otp:resend-email-otp", 10, 60))])
 async def resend_email_otp(user: dict = Depends(get_current_user)):
     """Régénère et renvoie UNIQUEMENT le code OTP email."""
     if user.get("email_verified"):

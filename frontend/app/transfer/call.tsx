@@ -34,9 +34,10 @@ export default function Call() {
         Animated.timing(pulse, { toValue: 1, duration: 1000, useNativeDriver: true }),
       ]),
     ).start();
-    const t1 = setTimeout(() => setStatus("ringing"), 1200);
-    const t2 = setTimeout(() => setStatus("in_call"), 3500);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    // L'appel réel : ouverture du composeur natif de l'appareil.
+    // Pas de simulation — on lance le numéroteur puis on quitte l'écran.
+    const t = setTimeout(() => { dialNative(); }, 600);
+    return () => clearTimeout(t);
   }, [pulse]);
 
   useEffect(() => {
@@ -69,11 +70,9 @@ export default function Call() {
         {/* Header */}
         <View style={styles.header}>
           <TText variant="caption" color="rgba(255,255,255,0.6)" weight="semiBold">
-            {status === "dialing" ? "Appel en cours…" : status === "ringing" ? "Sonnerie…" : status === "in_call" ? "Appel en cours" : "Appel terminé"}
+            {status === "ended" ? "Terminé" : "Ouverture du composeur…"}
           </TText>
-          {status === "in_call" ? (
-            <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 4 }}>{fmt(secs)}</TText>
-          ) : null}
+          
         </View>
 
         {/* Avatar */}
@@ -87,25 +86,20 @@ export default function Call() {
             {name || "Agent SENDBID"}
           </TText>
           <TText variant="body" color="rgba(255,255,255,0.7)" style={{ marginTop: 4 }}>
-            {phone || "Payeur local · ligne chiffrée"}
+            {phone || "Agent SENDBID"}
           </TText>
           <View style={styles.secBadge}>
             <Ionicons name="lock-closed" size={12} color="#10B981" />
-            <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 4 }}>Chiffré de bout en bout</TText>
+            <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 4 }}>Via votre opérateur téléphonique</TText>
           </View>
         </View>
 
         {/* Controls */}
         <View style={styles.controls}>
           <View style={styles.ctrlRow}>
-            <CtrlBtn icon={muted ? "mic-off" : "mic"} active={muted} onPress={() => setMuted((m) => !m)} label={muted ? "Muet" : "Micro"} />
-            <CtrlBtn icon={speaker ? "volume-high" : "volume-medium"} active={speaker} onPress={() => setSpeaker((s) => !s)} label="HP" />
-            <CtrlBtn icon="keypad" onPress={() => {}} label="Clavier" />
-          </View>
-          <View style={styles.ctrlRow}>
             <CtrlBtn icon="chatbubble-ellipses" onPress={() => router.replace({ pathname: "/transfer/chat", params: { transfer_id: transfer_id! } } as any)} label="Chat" />
-            <CtrlBtn icon="call" onPress={dialNative} label="Natif" tint="#3B82F6" />
-            <CtrlBtn icon="add" onPress={() => {}} label="Ajouter" />
+            <CtrlBtn icon="call" onPress={dialNative} label="Rappeler" tint="#3B82F6" />
+            <CtrlBtn icon="arrow-back" onPress={() => router.back()} label="Retour" />
           </View>
 
           <TouchableOpacity testID="call-hangup" style={styles.hangup} onPress={hangup} activeOpacity={0.8}>

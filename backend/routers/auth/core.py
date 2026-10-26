@@ -131,7 +131,7 @@ async def register(payload: RegisterIn):
     return response
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(rate_limit("auth:login", 10, 60))])
 async def login(payload: LoginIn, request: Request):
     ident = payload.identifier.lower().strip()
     user = await db.users.find_one({"$or": [

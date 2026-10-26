@@ -55,10 +55,13 @@ export default function AddCard() {
     if (!holder) { setErr("Titulaire requis"); return; }
     if (!/^\d{2}\/\d{2}$/.test(exp)) { setErr("Date d'expiration invalide (MM/AA)"); return; }
     if (!/^\d{3,4}$/.test(cvc)) { setErr("CVC invalide"); return; }
+    // Désactivé : la saisie de carte directe n'est pas tokenisée (pas de
+    // Stripe.js côté app). Le paiement par carte réel passe par Stripe
+    // Checkout (page hébergée) depuis le flux de recharge — pas ici.
+    setErr("L'ajout direct de carte n'est pas encore disponible — utilisez la recharge par carte qui ouvre la page de paiement sécurisée Stripe.");
+    return;
     setBusy(true);
     try {
-      // En production : tokeniser via Stripe.js puis envoyer le token au backend.
-      // Stub demo : enregistre les 4 derniers chiffres + brand seulement (jamais le PAN complet).
       const last4 = number.replace(/\s+/g, "").slice(-4);
       await api.post("/payment-methods", {
         type: "card",

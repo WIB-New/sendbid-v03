@@ -85,7 +85,7 @@ export default function Withdraw() {
     : 0;
 
   const submitCash = async (pin: string, transactionToken?: string) => {
-    setErr(null); setLoading(true);
+    if (loading) return; setErr(null); setLoading(true);
     try {
       const { data } = await api.post("/wallet/withdraw-qr", {
         amount: parseFloat(amount),
@@ -97,7 +97,7 @@ export default function Withdraw() {
   };
 
   const submitOther = async (pin: string, transactionToken?: string) => {
-    setErr(null); setLoading(true);
+    if (loading) return; setErr(null); setLoading(true);
     try {
       // Reuse the withdraw-qr endpoint as a generic debit endpoint for the demo
       // and immediately finalise with a "completed" stub. Real bank/momo routing
@@ -123,7 +123,9 @@ export default function Withdraw() {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);
       return;
     }
-    method === "cash" ? submitCash(pin, transactionToken) : submitOther(pin, transactionToken);
+    // IMPORTANT : retourner la promesse — sinon PinGate réactive "Valider"
+    // immédiatement et un double-tap soumet deux fois.
+    return method === "cash" ? submitCash(pin, transactionToken) : submitOther(pin, transactionToken);
   };
   const canSubmit = parseFloat(amount || "0") > 0 && (
     method === "cash" || (method === "bank" && iban.length >= 8) || (method === "momo" && momoNumber.length >= 6) || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
@@ -145,9 +147,9 @@ export default function Withdraw() {
       {/* Method selector */}
       <View style={styles.methodsRow}>
         <MethodChip active={method === "cash"} onPress={() => setMethod("cash")} icon="qr-code-outline" label="Espèces" />
-        <MethodChip active={method === "bank"} onPress={() => setMethod("bank")} icon="business-outline" label="Banque" />
-        <MethodChip active={method === "momo"} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Mobile" />
-        <MethodChip active={method === "paypal"} onPress={() => setMethod("paypal")} icon="logo-paypal" label="PayPal" />
+        <MethodChip active={false} soon onPress={() => {}} icon="business-outline" label="Banque" />
+        <MethodChip active={false} soon onPress={() => {}} icon="phone-portrait-outline" label="Mobile" />
+        <MethodChip active={false} soon onPress={() => {}} icon="logo-paypal" label="PayPal" />
       </View>
 
       <View style={styles.info}>
@@ -251,13 +253,15 @@ export default function Withdraw() {
   );
 }
 
-function MethodChip({ active, onPress, icon, label }: { active: boolean; onPress: () => void; icon: any; label: string }) {
+function MethodChip({ active, onPress, icon, label, soon }: { active: boolean; onPress: () => void; icon: any; label: string; soon?: boolean }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   return (
-    <TouchableOpacity onPress={onPress} style={[styles.methodChip, active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
+    <TouchableOpacity onPress={onPress} disabled={soon} style={[styles.methodChip, active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }, soon && { opacity: 0.45 }]}>
       <Ionicons name={icon} size={14} color={active ? "white" : colors.primary.base} />
-      <TText variant="label" weight="bold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 4, fontSize: 11 }} numberOfLines={1}>{label}</TText>
+      <TText variant="label" weight="bold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 4, fontSize: 11 }} numberOfLines={1}>
+        {soon ? `${label} · Bientôt` : label}
+      </TText>
     </TouchableOpacity>
   );
 }
