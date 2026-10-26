@@ -43,7 +43,15 @@ export default function Recharge() {
   const wallet = useAuth((s) => s.wallet);
   const walletCcy = wallet?.currency || "EUR";
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
-  const cardMax: number = KYC_MAX_BY_TIER[kycTier] ?? 500;
+  const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? 500, 500); // cap backend = 500 EUR
+  // Estimation FX : la carte est débitée en EUR mais le crédit arrive en devise du wallet (XAF…)
+  const [fxRate, setFxRate] = useState<number | null>(null);
+  useEffect(() => {
+    if (walletCcy === "EUR") { setFxRate(null); return; }
+    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy } })
+      .then((r) => setFxRate(Number(r.data?.rate) || null))
+      .catch(() => setFxRate(null));
+  }, [walletCcy]);
   const [method, setMethod] = useState<Method>("card");
   const [amount, setAmount] = useState("100");
   const [err, setErr] = useState<string | null>(null);
@@ -273,14 +281,24 @@ export default function Recharge() {
                 <>
                   <Input
                     testID="recharge-card-amount"
-                    label="Montant à débiter (EUR)"
+                    label="Montant à débiter sur la carte (EUR)"
                     value={customAmount}
                     onChangeText={(v) => { setCustomAmount(v); setSelectedPkg("custom"); }}
                     keyboardType="decimal-pad"
                     icon="cash-outline"
                     placeholder="Ex : 50.00"
-                    hint={`Montant compris entre 5 € et ${cardMax} €`}
+                    hint={`Montant compris entre 5 € et ${cardMax} € (débit carte en EUR)`}
                   />
+                  {walletCcy !== "EUR" ? (
+                    <View style={[styles.info, { marginTop: 4, marginBottom: 8, backgroundColor: colors.overlays.successSoft }]}>
+                      <Ionicons name="swap-horizontal-outline" size={18} color={colors.status.success} />
+                      <TText variant="caption" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, flex: 1 }}>
+                        {fxRate && parseFloat((customAmount || "0").replace(",", ".")) > 0
+                          ? `≈ ${(parseFloat(customAmount.replace(",", ".")) * fxRate).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${walletCcy} crédités sur votre wallet`
+                          : `Votre wallet est en ${walletCcy} — le montant EUR débité sera converti automatiquement`}
+                      </TText>
+                    </View>
+                  ) : null}
                   <Button testID="recharge-pay-card" title={polling ? "Vérification…" : "Payer par carte"} onPress={startCard} loading={loading || polling} icon="card" />
                 </>
               ) : method === "momo" ? (
@@ -298,7 +316,7 @@ export default function Recharge() {
                 </>
               ) : method === "paypal" ? (
                 <>
-                  <Input label="Montant (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                  <Input label="Montant débité (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, marginTop: 4 }}>
                     Frais plateforme : 0%. Frais Paypal à prévoir
                   </TText>
