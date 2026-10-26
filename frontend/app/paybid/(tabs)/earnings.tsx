@@ -7,6 +7,7 @@ import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { api } from "../../../src/api";
+import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
@@ -15,6 +16,8 @@ export default function PaybidEarnings() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const [data, setData] = useState<any>(null);
+  const wallet = useAuth((s) => s.wallet);
+  const ccy = wallet?.currency || "EUR"; // devise locale du wallet agent
   const [refreshing, setRefreshing] = useState(false);
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export default function PaybidEarnings() {
         <LinearGradient colors={paybidColors.gradients.earnings} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.hero, shadows.lg]}>
           <Ionicons name="trending-up" size={28} color="white" />
           <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 8 }}>Vos gains des {data.period_days} derniers jours</TText>
-          <TText variant="display" weight="extraBold" color="white">{Number(data.total_eur).toFixed(2)} EUR</TText>
+          <TText variant="display" weight="extraBold" color="white">{Number(data.total_eur).toFixed(2)} {ccy}</TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)">{data.transactions.length} transferts encaissés</TText>
         </LinearGradient>
         <TText variant="subtitle" weight="bold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>Historique</TText>
@@ -60,7 +63,7 @@ export default function PaybidEarnings() {
               <TText weight="semiBold">{t.counterparty}</TText>
               <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t.note || "—"} · {new Date(t.created_at).toLocaleDateString("fr-FR")}</TText>
             </View>
-            <TText weight="extraBold" color={paybidColors.status.success}>+{Number(t.amount).toFixed(2)} EUR</TText>
+            <TText weight="extraBold" color={paybidColors.status.success}>+{Number(t.amount).toFixed(2)} {t.currency || ccy}</TText>
           </View>
         ))}
       </ScrollView>

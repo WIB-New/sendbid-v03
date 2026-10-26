@@ -374,7 +374,7 @@ export default function PaybidAccount() {
               </TText>
             </View>
             <TText weight="extraBold" color={paybidColors.primary.base} style={{ fontSize: 12 }}>
-              +{formatMoney(op.agent_commission || 0, "EUR")}
+              +{formatMoney(op.agent_commission || 0, wallet?.currency || "EUR")}
             </TText>
             <Ionicons name="chevron-forward" size={14} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 4 }} />
           </TouchableOpacity>

@@ -69,13 +69,21 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
             {"$set": {"status": "AGENT_ASSIGNED"}, "$unset": {"completed_at": ""}},
         )
         raise HTTPException(status_code=400, detail=msg)
-    # Credit agent earnings
+    # Credit agent earnings — converti en devise locale du wallet agent
     fee_pct = (t.get("selected_bid") or {}).get("bid_fee_percent", 0)
-    earned = round((fee_pct / 100.0) * t.get("send_amount", 0), 2)
+    earned_eur = round((fee_pct / 100.0) * t.get("send_amount", 0), 2)
+    agent_wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1})
+    wallet_ccy = (agent_wallet or {}).get("currency", "EUR")
+    if wallet_ccy != "EUR":
+        from services import fx
+        earned = round(earned_eur * await fx.cross_rate("EUR", wallet_ccy), 2)
+    else:
+        earned = earned_eur
     await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": earned}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": user["id"], "type": "agent_earnings",
-        "amount": earned, "currency": "EUR",
+        "amount": earned, "currency": wallet_ccy,
+        "counterpart_amount": earned_eur, "counterpart_currency": "EUR",
         "counterparty": t.get("beneficiary", {}).get("full_name", "Bénéficiaire"),
         "note": f"Commission transfert {transfer_id[:8].upper()}",
         "transfer_id": transfer_id,
@@ -86,5 +94,5 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     # Bump rating count
     await db.agents.update_one({"id": agent["id"]}, {"$inc": {"transfers_count": 1}})
     await manager.broadcast(transfer_id, {"event": "completed"})
-    return {"ok": True, "earned_eur": earned}
+    return {"ok": True, "earned_eur": earned_eur, "earned": earned, "currency": wallet_ccy}
 

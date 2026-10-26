@@ -63,8 +63,11 @@ async def agent_signup(payload: AgentSignupIn):
         "balance": 0.0, "declared_at": None,
         "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
     })
+    # Wallet personnel de l'agent en devise LOCALE (commissions créditées
+    # dans sa devise — converties depuis l'EUR des frais au moment du gain)
     await db.wallets.insert_one({
-        "id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": "EUR", "created_at": iso(now_utc())
+        "id": gen_id(), "user_id": user_id, "balance": 0.0,
+        "currency": payload.float_currency or "XOF", "created_at": iso(now_utc())
     })
     return {"ok": True, "user_id": user_id, "agent_id": agent_id, "profile_id": profile_id, "role": "agent"}
 
