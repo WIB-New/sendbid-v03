@@ -21,7 +21,7 @@ logger = logging.getLogger("sendbid.transfers.auction")
 # Mode démo : le moteur génère des réponses simulées au nom des agents du pool.
 # AUCTION_SIMULATE_BIDS=0 → production pure : seules les vraies offres manuelles
 # des agents comptent (les rounds tournent toujours pour leur laisser le temps).
-SIMULATE_BIDS = os.getenv("AUCTION_SIMULATE_BIDS", "1") != "0"
+SIMULATE_BIDS = os.getenv("AUCTION_SIMULATE_BIDS", "0") == "1"  # OFF par défaut — opt-in démo
 
 
 async def simulate_non_cash_delivery(transfer_id: str):
