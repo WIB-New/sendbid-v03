@@ -14,15 +14,16 @@ export default function SupportChat() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const scrollRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/support/chat/messages", { __silent: true } as any);
-      setMessages(data.messages || []);
+      setMessages(data.messages || []); setLoading(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (e: any) {
-      setErr(apiError(e));
+      setErr(apiError(e)); setLoading(false);
     }
   }, []);
 
@@ -74,10 +75,16 @@ export default function SupportChat() {
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
-          {messages.length === 0 ? (
+          {loading ? (
             <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
               <ActivityIndicator color={colors.primary.base} />
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Chargement...</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Chargement…</TText>
+            </View>
+          ) : messages.length === 0 ? (
+            <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
+              <Ionicons name="chatbubble-ellipses-outline" size={32} color={colors.neutrals.textTertiary} />
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun message — écrivez-nous</TText>
+              {err ? <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginTop: 6 }} onPress={load}>Réessayer</TText> : null}
             </View>
           ) : (
             messages.map((m) => <Bubble key={m.id} msg={m} />)

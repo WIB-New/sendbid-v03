@@ -36,7 +36,11 @@ export default function Sessions() {
   const logoutAll = () => {
     // v2 — Alert.alert ne fonctionne pas correctement sur web → fallback window.confirm.
     const exec = async () => {
-      try { await api.post("/sessions/revoke-all"); } catch {}
+      try {
+        await api.post("/sessions/revoke-all");
+      } catch {
+        showToast("Révocation distante échouée — vos autres appareils restent peut-être connectés. Réessayez.", "error");
+      }
       try { await logout(); } catch {}
       // Sur web, force un reload pour effacer tout l'état mémoire.
       if (Platform.OS === "web" && typeof window !== "undefined") {

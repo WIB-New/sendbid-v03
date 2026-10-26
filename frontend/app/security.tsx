@@ -65,7 +65,9 @@ export default function SecurityScreen() {
         if (!isWeb) showToast("Activée — Connexion biométrique activée. Vous pourrez vous connecter d'un simple toucher.", "success");
       } else {
         // Désactivation : on supprime le token local + serveur
-        try { await api.post("/auth/biometric-disable"); } catch {}
+        try { await api.post("/auth/biometric-disable"); } catch {
+          showToast("Désactivation distante échouée — la biométrie est coupée localement mais le token serveur reste actif.", "error");
+        }
         await secureDel(BIO_TOKEN_KEY);
         await AsyncStorage.setItem("biometric_enabled", "false");
         setBioEnabled(false);

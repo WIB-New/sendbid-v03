@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from fastapi import Depends, HTTPException, WebSocket, WebSocketDisconnect, Query
 
+from core.config import IS_PROD
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, get_user_from_token
 from core.manager import manager
@@ -441,6 +442,15 @@ async def accept_bid(transfer_id: str, body: BidIn, user: dict = Depends(get_cur
 
 @router.get("/{transfer_id}/bids")
 async def list_bids(transfer_id: str, user: dict = Depends(get_current_user)):
+    # Seul le propriétaire du transfert ou l'agent assigné peut voir les offres.
+    t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "user_id": 1, "agent_id": 1})
+    if not t:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if t.get("user_id") != user["id"] and not user.get("is_admin"):
+        # Agent assigné autorisé — on vérifie que c'est bien SON transfert.
+        agent = await db.agents.find_one({"user_id": user["id"]}, {"_id": 0, "id": 1})
+        if not agent or t.get("agent_id") != agent["id"]:
+            raise HTTPException(status_code=403, detail="Accès refusé")
     return await db.bids.find({"transfer_id": transfer_id}, {"_id": 0}).sort("bid_fee_percent", 1).to_list(50)
 
 
@@ -501,6 +511,8 @@ async def force_next_round(transfer_id: str, user: dict = Depends(get_current_us
 
 @router.post("/{transfer_id}/complete-mock")
 async def complete_mock(transfer_id: str, user: dict = Depends(get_current_user)):
+    if IS_PROD:
+        raise HTTPException(status_code=404, detail="Not found")
     t = await db.transfers.find_one({"id": transfer_id, "user_id": user["id"]}, {"_id": 0})
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")

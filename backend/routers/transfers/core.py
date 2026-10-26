@@ -149,9 +149,13 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
 @router.post("/confirm")
 async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(require_verified_user)):
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
-    draft = await db.transfer_drafts.find_one({"id": payload.draft_id, "user_id": user["id"]}, {"_id": 0})
+    # Consommer le draft ATOMIQUEMENT avant tout débit — un double-confirm
+    # (double-tap, retry réseau) ne débitera qu'une fois.
+    draft = await db.transfer_drafts.find_one_and_delete(
+        {"id": payload.draft_id, "user_id": user["id"]}, {"_id": 0}
+    )
     if not draft:
-        raise HTTPException(status_code=404, detail="Brouillon introuvable")
+        raise HTTPException(status_code=404, detail="Brouillon introuvable ou déjà utilisé")
 
     # Atomic conditional debit
     debited = await db.wallets.find_one_and_update(
@@ -205,8 +209,16 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
                 f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} en espèces. "
                 f"Retirez-le avec votre code dans l'onglet Transferts reçus.",
             )
-    await db.transfers.insert_one(transfer)
-    await db.transfer_drafts.delete_one({"id": draft["id"]})
+    try:
+        await db.transfers.insert_one(transfer)
+    except Exception:
+        # Rollback : recréditer le wallet si l'insert échoue après le débit.
+        await db.wallets.update_one(
+            {"user_id": user["id"]},
+            {"$inc": {"balance": draft["total_amount"]}},
+        )
+        logger.exception(f"[transfer] insert failed after debit — wallet refunded user={user['id']}")
+        raise
 
     # Cas 2 — bénéficiaire SANS compte : SMS avec code + lien de téléchargement.
     # (Envoyé aussi aux clients existants — le code y figure, utile hors-ligne.)
@@ -224,7 +236,12 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
 
 
 @router.post("/validate-code", dependencies=[Depends(rate_limit("transfer:validate-code", 12, 60))])
-async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_current_user)):
+async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_current_user)):
+    # Réservé aux agents PAYBID — le code de retrait expose les données du
+    # bénéficiaire ; un client authentifié ne doit pas pouvoir interroger
+    # n'importe quel code.
+    if user.get("role") not in ("agent", "super_agent", "agent_admin", "agent_controller") and not user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Accès réservé aux agents")
     """
     PAYBID agent helper: looks up an active transfer by withdrawal_code (10 digits)
     or by signed qr_token, and returns the minimum information needed to perform
@@ -260,9 +277,15 @@ async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_curre
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}:
         raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {t.get('status')})")
     # Strip out internal/sensitive fields
+    ben = dict(t.get("beneficiary") or {})
+    ben.pop("address", None)
+    ben.pop("po_box", None)
+    ben.pop("iban", None)
+    ben.pop("bank_account", None)
+    ben.pop("bic_swift", None)
     return {
         "id": t.get("id"),
-        "beneficiary": t.get("beneficiary"),
+        "beneficiary": ben,
         "destination_country": t.get("destination_country"),
         "destination_currency": t.get("destination_currency"),
         "receive_amount": t.get("receive_amount"),
