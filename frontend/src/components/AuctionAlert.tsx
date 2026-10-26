@@ -19,7 +19,8 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
 import CenteredModal from "./CenteredModal";
-import { api, wsUrl } from "../api";
+import { api, apiError, wsUrl } from "../api";
+import { showToast } from "../toastBus";
 import { useAuth } from "../store";
 import { useThemedPaybidColors } from "../themeContext";
 import { spacing, radii } from "../theme";
@@ -117,6 +118,33 @@ export default function AuctionAlert() {
     router.push("/paybid/(tabs)/auctions" as any);
   };
 
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const decline = async () => {
+    if (!invite || busy) return;
+    setBusy("decline");
+    try {
+      await api.post(`/agent/auctions/${invite.transfer_id}/decline`);
+    } catch {}
+    setBusy(null);
+    setInvite(null);
+  };
+
+  const accept = async () => {
+    if (!invite || busy) return;
+    setBusy("accept");
+    try {
+      await api.post(`/agent/auctions/${invite.transfer_id}/accept`);
+      setInvite(null);
+      router.push("/paybid/(tabs)/transfers" as any);
+    } catch (e: any) {
+      setBusy(null);
+      showToast(apiError(e), "error");
+      setInvite(null);
+      router.push("/paybid/(tabs)/auctions" as any);
+    }
+  };
+
   const comm = invite?.commission || {};
   const gainNet = comm.agent_net != null ? Number(comm.agent_net) : null;
 
@@ -174,6 +202,25 @@ export default function AuctionAlert() {
             </LinearGradient>
           </TouchableOpacity>
 
+          <View style={{ flexDirection: "row", gap: 8, width: "100%", marginTop: 8 }}>
+            <TouchableOpacity onPress={accept} disabled={!!busy} activeOpacity={0.85} style={{ flex: 1 }}>
+              <View style={[styles.cta2, { borderColor: paybidColors.status.success, backgroundColor: "transparent" }]}>
+                <Ionicons name="checkmark" size={16} color={paybidColors.status.success} />
+                <TText weight="extraBold" color={paybidColors.status.success} style={{ marginLeft: 6 }}>
+                  {busy === "accept" ? "…" : "Accepter"}
+                </TText>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={decline} disabled={!!busy} activeOpacity={0.85} style={{ flex: 1 }}>
+              <View style={[styles.cta2, { borderColor: paybidColors.status.error, backgroundColor: "transparent" }]}>
+                <Ionicons name="close" size={16} color={paybidColors.status.error} />
+                <TText weight="extraBold" color={paybidColors.status.error} style={{ marginLeft: 6 }}>
+                  {busy === "decline" ? "…" : "Décliner"}
+                </TText>
+              </View>
+            </TouchableOpacity>
+          </View>
+
           <TouchableOpacity onPress={() => setInvite(null)} style={{ marginTop: spacing.sm, padding: 8 }}>
             <TText variant="caption" weight="semiBold" color={paybidColors.neutrals.textTertiary}>Plus tard</TText>
           </TouchableOpacity>
@@ -199,4 +246,5 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4 },
   vipChip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: "rgba(245,158,11,0.12)" },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRadius: radii.xl },
+  cta2: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: radii.xl, borderWidth: 1.5 },
 });
