@@ -294,6 +294,73 @@ export default function PaybidTransferDetail() {
           </View>
         ) : null}
 
+        {/* ===== Action principale — remise à confirmer (AVANT les tabs :
+            c'est le but de l'écran, elle ne doit pas être masquée par la
+            timeline ni par le clavier) ===== */}
+        {canStart ? (
+          <Button
+            testID="paybid-detail-start"
+            title="Démarrer la livraison"
+            icon="play"
+            onPress={start}
+            loading={busy}
+            style={{ backgroundColor: paybidColors.primary.base, marginBottom: spacing.md }}
+          />
+        ) : null}
+        {canComplete ? (
+          <View
+            style={[
+              styles.box,
+              {
+                backgroundColor: colors.neutrals.surface,
+                borderColor: colors.status.success,
+                borderWidth: 1.5,
+                marginBottom: spacing.md,
+              },
+            ]}
+          >
+            <TText weight="extraBold" style={{ marginBottom: 8 }}>
+              Confirmer la remise
+            </TText>
+            <TText
+              variant="caption"
+              color={colors.neutrals.textSecondary}
+              style={{ marginBottom: 12 }}
+            >
+              Le bénéficiaire vous communique le code à 10 chiffres reçu par
+              l&apos;expéditeur.
+            </TText>
+            <Input
+              label="Code à 10 chiffres"
+              value={code}
+              onChangeText={setCode}
+              keyboardType="number-pad"
+              maxLength={10}
+              icon="keypad-outline"
+            />
+            {err ? (
+              <TText
+                color={paybidColors.status.error}
+                style={{ marginTop: 6 }}
+              >
+                {err}
+              </TText>
+            ) : null}
+            <Button
+              testID="paybid-detail-complete"
+              title="Valider et encaisser"
+              icon="checkmark"
+              onPress={complete}
+              loading={busy}
+              disabled={code.length < 6}
+              style={{
+                backgroundColor: paybidColors.status.success,
+                marginTop: 10,
+              }}
+            />
+          </View>
+        ) : null}
+
         {/* ===== Tabs ===== */}
         <View style={styles.tabRow}>
           <TouchableOpacity
@@ -463,73 +530,6 @@ export default function PaybidTransferDetail() {
             <Row label="Créé le" value={fmtDate(t.created_at)} />
           </View>
         )}
-
-        {/* ===== CTAs ===== */}
-        {canStart ? (
-          <Button
-            testID="paybid-detail-start"
-            title="Démarrer la livraison"
-            icon="play"
-            onPress={start}
-            loading={busy}
-            style={{
-              backgroundColor: paybidColors.primary.base,
-              marginTop: spacing.lg,
-            }}
-          />
-        ) : null}
-        {canComplete ? (
-          <View
-            style={[
-              styles.box,
-              {
-                backgroundColor: colors.neutrals.surface,
-                borderColor: colors.neutrals.border,
-                marginTop: spacing.md,
-              },
-            ]}
-          >
-            <TText weight="extraBold" style={{ marginBottom: 8 }}>
-              Confirmer la remise
-            </TText>
-            <TText
-              variant="caption"
-              color={colors.neutrals.textSecondary}
-              style={{ marginBottom: 12 }}
-            >
-              Le bénéficiaire vous communique le code à 10 chiffres reçu par
-              l&apos;expéditeur.
-            </TText>
-            <Input
-              label="Code à 10 chiffres"
-              value={code}
-              onChangeText={setCode}
-              keyboardType="number-pad"
-              maxLength={10}
-              icon="keypad-outline"
-            />
-            {err ? (
-              <TText
-                color={paybidColors.status.error}
-                style={{ marginTop: 6 }}
-              >
-                {err}
-              </TText>
-            ) : null}
-            <Button
-              testID="paybid-detail-complete"
-              title="Valider et encaisser"
-              icon="checkmark"
-              onPress={complete}
-              loading={busy}
-              disabled={code.length < 6}
-              style={{
-                backgroundColor: paybidColors.status.success,
-                marginTop: 10,
-              }}
-            />
-          </View>
-        ) : null}
 
         <View style={{ height: spacing.xxxl }} />
       </ScrollView>
