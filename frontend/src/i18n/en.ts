@@ -320,4 +320,8 @@ export default {
     theyReceive: "Recipient receives",
     deliveryTime: "Delivery time",
   },
+  tabs: {
+    home: "Home", wallet: "Wallet", transfers: "Transfers", profile: "Profile",
+    paybidHome: "Dashboard", paybidTransfers: "Transfers", paybidManagement: "Management", paybidProfile: "Profile",
+  },
 };

@@ -320,4 +320,8 @@ export default {
     theyReceive: "Le bénéficiaire reçoit",
     deliveryTime: "Délai de livraison",
   },
+  tabs: {
+    home: "Accueil", wallet: "Wallet", transfers: "Transferts", profile: "Profil",
+    paybidHome: "Tableau", paybidTransfers: "Transferts", paybidManagement: "Gestion", paybidProfile: "Profil",
+  },
 };
