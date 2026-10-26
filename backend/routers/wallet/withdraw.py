@@ -85,11 +85,32 @@ async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_u
     wallet = await db.wallets.find_one({"user_id": user["id"]})
     if amount <= 0 or wallet["balance"] < amount:
         raise HTTPException(status_code=400, detail="Solde insuffisant")
+    withdraw_id = gen_id()
     payload = {
         "type": "withdraw", "user_id": user["id"], "profile_id": user["profile_id"],
-        "amount": amount, "currency": wallet["currency"],
+        "amount": amount, "currency": wallet["currency"], "withdraw_id": withdraw_id,
         "exp": iso(now_utc() + timedelta(minutes=15)),
     }
-    return {"qr_token": sign_qr_payload(payload), "expires_at": payload["exp"], "amount": amount}
+    # Enregistrement PENDING — le client polle /wallet/cash-withdrawal/{id}
+    # pour basculer automatiquement vers l'écran succès quand l'agent remet
+    # les espèces. Le débit wallet reste effectué à la complétion (pas ici).
+    await db.cash_withdrawals.insert_one({
+        "id": withdraw_id, "user_id": user["id"], "profile_id": user["profile_id"],
+        "full_name": user.get("full_name"),
+        "amount": amount, "currency": wallet["currency"], "status": "PENDING",
+        "created_at": iso(now_utc()), "expires_at": payload["exp"],
+    })
+    return {"qr_token": sign_qr_payload(payload), "expires_at": payload["exp"], "amount": amount, "withdraw_id": withdraw_id}
+
+
+@router.get("/cash-withdrawal/{withdraw_id}")
+async def cash_withdrawal_status(withdraw_id: str, user: dict = Depends(get_current_user)):
+    """Statut d'un retrait espèces — polling client pendant l'affichage du QR."""
+    w = await db.cash_withdrawals.find_one(
+        {"id": withdraw_id, "user_id": user["id"]}, {"_id": 0}
+    )
+    if not w:
+        raise HTTPException(status_code=404, detail="Retrait introuvable")
+    return {"status": w.get("status"), "amount": w.get("amount"), "currency": w.get("currency")}
 
 

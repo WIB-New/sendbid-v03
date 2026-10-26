@@ -204,6 +204,12 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             reason=f"Retrait espèces wallet — client {decoded.get('profile_id', '')}",
             balance_after=fupd.get("balance"),
         )
+        # Marquer le retrait client COMPLETED (le client polle son statut)
+        if decoded.get("withdraw_id"):
+            await db.cash_withdrawals.update_one(
+                {"id": decoded["withdraw_id"], "user_id": client_id},
+                {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
+            )
         await _mark_token_used(code, "withdraw", client_id, agent["id"])
         await create_notification(client_id, "Retrait effectué",
                                   f"Votre retrait de {amount:.2f} {wallet.get('currency', 'EUR')} a été remis par l'agent.", "wallet")
@@ -236,10 +242,19 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             reason=f"Dépôt espèces wallet — client {decoded.get('profile_id', '')}",
             balance_after=(fupd or {}).get("balance"),
         )
-        await db.cash_deposits.update_many(
-            {"user_id": client_id, "amount": amount, "status": "PENDING"},
-            {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
-        )
+        # Marquer le dépôt : priorité au deposit_id embarqué dans le QR signé
+        # (plus fiable que le match par montant — deux dépôts du même montant
+        # ne doivent pas être marqués ensemble).
+        if decoded.get("deposit_id"):
+            await db.cash_deposits.update_one(
+                {"id": decoded["deposit_id"], "user_id": client_id},
+                {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
+            )
+        else:
+            await db.cash_deposits.update_many(
+                {"user_id": client_id, "amount": amount, "status": "PENDING"},
+                {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
+            )
         await _mark_token_used(code, "recharge", client_id, agent["id"])
         await create_notification(client_id, "Dépôt confirmé",
                                   f"Votre dépôt de {amount:.2f} {wallet.get('currency', 'EUR')} a été crédité par l'agent.", "wallet")

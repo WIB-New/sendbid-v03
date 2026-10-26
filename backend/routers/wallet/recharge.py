@@ -25,13 +25,13 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
         raise HTTPException(status_code=400, detail="Montant invalide")
     wallet = await db.wallets.find_one({"user_id": user["id"]})
     wallet_ccy = (wallet or {}).get("currency", "EUR")
+    deposit_id = gen_id()
     payload = {
         "type": "recharge", "user_id": user["id"], "profile_id": user["profile_id"],
-        "amount": amount, "currency": wallet_ccy,
+        "amount": amount, "currency": wallet_ccy, "deposit_id": deposit_id,
         "exp": iso(now_utc() + timedelta(minutes=15)),
     }
     # Persist a pending deposit record so the agent can list/validate
-    deposit_id = gen_id()
     await db.cash_deposits.insert_one({
         "id": deposit_id, "user_id": user["id"], "profile_id": user["profile_id"],
         "full_name": user.get("full_name"),
@@ -45,5 +45,17 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
         "amount": amount,
         "deposit_id": deposit_id,
     }
+
+
+@router.get("/cash-deposit/{deposit_id}")
+async def cash_deposit_status(deposit_id: str, user: dict = Depends(get_current_user)):
+    """Statut d'un dépôt espèces — le client polle pendant que le QR est affiché
+    pour basculer automatiquement en écran de succès quand l'agent encaisse."""
+    dep = await db.cash_deposits.find_one(
+        {"id": deposit_id, "user_id": user["id"]}, {"_id": 0}
+    )
+    if not dep:
+        raise HTTPException(status_code=404, detail="Dépôt introuvable")
+    return {"status": dep.get("status"), "amount": dep.get("amount"), "currency": dep.get("currency")}
 
 

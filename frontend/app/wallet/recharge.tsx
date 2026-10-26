@@ -12,6 +12,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
@@ -67,6 +68,7 @@ export default function Recharge() {
   // Cash QR — vrai flow backend
   const [cashQrToken, setCashQrToken] = useState<string | null>(null);
   const [cashQrExpiresAt, setCashQrExpiresAt] = useState<string | null>(null);
+  const [cashDepositId, setCashDepositId] = useState<string | null>(null);
   const [cashPinModal, setCashPinModal] = useState(false);
 
   useEffect(() => {
@@ -160,7 +162,34 @@ export default function Recharge() {
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
+  // Polling du dépôt espèces : tant que le QR est affiché, on vérifie toutes
+  // les 3 s si l'agent a encaissé → bascule automatique vers l'écran succès.
+  useEffect(() => {
+    if (!cashDepositId || paid) return;
+    let stopped = false;
+    const tick = async () => {
+      if (stopped) return;
+      try {
+        const { data } = await api.get(`/wallet/cash-deposit/${cashDepositId}`);
+        if (data?.status === "COMPLETED") {
+          stopped = true;
+          setCashQrToken(null);
+          setCashDepositId(null);
+          await refreshMe();
+          setPaid({ amount: Number(data.amount), currency: data.currency || walletCcy });
+          showToast(`+${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} crédités par l'agent`, "success");
+          return;
+        }
+        if (data?.status === "EXPIRED") { stopped = true; setCashQrToken(null); setErr("QR expiré — générez-en un nouveau."); return; }
+      } catch {}
+      if (!stopped) pollTimer.current = setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 3000);
+    return () => { stopped = true; clearTimeout(t); if (pollTimer.current) clearTimeout(pollTimer.current); };
+  }, [cashDepositId, paid]);
+
   const startCashQr = async () => {
+    setErr(null);
     setCashPinModal(true);
   };
 
@@ -176,6 +205,7 @@ export default function Recharge() {
       });
       setCashQrToken(data.qr_token);
       setCashQrExpiresAt(data.expires_at);
+      setCashDepositId(data.deposit_id || null);
       setCashPinModal(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };

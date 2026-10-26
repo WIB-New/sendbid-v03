@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
@@ -39,6 +39,32 @@ export default function Withdraw() {
   const [qr, setQr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const pollTimer = useRef<any>(null);
+
+  // Polling : tant que le QR de retrait est affiché, on vérifie si l'agent
+  // a remis les espèces → bascule automatique vers l'écran succès.
+  useEffect(() => {
+    if (!qr?.withdraw_id || qr._hideQr || completed) return;
+    let stopped = false;
+    const tick = async () => {
+      if (stopped) return;
+      try {
+        const { data } = await api.get(`/wallet/cash-withdrawal/${qr.withdraw_id}`);
+        if (data?.status === "COMPLETED") {
+          stopped = true;
+          setCompleted(true);
+          setQr(null);
+          await refreshMe();
+          showToast(`${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} remis par l'agent`, "success");
+          return;
+        }
+      } catch {}
+      if (!stopped) pollTimer.current = setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 3000);
+    return () => { stopped = true; clearTimeout(t); if (pollTimer.current) clearTimeout(pollTimer.current); };
+  }, [qr?.withdraw_id, qr?._hideQr, completed]);
 
   // === FORMULE DE FRAIS ===
   // - Cash    : 1% du montant (min 0,10 €)
@@ -202,10 +228,12 @@ export default function Withdraw() {
         </View>
       ) : null}
 
-      {qr && qr._hideQr ? (
+      {completed || (qr && qr._hideQr) ? (
         <View style={styles.successBox}>
           <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>Demande validée</TText>
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
+            {completed ? "Espèces remises par l'agent" : "Demande validée"}
+          </TText>
         </View>
       ) : null}
 
