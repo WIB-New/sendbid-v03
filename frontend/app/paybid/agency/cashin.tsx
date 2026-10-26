@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
+import { PinGate } from "../../../src/components/PinGate";
 import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
@@ -23,19 +24,35 @@ export default function PaybidAgencyCashin() {
   const [clientId, setClientId] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pinModal, setPinModal] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
-  const submit = async () => {
+  const submit = async (pin: string, transactionToken?: string) => {
+    if (busy) return;
     const n = parseFloat(amount.replace(",", "."));
-    if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
-    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
+    setErr(null);
     try {
-      await api.post("/agent/agency/cashin", { profile_id: clientId.trim().toUpperCase(), amount: n });
+      await api.post("/agent/agency/cashin", {
+        profile_id: clientId.trim().toUpperCase(), amount: n,
+        pin: pin || undefined, transaction_token: transactionToken,
+      });
+      setPinModal(false);
       showToast(`${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, "success");
       router.back();
     } catch (e: any) {
-      showToast(apiError(e), "error");
+      const msg = apiError(e);
+      setErr(msg);
+      showToast(msg, "error");
     } finally { setBusy(false); }
+  };
+
+  const openPin = () => {
+    const n = parseFloat(amount.replace(",", "."));
+    if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
+    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
+    setErr(null);
+    setPinModal(true);
   };
 
   return (
@@ -59,9 +76,19 @@ export default function PaybidAgencyCashin() {
           <View style={{ marginTop: 10 }}>
             <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
           </View>
-          <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
+          <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={openPin} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
         </View>
       </ScrollView>
+      <PinGate
+        visible={pinModal}
+        title="Confirmer l'encaissement"
+        subtitle={`Créditer le compte ${clientId.trim().toUpperCase()} — espèces reçues`}
+        onSuccess={() => {}}
+        returnPinToCaller={submit}
+        submitError={err}
+        onCancel={() => setPinModal(false)}
+        allowBiometric
+      />
     </SafeAreaView>
   );
 }

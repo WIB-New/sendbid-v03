@@ -78,9 +78,23 @@ export const useAuth = create<AuthState>((set, get) => ({
         const { data } = await api.get("/auth/me");
         set({ token, user: data.user, wallet: data.wallet, hydrated: true });
         return;
-      } catch {
-        await AsyncStorage.removeItem("sb_token");
-        await AsyncStorage.removeItem("sb_user");
+      } catch (e: any) {
+        // Ne JAMAIS déconnecter sur une erreur réseau/timeout/5xx :
+        // sinon l'utilisateur perd sa session à chaque micro-coupure.
+        // On ne purge la session QUE si le serveur répond 401 (token invalide).
+        const status = Number(e?.response?.status || 0);
+        if (status === 401) {
+          await AsyncStorage.removeItem("sb_token");
+          await AsyncStorage.removeItem("sb_user");
+        } else {
+          // Réseau KO → on restaure la session depuis le cache local.
+          // AppLockGate exigera quand même le PIN/biométrie pour la sécurité.
+          try {
+            const cached = JSON.parse(userStr);
+            set({ token, user: cached, hydrated: true });
+            return;
+          } catch {}
+        }
       }
     }
     set({ hydrated: true });
