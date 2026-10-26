@@ -57,7 +57,7 @@ type Props = {
    * Si fourni, le PIN saisi sera renvoyé au parent via onSuccess(pin) au lieu d'être vérifié par /auth/verify-pin.
    * Utile pour les endpoints (transfer/confirm, wallet/p2p…) qui acceptent déjà le PIN dans le payload.
    */
-  returnPinToCaller?: (pin: string, transactionToken?: string) => void;
+  returnPinToCaller?: (pin: string, transactionToken?: string) => void | Promise<void>;
   /**
    * Erreur renvoyée par l'endpoint du parent (solde insuffisant, destinataire
    * introuvable…). Sans cette prop, l'erreur s'affichait DERRIÈRE la modale et
@@ -124,7 +124,8 @@ export function PinGate({
         }
         const { data } = await api.post("/auth/biometric-verify", { biometric_token: biometricToken });
         if (returnPinToCaller) {
-          returnPinToCaller("", data.transaction_token);
+          // Même protection que submitPin : attendre la fin de l'appel parent
+          await Promise.resolve(returnPinToCaller("", data.transaction_token));
         } else {
           onSuccess();
         }
@@ -151,8 +152,11 @@ export function PinGate({
     setErr(null);
     try {
       if (returnPinToCaller) {
-        // Le caller veut le PIN en clair pour le passer à son propre endpoint
-        returnPinToCaller(pin);
+        // Le caller veut le PIN en clair pour le passer à son propre endpoint.
+        // IMPORTANT : on ATTEND la fin de son appel API — sinon le bouton
+        // "Valider" se réactivait immédiatement et un double-tap créait un
+        // double transfert (2 drafts, 2 débits wallet).
+        await Promise.resolve(returnPinToCaller(pin));
         setPin("");
         return;
       }

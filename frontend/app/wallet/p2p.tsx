@@ -70,6 +70,7 @@ export default function P2P() {
   const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient;
 
   const submit = async (pin: string, transactionToken?: string) => {
+    if (loading) return; // anti double-soumission
     setErr(null);
     if (!isFullyVerified(user)) {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);

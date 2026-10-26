@@ -24,7 +24,7 @@ export default function TransferStep3() {
   const user = useAuth((s) => s.user);
   const sendCcy = wallet?.currency || "EUR";
   const [pinModal, setPinModal] = useState(false);
-  const [, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
@@ -49,6 +49,7 @@ export default function TransferStep3() {
   const insufficient = !!wallet && wallet.balance < total;
 
   const confirm = async (pin: string, transactionToken?: string) => {
+    if (loading) return; // anti double-soumission (double-tap sur Valider)
     if (!isFullyVerified(user)) {
       setErr(FINANCIAL_OPS_BLOCKED_MSG);
       return;
