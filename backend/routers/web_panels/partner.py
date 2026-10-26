@@ -185,6 +185,66 @@ async def partner_disputes(request: Request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Requêtes de la zone — recharges trésorerie, avances, litiges
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/web/partner/requests", response_class=HTMLResponse)
+async def partner_requests(request: Request):
+    """Les requêtes remontées par les agents de la zone du partenaire :
+    demandes de réapprovisionnement caisse, avances plateforme, litiges ouverts."""
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    zones = _partner_zones(user)
+    agent_ids = [a["id"] async for a in db.agents.find(
+        {"country": {"$in": zones}} if zones else {}, {"id": 1}
+    ).limit(1000)]
+    scope = {"agent_id": {"$in": agent_ids}} if agent_ids else ({} if not zones else {"agent_id": {"$in": []}})
+
+    cash_reqs = await db.cash_recharge_requests.find(
+        {**scope, "status": {"$in": ["pending", "in_progress", "delivered"]}}, {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    loan_reqs = await db.loan_requests.find(scope, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+    # Litiges ouverts rattachés aux transferts de la zone
+    tr_scope = _transfers_scope(user)
+    transfer_ids = [t["id"] async for t in db.transfers.find(tr_scope, {"id": 1}).limit(500)] if tr_scope else []
+    open_disputes = await db.disputes.find(
+        {"transfer_id": {"$in": transfer_ids}, "status": {"$ne": "resolved"}} if transfer_ids else {"status": {"$ne": "resolved"}},
+        {"_id": 0},
+    ).sort("created_at", -1).to_list(100)
+
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="requests",
+        section_title="Requêtes de ma zone",
+        cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes,
+        zones=zones,
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Notifications émises vers les utilisateurs/agents de la zone
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/web/partner/notifications", response_class=HTMLResponse)
+async def partner_notifications(request: Request):
+    user = await _resolve_session("partner", request)
+    if not user:
+        return _login_page(request, "partner")
+    zones = _partner_zones(user)
+    user_ids = [u["id"] async for u in db.users.find(
+        {"country": {"$in": zones}} if zones else {}, {"id": 1}
+    ).limit(2000)]
+    q = {"user_id": {"$in": user_ids}} if user_ids else ({} if not zones else {"user_id": {"$in": []}})
+    items = await db.notifications.find(q, {"_id": 0}).sort("created_at", -1).to_list(150)
+    ctx = _panel_base_ctx(
+        request, "partner", user, section="notifications",
+        section_title="Notifications de ma zone",
+        notifications=items, zones=zones,
+    )
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Actions : approuver / suspendre / rejeter un agent de la zone
 # ─────────────────────────────────────────────────────────────────────────────
 @router.post("/web/partner/agents/{agent_id}/approve", response_class=HTMLResponse)

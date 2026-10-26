@@ -13,7 +13,9 @@
     <a href="{{ url_prefix }}/partner/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
     <a href="{{ url_prefix }}/partner/agencies" class="{% if section == 'agencies' %}active{% endif %}"><span class="nav-icon">🏦</span>Agences</a>
     <a href="{{ url_prefix }}/partner/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+    <a href="{{ url_prefix }}/partner/requests" class="{% if section == 'requests' %}active{% endif %}"><span class="nav-icon">🚨</span>Requêtes</a>
     <a href="{{ url_prefix }}/partner/disputes" class="{% if section == 'disputes' %}active{% endif %}"><span class="nav-icon">⚖️</span>Litiges</a>
+    <a href="{{ url_prefix }}/partner/notifications" class="{% if section == 'notifications' %}active{% endif %}"><span class="nav-icon">🔔</span>Notifications</a>
   {% else %}
     <a href="{{ url_prefix }}/{{ sr }}/users" class="{% if section == 'users' %}active{% endif %}"><span class="nav-icon">👥</span>Utilisateurs</a>
     <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
