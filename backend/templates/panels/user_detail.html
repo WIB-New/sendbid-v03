@@ -1,0 +1,226 @@
+{% extends 'panels/_base.html' %}
+{% block page_title %}Compte — {{ target.full_name or target.email }}{% endblock %}
+{% block page_subtitle %}Gestion complète du compte utilisateur.{% endblock %}
+
+{% block sidebar_nav %}
+  {% set sr = sidebar_role_path or role or 'admin' %}
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/transfers"><span class="nav-icon">💸</span>Transferts</a>
+  <a href="{{ url_prefix }}/{{ sr }}/requests"><span class="nav-icon">🚨</span>Requêtes</a>
+{% endblock %}
+
+{% block content %}
+  {% if flash %}
+    <div class="card" style="background:#D1FAE5; border-color:#A7F3D0; color:#065F46">✅ {{ flash }}</div>
+  {% endif %}
+
+  <!-- ═══ Fiche identité ═══ -->
+  <div class="card">
+    <div class="card-header"><h2>Informations du compte</h2>
+      <span class="pill pill-{{ 'success' if target.suspended == false or target.suspended is not defined else 'danger' }}">
+        {% if target.suspended %}SUSPENDU{% else %}ACTIF{% endif %}
+      </span>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; padding:16px">
+      <div><div class="lbl">Nom complet</div><div class="val">{{ target.full_name or '—' }}</div></div>
+      <div><div class="lbl">Email</div><div class="val">{{ target.email or '—' }} {% if target.email_verified %}<span class="pill pill-success">✓</span>{% endif %}</div></div>
+      <div><div class="lbl">Téléphone</div><div class="val">{{ target.phone or '—' }} {% if target.phone_verified %}<span class="pill pill-success">✓</span>{% endif %}</div></div>
+      <div><div class="lbl">Rôle</div><div class="val"><span class="pill pill-neutral">{{ target.role or 'user' }}</span></div></div>
+      <div><div class="lbl">KYC</div><div class="val">T{{ target.kyc_tier or 0 }} <span class="pill pill-{{ target.kyc_status }}">{{ target.kyc_status or 'pending' }}</span></div></div>
+      <div><div class="lbl">Pays</div><div class="val">{{ target.country or '—' }}</div></div>
+      <div><div class="lbl">Créé le</div><div class="val">{{ (target.created_at or '')[:19] }}</div></div>
+      <div><div class="lbl">ID</div><div class="val" style="font-family:monospace; font-size:12px">{{ target.id }}</div></div>
+      <div><div class="lbl">Solde wallet</div><div class="val" style="font-size:20px; font-weight:800">{{ '{:,.2f}'.format((wallet or {}).balance|default(0, true)).replace(',', ' ') }} {{ (wallet or {}).currency or 'EUR' }}</div></div>
+    </div>
+  </div>
+
+  <!-- ═══ Opérations sur le compte ═══ -->
+  <div class="card">
+    <div class="card-header"><h2>Opérations sur le compte</h2></div>
+    <div class="ops-grid">
+      <button class="op-btn" onclick="op('adjust')">💳<span>Ajuster le solde</span><small>Crédit / débit wallet</small></button>
+      <button class="op-btn" onclick="op('verify')">✅<span>Vérifications</span><small>Email / téléphone</small></button>
+      <button class="op-btn" onclick="op('kyc')">🛡️<span>KYC</span><small>Tier + statut</small></button>
+      <button class="op-btn" onclick="op('reset-pin')">🔑<span>Réinit. PIN</span><small>Efface — user le recrée</small></button>
+      <button class="op-btn" onclick="op('reset-pwd')">🔒<span>Réinit. MDP</span><small>Mot de passe temporaire</small></button>
+      <button class="op-btn warn" onclick="op('suspend')">⛔<span>{{ 'Réactiver' if target.suspended else 'Suspendre' }}</span><small>Blocage du compte</small></button>
+      {% if role == 'superadmin' %}
+      <button class="op-btn danger" onclick="op('delete')">🗑️<span>Supprimer</span><small>Action irréversible</small></button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ═══ Transferts récents ═══ -->
+  <div class="card">
+    <div class="card-header"><h2>Transferts récents ({{ transfers|length }})</h2></div>
+    <table>
+      <thead><tr><th>Réf</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for t in transfers %}
+          <tr>
+            <td><code>{{ (t.reference or t.id)[:10] }}</code></td>
+            <td><b>{{ t.send_amount }} {{ t.send_currency or 'EUR' }}</b></td>
+            <td><span class="pill pill-{{ 'success' if t.status == 'COMPLETED' else 'pending' if t.status in ['BIDDING','AGENT_ASSIGNED','PROCESSING'] else 'neutral' }}">{{ t.status }}</span></td>
+            <td style="color:var(--text-muted); font-size:12px">{{ (t.created_at or '')[:16] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4"><div class="empty">Aucun transfert.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══ Notifications envoyées ═══ -->
+  <div class="card">
+    <div class="card-header"><h2>Notifications envoyées ({{ notifs|length }})</h2></div>
+    <table>
+      <thead><tr><th>Titre</th><th>Message</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for n in notifs %}
+          <tr>
+            <td><b>{{ n.title or '—' }}</b></td>
+            <td style="font-size:12px; max-width:420px">{{ n.body or n.message or '—' }}</td>
+            <td style="color:var(--text-muted); font-size:12px">{{ (n.created_at or '')[:16] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3"><div class="empty">Aucune notification.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modale générique -->
+  <div id="modal-backdrop" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <h3 id="modal-title"></h3>
+      <p id="modal-sub" style="color:var(--text-muted); font-size:13px; margin:4px 0 14px"></p>
+      <div id="modal-body"></div>
+      <div id="modal-status" style="min-height:20px; font-size:13px; font-weight:600; margin-top:8px"></div>
+      <div style="display:flex; gap:8px; margin-top:10px">
+        <button class="btn" id="modal-ok">Valider</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-muted); margin-bottom:2px; }
+    .val { font-size:14px; font-weight:600; color:var(--text); }
+    .ops-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; padding:16px; }
+    .op-btn { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--surface); cursor:pointer; text-align:left; font-family:inherit; transition:transform .12s, box-shadow .12s; }
+    .op-btn:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(0,0,0,0.08); }
+    .op-btn span { font-size:14px; font-weight:700; }
+    .op-btn small { font-size:11px; color:var(--text-muted); }
+    .op-btn.warn { border-color:#F59E0B; }
+    .op-btn.danger { border-color:#DC2626; color:#DC2626; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
+    .modal-card { background:var(--surface); border-radius:16px; padding:24px; width:100%; max-width:460px; }
+    .modal-card h3 { font-size:17px; }
+    .modal-card label { display:block; font-size:12px; font-weight:600; margin:10px 0 4px; }
+    .modal-card input, .modal-card select { width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:14px; }
+  </style>
+
+  <script>
+    const API_BASE = window.location.origin + '/api';
+    const USER_ID = '{{ target.id }}';
+    let onOk = null;
+
+    function openModal(title, sub, html, cb) {
+      document.getElementById('modal-title').innerText = title;
+      document.getElementById('modal-sub').innerText = sub;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-status').innerText = '';
+      onOk = cb;
+      document.getElementById('modal-backdrop').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('modal-backdrop').style.display = 'none'; }
+    function setStatus(m, err) { const el = document.getElementById('modal-status'); el.innerText = m; el.style.color = err ? '#DC2626' : '#059669'; }
+    document.getElementById('modal-ok').onclick = () => { if (onOk) onOk(); };
+
+    async function apiCall(method, path, body) {
+      const r = await fetch(API_BASE + path, { method, headers: {'Content-Type':'application/json'}, credentials:'include', body: body ? JSON.stringify(body) : undefined });
+      let d = null; try { d = await r.json(); } catch(e) {}
+      if (!r.ok) throw new Error((d && (d.detail || d.error)) || 'HTTP ' + r.status);
+      return d;
+    }
+    const field = (id) => document.getElementById(id).value.trim();
+
+    function op(kind) {
+      if (kind === 'adjust') {
+        openModal('Ajuster le solde', 'Delta signé : +50.00 crédite, -20.50 débite.',
+          `<label>Montant</label><input type="number" id="f-delta" step="0.01" placeholder="0.00"/>
+           <label>Raison (visible par le client)</label><input id="f-reason" placeholder="ex: régularisation frais"/>`,
+          async () => {
+            try {
+              const delta = parseFloat(field('f-delta')); const reason = field('f-reason');
+              if (isNaN(delta) || !reason) return setStatus('Montant + raison obligatoires', true);
+              const res = await apiCall('POST', '/admin-ops/wallet/adjust', {user_id: USER_ID, delta, reason});
+              setStatus(`✅ ${res.old_balance} → ${res.new_balance} ${res.currency} — le client a été notifié.`);
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'verify') {
+        openModal('Vérifications', 'Marquer email et/ou téléphone comme vérifiés.',
+          `<label><input type="checkbox" id="f-email" style="width:auto"/> Email vérifié</label>
+           <label><input type="checkbox" id="f-phone" style="width:auto"/> Téléphone vérifié</label>`,
+          async () => {
+            try {
+              const ev = document.getElementById('f-email').checked;
+              const pv = document.getElementById('f-phone').checked;
+              if (!ev && !pv) return setStatus('Cochez au moins une case', true);
+              await apiCall('POST', '/admin-ops/verification/update', {user_id: USER_ID, email_verified: ev || null, phone_verified: pv || null});
+              setStatus('✅ Vérifications mises à jour — le client a été notifié.');
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'kyc') {
+        openModal('Mettre à jour KYC', 'Tier et statut de vérification d\u2019identité.',
+          `<label>Tier</label><select id="f-tier"><option value="0">T0</option><option value="1">T1</option><option value="2" selected>T2</option><option value="3">T3</option></select>
+           <label>Statut</label><select id="f-status"><option value="verified" selected>verified</option><option value="pending">pending</option><option value="rejected">rejected</option></select>
+           <label>Raison</label><input id="f-reason" placeholder="Décision KYC"/>`,
+          async () => {
+            try {
+              await apiCall('POST', '/admin-ops/kyc/update', {user_id: USER_ID, tier: parseInt(field('f-tier')), status: field('f-status'), reason: field('f-reason') || 'kyc review'});
+              setStatus('✅ KYC mis à jour.');
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'reset-pin') {
+        openModal('Réinitialiser le PIN', 'Le code PIN sera effacé — l\u2019utilisateur le recréera.',
+          `<label>Raison</label><input id="f-reason" placeholder="ex: PIN oublié"/>`,
+          async () => {
+            try {
+              await apiCall('POST', '/admin-ops/users/reset-pin', {user_id: USER_ID, reason: field('f-reason') || 'admin reset-pin'});
+              setStatus('✅ PIN effacé — le client a été notifié.');
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'reset-pwd') {
+        openModal('Réinitialiser le mot de passe', 'Un mot de passe temporaire sera généré (affiché une fois).',
+          `<label>Raison</label><input id="f-reason" placeholder="ex: compte bloqué"/>`,
+          async () => {
+            try {
+              const res = await apiCall('POST', '/admin-ops/users/reset-password', {user_id: USER_ID, reason: field('f-reason') || 'admin reset-pwd'});
+              setStatus('✅ MDP temporaire : ' + res.temporary_password + ' — communiquez-le, il ne sera plus affiché.');
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'suspend') {
+        openModal('{{ "Réactiver" if target.suspended else "Suspendre" }} le compte', '{{ "Le compte redeviendra actif." if target.suspended else "Le compte sera bloqué immédiatement." }}',
+          `<label>Raison</label><input id="f-reason" placeholder="ex: activité suspecte"/>`,
+          async () => {
+            try {
+              await apiCall('POST', '/admin-ops/user/update', {user_id: USER_ID, suspended: {{ 'false' if target.suspended else 'true' }}, reason: field('f-reason') || 'admin action'});
+              setStatus('✅ Statut mis à jour — le client a été notifié.');
+              setTimeout(() => location.reload(), 1200);
+            } catch(e) { setStatus(e.message, true); }
+          });
+      } else if (kind === 'delete') {
+        openModal('Supprimer le compte', 'Action irréversible — toutes les données seront effacées.',
+          `<label>Raison</label><input id="f-reason" placeholder="ex: demande RGPD"/>`,
+          async () => {
+            try {
+              await apiCall('DELETE', '/superadmin-ops/user/' + USER_ID + '?reason=' + encodeURIComponent(field('f-reason') || 'admin delete'));
+              setStatus('✅ Compte supprimé.');
+              setTimeout(() => window.location.href = '{{ url_prefix }}/{{ sidebar_role_path or role or "admin" }}/users', 1200);
+            } catch(e) { setStatus(e.message, true); }
+          });
+      }
+    }
+  </script>
+{% endblock %}

@@ -62,6 +62,33 @@ async def admin_users(request: Request):
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
+@router.get("/web/admin/users/{user_id}", response_class=HTMLResponse)
+async def admin_user_detail(request: Request, user_id: str):
+    """Page de gestion complète d'un compte : identité, wallet, actions
+    admin (crédit, KYC, PIN, MDP, suspension, suppression) + historiques."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    target = await db.users.find_one(
+        {"id": user_id},
+        {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0},
+    )
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    if isinstance(target.get("created_at"), _dt.datetime):
+        target["created_at"] = target["created_at"].isoformat()
+    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    transfers = await db.transfers.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
+    notifs = await db.notifications.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
+    ctx = _panel_base_ctx(
+        request, "admin", user, section="users",
+        section_title=f"Compte — {target.get('full_name') or target.get('email')}",
+        target=target, wallet=wallet, transfers=transfers, notifs=notifs,
+        flash=request.query_params.get("ok"),
+    )
+    return templates.TemplateResponse("panels/user_detail.html", ctx)
+
+
 @router.get("/web/admin/agents", response_class=HTMLResponse)
 async def admin_agents(request: Request):
     user = await _resolve_session("admin", request)
@@ -184,6 +211,13 @@ async def admin_credit_submit(request: Request, user_id: str = Form(...), amount
         "before": {"balance": old_balance}, "after": {"balance": new_balance},
         "reason": reason, "created_at": iso(now_utc()),
     })
+    # Notification claire au client — aucune opération silencieuse.
+    try:
+        from routers.notifications import create_notification
+        body = f"Votre compte a été crédité de {delta:,.2f} {currency} par l'équipe SENDBID. Motif : {reason}"
+        await create_notification(user_id, "Ajustement de votre compte", body, type_="wallet")
+    except Exception:
+        pass
     prefix = _url_prefix(request)
     return RedirectResponse(url=f"{prefix}/admin/users?credit=ok&user_id={user_id}", status_code=303)
 

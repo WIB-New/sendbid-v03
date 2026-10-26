@@ -146,15 +146,7 @@
               <td>T{{ u.kyc_tier or 0 }} <span class="pill pill-{{ u.kyc_status }}">{{ u.kyc_status or 'pending' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (u.created_at or '')[:10] }}</td>
               <td>
-                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ u.id }}">💳 Créditer</a>
-                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/verify?user_id={{ u.id }}">✓ Vérifier</a>
-                <button class="btn btn-sm" onclick="adminAction('kyc-update', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🛡️ KYC</button>
-                <button class="btn btn-sm" onclick="adminAction('reset-pin', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🔑 PIN</button>
-                <button class="btn btn-sm" onclick="adminAction('reset-pwd', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🔒 MDP</button>
-                <button class="btn btn-sm btn-warn" onclick="adminAction('suspend-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">⛔ Susp.</button>
-                {% if role == 'superadmin' %}
-                  <button class="btn btn-sm btn-danger" onclick="adminAction('delete-user', '{{ u.id }}', '{{ (u.full_name or u.email)|escape }}')">🗑️ Supp.</button>
-                {% endif %}
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/users/{{ u.id }}" style="font-weight:700">⚙️ Gérer</a>
               </td>
             </tr>
           {% else %}

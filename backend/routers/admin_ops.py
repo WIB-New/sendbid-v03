@@ -155,6 +155,13 @@ async def admin_kyc_update(payload: KycUpdateIn, user: dict = Depends(get_curren
     await db.users.update_one({"id": payload.user_id}, {"$set": {"kyc_tier": payload.tier, "kyc_status": payload.status}})
     await db.kyc.update_one({"user_id": payload.user_id}, {"$set": {"tier": payload.tier, "status": payload.status, "reviewed_by": user.get("id"), "reviewed_at": iso(now_utc())}}, upsert=True)
     await _log_action(user, "kyc.update", "user", payload.user_id, before=before, after={"kyc_tier": payload.tier, "kyc_status": payload.status}, reason=payload.reason)
+    try:
+        msg = ("Votre vérification d'identité a été approuvée (niveau T%d)." % payload.tier) if payload.status == "verified" \
+            else ("Votre vérification d'identité a été refusée. Motif : %s" % (payload.reason or "documents non conformes")) if payload.status == "rejected" \
+            else "Votre vérification d'identité est en cours de traitement."
+        await create_notification(payload.user_id, "Vérification d'identité (KYC)", msg, type_="kyc")
+    except Exception:
+        pass
     return {"ok": True, "tier": payload.tier, "status": payload.status}
 
 
@@ -176,6 +183,12 @@ async def admin_reset_pin(payload: CredentialResetIn, user: dict = Depends(get_c
         {"$set": {"pin_hash": None, "pin_attempts": 0, "pin_locked_until": None}},
     )
     await _log_action(user, "user.reset_pin", "user", payload.user_id, before={"had_pin": bool(target.get("pin_hash"))}, after={"pin_hash": None}, reason=payload.reason)
+    try:
+        await create_notification(payload.user_id, "Code PIN réinitialisé",
+                                  "Votre code PIN a été réinitialisé par l'équipe SENDBID. Vous devrez en créer un nouveau à votre prochaine action sensible.",
+                                  type_="security")
+    except Exception:
+        pass
     return {"ok": True, "pin_cleared": True}
 
 
@@ -200,6 +213,12 @@ async def admin_reset_password(payload: CredentialResetIn, user: dict = Depends(
     # Révoque les sessions actives pour forcer une reconnexion avec le temporaire
     await db.sessions.delete_many({"user_id": payload.user_id})
     await _log_action(user, "user.reset_password", "user", payload.user_id, after={"password_reset": True}, reason=payload.reason)
+    try:
+        await create_notification(payload.user_id, "Mot de passe réinitialisé",
+                                  "Votre mot de passe a été réinitialisé par l'équipe SENDBID. Un mot de passe temporaire vous a été communiqué — changez-le à votre prochaine connexion.",
+                                  type_="security")
+    except Exception:
+        pass
     return {"ok": True, "temporary_password": temp}
 
 
@@ -257,6 +276,13 @@ async def admin_user_update(payload: UserUpdateIn, user: dict = Depends(get_curr
         return {"ok": True, "unchanged": True}
     await db.users.update_one({"id": payload.user_id}, {"$set": updates})
     await _log_action(user, "user.update", "user", payload.user_id, before=before, after=updates, reason=payload.reason)
+    try:
+        if "suspended" in updates:
+            body = ("Votre compte a été suspendu par l'équipe SENDBID. Contactez le support si vous pensez qu'il s'agit d'une erreur."
+                    if updates["suspended"] else "Votre compte a été réactivé par l'équipe SENDBID. Bon retour !")
+            await create_notification(payload.user_id, "Statut de votre compte", body, type_="security")
+    except Exception:
+        pass
     return {"ok": True, "updated": list(updates.keys())}
 
 
@@ -298,6 +324,14 @@ async def admin_verification_update(payload: VerificationUpdateIn, user: dict = 
     if not updates:
         return {"ok": True, "unchanged": True, "email_verified": before.get("email_verified"), "phone_verified": before.get("phone_verified")}
     await db.users.update_one({"id": payload.user_id}, {"$set": updates})
+    try:
+        parts = [k.replace("_verified", "").capitalize() for k, v in updates.items() if v]
+        if parts:
+            await create_notification(payload.user_id, "Vérification de votre compte",
+                                      f"Votre {' et '.join(parts)} {'a été marqué' if len(parts) == 1 else 'ont été marqués'} comme vérifié par l'équipe SENDBID.",
+                                      type_="security")
+    except Exception:
+        pass
     await _log_action(
         user, "verification.update", "user", payload.user_id,
         before={"email_verified": before.get("email_verified"), "phone_verified": before.get("phone_verified")},
