@@ -153,6 +153,25 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     await db.bids.insert_one(dict(bid))
     # Broadcast : la nouvelle meilleure offre doit remonter chez les autres agents
     await manager.broadcast(transfer_id, {"event": "new_bid", "bid": clean_doc(dict(bid))})
+    # Notif expéditeur : 1ère offre OU nouveau record (frais à la baisse)
+    # — pas de spam : on ne notifie que les événements significatifs.
+    try:
+        is_first = current_best is None
+        is_new_best = not is_first
+        if is_first:
+            title, body = "Offre reçue !", (
+                f"{agent['full_name']} propose {payload.bid_fee_percent:.2f}% — "
+                f"d'autres offres peuvent suivre, la meilleure gagne."
+            )
+        elif is_new_best:
+            title, body = "Nouveau record !", (
+                f"{agent['full_name']} a baissé l'offre à {payload.bid_fee_percent:.2f}% "
+                f"(avant : {float(current_best['bid_fee_percent']):.2f}%) — vos frais diminuent."
+            )
+        if is_first or is_new_best:
+            await create_notification(transfer["user_id"], title, body, "auction")
+    except Exception:
+        pass  # notif best-effort — ne casse jamais l'enchère
     # Calculate commission breakdown for the agent UI confirmation
     company_commission_pct = 20.0  # company keeps 20% of agent's bid fee
     client_fee_amount = round(transfer.get("send_amount", 0) * payload.bid_fee_percent / 100, 2)
