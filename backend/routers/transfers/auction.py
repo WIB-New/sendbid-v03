@@ -363,6 +363,21 @@ async def assign_agent(transfer_id: str, bid_id: str, auto: bool = False):
     if not bid:
         return None
     agent = await db.agents.find_one({"id": bid["agent_id"]}, {"_id": 0})
+    # Enrichir le snapshot avec le compte utilisateur lié (profile_id,
+    # phone) — l'agent doc peut être partiel, l'utilisateur a ces infos.
+    agent_user = None
+    if agent and agent.get("user_id"):
+        agent_user = await db.users.find_one(
+            {"id": agent["user_id"]},
+            {"_id": 0, "profile_id": 1, "phone": 1, "email": 1, "full_name": 1},
+        )
+    if agent and agent_user:
+        agent = {
+            **agent,
+            "profile_id": agent.get("profile_id") or agent_user.get("profile_id"),
+            "phone": agent.get("phone") or agent_user.get("phone"),
+            "full_name": agent.get("full_name") or agent_user.get("full_name"),
+        }
     # Assignation ATOMIQUE : la condition status=BIDDING + agent_id absent
     # garantit qu'une seule assignation passe, même si deux chemins
     # (auto fin de round + acceptation manuelle) courent en même temps.
