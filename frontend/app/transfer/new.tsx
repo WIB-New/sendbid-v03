@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -73,6 +74,19 @@ export default function TransferStep1() {
   const [err, setErr] = useState<string | null>(null);
   // Taux croisé serveur (walletCcy → devise destination). null = pas encore chargé.
   const [fxRate, setFxRate] = useState<number | null>(null);
+
+  // Reset du formulaire quand on revient sans brouillon — le transfert
+  // précédent est terminé, les anciennes valeurs ne doivent pas réapparaître.
+  useFocusEffect(
+    useCallback(() => {
+      const d = useDraft.getState().draft;
+      if (!d) {
+        setSelectedBen(null); setBenQuery("");
+        setSendAmountStr(params.send_amount || ""); setReceiveAmountStr("");
+        setFeeInput(params.fee_percent || "1"); setErr(null);
+      }
+    }, [params.send_amount, params.fee_percent])
+  );
 
   // Suggestions dynamiques par préfixe nom/prénom (insensible casse)
   const benSuggestions = useMemo(() => {

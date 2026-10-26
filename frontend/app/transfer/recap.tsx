@@ -18,7 +18,6 @@ export default function TransferStep3() {
   const styles = makeStyles(colors);
   const router = useRouter();
   const draft = useDraft((s) => s.draft);
-  const patchDraft = useDraft((s) => s.patchDraft);
   const refreshMe = useAuth((s) => s.refreshMe);
   const wallet = useAuth((s) => s.wallet);
   const user = useAuth((s) => s.user);
@@ -78,8 +77,10 @@ export default function TransferStep3() {
         transaction_token: transactionToken,
       });
       await refreshMe();
-      patchDraft({ result: confirmed.data });
       setPinModal(false);
+      // Vider le brouillon : le transfert est créé, le formulaire ne doit
+      // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
+      useDraft.getState().clear();
       router.replace({ pathname: "/transfer/success", params: { transfer_id: confirmed.data.id } });
     } catch (e: any) {
       setErr(apiError(e));
