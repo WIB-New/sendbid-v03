@@ -1,16 +1,16 @@
 """Pydantic models for the Transfers package."""
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TransferDraftIn(BaseModel):
     destination_country: str
     destination_currency: str
     send_currency: Optional[str] = None  # Devise du wallet expéditeur (ex. EUR, XAF)
-    send_amount: float
-    receive_amount: float
-    fx_rate: float
-    fee_percent: float
+    send_amount: float = Field(gt=0, le=1_000_000)
+    receive_amount: float = Field(gt=0, le=1_000_000)
+    fx_rate: float = Field(gt=0, le=10_000)
+    fee_percent: float = Field(ge=0, le=10)
     delivery_mode: str
     beneficiary: dict
     delivery_details: Optional[dict] = None

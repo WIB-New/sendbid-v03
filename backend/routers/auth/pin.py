@@ -38,9 +38,11 @@ async def create_pin(payload: CreatePinIn, user: dict = Depends(get_current_user
 @router.post("/change-pin")
 async def change_pin(payload: ChangePinIn, user: dict = Depends(get_current_user)):
     # Identité vérifiée soit par le PIN actuel, soit par un token de transaction biométrique.
+    # Le pin_hash est retiré par get_current_user → re-fetch depuis Mongo.
     from core.deps import require_transaction_auth
-    if not user.get("pin_hash"):
-        raise HTTPException(status_code=401, detail="Code PIN actuel incorrect")
+    rec = await db.users.find_one({"id": user["id"]}, {"_id": 0, "pin_hash": 1})
+    if not (rec or {}).get("pin_hash"):
+        raise HTTPException(status_code=400, detail="Aucun code PIN défini — créez-en un d'abord")
     await require_transaction_auth(user["id"], payload.current_pin, payload.transaction_token)
     if len(payload.new_pin) != 6 or not payload.new_pin.isdigit():
         raise HTTPException(status_code=400, detail="Nouveau PIN invalide (6 chiffres exigés)")

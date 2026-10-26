@@ -186,6 +186,10 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
         raise HTTPException(status_code=404, detail="Code introuvable ou expiré")
     if tx.get("status") not in ("AGENT_ASSIGNED", "VIP_DELIVERY", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"):
         raise HTTPException(status_code=400, detail=f"Statut transfert incompatible: {tx.get('status')}")
+    # Seul l'agent ASSIGNE peut encaisser — sinon n'importe quel agent avec le
+    # code pourrait voler la commission du vrai agent assigné.
+    if tx.get("agent_id") and tx["agent_id"] != agent["id"]:
+        raise HTTPException(status_code=403, detail="Transfert assigné à un autre agent")
 
     # PIN de l'agent requis — payer un transfert = opération financière
     from core.deps import require_transaction_auth

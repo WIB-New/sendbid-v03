@@ -61,7 +61,9 @@ async def reset_password(payload: ResetPasswordIn):
 
 @router.post("/change-password")
 async def change_password(payload: ChangePasswordIn, user: dict = Depends(get_current_user)):
-    if not verify_password(payload.current_password, user["password_hash"]):
+    # password_hash est retiré par get_current_user → re-fetch depuis Mongo.
+    rec = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 1})
+    if not rec or not verify_password(payload.current_password, rec.get("password_hash") or ""):
         raise HTTPException(status_code=401, detail="Mot de passe actuel incorrect")
     if len(payload.new_password) < 8:
         raise HTTPException(status_code=400, detail="Au moins 8 caractères requis")

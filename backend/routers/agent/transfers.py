@@ -55,10 +55,14 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
         raise HTTPException(status_code=400, detail="Code invalide")
-    await db.transfers.update_one(
-        {"id": transfer_id},
+    # Passage COMPLETED ATOMIQUE : la condition status empêche un double paiement
+    # si deux appels concurrents arrivent (seul le premier passe).
+    upd = await db.transfers.find_one_and_update(
+        {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"]}},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}},
     )
+    if not upd:
+        raise HTTPException(status_code=409, detail="Transfert déjà complété")
     # v6 — Débit du cash_float agent en devise locale (espèces remises au bénéficiaire)
     from routers.agent_float import debit_agent_float_for_transfer
     ok, msg = await debit_agent_float_for_transfer(agent["id"], t)
