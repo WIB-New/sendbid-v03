@@ -18,6 +18,7 @@ from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
+from core.rate_limit import rate_limit
 from core.security import gen_id, verify_qr_payload
 from routers.notifications import create_notification
 from routers.agent_float import record_float_movement, _get_or_create_float
@@ -50,7 +51,7 @@ async def _mark_token_used(token: str, kind: str, user_id: str, agent_id: str):
     })
 
 
-@router.post("/scan/resolve")
+@router.post("/scan/resolve", dependencies=[Depends(rate_limit("agent:scan", 20, 60))])
 async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get_current_user)):
     """Détection automatique du type de code scanné par l'agent.
 

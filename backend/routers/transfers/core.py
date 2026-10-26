@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id, gen_withdrawal_code, sign_qr_payload, verify_qr_payload
+from core.rate_limit import rate_limit
 from routers.notifications import create_notification
 from services.phone import phone_match_digits, phones_match
 
@@ -222,7 +223,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     return clean_doc(dict(transfer))
 
 
-@router.post("/validate-code")
+@router.post("/validate-code", dependencies=[Depends(rate_limit("transfer:validate-code", 12, 60))])
 async def validate_code(payload: ValidateCodeIn, _user: dict = Depends(get_current_user)):
     """
     PAYBID agent helper: looks up an active transfer by withdrawal_code (10 digits)

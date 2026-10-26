@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
@@ -37,11 +38,11 @@ export default function TransferSuccess() {
   const copyCode = async () => {
     try {
       await Clipboard.setStringAsync(t.withdrawal_code || "");
-      if (Platform.OS === "web") (window as any).alert?.("Code copié dans le presse-papiers");
+      showToast("Code copié dans le presse-papiers", "success");
     } catch {
       // Fallback web : navigator.clipboard
       if (Platform.OS === "web" && (navigator as any)?.clipboard) {
-        try { await (navigator as any).clipboard.writeText(t.withdrawal_code || ""); (window as any).alert?.("Code copié"); } catch {}
+        try { await (navigator as any).clipboard.writeText(t.withdrawal_code || ""); showToast("Code copié", "success"); } catch {}
       }
     }
   };
@@ -164,11 +165,27 @@ export default function TransferSuccess() {
               testID="success-chat-fab"
               style={styles.smallBtn}
               onPress={async () => {
+                const { Linking } = require("react-native");
                 const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
-                const msg = `Bonjour ${t.beneficiary?.full_name || ""}, voici votre code de retrait SENDBID : ${t.withdrawal_code}. Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`;
-                if (Platform.OS !== "web" && phone) {
-                  const wa = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(msg)}`;
-                  try { const { Linking } = require("react-native"); await Linking.openURL(wa); return; } catch {}
+                const appUrl = "https://sendbid.51-195-109-156.sslip.io";
+                const pickupUrl = t.qr_token ? `${appUrl}/pickup?t=${t.qr_token}` : appUrl;
+                const msg = [
+                  `Bonjour ${t.beneficiary?.full_name || ""},`,
+                  ``,
+                  `${t.sender_snapshot?.full_name || "Un proche"} vous a envoyé ${Number(t.receive_amount).toFixed(0)} ${t.destination_currency || "XAF"} via SENDBID.`,
+                  ``,
+                  `Votre code de retrait : ${t.withdrawal_code}`,
+                  `Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`,
+                  ``,
+                  `Pour retirer vos espèces chez un agent PAYBID :`,
+                  `1. Téléchargez l'app SENDBID : ${appUrl}`,
+                  `2. Ou présentez directement ce code à l'agent`,
+                  ``,
+                  `Votre QR de retrait : ${pickupUrl}`,
+                ].join("\n");
+                // wa.me fonctionne partout (web + natif) — whatsapp:// échoue en navigateur
+                if (phone) {
+                  try { await Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`); return; } catch {}
                 }
                 try { await Share.share({ message: msg }); } catch {}
               }}
