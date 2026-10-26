@@ -74,12 +74,13 @@ export default function PaybidAccount() {
         api.get("/agent/float"),
         api.get("/agent/float/movements?limit=50"),
         api.get("/agent/transfers?limit=5"),
-        api.get("/agent/cash-recharge"),
-        api.get("/agent/me").catch(() => ({ data: null })),
+        api.get("/agent/cash-recharge", { __silent: true } as any).catch(() => ({ data: { items: [] } })),
+        api.get("/agent/me", { __silent: true } as any).catch(() => ({ data: null })),
       ];
-      // cashboxes/operations renvoient 403 pour un simple guichet — le catch absorbe
-      promises.push(api.get("/agent/agency/cashboxes").catch(() => ({ data: { cashboxes: [] } })));
-      promises.push(api.get("/agent/agency/operations?limit=200").catch(() => ({ data: { items: [] } })));
+      // cashboxes/operations renvoient 403 pour un simple guichet — le catch absorbe.
+      // __silent: empêche le toast d'erreur intercepteur (l'échec est attendu).
+      promises.push(api.get("/agent/agency/cashboxes", { __silent: true } as any).catch(() => ({ data: { cashboxes: [] } })));
+      promises.push(api.get("/agent/agency/operations?limit=200", { __silent: true } as any).catch(() => ({ data: { items: [] } })));
       const [floatR, movR, opR, reqR, meR, cashboxR, agencyOpsR] = await Promise.all(promises);
       if (meR?.data?.agent?.agent_type) setAgentType(meR.data.agent.agent_type);
       const items = floatR.data?.items || [];
