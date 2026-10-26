@@ -20,6 +20,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
+import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
@@ -53,6 +54,7 @@ export default function DeclareCashScreen() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pinModal, setPinModal] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   // v9 — Détail du mouvement sélectionné (item 8 — clic sur chaque mouvement)
   const [detail, setDetail] = useState<FloatTx | null>(null);
@@ -96,12 +98,18 @@ export default function DeclareCashScreen() {
   const totalCredits = hist.filter((t) => ["declare", "recharge", "cashin"].includes(t.type)).reduce((s, t) => s + Math.abs(t.amount), 0);
   const totalEncours = Number(data?.float_account?.loan_balance || 0); // facilité caisse
 
-  const submitDeclaration = async () => {
+  const submitDeclaration = () => {
     const v = parseFloat((amount || "").replace(",", "."));
     if (!v || v <= 0) { showToast("Montant invalide", "error"); return; }
+    setPinModal(true); // PIN obligatoire — déclaration de caisse
+  };
+
+  const doDeclare = async (pin: string, transactionToken?: string) => {
+    const v = parseFloat((amount || "").replace(",", "."));
     setBusy(true);
     try {
-      await api.post("/agent/float/declare", { amount: v, note });
+      await api.post("/agent/float/declare", { amount: v, note, pin: pin || undefined, transaction_token: transactionToken });
+      setPinModal(false);
       setAmount(""); setNote(""); setShowDeclareForm(false);
       await load();
       showToast(`${v.toFixed(2)} ${data.currency} ajoutés à votre caisse.`, "success");
@@ -238,6 +246,15 @@ export default function DeclareCashScreen() {
           </View>
         </View>
       ) : null}
+      <PinGate
+        visible={pinModal}
+        title="Déclarer la caisse"
+        subtitle="Confirmez la déclaration avec votre empreinte ou votre code PIN"
+        returnPinToCaller={(pin: string, transactionToken?: string) => doDeclare(pin, transactionToken)}
+        onSuccess={() => {}}
+        onCancel={() => setPinModal(false)}
+        allowBiometric
+      />
     </SafeAreaView>
   );
 }

@@ -28,21 +28,36 @@ export default function PaybidAuctions() {
   const [wsAlive, setWsAlive] = useState(false);
   const [commissionMsg, setCommissionMsg] = useState<string | null>(null);
   const [pinBidOpen, setPinBidOpen] = useState(false);
+  const [pendingAccept, setPendingAccept] = useState(false);
   const [busyAct, setBusyAct] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
   const act = async (kind: "accept" | "decline") => {
     if (!bidOpen || busyAct) return;
+    if (kind === "accept") { setPinBidOpen(true); setPendingAccept(true); return; } // PIN requis
     setBusyAct(kind);
     setErr(null);
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/${kind}`);
+      await api.post(`/agent/auctions/${bidOpen.id}/decline`);
       setBidOpen(null);
-      if (kind === "accept") {
-        setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
-      } else {
-        load();
-      }
+      load();
+    } catch (e: any) {
+      setErr(apiError(e));
+    } finally {
+      setBusyAct(null);
+    }
+  };
+
+  // Appelé après validation PIN — acceptation directe de l'offre
+  const doAccept = async () => {
+    if (!bidOpen || busyAct) return;
+    setPendingAccept(false);
+    setBusyAct("accept");
+    setErr(null);
+    try {
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`);
+      setBidOpen(null);
+      setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
@@ -100,6 +115,7 @@ export default function PaybidAuctions() {
   }, [token, load]);
 
   const submitBid = async () => {
+    if (busyAct) return;
     setErr(null);
     try {
       // === CAP DUR CÔTÉ CLIENT ===
@@ -274,7 +290,7 @@ export default function PaybidAuctions() {
         visible={pinBidOpen}
         title="Confirmer votre offre"
         subtitle="Cette enchère vous engage — confirmez avec votre empreinte ou votre code PIN"
-        onSuccess={() => { setPinBidOpen(false); submitBid(); }}
+        onSuccess={() => { setPinBidOpen(false); pendingAccept ? doAccept() : submitBid(); }}
         onCancel={() => setPinBidOpen(false)}
         allowBiometric
       />

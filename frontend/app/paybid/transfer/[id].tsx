@@ -25,6 +25,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
+import { PinGate } from "../../../src/components/PinGate";
 import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -100,6 +101,7 @@ export default function PaybidTransferDetail() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [pinModal, setPinModal] = useState(false);
 
   const load = async () => {
     try {
@@ -124,15 +126,18 @@ export default function PaybidTransferDetail() {
       setBusy(false);
     }
   };
-  const complete = async () => {
+  const complete = () => setPinModal(true); // PIN obligatoire — remise d'espèces
+
+  const doComplete = async (pin: string, transactionToken?: string) => {
     setBusy(true);
     setErr(null);
     try {
       const { data } = await api.post(`/agent/transfers/${id}/complete`, {
-        code,
+        code, pin: pin || undefined, transaction_token: transactionToken,
       });
+      setPinModal(false);
       showToast(
-        `Transfert terminé — +${data.earned_eur.toFixed(2)} ${data.currency || "EUR"} gagnés`,
+        `Transfert terminé — +${Number(data?.earned_eur ?? 0).toFixed(2)} ${data.currency || "EUR"} gagnés`,
         "success"
       );
       router.back();
@@ -352,7 +357,7 @@ export default function PaybidTransferDetail() {
               icon="checkmark"
               onPress={complete}
               loading={busy}
-              disabled={code.length < 6}
+              disabled={code.length < 10 || busy}
               style={{
                 backgroundColor: paybidColors.status.success,
                 marginTop: 10,
@@ -533,6 +538,17 @@ export default function PaybidTransferDetail() {
 
         <View style={{ height: spacing.xxxl }} />
       </ScrollView>
+
+      <PinGate
+        visible={pinModal}
+        title="Confirmer la remise"
+        subtitle="Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+        returnPinToCaller={(pin: string, transactionToken?: string) => doComplete(pin, transactionToken)}
+        onSuccess={() => {}}
+        onCancel={() => setPinModal(false)}
+        submitError={err}
+        allowBiometric
+      />
     </View>
   );
 }
