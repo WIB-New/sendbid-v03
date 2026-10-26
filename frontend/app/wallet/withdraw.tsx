@@ -215,6 +215,7 @@ export default function Withdraw() {
         subtitle={`Confirmez le retrait de ${amount} ${walletCcy} avec votre empreinte ou votre PIN`}
         onSuccess={() => {}}
         returnPinToCaller={submit}
+        submitError={err}
         onCancel={() => setPinModal(false)}
         allowBiometric
       />

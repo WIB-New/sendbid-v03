@@ -409,6 +409,7 @@ export default function Recharge() {
         subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
         onSuccess={() => {}}
         returnPinToCaller={capturePaypal}
+        submitError={err}
         onCancel={() => setPplPinModal(false)}
         allowBiometric
       />
@@ -420,6 +421,7 @@ export default function Recharge() {
         subtitle="Confirmez avec votre empreinte ou votre PIN pour générer le QR sécurisé"
         onSuccess={() => {}}
         returnPinToCaller={confirmCashQr}
+        submitError={err}
         onCancel={() => setCashPinModal(false)}
         allowBiometric
       />

@@ -398,6 +398,7 @@ export default function PaymentMethods() {
         subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pickedProvider?.name || "ce portefeuille"}`}
         onSuccess={() => {}}
         returnPinToCaller={confirmMomoWithPin}
+        submitError={momoPinErr}
         onCancel={() => setMomoPinModal(false)}
         allowBiometric
       />

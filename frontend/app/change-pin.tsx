@@ -58,6 +58,7 @@ export default function ChangePin() {
         subtitle="Empreinte digitale, Face ID ou votre PIN actuel"
         onSuccess={() => {}}
         returnPinToCaller={submit}
+        submitError={err}
         onCancel={() => setGateOpen(false)}
         allowBiometric
       />

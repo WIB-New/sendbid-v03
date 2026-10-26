@@ -116,6 +116,7 @@ export default function BankTransfer() {
         subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} ${wallet?.currency || "EUR"}`}
         onSuccess={() => {}}
         returnPinToCaller={submitWithPin}
+        submitError={err}
         onCancel={() => setPinOpen(false)}
       />
     </Screen>

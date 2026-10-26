@@ -10,6 +10,7 @@ import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
@@ -87,7 +88,9 @@ export default function P2P() {
       setPinModal(false);
       setSuccess({ amount: sendAmt, balance: data.new_balance });
     } catch (e: any) {
-      setErr(apiError(e));
+      const msg = apiError(e);
+      setErr(msg);
+      showToast(msg, "error");
     } finally {
       setLoading(false);
     }
@@ -230,7 +233,7 @@ export default function P2P() {
             testID="p2p-send"
             title={canSend ? `Envoyer ${sendAmt.toFixed(2)} ${walletCcy}` : "Envoyer"}
             icon="paper-plane"
-            onPress={() => setPinModal(true)}
+            onPress={() => { setErr(null); setPinModal(true); }}
             disabled={!canSend}
             style={{ marginTop: spacing.lg }}
           />
@@ -280,6 +283,7 @@ export default function P2P() {
         subtitle={`Envoyer ${sendAmt.toFixed(2)} ${walletCcy} à ${recipientName || recipient}`}
         onSuccess={() => {}}
         returnPinToCaller={submit}
+        submitError={err}
         onCancel={() => setPinModal(false)}
         allowBiometric
       />

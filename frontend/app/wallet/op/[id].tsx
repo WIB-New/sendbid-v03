@@ -63,7 +63,7 @@ export default function WalletOperationDetail() {
   const isIncoming = useMemo(() => tx ? INCOMING_TYPES.includes(tx.type) : false, [tx]);
   const amount = Number(tx?.amount || 0);
   const txCcy = tx?.currency || transfer?.send_currency || transfer?.source_currency || "EUR";
-  const counterpart = transfer?.beneficiary?.full_name || tx?.counterpart_name || tx?.peer_name || (isIncoming ? "Recharge SENDBID" : "SENDBID");
+  const counterpart = transfer?.beneficiary?.full_name || tx?.counterparty || tx?.counterpart_name || tx?.peer_name || (isIncoming ? "SENDBID" : "SENDBID");
   const txCategory = useMemo(() => {
     if (!tx) return "Général";
     // Libellé métier fourni par le backend (propre, FR) — prioritaire
@@ -303,17 +303,26 @@ export default function WalletOperationDetail() {
             ) : (
               <>
                 <KV label="Type" value={txCategory} />
+                <KV label={isIncoming ? "Expéditeur" : "Destinataire"} value={counterpart} />
+                {tx?.note ? <KV label="Note" value={tx.note} /> : null}
+                {tx?.counterpart_currency && tx?.counterpart_currency !== tx?.currency && tx?.counterpart_amount ? (
+                  <KV label="Contrepartie reçue" value={`${Number(tx.counterpart_amount).toFixed(2)} ${tx.counterpart_currency}`} />
+                ) : null}
                 <KV label="Référence" value={tx.id.slice(0, 8).toUpperCase()} />
                 <KV label="Date" value={fmtDate(tx.created_at)} />
                 <KV label="Statut" value={tx.status || "—"} />
               </>
             )}
 
-            {/* === Actions exclusives à l'onglet Informations === */}
-            <TouchableOpacity onPress={shareWithBen} style={styles.linkRow}>
-              <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
-              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
-            </TouchableOpacity>
+            {/* === Actions exclusives à l'onglet Informations ===
+                "Partager avec le bénéficiaire" n'a de sens que pour l'EXPÉDITEUR —
+                le destinataire d'un P2P entrant ne doit pas voir cette option. */}
+            {!isIncoming ? (
+              <TouchableOpacity onPress={shareWithBen} style={styles.linkRow}>
+                <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
+                <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
+              </TouchableOpacity>
+            ) : null}
             {transfer ? (
               <TouchableOpacity onPress={downloadPdf} style={styles.pdfBtn} testID="download-pdf">
                 <Ionicons name="download-outline" size={18} color={colors.primary.base} />

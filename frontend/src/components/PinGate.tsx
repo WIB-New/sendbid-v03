@@ -58,6 +58,13 @@ type Props = {
    * Utile pour les endpoints (transfer/confirm, wallet/p2p…) qui acceptent déjà le PIN dans le payload.
    */
   returnPinToCaller?: (pin: string, transactionToken?: string) => void;
+  /**
+   * Erreur renvoyée par l'endpoint du parent (solde insuffisant, destinataire
+   * introuvable…). Sans cette prop, l'erreur s'affichait DERRIÈRE la modale et
+   * l'utilisateur ne la voyait qu'en fermant — maintenant elle s'affiche dans la
+   * modale là où il regarde.
+   */
+  submitError?: string | null;
 };
 
 export function PinGate({
@@ -68,6 +75,7 @@ export function PinGate({
   onCancel,
   allowBiometric = true,
   returnPinToCaller,
+  submitError,
 }: Props) {
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
@@ -192,10 +200,13 @@ export function PinGate({
             <PINPad pin={pin} onChange={setPin} testIDPrefix="pingate" />
           </View>
 
-          {err ? (
-            <TText variant="caption" color={colors.status.error} align="center" style={{ marginTop: spacing.sm }}>
-              {err}
-            </TText>
+          {err || submitError ? (
+            <View style={{ marginTop: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12 }}>
+              <Ionicons name="alert-circle" size={15} color={colors.status.error} />
+              <TText variant="caption" color={colors.status.error} align="center" style={{ flexShrink: 1 }}>
+                {err || submitError}
+              </TText>
+            </View>
           ) : null}
 
           {noPin ? (

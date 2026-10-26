@@ -20,6 +20,7 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id, verify_qr_payload
 from routers.notifications import create_notification
+from routers.agent_float import record_float_movement, _get_or_create_float
 
 from . import router
 from .agency import _get_agent
@@ -168,22 +169,40 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
         )
         if not upd:
             raise HTTPException(status_code=400, detail="Solde client insuffisant pour ce retrait.")
+        # Débit ATOMIQUE de la caisse agent — l'agent remet physiquement les
+        # espèces, son float doit donc baisser (et on refuse s'il n'a pas
+        # assez de caisse). Rollback du wallet client si échec.
+        currency = wallet.get("currency") or agent.get("currency", "XOF")
+        fupd = await db.agent_floats.find_one_and_update(
+            {"agent_id": agent["id"], "currency": currency, "balance": {"$gte": amount}},
+            {"$inc": {"balance": -amount}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+        if not fupd:
+            await db.wallets.update_one(
+                {"user_id": client_id},
+                {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            )
+            cur = await _get_or_create_float(agent["id"], currency)
+            raise HTTPException(
+                status_code=400,
+                detail=f"Caisse insuffisante : {cur['balance']:.0f} {currency} disponibles, {amount:.0f} requis.",
+            )
         await db.wallet_tx.insert_one({
             "id": gen_id(), "user_id": client_id, "wallet_id": wallet["id"],
             "type": "withdraw_cash_agent", "amount": -amount, "amount_signed": -amount,
-            "currency": wallet.get("currency", "EUR"),
+            "currency": currency,
             "counterparty": agent.get("full_name") or "Agent PAYBID",
             "note": "Retrait espèces chez agent PAYBID",
             "status": "completed", "created_at": iso(now_utc()),
         })
-        # L'agent a avancé les espèces → mouvement de caisse négatif
-        await db.agent_float_movements.insert_one({
-            "id": gen_id(), "agent_id": agent["id"],
-            "type": "wallet_withdraw", "amount_signed": -amount,
-            "currency": decoded.get("currency") or agent.get("currency", "XOF"),
-            "reason": f"Retrait wallet client {decoded.get('profile_id', '')}",
-            "created_at": iso(now_utc()),
-        })
+        # Mouvement de caisse négatif, tracé dans le float de l'agent
+        await record_float_movement(
+            agent_id=agent["id"], movement_type="wallet_withdraw",
+            amount_signed=-amount, currency=currency,
+            reason=f"Retrait espèces wallet — client {decoded.get('profile_id', '')}",
+            balance_after=fupd.get("balance"),
+        )
         await _mark_token_used(code, "withdraw", client_id, agent["id"])
         await create_notification(client_id, "Retrait effectué",
                                   f"Votre retrait de {amount:.2f} {wallet.get('currency', 'EUR')} a été remis par l'agent.", "wallet")
@@ -202,13 +221,20 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             "note": "Dépôt espèces chez agent PAYBID",
             "status": "completed", "created_at": iso(now_utc()),
         })
-        await db.agent_float_movements.insert_one({
-            "id": gen_id(), "agent_id": agent["id"],
-            "type": "wallet_recharge", "amount_signed": amount,
-            "currency": decoded.get("currency") or agent.get("currency", "XOF"),
-            "reason": f"Dépôt wallet client {decoded.get('profile_id', '')}",
-            "created_at": iso(now_utc()),
-        })
+        # L'agent a reçu les espèces du client → sa caisse augmente
+        currency = decoded.get("currency") or wallet.get("currency") or agent.get("currency", "XOF")
+        await _get_or_create_float(agent["id"], currency)
+        fupd = await db.agent_floats.find_one_and_update(
+            {"agent_id": agent["id"], "currency": currency},
+            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+        await record_float_movement(
+            agent_id=agent["id"], movement_type="wallet_recharge",
+            amount_signed=amount, currency=currency,
+            reason=f"Dépôt espèces wallet — client {decoded.get('profile_id', '')}",
+            balance_after=(fupd or {}).get("balance"),
+        )
         await db.cash_deposits.update_many(
             {"user_id": client_id, "amount": amount, "status": "PENDING"},
             {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},

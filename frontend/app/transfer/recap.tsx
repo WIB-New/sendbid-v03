@@ -25,7 +25,7 @@ export default function TransferStep3() {
   const sendCcy = wallet?.currency || "EUR";
   const [pinModal, setPinModal] = useState(false);
   const [, setLoading] = useState(false);
-  const [, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
 
@@ -188,6 +188,7 @@ export default function TransferStep3() {
         subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
         onSuccess={() => {}}
         returnPinToCaller={confirm}
+        submitError={err}
         onCancel={() => setPinModal(false)}
         allowBiometric
       />

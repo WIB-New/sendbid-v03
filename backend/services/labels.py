@@ -22,6 +22,8 @@ WALLET_LABELS = {
     "p2p": "Virement entre comptes",
     "withdraw": "Retrait de fonds",
     "withdraw_bank": "Retrait bancaire",
+    "withdraw_cash_agent": "Retrait espèces chez agent",
+    "recharge_cash_agent": "Dépôt espèces chez agent",
     "transfer": "Transfert international",
     "transfer_debit": "Transfert international",
     "escrow_debit": "Transfert international (séquestre)",
@@ -54,6 +56,8 @@ MOVEMENT_LABELS = {
     "replenishment": "Réapprovisionnement",
     "loan": "Avance plateforme",
     "float_deposit": "Versement de caisse",
+    "wallet_withdraw": "Remise espèces (retrait wallet)",
+    "wallet_recharge": "Encaissement espèces (recharge wallet)",
 }
 
 
@@ -101,6 +105,10 @@ def tx_description(tx: Dict[str, Any]) -> str:
         return f"Recharge de {amount} sur votre portefeuille"
     if t in ("withdraw", "withdraw_bank"):
         return f"Retrait de {amount} depuis votre portefeuille"
+    if t == "withdraw_cash_agent":
+        return f"Retrait de {amount} en espèces remis par {counterparty or 'un agent PAYBID'}"
+    if t == "recharge_cash_agent":
+        return f"Dépôt de {amount} en espèces encaissé par {counterparty or 'un agent PAYBID'}"
     if note:
         return note
     label = tx_label(tx)
@@ -127,6 +135,10 @@ def movement_description(mv: Dict[str, Any]) -> str:
         return f"Encaissement de {amount} auprès d'un client"
     if t == "agency_cashout":
         return f"Décaissement de {amount} au profit d'un client"
+    if t == "wallet_withdraw":
+        return f"Remise de {amount} en espèces à un client (retrait wallet)"
+    if t == "wallet_recharge":
+        return f"Encaissement de {amount} en espèces d'un client (recharge wallet)"
     if t == "settlement":
         return f"Versement de {amount} au siège" + (f" — {reason}" if reason else "")
     if t == "adjustment":
