@@ -38,6 +38,27 @@ function fmt(iso?: string) {
   return iso ? new Date(iso).toLocaleString("fr-FR") : undefined;
 }
 
+/** Même helper que la vue agent PAYBID : ouvre tel / whatsapp vers un numéro. */
+const openExternal = async (kind: "phone" | "whatsapp", target?: string) => {
+  if (!target) { showToast("Numéro de l'agent indisponible", "error"); return; }
+  let url = "";
+  if (kind === "phone") url = `tel:${target}`;
+  else {
+    const clean = target.replace(/[^\d+]/g, "");
+    url = Platform.OS === "web"
+      ? `https://wa.me/${clean.replace("+", "")}`
+      : `whatsapp://send?phone=${clean.replace("+", "")}`;
+  }
+  try {
+    const ok = await Linking.canOpenURL(url);
+    if (ok) await Linking.openURL(url);
+    else if (kind === "whatsapp") await Linking.openURL(`https://wa.me/${target.replace(/[^\d]/g, "")}`);
+    else showToast("Impossible d'ouvrir ce lien", "error");
+  } catch {
+    showToast("Impossible d'ouvrir cette action", "error");
+  }
+};
+
 /**
  * v7 — Résolveur de timestamp robuste.
  * Le backend n'expose pas tous les champs (`paid_at`, `notified_at`…) et utilise
@@ -340,6 +361,27 @@ export default function TransferDetail() {
           ) : null}
         </View>
 
+        {/* ===== Contacter l'agent — mêmes canaux que la vue agent PAYBID
+            (Appeler / WhatsApp / Chat interne). Visibles dès qu'un agent est assigné. */}
+        {mode === "cash" && tx.agent_snapshot ? (
+          <View style={styles.contactRow}>
+            <ContactBtn
+              icon="call" label="Appeler" color={colors.primary.base}
+              disabled={!tx.agent_snapshot?.phone}
+              onPress={() => openExternal("phone", tx.agent_snapshot?.phone)}
+            />
+            <ContactBtn
+              icon="logo-whatsapp" label="WhatsApp" color="#25D366"
+              disabled={!tx.agent_snapshot?.phone}
+              onPress={() => openExternal("whatsapp", tx.agent_snapshot?.phone)}
+            />
+            <ContactBtn
+              icon="chatbubble-ellipses" label="Chat" color={colors.status.info}
+              onPress={() => router.push(`/chat/${tx.id}` as any)}
+            />
+          </View>
+        ) : null}
+
         {/* Financial details */}
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionTitle}>
           FINANCIER
@@ -427,6 +469,20 @@ export default function TransferDetail() {
   );
 }
 
+function ContactBtn({ icon, label, color, onPress, disabled }: { icon: any; label: string; color: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.85}
+      style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: color, paddingVertical: 12, borderRadius: radii.lg, gap: 6, opacity: disabled ? 0.4 : 1 }}
+    >
+      <Ionicons name={icon} size={16} color="white" />
+      <TText variant="label" weight="extraBold" color="white">{label}</TText>
+    </TouchableOpacity>
+  );
+}
+
 function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount }: { label: string; name: string; sub: string; color: string; rating?: number; agentLevel?: string; transfersCount?: number }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
@@ -482,6 +538,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   card: { flex: 1, backgroundColor: c.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
   actorsBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: spacing.md },
+  contactRow: { flexDirection: "row", gap: 8, marginTop: spacing.md },
   actorRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
   actorAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 2 },
   separator: { height: 1, backgroundColor: c.neutrals.border },
