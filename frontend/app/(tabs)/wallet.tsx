@@ -9,6 +9,7 @@ import { TText } from "../../src/components/TText";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
 import { useAuth } from "../../src/store";
+import { txLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -37,20 +38,7 @@ function getAmount(tx: any): number {
   const v = tx.amount_signed ?? tx.amount ?? 0;
   return typeof v === "number" && !isNaN(v) ? v : Number(v) || 0;
 }
-function formatLabel(tx: any): string {
-  if (tx.label) return tx.label;
-  const map: any = {
-    topup: "Recharge",
-    withdraw: "Retrait",
-    p2p_in: "Reçu",
-    p2p_out: "Envoyé",
-    transfer_escrow: "Transfert international",
-    transfer_release: "Versement agent",
-    refund: "Remboursement",
-    bonus: "Bonus",
-  };
-  return map[(tx.type || "").toLowerCase()] || tx.type || "Opération";
-}
+const formatLabel = txLabel;
 
 export default function WalletTab() {
   const router = useRouter();

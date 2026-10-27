@@ -18,6 +18,7 @@ import { api } from "../../../src/api";
 import { useAuth, useDraft } from "../../../src/store"; // useDraft pour "Répéter ce transfert" (Lot 2.5)
 import { colors, spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
+import { txLabel } from "../../../src/txLabels";
 
 const INCOMING_TYPES = ["recharge", "recharge_qr", "recharge_card", "recharge_momo", "recharge_paypal", "p2p_in", "transfer_release", "refund"];
 
@@ -70,11 +71,7 @@ export default function WalletOperationDetail() {
     // Libellé métier fourni par le backend (propre, FR) — prioritaire
     if (tx.label) return tx.label;
     if (tx.type.startsWith("recharge")) return "Argent ajouté";
-    if (tx.type === "refund") return "Remboursement";
-    if (tx.type === "fee") return "Frais";
-    if (tx.type === "p2p_in") return "Reçu P2P";
-    if (tx.type === "p2p_out") return "Envoi P2P";
-    return "Général";
+    return txLabel(tx);
   }, [tx]);
 
   // Timeline mises à jour

@@ -13,6 +13,7 @@ import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 
 import { useAuth } from "../../src/store";
+import { txLabel } from "../../src/txLabels";
 import { KycPopup } from "../../src/components/KycPopup";
 import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
@@ -104,7 +105,7 @@ export default function Home() {
       const wh = (wRes.data || []).slice(0, 5).map((w: any) => ({
         id: w.id || `${w.created_at}-${w.amount}`,
         kind: "wallet",
-        title: w.label || w.type || w.kind || "Opération wallet",
+        title: txLabel(w),
         subtitle: w.method || w.note || w.status || "Portefeuille",
         amount: Number(w.amount || 0),
         currency: w.currency || "EUR",

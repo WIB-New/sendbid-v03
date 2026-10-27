@@ -7,6 +7,7 @@ import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { StatusChip } from "../src/components/StatusChip";
 import { api } from "../src/api";
+import { txLabel } from "../src/txLabels";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 
@@ -58,7 +59,7 @@ export default function Operations() {
       const wh = (wRes.data || []).map((w: any) => ({
         id: w.id || `${w.created_at}-${w.amount}`,
         kind: "wallet" as const,
-        title: w.label || w.type || w.kind || "Opération wallet",
+        title: txLabel(w),
         subtitle: w.description || w.note || w.method || w.status || "Portefeuille",
         status: w.status,
         amount: Number(w.amount || 0),
