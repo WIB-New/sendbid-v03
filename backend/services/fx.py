@@ -69,6 +69,18 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
         headers["X-API-Key"] = FXP_API_KEY
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
+            # 1) GET /rates/{FROM}/{TO}/ — lecture pure, plus léger
+            resp = await client.get(
+                f"{FXP_API_URL}/api/v1/rates/{src}/{dst}/", headers=headers,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                rate = (data.get("rate") or {}).get("market_rate")
+                if rate is not None:
+                    out = float(rate)
+                    _FXP_CACHE[key] = (now, out)
+                    return out
+            # 2) POST /convert/ — secours si l'endpoint GET n'existe pas
             resp = await client.post(
                 f"{FXP_API_URL}/api/v1/convert/",
                 json={"from_currency": src, "to_currency": dst, "amount": 1},
@@ -90,8 +102,42 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
 
 
 async def _fxp_rate_eur(currency: str) -> Optional[float]:
-    """Raccourci : taux EUR→ccy via le microservice."""
-    return await _fxp_rate("EUR", currency)
+    """Taux EUR→ccy via le microservice — utilise le bulk /rates?base=EUR
+    (un seul appel pour toutes les devises) puis cache individuellement."""
+    if not FXP_API_URL:
+        return None
+    ccy = currency.upper()
+    if ccy == "EUR":
+        return 1.0
+    now = time.time()
+    cached = _FXP_CACHE.get(f"EUR:{ccy}")
+    if cached and now - cached[0] < _FXP_TTL_S:
+        return cached[1]
+    import httpx
+    headers = {"Content-Type": "application/json"}
+    if FXP_API_KEY:
+        headers["X-API-Key"] = FXP_API_KEY
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            resp = await client.get(f"{FXP_API_URL}/api/v1/rates/?base=EUR", headers=headers)
+        if resp.status_code != 200:
+            # Secours : appel direct à la paire
+            return await _fxp_rate("EUR", ccy)
+        data = resp.json()
+        rates = data.get("rates") or {}
+        # Cache tout le bulk pour éviter les appels répétés
+        for k, v in rates.items():
+            mr = (v or {}).get("market_rate")
+            if mr is not None:
+                _FXP_CACHE[f"EUR:{k.upper()}"] = (now, float(mr))
+        got = rates.get(ccy)
+        if got and got.get("market_rate") is not None:
+            return float(got["market_rate"])
+        # Devise absente du bulk — secours sur la paire directe
+        return await _fxp_rate("EUR", ccy)
+    except Exception as e:
+        logger.warning("[fx] FXP bulk EUR failed for %s: %s", ccy, e)
+        return await _fxp_rate("EUR", ccy)
 
 
 async def currency_for_country(country_code: Optional[str]) -> str:
