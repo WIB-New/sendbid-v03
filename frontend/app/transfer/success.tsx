@@ -28,7 +28,7 @@ export default function TransferSuccess() {
   const router = useRouter();
   const [t, setT] = useState<any>(null);
   // Pager horizontal — Détails ↔ Code de retrait
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const pageWidth = winW;
   const [page, setPage] = useState(0);
   const pagerRef = useRef<ScrollView>(null);
@@ -88,7 +88,6 @@ export default function TransferSuccess() {
     }
   };
 
-  const { height: winH } = useWindowDimensions();
   const globeLift = intro.interpolate({ inputRange: [0, 1], outputRange: [winH * 0.30, 0] });
   const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] });
   const cardX = intro.interpolate({ inputRange: [0, 1], outputRange: [pageWidth, 0] });
