@@ -43,6 +43,27 @@ export default function LiveAuction() {
   const cursorX = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0.5)).current;
 
+  // Re-vérifie un statut d'échec avant de l'afficher : une enchère peut avoir
+  // été relancée entre le broadcast/stockage de l'échec et la lecture.
+  // Sans ce garde-fou, un signal périmé affiche "Enchère expirée" alors que
+  // le transfert est reparti — puis un refresh montre le bon état.
+  const verifyTerminalStatus = async (st: string) => {
+    try {
+      const r = await api.get(`/transfers/${transfer_id}`);
+      const live = String(r.data?.status || "").toUpperCase();
+      if (live === st) {
+        setStatus(st as any);
+        setTransfer(r.data);
+      } else {
+        // Statut périmé ignoré — le transfert a changé d'état depuis
+        setTransfer(r.data);
+      }
+    } catch {
+      // En cas d'erreur réseau, on applique quand même le signal reçu
+      setStatus(st as any);
+    }
+  };
+
   // === Chargement initial + WebSocket ===
   useEffect(() => {
     if (!transfer_id) return;
@@ -58,8 +79,7 @@ export default function LiveAuction() {
         if (!(tr?.assigned_agent || tr?.agent) && tr?.agent_id) {
           api.get(`/agents/${tr.agent_id}`).catch(() => null).then((ag) => ag && setAssignedAgent(ag.data));
         }
-      } else if (st === "ABSORBED") setStatus("ABSORBED");
-      else if (st === "EXPIRED") setStatus("EXPIRED");
+      } else if (st === "ABSORBED" || st === "EXPIRED") verifyTerminalStatus(st);
       else if (typeof tr?.current_round === "number") setRound(tr.current_round);
     }).catch(() => {});
     api.get(`/transfers/${transfer_id}/bids`).then(r => setBids(r.data || [])).catch(() => {});
@@ -104,8 +124,8 @@ export default function LiveAuction() {
               setTransfer(r.data);
               setAssignedAgent(r.data?.assigned_agent || r.data?.agent || null);
             });
-          } else if (msg.event === "auction_expired") setStatus("EXPIRED");
-          else if (msg.event === "auction_absorbed") setStatus("ABSORBED");
+          } else if (msg.event === "auction_expired") verifyTerminalStatus("EXPIRED");
+          else if (msg.event === "auction_absorbed") verifyTerminalStatus("ABSORBED");
         } catch {}
       };
     })();
