@@ -44,6 +44,33 @@ async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user))
 
 
 
+@router.post("/transfers/{transfer_id}/verify-code")
+async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: dict = Depends(get_current_user)):
+    """Étape 1 — vérifie le code sans compléter : retourne l'identité du
+    bénéficiaire pour que l'agent confirme visuellement avant la remise."""
+    agent = await _require_agent(user)
+    t = await db.transfers.find_one({"id": transfer_id, "agent_id": agent["id"]}, {"_id": 0})
+    if not t:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
+        raise HTTPException(status_code=409, detail=f"Statut invalide: {t.get('status')}")
+    code = (payload.code or "").strip()
+    if code != t.get("withdrawal_code") and code != t.get("qr_token"):
+        raise HTTPException(status_code=400, detail="Code invalide")
+    ben = t.get("beneficiary") or {}
+    return {
+        "ok": True,
+        "beneficiary": {
+            "full_name": ben.get("full_name"),
+            "phone": ben.get("phone"),
+            "city": ben.get("city") or (t.get("delivery_details") or {}).get("city"),
+        },
+        "amount": t.get("receive_amount"),
+        "currency": t.get("destination_currency"),
+        "transfer_id": transfer_id,
+    }
+
+
 @router.post("/transfers/{transfer_id}/complete")
 async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)

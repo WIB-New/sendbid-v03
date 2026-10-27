@@ -108,6 +108,7 @@ export default function PaybidTransferDetail() {
   const [t, setT] = useState<any>(null);
   const [tab, setTab] = useState<"updates" | "info">("updates");
   const [code, setCode] = useState("");
+  const [verified, setVerified] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [pinModal, setPinModal] = useState(false);
@@ -136,6 +137,24 @@ export default function PaybidTransferDetail() {
     }
   };
   const complete = () => setPinModal(true); // PIN obligatoire — remise d'espèces
+
+  // Étape 1 : vérifie le code et affiche l'identité du bénéficiaire AVANT
+  // la remise — l'agent confirme visuellement que c'est la bonne personne.
+  const verifyCode = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const { data } = await api.post(`/agent/transfers/${id}/verify-code`, { code });
+      setVerified(data);
+    } catch (e: any) {
+      const msg = apiError(e);
+      setErr(msg);
+      showToast(msg, "error");
+      setVerified(null);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const doComplete = async (pin: string, transactionToken?: string) => {
     setBusy(true);
@@ -347,7 +366,7 @@ export default function PaybidTransferDetail() {
             <Input
               label="Code à 10 chiffres"
               value={code}
-              onChangeText={setCode}
+              onChangeText={(v) => { setCode(v); setVerified(null); }}
               keyboardType="number-pad"
               maxLength={10}
               icon="keypad-outline"
@@ -360,11 +379,27 @@ export default function PaybidTransferDetail() {
                 {err}
               </TText>
             ) : null}
+            {verified ? (
+              <View style={{ marginTop: 10, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.overlays.successSoft, borderWidth: 1, borderColor: colors.status.success }}>
+                <TText variant="caption" weight="extraBold" color={colors.status.success} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
+                  IDENTITÉ À VÉRIFIER
+                </TText>
+                <TText weight="extraBold">{verified.beneficiary?.full_name || "—"}</TText>
+                {verified.beneficiary?.phone ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.phone}</TText> : null}
+                {verified.beneficiary?.city ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.city}</TText> : null}
+                <TText weight="extraBold" color={paybidColors.primary.base} style={{ marginTop: 6 }}>
+                  À remettre : {Number(verified.amount).toFixed(0)} {verified.currency}
+                </TText>
+                <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 6 }}>
+                  Vérifiez la pièce d'identité de la personne devant vous avant de remettre les espèces.
+                </TText>
+              </View>
+            ) : null}
             <Button
               testID="paybid-detail-complete"
-              title="Valider et encaisser"
-              icon="checkmark"
-              onPress={complete}
+              title={verified ? "J'ai remis l'argent" : "Vérifier le code"}
+              icon={verified ? "checkmark" : "search"}
+              onPress={verified ? complete : verifyCode}
               loading={busy}
               disabled={code.length < 10 || busy}
               style={{
