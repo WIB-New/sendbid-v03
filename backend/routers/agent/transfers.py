@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
 from core.manager import manager
+from core.rate_limit import rate_limit
 from core.security import gen_id
 from routers.notifications import create_notification
 
@@ -44,7 +45,7 @@ async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user))
 
 
 
-@router.post("/transfers/{transfer_id}/verify-code")
+@router.post("/transfers/{transfer_id}/verify-code", dependencies=[Depends(rate_limit("agent:verify-code", 12, 60))])
 async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: dict = Depends(get_current_user)):
     """Étape 1 — vérifie le code sans compléter : retourne l'identité du
     bénéficiaire pour que l'agent confirme visuellement avant la remise."""
