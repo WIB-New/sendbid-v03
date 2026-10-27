@@ -23,3 +23,11 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+gradle.projectsEvaluated {
+  subprojects { project ->
+    if (project.plugins.hasPlugin("com.android.library") || project.plugins.hasPlugin("com.android.application")) {
+      project.android.defaultConfig.minSdkVersion = 24
+    }
+  }
+}

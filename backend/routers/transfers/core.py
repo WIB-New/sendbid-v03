@@ -83,30 +83,24 @@ async def fx_rate(from_currency: str = "EUR", to_currency: str = "XOF"):
     if to_curr == from_curr:
         return {"from": from_curr, "to": to_curr, "rate": 1.0, "margin_percent": 0.0, "fixed": False}
 
-    # Look up corridor by destination currency
-    c = await db.corridors.find_one({"currency": to_curr, "active": True}, {"_id": 0})
-    dest_rate = None
-    margin = 1.0
-    fixed = False
-    if c and c.get("fx_rate_eur"):
-        dest_rate = float(c["fx_rate_eur"])
-        margin = float(c.get("fx_margin_percent", 1.0))
-        fixed = bool(c.get("fx_fixed", False))
-    else:
-        # Hard fallback (kept for graceful degradation only)
-        fallback = {
-            "XOF": (655.957, True), "XAF": (655.957, True), "MAD": (10.85, False),
-            "USD": (1.08, False), "NGN": (1750.0, False), "GHS": (17.5, False),
-        }
-        dest_rate, fixed = fallback.get(to_curr, (1.0, False))
+    # 1) Taux de marché via le microservice FX propriétaire (source de vérité)
+    from services.fx import cross_rate
+    rate = await cross_rate(from_curr, to_curr)
 
-    # Taux croisé via pivot EUR si la devise source n'est pas l'euro
-    rate = dest_rate
-    if from_curr != "EUR":
-        from services.fx import rate_per_eur
-        src_rate = await rate_per_eur(from_curr)
-        if src_rate:
-            rate = dest_rate / src_rate
+    # 2) Corridor : source des paramètres métier (marge, taux fixe, pays)
+    c = await db.corridors.find_one({"currency": to_curr, "active": True}, {"_id": 0})
+    margin = float(c.get("fx_margin_percent", 1.0)) if c else 1.0
+    fixed = bool(c.get("fx_fixed", False)) if c else False
+
+    # 3) Secours uniquement si le microservice n'a rien renvoyé
+    if not rate:
+        dest_rate = float(c["fx_rate_eur"]) if c and c.get("fx_rate_eur") else 1.0
+        if from_curr != "EUR":
+            from services.fx import rate_per_eur
+            src_rate = await rate_per_eur(from_curr)
+            rate = dest_rate / src_rate if src_rate else dest_rate
+        else:
+            rate = dest_rate
 
     return {
         "from": from_curr,

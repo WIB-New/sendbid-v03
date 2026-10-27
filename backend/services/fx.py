@@ -51,13 +51,16 @@ _FXP_CACHE: dict = {}  # {ccy: (ts, rate_eur)}
 _FXP_TTL_S = 60  # 60 s — taux quasi temps réel sans spammer le microservice
 
 
-async def _fxp_rate_eur(currency: str) -> Optional[float]:
-    """Taux pivot EUR→ccy via le microservice FX propriétaire, ou None."""
+async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
+    """Taux de marché `from → to` via le microservice FX propriétaire, ou None."""
     if not FXP_API_URL:
         return None
-    ccy = currency.upper()
+    src, dst = from_currency.upper(), to_currency.upper()
+    if src == dst:
+        return 1.0
     now = time.time()
-    cached = _FXP_CACHE.get(ccy)
+    key = f"{src}:{dst}"
+    cached = _FXP_CACHE.get(key)
     if cached and now - cached[0] < _FXP_TTL_S:
         return cached[1]
     import httpx
@@ -68,22 +71,27 @@ async def _fxp_rate_eur(currency: str) -> Optional[float]:
         async with httpx.AsyncClient(timeout=4.0) as client:
             resp = await client.post(
                 f"{FXP_API_URL}/api/v1/convert/",
-                json={"from_currency": "EUR", "to_currency": ccy, "amount": 1},
+                json={"from_currency": src, "to_currency": dst, "amount": 1},
                 headers=headers,
             )
         if resp.status_code != 200:
-            logger.warning("[fx] FXP %s -> HTTP %s", ccy, resp.status_code)
+            logger.warning("[fx] FXP %s->%s HTTP %s", src, dst, resp.status_code)
             return None
         data = resp.json()
         rate = (data.get("conversion") or {}).get("market_rate")
         if rate is None:
             return None
         out = float(rate)
-        _FXP_CACHE[ccy] = (now, out)
+        _FXP_CACHE[key] = (now, out)
         return out
     except Exception as e:
-        logger.warning("[fx] FXP unreachable for %s: %s", ccy, e)
+        logger.warning("[fx] FXP unreachable %s->%s: %s", src, dst, e)
         return None
+
+
+async def _fxp_rate_eur(currency: str) -> Optional[float]:
+    """Raccourci : taux EUR→ccy via le microservice."""
+    return await _fxp_rate("EUR", currency)
 
 
 async def currency_for_country(country_code: Optional[str]) -> str:
@@ -100,20 +108,24 @@ async def currency_for_country(country_code: Optional[str]) -> str:
 
 
 async def rate_per_eur(currency: Optional[str]) -> float:
-    """Unités de `currency` pour 1 EUR (ex. XOF → 655.957). EUR → 1.0."""
+    """Unités de `currency` pour 1 EUR (ex. XOF → 655.957). EUR → 1.0.
+
+    Source de vérité : le microservice FX propriétaire. Le corridor DB et le
+    tableau statique ne servent que de secours si l'API est indisponible.
+    """
     if not currency:
         return 1.0
     ccy = currency.upper()
     if ccy == "EUR":
         return 1.0
+    fxp = await _fxp_rate_eur(ccy)
+    if fxp:
+        return fxp
     c = await db.corridors.find_one(
         {"currency": ccy, "active": True}, {"_id": 0, "fx_rate_eur": 1}
     )
     if c and c.get("fx_rate_eur"):
         return float(c["fx_rate_eur"])
-    fxp = await _fxp_rate_eur(ccy)
-    if fxp:
-        return fxp
     if ccy in _FALLBACK_RATES:
         return _FALLBACK_RATES[ccy]
     logger.warning("[fx] no rate for currency=%s — fallback 1.0", ccy)
@@ -121,11 +133,18 @@ async def rate_per_eur(currency: Optional[str]) -> float:
 
 
 async def cross_rate(from_currency: Optional[str], to_currency: Optional[str]) -> float:
-    """Taux de change `from → to` via pivot EUR."""
-    if (from_currency or "").upper() == (to_currency or "").upper():
+    """Taux de change `from → to`. Microservice en direct d'abord,
+    pivot EUR en secours."""
+    src_ccy, dst_ccy = (from_currency or "").upper(), (to_currency or "").upper()
+    if src_ccy == dst_ccy:
         return 1.0
-    src = await rate_per_eur(from_currency)
-    dst = await rate_per_eur(to_currency)
+    # 1) Paire directe via le microservice (gère aussi les paires non-EUR)
+    direct = await _fxp_rate(src_ccy, dst_ccy)
+    if direct:
+        return direct
+    # 2) Pivot EUR via les sources de secours
+    src = await rate_per_eur(src_ccy)
+    dst = await rate_per_eur(dst_ccy)
     if not src:
         return dst
     return dst / src
