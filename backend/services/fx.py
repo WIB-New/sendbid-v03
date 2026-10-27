@@ -41,46 +41,49 @@ _FALLBACK_RATES = {
     "CVE": 110.265,
 }
 
-# Plateforme FX externe (FOREX_API_BASE / FOREX_API_KEY) — utilisée pour combler
-# les corridors sans taux en base. Contrat tolérant : GET {base}/rates?base=EUR
-# (ou /latest, /rates/EUR) doit renvoyer {"rates": {"XAF": 655.9, ...}} ou un
-# objet plat {devise: taux}. Toute erreur → fallback silencieux.
-FOREX_API_BASE = os.getenv("FOREX_API_BASE", "").rstrip("/")
-FOREX_API_KEY = os.getenv("FOREX_API_KEY", "")
-_FOREX_CACHE = {"ts": 0.0, "rates": {}}
-_FOREX_TTL_S = 300  # 5 min
+# Microservice FX propriétaire (api-forexplatform.sendbid.app) — utilisé pour
+# combler les corridors sans taux en base.
+# Contrat : POST {base}/api/v1/convert/  {"from_currency","to_currency","amount"}
+# → {"conversion": {"market_rate": "655.957", ...}}. Toute erreur → fallback.
+FXP_API_URL = os.getenv("FXP_API_URL", "https://api-forexplatform.sendbid.app").rstrip("/")
+FXP_API_KEY = os.getenv("FXP_API_KEY", "")
+_FXP_CACHE: dict = {}  # {ccy: (ts, rate_eur)}
+_FXP_TTL_S = 60  # 60 s — taux quasi temps réel sans spammer le microservice
 
 
-async def _external_rates_eur() -> dict:
-    """Taux pivot EUR depuis la plateforme FX externe, ou {} si indisponible."""
-    if not FOREX_API_BASE:
-        return {}
+async def _fxp_rate_eur(currency: str) -> Optional[float]:
+    """Taux pivot EUR→ccy via le microservice FX propriétaire, ou None."""
+    if not FXP_API_URL:
+        return None
+    ccy = currency.upper()
     now = time.time()
-    if _FOREX_CACHE["rates"] and now - _FOREX_CACHE["ts"] < _FOREX_TTL_S:
-        return _FOREX_CACHE["rates"]
+    cached = _FXP_CACHE.get(ccy)
+    if cached and now - cached[0] < _FXP_TTL_S:
+        return cached[1]
     import httpx
-    headers = {}
-    if FOREX_API_KEY:
-        headers = {"Authorization": f"Bearer {FOREX_API_KEY}", "x-api-key": FOREX_API_KEY}
-    for path in ("/rates?base=EUR", "/latest?base=EUR", "/rates/EUR"):
-        try:
-            async with httpx.AsyncClient(timeout=4.0) as client:
-                resp = await client.get(FOREX_API_BASE + path, headers=headers)
-            if resp.status_code != 200:
-                continue
-            data = resp.json()
-            rates = data.get("rates") if isinstance(data, dict) else None
-            if rates is None and isinstance(data, dict):
-                rates = {k: v for k, v in data.items() if isinstance(v, (int, float))}
-            if isinstance(rates, dict) and rates:
-                out = {str(k).upper(): float(v) for k, v in rates.items()}
-                _FOREX_CACHE["ts"] = now
-                _FOREX_CACHE["rates"] = out
-                return out
-        except Exception:
-            continue
-    logger.warning("[fx] external FOREX_API unreachable — fallback DB/static")
-    return {}
+    headers = {"Content-Type": "application/json"}
+    if FXP_API_KEY:
+        headers["X-API-Key"] = FXP_API_KEY
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            resp = await client.post(
+                f"{FXP_API_URL}/api/v1/convert/",
+                json={"from_currency": "EUR", "to_currency": ccy, "amount": 1},
+                headers=headers,
+            )
+        if resp.status_code != 200:
+            logger.warning("[fx] FXP %s -> HTTP %s", ccy, resp.status_code)
+            return None
+        data = resp.json()
+        rate = (data.get("conversion") or {}).get("market_rate")
+        if rate is None:
+            return None
+        out = float(rate)
+        _FXP_CACHE[ccy] = (now, out)
+        return out
+    except Exception as e:
+        logger.warning("[fx] FXP unreachable for %s: %s", ccy, e)
+        return None
 
 
 async def currency_for_country(country_code: Optional[str]) -> str:
@@ -108,9 +111,9 @@ async def rate_per_eur(currency: Optional[str]) -> float:
     )
     if c and c.get("fx_rate_eur"):
         return float(c["fx_rate_eur"])
-    ext = await _external_rates_eur()
-    if ext.get(ccy):
-        return float(ext[ccy])
+    fxp = await _fxp_rate_eur(ccy)
+    if fxp:
+        return fxp
     if ccy in _FALLBACK_RATES:
         return _FALLBACK_RATES[ccy]
     logger.warning("[fx] no rate for currency=%s — fallback 1.0", ccy)
