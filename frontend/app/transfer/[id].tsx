@@ -15,6 +15,7 @@ import { VerticalProgress, type ProgressStep } from "../../src/components/Vertic
 import { api, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
+import { fmtAmount, fmtRate } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Détail Transfert v6.4 — Timelines conditionnelles selon delivery_mode
@@ -315,10 +316,10 @@ export default function TransferDetail() {
           </View>
 
           <TText variant="display" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-            {Number(tx.receive_amount).toFixed(0)} {tx.destination_currency}
+            {fmtAmount(Number(tx.receive_amount), tx.destination_currency)} {tx.destination_currency}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.75)" align="center" style={{ marginTop: 2 }}>
-            ≈ {Number(tx.send_amount).toFixed(2)} {tx.send_currency || tx.source_currency || "EUR"} envoyé · Taux {Number(tx.fx_rate || 0).toFixed(4)}
+            ≈ {Number(tx.send_amount).toFixed(2)} {tx.send_currency || tx.source_currency || "EUR"} envoyé · Taux {fmtRate(Number(tx.fx_rate || 0))}
           </TText>
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.reference || tx.id)} style={styles.refChip}>
             <Ionicons name="pricetag-outline" size={12} color="rgba(255,255,255,0.85)" />
@@ -388,10 +389,10 @@ export default function TransferDetail() {
         </TText>
         <View style={styles.finBox}>
           <FinRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <FinRow label="Taux" value={Number(tx.fx_rate || 0).toFixed(4)} />
+          <FinRow label="Taux" value={fmtRate(Number(tx.fx_rate || 0))} />
           <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <FinRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
-          <FinRow label="Bénéficiaire reçoit" value={`${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}`} tint={colors.status.success} bold last />
+          <FinRow label="Bénéficiaire reçoit" value={`${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${tx.destination_currency}`} tint={colors.status.success} bold last />
         </View>
 
         {/* Dates */}

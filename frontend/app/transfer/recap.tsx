@@ -10,6 +10,7 @@ import { StepIndicator } from "../../src/components/StepIndicator";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
+import { amountDecimals, fmtAmount, fmtRate } from "../../src/txLabels";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -101,7 +102,7 @@ export default function TransferStep3() {
           Le bénéficiaire reçoit
         </TText>
         <TText variant="display" weight="extraBold" color={colors.primary.base}>
-          {draft.receive_amount.toFixed(0)} {draft.destination_currency}
+          {fmtAmount(draft.receive_amount, draft.destination_currency)} {draft.destination_currency}
         </TText>
         <TText variant="caption" color={colors.neutrals.textSecondary}>
           {draft.beneficiary.full_name} • {draft.destination_country_name || draft.destination_country}
@@ -129,7 +130,7 @@ export default function TransferStep3() {
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
           INFORMATIONS COMPLÉMENTAIRES
         </TText>
-        <Row label="Taux de change" value={`1 ${sendCcy} = ${draft.fx_rate.toFixed(2)} ${draft.destination_currency}`} />
+        <Row label="Taux de change" value={`1 ${sendCcy} = ${fmtRate(draft.fx_rate)} ${draft.destination_currency}`} />
         <Row label="Mode de remise" value={draft.delivery_mode === "cash" ? "Espèces" : draft.delivery_mode === "bank" ? "Virement bancaire" : draft.delivery_mode === "momo" ? "Portefeuille mobile" : draft.delivery_mode.toUpperCase()} />
         <Row label="Motif" value={draft.purpose} />
       </View>

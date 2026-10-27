@@ -13,7 +13,7 @@ import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 
 import { useAuth } from "../../src/store";
-import { txLabel } from "../../src/txLabels";
+import { txLabel, amountDecimals, fmtRate } from "../../src/txLabels";
 import { KycPopup } from "../../src/components/KycPopup";
 import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
@@ -154,8 +154,8 @@ export default function Home() {
   // Recompute the non-edited amount when rate/mode/inputs change
   useEffect(() => {
     if (!country || !effRate) return;
-    const s = parseFloat(sendAmountStr || "0") || 0;
-    setReceiveAmountStr((s * effRate).toFixed(0));
+    const s = parseFloat(String(sendAmountStr || "0").replace(",", ".")) || 0;
+    setReceiveAmountStr(s > 0 ? (s * effRate).toFixed(amountDecimals(country.currency)) : "");
   }, [country, sendAmountStr, effRate]);
 
   // Beneficiary suggestions (dynamic prefix search)
@@ -364,7 +364,7 @@ export default function Home() {
             <View style={styles.fxBox}>
               <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
               <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                1 {walletCcy} = {(effRate || 0).toFixed(2)} {country?.currency} {country?.fx_fixed ? "• parité fixe" : "• taux variable"}
+                1 {walletCcy} = {fmtRate(effRate || 0)} {country?.currency} {country?.fx_fixed ? "• parité fixe" : "• taux variable"}
               </TText>
             </View>
 

@@ -11,6 +11,7 @@ import { api, apiError, wsUrl } from "../../../src/api";
 import { PinGate } from "../../../src/components/PinGate";
 import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
+import { fmtAmount } from "../../../src/txLabels";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 
@@ -179,7 +180,7 @@ export default function PaybidAuctions() {
             <View style={styles.cardBody}>
               <View>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le client envoie</TText>
-                <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{Number(item.send_amount).toFixed(0)} {item.send_currency || "EUR"}</TText>
+                <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{fmtAmount(Number(item.send_amount), item.send_currency)} {item.send_currency || "EUR"}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le bénéficiaire reçoit</TText>

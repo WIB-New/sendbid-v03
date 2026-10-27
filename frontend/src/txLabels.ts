@@ -36,3 +36,19 @@ export function txLabel(tx: any): string {
   const type = String(tx.type || tx.kind || "").toLowerCase();
   return LABELS[type] || tx.type || "Opération";
 }
+
+/** Devises sans centimes → 0 décimale, le reste → 2. */
+export function amountDecimals(ccy?: string): number {
+  return ["XAF", "XOF", "JPY", "KRW", "CLP", "GNF"].includes((ccy || "").toUpperCase()) ? 0 : 2;
+}
+
+/** Formate un montant selon sa devise. */
+export function fmtAmount(n: number, ccy?: string): string {
+  return n.toFixed(amountDecimals(ccy));
+}
+
+/** Taux de change avec précision adaptative — jamais "0.00". */
+export function fmtRate(r: number): string {
+  if (!r || !Number.isFinite(r) || r <= 0) return "—";
+  return r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r.toFixed(6);
+}

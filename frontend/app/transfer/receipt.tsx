@@ -12,6 +12,7 @@ import { SendBidLogo } from "../../src/components/Logo";
 import { api, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
+import { fmtAmount, fmtRate } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Official Receipt v4.0 — matches "29 Reçu de transfert":
@@ -44,7 +45,7 @@ export default function OfficialReceipt() {
   const share = async () => {
     try {
       await Share.share({
-        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"} → ${Number(tx.receive_amount).toFixed(0)} ${tx.destination_currency}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
+        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"} → ${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${tx.destination_currency}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
       });
     } catch {}
   };
@@ -130,13 +131,13 @@ export default function OfficialReceipt() {
           {/* FINANCIER */}
           <SectionTitle label="FINANCIER" icon="cash-outline" color={colors.status.pending} />
           <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <PaperRow label="Taux de change" value={Number(tx.fx_rate || 0).toFixed(4)} />
+          <PaperRow label="Taux de change" value={fmtRate(Number(tx.fx_rate || 0))} />
           <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
           <View style={styles.receivedRow}>
             <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary}>REÇU PAR LE BÉNÉFICIAIRE</TText>
             <TText variant="title" weight="extraBold" color={colors.status.success} style={{ marginTop: 4 }}>
-              {Number(tx.receive_amount).toFixed(0)} {tx.destination_currency}
+              {fmtAmount(Number(tx.receive_amount), tx.destination_currency)} {tx.destination_currency}
             </TText>
           </View>
 

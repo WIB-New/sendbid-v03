@@ -13,6 +13,7 @@ import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useAuth, useDraft } from "../../src/store";
+import { amountDecimals, fmtRate } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -157,10 +158,6 @@ export default function TransferStep1() {
   // Taux effectif : serveur en priorité, fallback corridor (wallet EUR uniquement)
   const effRate = fxRate ?? 0;
 
-  // Décimales par devise : XAF/XOF et devises sans centimes → 0, le reste → 2
-  const amountDecimals = (ccy?: string) =>
-    ["XAF", "XOF", "JPY", "KRW", "CLP", "GNF"].includes((ccy || "").toUpperCase()) ? 0 : 2;
-
   // Conversion synchrone — recalcul immédiat à chaque frappe
   const syncFromSend = (v: string, rate = effRate) => {
     const s = parseFloat(String(v).replace(",", ".")) || 0;
@@ -182,9 +179,7 @@ export default function TransferStep1() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [country, effRate]);
 
-  // Affichage du taux : précision adaptative (jamais "0.00")
-  const fmtRate = (r: number) =>
-    r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r > 0 ? r.toFixed(6) : "—";
+
 
   const sendAmt = parseFloat(sendAmountStr || "0") || 0;
   const receiveAmt = parseFloat(receiveAmountStr || "0") || 0;

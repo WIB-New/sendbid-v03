@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
+import { fmtAmount } from "../src/txLabels";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
@@ -91,7 +92,7 @@ export default function Scheduled() {
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={colors.neutrals.textTertiary}>MONTANT</TText>
                 <TText variant="body" weight="extraBold" color={colors.primary.base}>
-                  {Number(s.amount || 0).toFixed(0)} {s.source_currency || "EUR"}
+                  {fmtAmount(Number(s.amount || 0), s.source_currency)} {s.source_currency || "EUR"}
                 </TText>
               </View>
             </View>
