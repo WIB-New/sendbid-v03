@@ -25,6 +25,7 @@ import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
+import { txLabel } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 
 // Item 9 — Types de mouvements considérés comme "gestion des espèces".
@@ -41,7 +42,7 @@ function isCashMovement(t: { type?: string }): boolean {
   return CASH_MOVEMENT_TYPES.has(type) || type.includes("cash") || type.includes("declare") || type.includes("recharge");
 }
 
-type FloatTx = { id: string; type: string; amount: number; currency: string; created_at: string; note?: string };
+type FloatTx = { id: string; type: string; amount: number; currency: string; created_at: string; note?: string; counterparty?: string };
 
 export default function DeclareCashScreen() {
   const paybidColors = useThemedPaybidColors();
@@ -204,11 +205,12 @@ export default function DeclareCashScreen() {
                 <Ionicons name={t.amount >= 0 ? "arrow-down" : "arrow-up"} size={18} color={t.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <TText weight="semiBold" style={{ textTransform: "capitalize" }}>{(t.type || "opération").replace(/_/g, " ")}</TText>
+                <TText weight="semiBold" numberOfLines={1}>{txLabel(t)}</TText>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
                   {new Date(t.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
                 </TText>
-                {t.note ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 2 }}>{t.note}</TText> : null}
+                {t.counterparty ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} numberOfLines={1}>{t.counterparty}</TText> : null}
+                {t.note ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} numberOfLines={2} style={{ marginTop: 2 }}>{t.note}</TText> : null}
               </View>
               <TText weight="extraBold" color={t.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
                 {t.amount >= 0 ? "+" : ""}{t.amount.toFixed(2)} {t.currency}

@@ -75,6 +75,7 @@ export default function Contacts() {
     closeMenu();
     setTimeout(() => {
       router.push({ pathname: "/wallet/p2p", params: { profile_id: target.profile_id || "", full_name: target.full_name } } as any);
+
     }, 50);
   };
 
@@ -201,7 +202,7 @@ export default function Contacts() {
   };
   const scanQr = () => {
     setAddOpen(false);
-    setTimeout(() => router.push("/agent/scan" as any), 50);
+    setTimeout(() => router.push("/contact-scan" as any), 50);
   };
 
   return (

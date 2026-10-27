@@ -35,29 +35,38 @@ const openExternal = async (
   kind: "phone" | "sms" | "whatsapp" | "maps",
   target: string
 ) => {
+  const cleanTarget = (target || "").trim();
+  if (!cleanTarget) {
+    showToast(kind === "maps" ? "Adresse indisponible" : "Numéro indisponible", "error");
+    return;
+  }
   let url = "";
-  if (kind === "phone") url = `tel:${target}`;
-  else if (kind === "sms") url = `sms:${target}`;
+  if (kind === "phone") url = `tel:${cleanTarget}`;
+  else if (kind === "sms") url = `sms:${cleanTarget}`;
   else if (kind === "whatsapp") {
-    const clean = target.replace(/[^\d+]/g, "");
+    const clean = cleanTarget.replace(/[^\d+]/g, "");
     url =
       Platform.OS === "web"
         ? `https://wa.me/${clean.replace("+", "")}`
         : `whatsapp://send?phone=${clean.replace("+", "")}`;
   } else if (kind === "maps") {
-    const q = encodeURIComponent(target);
+    const q = encodeURIComponent(cleanTarget);
     url =
       Platform.OS === "ios"
         ? `http://maps.apple.com/?daddr=${q}`
         : `https://www.google.com/maps/dir/?api=1&destination=${q}`;
   }
+  // canOpenURL est non fiable pour tel:/sms:/whatsapp:// sur Android (queries
+  // non déclarées) — on tente openURL directement puis on bascule sur wa.me.
   try {
-    const ok = await Linking.canOpenURL(url);
-    if (ok) await Linking.openURL(url);
-    else if (kind === "whatsapp")
-      await Linking.openURL(`https://wa.me/${target.replace(/[^\d]/g, "")}`);
-    else showToast("Impossible d'ouvrir ce lien", "error");
+    await Linking.openURL(url);
   } catch {
+    if (kind === "whatsapp") {
+      try {
+        await Linking.openURL(`https://wa.me/${cleanTarget.replace(/[^\d]/g, "")}`);
+        return;
+      } catch {}
+    }
     showToast("Impossible d'ouvrir cette action", "error");
   }
 };

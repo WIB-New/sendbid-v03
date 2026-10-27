@@ -93,6 +93,9 @@ export default function AgentFloat() {
     declare: "Déclaration", payout: "Paiement bénéficiaire",
     cashin: "Encaissement client", settlement: "Versement au siège",
     adjustment: "Régularisation",
+    wallet_recharge: "Dépôt wallet client",
+    wallet_withdraw: "Retrait wallet client",
+    transfer_payout: "Remise transfert",
   } as any)[type] || type;
 
   return (

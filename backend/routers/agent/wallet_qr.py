@@ -231,10 +231,12 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             "status": "completed", "created_at": iso(now_utc()),
         })
         # Mouvement de caisse négatif, tracé dans le float de l'agent
+        client_doc = await db.users.find_one({"id": client_id}, {"_id": 0, "full_name": 1, "profile_id": 1}) or {}
+        client_ref = client_doc.get("full_name") or decoded.get("profile_id") or client_doc.get("profile_id") or "client"
         await record_float_movement(
             agent_id=agent["id"], movement_type="wallet_withdraw",
             amount_signed=-float_amount, currency=float_ccy,
-            reason=f"Retrait espèces wallet — client {decoded.get('profile_id', '')} ({amount:.2f} {currency})",
+            reason=f"Retrait espèces wallet — {client_ref} ({amount:.2f} {currency})",
             balance_after=fupd.get("balance"),
         )
         # Marquer le retrait client COMPLETED (le client polle son statut)
@@ -310,10 +312,12 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
             return_document=True,
         )
+        client_doc = await db.users.find_one({"id": client_id}, {"_id": 0, "full_name": 1, "profile_id": 1}) or {}
+        client_ref = client_doc.get("full_name") or decoded.get("profile_id") or client_doc.get("profile_id") or "client"
         await record_float_movement(
             agent_id=agent["id"], movement_type="wallet_recharge",
             amount_signed=amount, currency=currency,
-            reason=f"Dépôt espèces wallet — client {decoded.get('profile_id', '')}",
+            reason=f"Dépôt espèces wallet — {client_ref}",
             balance_after=(fupd or {}).get("balance"),
         )
         # Marquer le dépôt : priorité au deposit_id embarqué dans le QR signé

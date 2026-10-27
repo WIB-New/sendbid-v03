@@ -91,3 +91,6 @@ credentials.json
 .credentials
 backend/env/
 backend/env312/
+
+# APK builds locaux
+*-release.apk
