@@ -157,22 +157,34 @@ export default function TransferStep1() {
   // Taux effectif : serveur en priorité, fallback corridor (wallet EUR uniquement)
   const effRate = fxRate ?? 0;
 
-  // Sync bidirectionnelle quand pays / mode change : on bascule selon le côté édité
+  // Décimales par devise : XAF/XOF et devises sans centimes → 0, le reste → 2
+  const amountDecimals = (ccy?: string) =>
+    ["XAF", "XOF", "JPY", "KRW", "CLP", "GNF"].includes((ccy || "").toUpperCase()) ? 0 : 2;
+
+  // Conversion synchrone — recalcul immédiat à chaque frappe
+  const syncFromSend = (v: string, rate = effRate) => {
+    const s = parseFloat(String(v).replace(",", ".")) || 0;
+    setReceiveAmountStr(s > 0 && rate ? (s * rate).toFixed(amountDecimals(country?.currency)) : "");
+  };
+  const syncFromReceive = (v: string, rate = effRate) => {
+    const r = parseFloat(String(v).replace(",", ".")) || 0;
+    setSendAmountStr(r > 0 && rate ? (r / rate).toFixed(amountDecimals(walletCcy)) : "");
+  };
+
+  // Quand le pays ou le taux change : reconvertir le montant déjà saisi
   useEffect(() => {
     if (!country || !effRate) return;
-    if (editing === "send") {
-      const s = parseFloat(sendAmountStr || "0") || 0;
-      setReceiveAmountStr((s * effRate).toFixed(0));
-    } else {
-      const r = parseFloat(receiveAmountStr || "0") || 0;
-      setSendAmountStr(effRate ? (r / effRate).toFixed(2) : "0");
-    }
+    syncFromSend(sendAmountStr);
     // Si le mode courant n'est pas supporté par ce corridor, fallback
     if (!country.delivery_modes.includes(mode)) {
       setMode(country.delivery_modes[0] || "cash");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [country, sendAmountStr, receiveAmountStr, editing, effRate]);
+  }, [country, effRate]);
+
+  // Affichage du taux : précision adaptative (jamais "0.00")
+  const fmtRate = (r: number) =>
+    r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r > 0 ? r.toFixed(6) : "—";
 
   const sendAmt = parseFloat(sendAmountStr || "0") || 0;
   const receiveAmt = parseFloat(receiveAmountStr || "0") || 0;
@@ -255,7 +267,7 @@ export default function TransferStep1() {
             <Input
               testID="transfer-send"
               value={sendAmountStr}
-              onChangeText={(v) => { setEditing("send"); setSendAmountStr(v); }}
+              onChangeText={(v) => { setEditing("send"); setSendAmountStr(v); syncFromSend(v); }}
               keyboardType="decimal-pad"
               style={{ marginBottom: 0 } as any}
             />
@@ -286,7 +298,11 @@ export default function TransferStep1() {
         <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
         <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
           {country
-            ? `1 ${walletCcy} = ${(effRate || 0).toFixed(2)} ${country.currency} ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
+            ? effRate
+              ? `1 ${walletCcy} = ${fmtRate(effRate)} ${country.currency}` +
+                (effRate < 0.1 ? ` • 1 ${country.currency} = ${fmtRate(1 / effRate)} ${walletCcy}` : "") +
+                ` ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
+              : "Chargement du taux…"
             : "Sélectionnez un pays pour afficher le taux"}
         </TText>
       </View>
