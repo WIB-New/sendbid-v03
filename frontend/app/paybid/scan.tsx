@@ -183,10 +183,18 @@ export default function PaybidScan() {
               result.kind === "withdraw" || result.kind === "recharge" ? (
                 <View style={{ width: "100%", marginTop: spacing.md }}>
                   <Row label="Client" value={result.client_name || result.client_profile_id || "—"} />
+                  {/* Retrait : l'agent remet des espèces dans SA devise locale
+                      (cash_amount/cash_currency fournis par le backend après
+                      conversion FX) — pas la devise du wallet client. */}
                   <Row
-                    label={result.kind === "withdraw" ? "Montant à remettre" : "Montant à encaisser"}
-                    value={`${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} bold
+                    label={result.kind === "withdraw" ? "Montant à remettre (espèces)" : "Montant à encaisser"}
+                    value={result.kind === "withdraw" && result.cash_amount != null
+                      ? `${Number(result.cash_amount).toFixed(2)} ${result.cash_currency || result.currency || "EUR"}`
+                      : `${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} bold
                   />
+                  {result.kind === "withdraw" && result.cash_currency && result.cash_currency !== result.currency ? (
+                    <Row label="Débité du wallet client" value={`${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} />
+                  ) : null}
                   <Row label="Opération" value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
                 </View>
               ) : (

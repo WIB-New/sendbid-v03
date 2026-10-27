@@ -97,11 +97,22 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
 
     qtype = decoded.get("type")
     if qtype == "withdraw":
+        agent = await _get_agent(user)
         client = await db.users.find_one({"id": decoded.get("user_id")}, {"_id": 0, "full_name": 1, "profile_id": 1})
+        amount = float(decoded.get("amount") or 0)
+        src_ccy = decoded.get("currency", "EUR")
+        # L'agent remet des espèces dans SA devise locale — conversion si besoin
+        float_ccy = agent.get("currency") or src_ccy
+        cash_amount = amount
+        if float_ccy != src_ccy:
+            from services import fx as _fx
+            cash_amount = round(amount * await _fx.cross_rate(src_ccy, float_ccy), 2)
         return {
             "kind": "withdraw",
-            "amount": decoded.get("amount"),
-            "currency": decoded.get("currency", "EUR"),
+            "amount": amount,
+            "currency": src_ccy,
+            "cash_amount": cash_amount,
+            "cash_currency": float_ccy,
             "client_name": (client or {}).get("full_name"),
             "client_profile_id": (client or {}).get("profile_id") or decoded.get("profile_id"),
         }
@@ -171,12 +182,16 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
         if not upd:
             raise HTTPException(status_code=400, detail="Solde client insuffisant pour ce retrait.")
         # Débit ATOMIQUE de la caisse agent — l'agent remet physiquement les
-        # espèces, son float doit donc baisser (et on refuse s'il n'a pas
-        # assez de caisse). Rollback du wallet client si échec.
-        currency = wallet.get("currency") or agent.get("currency", "XOF")
+        # espèces dans SA devise locale (le client retire en devise wallet).
+        # Conversion via le microservice FX si les devises diffèrent.
+        # Rollback du wallet client si la caisse est insuffisante.
+        from services import fx as _fx
+        currency = wallet.get("currency") or "EUR"
+        float_ccy = agent.get("currency") or currency
+        float_amount = amount if float_ccy == currency else round(amount * await _fx.cross_rate(currency, float_ccy), 2)
         fupd = await db.agent_floats.find_one_and_update(
-            {"agent_id": agent["id"], "currency": currency, "balance": {"$gte": amount}},
-            {"$inc": {"balance": -amount}, "$set": {"updated_at": iso(now_utc())}},
+            {"agent_id": agent["id"], "currency": float_ccy, "balance": {"$gte": float_amount}},
+            {"$inc": {"balance": -float_amount}, "$set": {"updated_at": iso(now_utc())}},
             return_document=True,
         )
         if not fupd:
@@ -184,10 +199,10 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 {"user_id": client_id},
                 {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
             )
-            cur = await _get_or_create_float(agent["id"], currency)
+            cur = await _get_or_create_float(agent["id"], float_ccy)
             raise HTTPException(
                 status_code=400,
-                detail=f"Caisse insuffisante : {cur['balance']:.0f} {currency} disponibles, {amount:.0f} requis.",
+                detail=f"Caisse insuffisante : {cur['balance']:.0f} {float_ccy} disponibles, {float_amount:.0f} requis.",
             )
         await db.wallet_tx.insert_one({
             "id": gen_id(), "user_id": client_id, "wallet_id": wallet["id"],
@@ -197,11 +212,29 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             "note": "Retrait espèces chez agent PAYBID",
             "status": "completed", "created_at": iso(now_utc()),
         })
+        # Double écriture : l'agent rachète l'e-money du client → son wallet
+        # est crédité (conversion si les devises diffèrent).
+        agent_wallet_ccy = (await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1}) or {}).get("currency", currency)
+        earned = amount if agent_wallet_ccy == currency else round(amount * await _fx.cross_rate(currency, agent_wallet_ccy), 2)
+        await db.wallets.find_one_and_update(
+            {"user_id": user["id"]},
+            {"$inc": {"balance": earned}, "$set": {"updated_at": iso(now_utc())},
+             "$setOnInsert": {"id": gen_id(), "user_id": user["id"], "currency": agent_wallet_ccy, "created_at": iso(now_utc())}},
+            upsert=True, return_document=True,
+        )
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"],
+            "type": "agent_cash_withdraw", "amount": earned, "amount_signed": earned,
+            "currency": agent_wallet_ccy,
+            "counterparty": "Client SENDBID",
+            "note": f"Retrait espèces client — {amount:.2f} {currency} remis",
+            "status": "completed", "created_at": iso(now_utc()),
+        })
         # Mouvement de caisse négatif, tracé dans le float de l'agent
         await record_float_movement(
             agent_id=agent["id"], movement_type="wallet_withdraw",
-            amount_signed=-amount, currency=currency,
-            reason=f"Retrait espèces wallet — client {decoded.get('profile_id', '')}",
+            amount_signed=-float_amount, currency=float_ccy,
+            reason=f"Retrait espèces wallet — client {decoded.get('profile_id', '')} ({amount:.2f} {currency})",
             balance_after=fupd.get("balance"),
         )
         # Marquer le retrait client COMPLETED (le client polle son statut)
@@ -211,15 +244,56 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
             )
         await _mark_token_used(code, "withdraw", client_id, agent["id"])
-        await create_notification(client_id, "Retrait effectué",
-                                  f"Votre retrait de {amount:.2f} {wallet.get('currency', 'EUR')} a été remis par l'agent.", "wallet")
-        return {"ok": True, "kind": "withdraw", "amount": amount, "currency": wallet.get("currency", "EUR")}
+        await create_notification(
+            client_id, "Retrait effectué",
+            f"Votre retrait de {amount:.2f} {currency} a été remis par l'agent"
+            + (f" ({float_amount:.2f} {float_ccy} en espèces)." if float_ccy != currency else "."),
+            "wallet",
+        )
+        # L'agent voit dans sa réponse le montant ESPÈCES à remettre (sa devise)
+        return {"ok": True, "kind": "withdraw", "amount": amount, "currency": currency,
+                "cash_amount": float_amount, "cash_currency": float_ccy}
 
     if qtype == "recharge":
-        await db.wallets.update_one(
-            {"id": wallet["id"]},
-            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+        # Double écriture : le client est crédité en e-money, l'agent doit donc
+        # la FOURNIR depuis son propre wallet (il reçoit les espèces en échange).
+        # Débit atomique de l'agent AVANT le crédit client — refuse si solde
+        # insuffisant, sinon l'e-money serait créée ex nihilo.
+        from services import fx as _fx
+        agent_wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0})
+        if not agent_wallet:
+            raise HTTPException(status_code=400, detail="Portefeuille agent introuvable — contactez le support.")
+        wallet_ccy = wallet.get("currency", "EUR")
+        agent_ccy = agent_wallet.get("currency", wallet_ccy)
+        agent_debit = amount if agent_ccy == wallet_ccy else round(amount * await _fx.cross_rate(wallet_ccy, agent_ccy), 2)
+        adeb = await db.wallets.find_one_and_update(
+            {"user_id": user["id"], "currency": agent_ccy, "balance": {"$gte": agent_debit}},
+            {"$inc": {"balance": -agent_debit}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
         )
+        if not adeb:
+            cur = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "balance": 1, "currency": 1})
+            raise HTTPException(
+                status_code=400,
+                detail=f"Solde wallet insuffisant : {(cur or {}).get('balance', 0):.2f} {agent_ccy} disponibles, {agent_debit:.2f} requis. Rechargez votre portefeuille auprès du partenaire.",
+            )
+        try:
+            await db.wallets.update_one(
+                {"id": wallet["id"]},
+                {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            )
+        except Exception:
+            # Rollback du débit agent si le crédit client échoue
+            await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": agent_debit}})
+            raise
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"],
+            "type": "agent_cash_recharge", "amount": -agent_debit, "amount_signed": -agent_debit,
+            "currency": agent_ccy,
+            "counterparty": "Client SENDBID",
+            "note": f"Dépôt espèces client — {amount:.2f} {wallet_ccy} crédités",
+            "status": "completed", "created_at": iso(now_utc()),
+        })
         await db.wallet_tx.insert_one({
             "id": gen_id(), "user_id": client_id, "wallet_id": wallet["id"],
             "type": "recharge_cash_agent", "amount": amount, "amount_signed": amount,
