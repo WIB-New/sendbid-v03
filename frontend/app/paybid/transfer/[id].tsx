@@ -575,15 +575,15 @@ function ContactBtn({ icon, label, color, onPress }: any) {
 function Row({ label, value, bold, tint, mono }: any) {
   return (
     <View style={styles.row}>
-      <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+      <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ flexShrink: 0, marginRight: spacing.sm }}>
         {label}
       </TText>
       <TText
         weight={bold ? "extraBold" : "semiBold"}
         color={tint || (bold ? paybidColors.primary.base : paybidColors.neutrals.textPrimary)}
-        style={mono ? { fontVariant: ["tabular-nums"] } : undefined}
+        style={[{ flex: 1, flexShrink: 1, textAlign: "right" }, mono ? { fontVariant: ["tabular-nums"] } : null]}
       >
-        {value}
+        {mono ? String(value).replace(/-/g, "-\u200B") : value}
       </TText>
     </View>
   );
