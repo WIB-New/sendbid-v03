@@ -88,8 +88,11 @@ export default function TransferSuccess() {
     }
   };
 
-  const globeLift = intro.interpolate({ inputRange: [0, 1], outputRange: [winH * 0.30, 0] });
-  const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] });
+  // Globe : overlay centré à l'ouverture, puis glisse vers la gauche (sortie
+  // écran) en rétrécissant — la carte blanche entre par la droite en parallèle.
+  const globeExitX = intro.interpolate({ inputRange: [0, 1], outputRange: [0, -winW * 1.2] });
+  const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.5, 0.9] });
+  const globeOpacity = intro.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] });
   const cardX = intro.interpolate({ inputRange: [0, 1], outputRange: [pageWidth, 0] });
 
   return (
@@ -113,12 +116,23 @@ export default function TransferSuccess() {
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
               Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
             </TText>
-            <Animated.View style={{ transform: [{ translateY: globeLift }, { scale: globeScale }] }}>
-              <AnimatedGlobe />
-            </Animated.View>
           </View>
         </SafeAreaView>
       </LinearGradient>
+
+      {/* Globe d'intro : centré à l'ouverture, glisse à gauche et disparaît
+          pour révéler la carte blanche qui entre par la droite. */}
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: "absolute", top: winH * 0.32, left: 0, right: 0,
+          alignItems: "center", zIndex: 10,
+          transform: [{ translateX: globeExitX }, { scale: globeScale }],
+          opacity: globeOpacity,
+        }}
+      >
+        <AnimatedGlobe />
+      </Animated.View>
 
       <Animated.View style={{ flex: 1, transform: [{ translateX: cardX }] }}>
       <View style={styles.card}>
