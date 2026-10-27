@@ -58,12 +58,44 @@ VERIFICATION_REQUIRED_MSG = (
     "pour effectuer un transfert ou toute autre opération"
 )
 
+# Plafonds KYC par tier (norme AML/fintech : Wave, Western Union, Remitly).
+# Montant en EUR — équivalent appliqué sur la devise d'envoi.
+TIER_TRANSFER_CAPS: dict = {
+    0: 100.0,      # Aucun KYC — petites sommes seulement
+    1: 1_000.0,    # Infos personnelles vérifiées
+    2: 10_000.0,   # Pièce d'identité vérifiée (Didit)
+    3: None,       # Vérification renforcée / agréé — illimité
+}
+
+KYC_TIER_LABELS = {
+    0: "vérification d'identité (Tier 1)",
+    1: "vérification d'identité (Tier 2)",
+    2: "vérification renforcée (Tier 3)",
+}
+
 
 async def require_verified_user(user: dict = Depends(get_current_user)) -> dict:
     """Bloque toute opération financière tant que email + téléphone ne sont pas vérifiés."""
     if not (user.get("email_verified") and user.get("phone_verified")):
         raise HTTPException(status_code=403, detail=VERIFICATION_REQUIRED_MSG)
     return user
+
+
+def require_kyc_for_amount(user: dict, amount_eur: float) -> None:
+    """Plafond par tier KYC — lève 403 si le montant dépasse le plafond du tier.
+    T3 = illimité. Le message indique le tier à atteindre — zéro erreur muette."""
+    tier = int(user.get("kyc_tier") or 0)
+    cap = TIER_TRANSFER_CAPS.get(tier, TIER_TRANSFER_CAPS[0])
+    if cap is not None and amount_eur > cap:
+        next_tier = min(tier + 1, 3)
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Votre niveau de vérification actuel limite les transferts à "
+                f"{cap:,.0f} EUR par opération. Complétez la "
+                f"{KYC_TIER_LABELS[tier]} pour augmenter votre plafond."
+            ).replace(",", " "),
+        )
 
 
 async def get_user_from_token(token: str) -> Optional[dict]:

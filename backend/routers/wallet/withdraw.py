@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso
-from core.deps import get_current_user, require_transaction_auth, require_verified_user
+from core.deps import get_current_user, require_kyc_for_amount, require_transaction_auth, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 
@@ -15,6 +15,8 @@ from .models import P2PTransferIn, BankWithdrawIn
 
 @router.post("/withdraw")
 async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
+    # Plafond KYC par tier — norme AML
+    require_kyc_for_amount(user, payload.amount)
     """v6 — Bank withdraw to IBAN. Used by /wallet/bank-transfer.
     Debits the wallet atomically and creates a pending payout_request doc
     that will be processed by the operations team (SEPA settlement D+1/D+3).

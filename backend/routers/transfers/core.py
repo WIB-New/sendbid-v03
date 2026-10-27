@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import Depends, HTTPException
 
 from core.db import db, now_utc, iso, clean_doc
-from core.deps import get_current_user, require_transaction_auth, require_verified_user
+from core.deps import get_current_user, require_transaction_auth, require_verified_user, require_kyc_for_amount
 from core.security import gen_id, gen_withdrawal_code, sign_qr_payload, verify_qr_payload
 from core.rate_limit import rate_limit
 from routers.notifications import create_notification
@@ -114,6 +114,8 @@ async def fx_rate(from_currency: str = "EUR", to_currency: str = "XOF"):
 
 @router.post("/draft")
 async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_verified_user)):
+    # Plafond KYC par tier — norme AML : T0 ≤100€, T1 ≤1000€, T2 ≤10000€, T3 illimité
+    require_kyc_for_amount(user, payload.send_amount)
     draft_id = gen_id()
     fee_amount = round(payload.send_amount * payload.fee_percent / 100, 2)
     vip_fee = round(max(0.0, float(payload.vip_fee_amount or 0.0)), 2)
