@@ -33,6 +33,21 @@ export default function TransferSuccess() {
   const [page, setPage] = useState(0);
   const pagerRef = useRef<ScrollView>(null);
 
+  // Intro UX : globe centré qui tourne ~2,2 s, puis remonte en haut
+  // pendant que la carte de détails glisse depuis la droite.
+  const intro = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Animated.timing(intro, {
+        toValue: 1,
+        duration: 750,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [intro]);
+
   useEffect(() => {
     if (!transfer_id) return;
     api.get(`/transfers/${transfer_id}`).then((r) => setT(r.data));
@@ -73,6 +88,11 @@ export default function TransferSuccess() {
     }
   };
 
+  const { height: winH } = useWindowDimensions();
+  const globeLift = intro.interpolate({ inputRange: [0, 1], outputRange: [winH * 0.30, 0] });
+  const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] });
+  const cardX = intro.interpolate({ inputRange: [0, 1], outputRange: [pageWidth, 0] });
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
       <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.hero}>
@@ -85,20 +105,25 @@ export default function TransferSuccess() {
             <View style={{ width: 22 }} />
           </View>
           <View style={styles.heroBody}>
-            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={30} color="white" />
-            </LinearGradient>
-            <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
-              Transfert créé
-            </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
-              Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
-            </TText>
-            <AnimatedGlobe />
+            <Animated.View style={{ opacity: intro, alignItems: "center" }}>
+              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+                <Ionicons name="checkmark" size={30} color="white" />
+              </LinearGradient>
+              <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
+                Transfert créé
+              </TText>
+              <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
+                Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
+              </TText>
+            </Animated.View>
+            <Animated.View style={{ transform: [{ translateY: globeLift }, { scale: globeScale }] }}>
+              <AnimatedGlobe />
+            </Animated.View>
           </View>
         </SafeAreaView>
       </LinearGradient>
 
+      <Animated.View style={{ flex: 1, transform: [{ translateX: cardX }] }}>
       <View style={styles.card}>
         {/* Pager horizontal : slide ←→ entre "Détails" et "Code de retrait" */}
         <ScrollView
@@ -224,6 +249,7 @@ export default function TransferSuccess() {
           ))}
         </View>
       </View>
+      </Animated.View>
     </View>
   );
 }
