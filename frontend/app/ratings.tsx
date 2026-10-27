@@ -24,12 +24,8 @@ export default function Ratings() {
       if (data && Array.isArray(data)) {
         setItems(data);
       } else {
-        // MOCKED — liste d'évaluations de démo
-        setItems([
-          { id: "r1", agent_name: "Mamadou D.", country: "Sénégal", rating: 5, comment: "Rapide et professionnel. 10/10 !", date: "2026-04-28" },
-          { id: "r2", agent_name: "Aminata K.", country: "Côte d'Ivoire", rating: 4, comment: "Très pro, un peu d'attente.", date: "2026-04-12" },
-          { id: "r3", agent_name: "Jean-Baptiste", country: "Cameroun", rating: 5, comment: "Parfait, communication excellente.", date: "2026-03-30" },
-        ]);
+        // Production : aucune donnée fictive — état vide
+        setItems([]);
       }
     } catch {}
     setRefreshing(false);

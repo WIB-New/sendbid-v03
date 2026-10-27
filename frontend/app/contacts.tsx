@@ -58,16 +58,8 @@ export default function Contacts() {
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/contacts");
-      if (data && Array.isArray(data) && data.length > 0) {
-        setItems(data);
-      } else {
-        // Onboarding fallback : seed local de démonstration si compte vide
-        setItems([
-          { id: "demo1", full_name: "Mamadou Diop", profile_id: "SB100123", email: "mamadou@example.com", phone: "+221 77 123 45 67" },
-          { id: "demo2", full_name: "Aminata Kone", profile_id: "SB100456", email: "aminata@example.com", phone: "+225 07 12 34 56 78" },
-          { id: "demo3", full_name: "Jean-Baptiste Mbala", profile_id: "SB100789", email: "jb.mbala@example.com", phone: "+237 6 78 90 12 34" },
-        ]);
-      }
+      // Production : aucune donnée de démo — liste vide si le compte est vide
+      setItems(Array.isArray(data) ? data : []);
     } catch {}
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
