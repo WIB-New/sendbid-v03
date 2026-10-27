@@ -37,6 +37,9 @@ export default function TransferSuccess() {
   // pendant que la carte de détails glisse depuis la droite.
   const intro = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    // L'intro démarre seulement une fois le transfert chargé — sinon une
+    // API lente ferait apparaître la carte sans l'animation d'ouverture.
+    if (!t) return;
     const timer = setTimeout(() => {
       Animated.timing(intro, {
         toValue: 1,
@@ -46,7 +49,7 @@ export default function TransferSuccess() {
       }).start();
     }, 2200);
     return () => clearTimeout(timer);
-  }, [intro]);
+  }, [t, intro]);
 
   useEffect(() => {
     if (!transfer_id) return;
