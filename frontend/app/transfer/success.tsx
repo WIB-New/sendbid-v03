@@ -104,17 +104,15 @@ export default function TransferSuccess() {
             <View style={{ width: 22 }} />
           </View>
           <View style={styles.heroBody}>
-            <Animated.View style={{ opacity: intro, alignItems: "center" }}>
-              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-                <Ionicons name="checkmark" size={30} color="white" />
-              </LinearGradient>
-              <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
-                Transfert créé
-              </TText>
-              <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
-                Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
-              </TText>
-            </Animated.View>
+            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+              <Ionicons name="checkmark" size={30} color="white" />
+            </LinearGradient>
+            <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
+              Transfert créé
+            </TText>
+            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
+              Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
+            </TText>
             <Animated.View style={{ transform: [{ translateY: globeLift }, { scale: globeScale }] }}>
               <AnimatedGlobe />
             </Animated.View>
