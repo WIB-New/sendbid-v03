@@ -12,6 +12,9 @@ Ex. Cameroun (XAF) → Sénégal (XOF) : 655.957 / 655.957 = 1.0
 import logging
 import os
 import time
+import math
+from decimal import Decimal, ROUND_HALF_UP
+from fastapi import HTTPException
 from typing import Optional
 
 from core.db import db
@@ -19,27 +22,7 @@ from core.db import db
 logger = logging.getLogger("sendbid.fx")
 
 # Fallback minimal si le corridor est absent de la base (dégradation gracieuse).
-_FALLBACK_RATES = {
-    "EUR": 1.0,
-    "XOF": 655.957,
-    "XAF": 655.957,
-    "MAD": 10.85,
-    "USD": 1.08,
-    "NGN": 1750.0,
-    "GHS": 17.5,
-    "BWP": 15.6,
-    "BND": 1.39,
-    "KPW": 972.0,
-    "CUC": 1.08,
-    "GYD": 225.6,
-    "LSL": 19.3,
-    "NAD": 19.3,
-    "SSP": 5400.0,
-    "SRD": 36.4,
-    "SZL": 19.3,
-    "ZMW": 26.9,
-    "CVE": 110.265,
-}
+_FALLBACK_RATES = {}
 
 # Microservice FX propriétaire (api-forexplatform.sendbid.app) — utilisé pour
 # combler les corridors sans taux en base.
@@ -49,6 +32,18 @@ FXP_API_URL = os.getenv("FXP_API_URL", "https://api-forexplatform.sendbid.app").
 FXP_API_KEY = os.getenv("FXP_API_KEY", "")
 _FXP_CACHE: dict = {}  # {ccy: (ts, rate_eur)}
 _FXP_TTL_S = 60  # 60 s — taux quasi temps réel sans spammer le microservice
+
+
+def _validated_rate(data: dict, field: str) -> float:
+    if not isinstance(data, dict) or data.get("success") is not True:
+        raise ValueError("Réponse FX invalide")
+    item = data.get(field)
+    if not isinstance(item, dict) or item.get("is_stale") is True:
+        raise ValueError("Taux FX absent ou périmé")
+    rate = float(item["market_rate"])
+    if not math.isfinite(rate) or rate <= 0:
+        raise ValueError("Taux FX invalide")
+    return rate
 
 
 async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
@@ -75,11 +70,9 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
             )
             if resp.status_code == 200:
                 data = resp.json()
-                rate = (data.get("rate") or {}).get("market_rate")
-                if rate is not None:
-                    out = float(rate)
-                    _FXP_CACHE[key] = (now, out)
-                    return out
+                out = _validated_rate(data, "rate")
+                _FXP_CACHE[key] = (now, out)
+                return out
             # 2) POST /convert/ — secours si l'endpoint GET n'existe pas
             resp = await client.post(
                 f"{FXP_API_URL}/api/v1/convert/",
@@ -90,10 +83,7 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
             logger.warning("[fx] FXP %s->%s HTTP %s", src, dst, resp.status_code)
             return None
         data = resp.json()
-        rate = (data.get("conversion") or {}).get("market_rate")
-        if rate is None:
-            return None
-        out = float(rate)
+        out = _validated_rate(data, "conversion")
         _FXP_CACHE[key] = (now, out)
         return out
     except Exception as e:
@@ -124,15 +114,19 @@ async def _fxp_rate_eur(currency: str) -> Optional[float]:
             # Secours : appel direct à la paire
             return await _fxp_rate("EUR", ccy)
         data = resp.json()
+        if not isinstance(data, dict) or data.get("success") is not True:
+            return None
         rates = data.get("rates") or {}
         # Cache tout le bulk pour éviter les appels répétés
         for k, v in rates.items():
-            mr = (v or {}).get("market_rate")
-            if mr is not None:
-                _FXP_CACHE[f"EUR:{k.upper()}"] = (now, float(mr))
-        got = rates.get(ccy)
-        if got and got.get("market_rate") is not None:
-            return float(got["market_rate"])
+            try:
+                rate = _validated_rate({"success": True, "rate": v}, "rate")
+            except (ValueError, TypeError, KeyError):
+                continue
+            _FXP_CACHE[f"EUR:{k.upper()}"] = (now, rate)
+        cached = _FXP_CACHE.get(f"EUR:{ccy}")
+        if cached and now - cached[0] < _FXP_TTL_S:
+            return cached[1]
         # Devise absente du bulk — secours sur la paire directe
         return await _fxp_rate("EUR", ccy)
     except Exception as e:
@@ -160,28 +154,22 @@ async def rate_per_eur(currency: Optional[str]) -> float:
     tableau statique ne servent que de secours si l'API est indisponible.
     """
     if not currency:
-        return 1.0
+        raise HTTPException(status_code=400, detail="Devise requise")
     ccy = currency.upper()
     if ccy == "EUR":
         return 1.0
     fxp = await _fxp_rate_eur(ccy)
     if fxp:
         return fxp
-    c = await db.corridors.find_one(
-        {"currency": ccy, "active": True}, {"_id": 0, "fx_rate_eur": 1}
-    )
-    if c and c.get("fx_rate_eur"):
-        return float(c["fx_rate_eur"])
-    if ccy in _FALLBACK_RATES:
-        return _FALLBACK_RATES[ccy]
-    logger.warning("[fx] no rate for currency=%s — fallback 1.0", ccy)
-    return 1.0
+    raise HTTPException(status_code=503, detail="Taux de change indisponible ou périmé. Réessayez plus tard ; aucune conversion de secours n’est autorisée.")
 
 
 async def cross_rate(from_currency: Optional[str], to_currency: Optional[str]) -> float:
     """Taux de change `from → to`. Microservice en direct d'abord,
     pivot EUR en secours."""
     src_ccy, dst_ccy = (from_currency or "").upper(), (to_currency or "").upper()
+    if len(src_ccy) != 3 or not src_ccy.isalpha() or len(dst_ccy) != 3 or not dst_ccy.isalpha():
+        raise HTTPException(status_code=400, detail="Code devise invalide")
     if src_ccy == dst_ccy:
         return 1.0
     # 1) Paire directe via le microservice (gère aussi les paires non-EUR)
@@ -199,4 +187,6 @@ async def cross_rate(from_currency: Optional[str], to_currency: Optional[str]) -
 async def convert(amount: float, from_currency: Optional[str], to_currency: Optional[str]) -> float:
     """Convertit `amount` de `from_currency` vers `to_currency`, arrondi à 2 décimales."""
     rate = await cross_rate(from_currency, to_currency)
-    return round(amount * rate, 2)
+    if not math.isfinite(amount):
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    return float((Decimal(str(amount)) * Decimal(str(rate))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))

@@ -52,20 +52,18 @@ async def resend_otp(body: dict):
         {"user_id": user_id},
         {"$set": {
             "email_code": email_code, "phone_code": phone_code,
+            "email_used": False, "phone_used": False,
             "expires_at": iso(now_utc() + timedelta(minutes=3)),
             "created_at": iso(now_utc()),
         }},
         upsert=True,
     )
-    logger.info(f"[OTP] resend user={user_id} email={email_code} phone={phone_code}")
+    logger.info("[OTP] resend requested")
     # Send SMS via Twilio (best-effort)
-    try:
-        from services.twilio_service import send_sms_otp
-        user = await db.users.find_one({"id": user_id})
-        if user and user.get("phone"):
-            await send_sms_otp(user["phone"], phone_code)
-    except Exception as e:
-        logger.warning(f"[OTP resend] sms send: {e}")
+    user = await db.users.find_one({"id": user_id})
+    delivery = await notify_signup_otp(user["email"], user.get("phone"), email_code, phone_code, user.get("full_name", ""))
+    if not delivery["email"] or not delivery["sms"]:
+        raise HTTPException(status_code=503, detail="L’envoi des codes de vérification est incomplet. Réessayez plus tard ou contactez le support.")
     response = {"ok": True}
     if not IS_PROD:
         response["dev_email_otp"] = email_code
@@ -99,7 +97,10 @@ async def change_verification_contact(payload: ChangeVerificationContactIn, user
 
     if contact_type == "email":
         value = value.lower()
-        if "@" not in value or "." not in value.split("@")[-1]:
+        from pydantic import TypeAdapter, EmailStr, ValidationError
+        try:
+            value = str(TypeAdapter(EmailStr).validate_python(value))
+        except ValidationError:
             raise HTTPException(status_code=400, detail="Saisissez une adresse email valide")
     else:
         from services.phone import PhoneValidationError, validate_phone
@@ -131,10 +132,13 @@ async def change_verification_contact(payload: ChangeVerificationContactIn, user
         upsert=True,
     )
     if contact_type == "email":
-        await notify_signup_otp(value, None, code, None, user.get("full_name", ""))
+        delivery = await notify_signup_otp(value, None, code, None, user.get("full_name", ""))
+        if not delivery["email"]:
+            raise HTTPException(status_code=503, detail="Impossible d’envoyer le code email pour le moment. Réessayez plus tard ou contactez le support.")
     else:
         from services.twilio_service import send_sms_otp
-        await send_sms_otp(value, code)
+        if not await send_sms_otp(value, code):
+            raise HTTPException(status_code=503, detail="Impossible d’envoyer le code SMS pour le moment. Réessayez plus tard ou contactez le support.")
     response = {"ok": True, "contact_type": contact_type, "value": value}
     if not IS_PROD:
         response["dev_otp"] = code
@@ -202,11 +206,9 @@ async def resend_email_otp(user: dict = Depends(get_current_user)):
         upsert=True,
     )
     logger.info(f"[OTP] resend-email user={user['id']} code=***")
-    try:
-        from services.notify import notify_signup_otp
-        await notify_signup_otp(user["email"], None, email_code, None, user.get("full_name", ""))
-    except Exception as e:
-        logger.warning(f"[OTP resend-email] notify fail: {e}")
+    delivery = await notify_signup_otp(user["email"], None, email_code, None, user.get("full_name", ""))
+    if not delivery["email"]:
+        raise HTTPException(status_code=503, detail="Impossible d’envoyer le code email pour le moment. Réessayez plus tard ou contactez le support.")
     response = {"ok": True}
     if not IS_PROD:
         response["dev_email_otp"] = email_code
@@ -230,12 +232,10 @@ async def resend_phone_otp(user: dict = Depends(get_current_user)):
         upsert=True,
     )
     logger.info(f"[OTP] resend-phone user={user['id']} code=***")
-    try:
-        from services.twilio_service import send_sms_otp
-        if user.get("phone"):
-            await send_sms_otp(user["phone"], phone_code)
-    except Exception as e:
-        logger.warning(f"[OTP resend-phone] sms fail: {e}")
+    from services.twilio_service import send_sms_otp
+    delivered = bool(user.get("phone")) and await send_sms_otp(user["phone"], phone_code)
+    if not delivered:
+        raise HTTPException(status_code=503, detail="Impossible d’envoyer le code SMS pour le moment. Réessayez plus tard ou contactez le support.")
     response = {"ok": True}
     if not IS_PROD:
         response["dev_phone_otp"] = phone_code

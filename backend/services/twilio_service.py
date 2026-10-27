@@ -18,7 +18,7 @@ logger = logging.getLogger("sendbid.twilio")
 
 TWILIO_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
 TWILIO_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-TWILIO_FROM = os.getenv("TWILIO_FROM_PHONE", "")
+TWILIO_FROM = os.getenv("TWILIO_FROM_NUMBER") or os.getenv("TWILIO_FROM_PHONE", "")
 
 LOOKUPS_BASE = "https://lookups.twilio.com/v2/PhoneNumbers"
 MESSAGES_BASE = f"https://api.twilio.com/2010-04-01/Accounts/{TWILIO_SID}/Messages.json"
@@ -69,7 +69,7 @@ async def validate_phone(phone: str) -> dict:
 async def send_sms(phone: str, body: str) -> bool:
     """Envoie un SMS libre via Twilio. Best-effort : no-op si désactivé."""
     if not _enabled():
-        logger.info(f"[twilio] DISABLED — would send SMS to {phone}: {body[:80]}")
+        logger.warning("[twilio] SMS non envoyé : configuration absente")
         return False
     try:
         async with httpx.AsyncClient(timeout=10.0) as cx:
@@ -94,7 +94,7 @@ async def send_sms_otp(phone: str, code: str) -> bool:
     if not _enabled():
         logger.info(f"[twilio] DISABLED — would send SMS to {phone} code=***")
         return False
-    body = f"SENDBID — Votre code de vérification : {code}\nValable 10 min. Ne le partagez jamais."
+    body = f"SENDBID — Votre code de vérification : {code}\nValable 3 minutes. Ne le partagez jamais."
     try:
         async with httpx.AsyncClient(timeout=10.0) as cx:
             r = await cx.post(

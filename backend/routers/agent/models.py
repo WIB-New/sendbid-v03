@@ -1,11 +1,11 @@
 """Pydantic models for Agent."""
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 
 class AgentSignupIn(BaseModel):
     full_name: str
-    email: str
+    email: EmailStr
     phone: str
     city: str
     country: str

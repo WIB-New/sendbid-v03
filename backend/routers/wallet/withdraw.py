@@ -8,6 +8,8 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_kyc_for_amount, require_transaction_auth, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
+from services import fx
+import math
 
 from . import router
 from .models import P2PTransferIn, BankWithdrawIn
@@ -16,7 +18,10 @@ from .models import P2PTransferIn, BankWithdrawIn
 @router.post("/withdraw")
 async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
-    require_kyc_for_amount(user, payload.amount)
+    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    if not wallet or not wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
+    require_kyc_for_amount(user, await fx.convert(payload.amount, wallet["currency"], "EUR"))
     """v6 — Bank withdraw to IBAN. Used by /wallet/bank-transfer.
     Debits the wallet atomically and creates a pending payout_request doc
     that will be processed by the operations team (SEPA settlement D+1/D+3).
@@ -31,7 +36,8 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     if not details.get("iban") or not details.get("holder"):
         raise HTTPException(status_code=400, detail="IBAN et titulaire requis")
     fee = 1.0  # 1 EUR flat SEPA fee
-    total = payload.amount + fee
+    fee = await fx.convert(fee, "EUR", wallet["currency"])
+    total = round(payload.amount + fee, 2)
     # Atomic debit — fail if balance insufficient
     upd = await db.wallets.find_one_and_update(
         {"user_id": user["id"], "balance": {"$gte": total}},
@@ -82,10 +88,18 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
 
 @router.post("/withdraw-qr")
 async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_user)):
-    amount = float(body.get("amount", 0))
+    try:
+        amount = float(body.get("amount", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if not math.isfinite(amount) or amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     wallet = await db.wallets.find_one({"user_id": user["id"]})
-    if amount <= 0 or wallet["balance"] < amount:
+    if not wallet or not wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
+    require_kyc_for_amount(user, await fx.convert(amount, wallet["currency"], "EUR"))
+    if wallet["balance"] < amount:
         raise HTTPException(status_code=400, detail="Solde insuffisant")
     withdraw_id = gen_id()
     payload = {

@@ -13,6 +13,7 @@ import logging
 from typing import Optional
 
 import httpx
+from core.config import IS_PROD
 
 logger = logging.getLogger("sendbid.didit")
 
@@ -37,6 +38,8 @@ async def create_session(
     """Create a Didit verification session. Returns dict with at least
     `session_id` (str), `verification_url` (str), `status` (str), `provider` (str).
     """
+    if not is_configured() and IS_PROD:
+        raise RuntimeError("Service Didit non configuré")
     if not is_configured():
         # Local mock — keeps the UI flow testable without a Didit account
         from core.security import gen_id  # local import to avoid cycle
@@ -88,6 +91,8 @@ async def create_session(
 
 
 async def get_session(session_id: str) -> dict:
+    if not is_configured() and IS_PROD:
+        raise RuntimeError("Service Didit non configuré")
     if not is_configured():
         return {"session_id": session_id, "status": "Approved", "provider": "mock", "decision": "approved"}
 
@@ -116,4 +121,4 @@ def is_approved(status: str) -> bool:
     if not status:
         return False
     s = status.lower()
-    return s in {"approved", "verified", "completed", "success"}
+    return s == "approved"

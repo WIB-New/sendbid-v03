@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
-import { Input } from "../../src/components/Input";
+import { Input, isValidEmail } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
@@ -63,12 +63,13 @@ export default function PaybidSignup() {
 
   const submit = async () => {
     setErr(null);
+    if (!isValidEmail(email)) { setErr("Saisissez une adresse email valide (ex. nom@domaine.com)."); return; }
     if (needsCompany && !legalName.trim()) { setErr("Le nom de la société est requis."); return; }
     if (needsParent && !parentAgentId) { setErr("Veuillez sélectionner votre Super-Agent parent."); return; }
     setLoading(true);
     try {
       await api.post("/agent/signup", {
-        full_name: fullName, email, phone, city, country, password,
+        full_name: fullName, email: email.trim().toLowerCase(), phone, city, country, password,
         agent_type: agentType,
         legal_name: needsCompany ? legalName.trim() : null,
         registration_number: needsCompany ? registrationNumber.trim() || null : null,

@@ -147,14 +147,15 @@ export default function TransferStep1() {
   useEffect(() => {
     if (!country) { setFxRate(null); return; }
     let alive = true;
+    setFxRate(null);
     api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency } })
       .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
-      .catch(() => { if (alive) setFxRate(walletCcy === "EUR" ? country.fx_rate_eur : null); });
+      .catch(() => { if (alive) { setFxRate(null); setErr("Taux de change indisponible. Réessayez avant de poursuivre le transfert."); } });
     return () => { alive = false; };
   }, [country?.country_code, walletCcy]);
 
   // Taux effectif : serveur en priorité, fallback corridor (wallet EUR uniquement)
-  const effRate = fxRate ?? (country && walletCcy === "EUR" ? country.fx_rate_eur : 0);
+  const effRate = fxRate ?? 0;
 
   // Sync bidirectionnelle quand pays / mode change : on bascule selon le côté édité
   useEffect(() => {
@@ -185,6 +186,7 @@ export default function TransferStep1() {
       showToast(message, "error");
     };
     if (!country) return fail("Sélectionnez un pays.");
+    if (!Number.isFinite(effRate) || effRate <= 0) return fail("Taux de change indisponible. Réessayez avant de poursuivre.");
     if (sendAmt <= 0) return fail("Saisissez un montant valide.");
     if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
     if (mode === "cash" && (feePercent < 0.5 || feePercent > 10)) return fail("Le pourcentage de frais doit être compris entre 0,5 % et 10 %.");

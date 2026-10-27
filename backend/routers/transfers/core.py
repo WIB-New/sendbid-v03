@@ -1,7 +1,10 @@
 """Core transfer endpoints : fx-rate, draft, confirm, list, get, validate-code, extend-pickup."""
 import asyncio
 import logging
-from datetime import timedelta
+from datetime import timedelta, datetime
+from decimal import Decimal, ROUND_HALF_UP
+from services import fx
+from html import escape
 from typing import Optional
 
 from fastapi import Depends, HTTPException
@@ -47,6 +50,10 @@ async def _notify_beneficiary_sms(transfer: dict) -> None:
             # Lien public /pickup : le bénéficiaire sans compte peut afficher
             # son QR de retrait dans le navigateur — scannable par l'agent.
             pickup_url = f"{url}/pickup?t={transfer.get('qr_token')}"
+            sender = escape(sender)
+            amount = escape(amount)
+            pickup_url = escape(pickup_url, quote=True)
+            url = escape(url, quote=True)
             html = f"""
             <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">
               <h2 style="color:#022a6b;margin-bottom:8px">Vous avez reçu de l'argent</h2>
@@ -115,7 +122,17 @@ async def fx_rate(from_currency: str = "EUR", to_currency: str = "XOF"):
 @router.post("/draft")
 async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML : T0 ≤100€, T1 ≤1000€, T2 ≤10000€, T3 illimité
-    require_kyc_for_amount(user, payload.send_amount)
+    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    if not wallet or not wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
+    send_currency = wallet["currency"].upper()
+    if payload.send_currency and payload.send_currency.upper() != send_currency:
+        raise HTTPException(status_code=400, detail="La devise d’envoi ne correspond pas à votre portefeuille")
+    require_kyc_for_amount(user, await fx.convert(payload.send_amount, send_currency, "EUR"))
+    rate = await fx.cross_rate(send_currency, payload.destination_currency)
+    receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if abs(receive_amount - payload.receive_amount) > 0.5:
+        raise HTTPException(status_code=409, detail="Le taux de change a évolué. Revenez au montant du transfert pour actualiser votre devis.")
     draft_id = gen_id()
     fee_amount = round(payload.send_amount * payload.fee_percent / 100, 2)
     vip_fee = round(max(0.0, float(payload.vip_fee_amount or 0.0)), 2)
@@ -124,9 +141,9 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
         "id": draft_id, "user_id": user["id"],
         "destination_country": payload.destination_country,
         "destination_currency": payload.destination_currency,
-        "send_currency": payload.send_currency or "EUR",
-        "send_amount": payload.send_amount, "receive_amount": payload.receive_amount,
-        "fx_rate": payload.fx_rate, "fee_percent": payload.fee_percent,
+        "send_currency": send_currency,
+        "send_amount": payload.send_amount, "receive_amount": receive_amount,
+        "fx_rate": rate, "fee_percent": payload.fee_percent,
         "fee_amount": fee_amount,
         "vip_fee_amount": vip_fee,
         "total_amount": total,
@@ -145,6 +162,18 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
 @router.post("/confirm")
 async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(require_verified_user)):
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+    existing = await db.transfers.find_one({"draft_id": payload.draft_id, "user_id": user["id"]}, {"_id": 0})
+    if existing:
+        return clean_doc(existing)
+    candidate = await db.transfer_drafts.find_one({"id": payload.draft_id, "user_id": user["id"]})
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Brouillon introuvable ou déjà utilisé")
+    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    if not wallet or wallet.get("currency") != candidate.get("send_currency"):
+        raise HTTPException(status_code=409, detail="La devise du portefeuille a changé. Recréez le transfert.")
+    if now_utc() - datetime.fromisoformat(candidate["created_at"]) > timedelta(minutes=5):
+        raise HTTPException(status_code=409, detail="Le devis a expiré. Recréez le transfert pour obtenir le taux actuel.")
+    require_kyc_for_amount(user, await fx.convert(candidate["send_amount"], wallet["currency"], "EUR"))
     # Consommer le draft ATOMIQUEMENT avant tout débit — un double-confirm
     # (double-tap, retry réseau) ne débitera qu'une fois.
     draft = await db.transfer_drafts.find_one_and_delete(
@@ -160,6 +189,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         return_document=True,
     )
     if not debited:
+        await db.transfer_drafts.update_one({"id": draft["id"]}, {"$setOnInsert": draft}, upsert=True)
         raise HTTPException(status_code=400, detail="Solde Floo Money insuffisant. Rechargez votre wallet.")
 
     await db.wallet_tx.insert_one({

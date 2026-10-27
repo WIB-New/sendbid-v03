@@ -71,10 +71,10 @@ class PhoneOtpIn(BaseModel):
     phone: str
 
 class EmailChangeIn(BaseModel):
-    new_email: str
+    new_email: EmailStr
 
 class ConfirmEmailChangeIn(BaseModel):
-    new_email: Optional[str] = None
+    new_email: Optional[EmailStr] = None
     otp: Optional[str] = None
     token: Optional[str] = None
 

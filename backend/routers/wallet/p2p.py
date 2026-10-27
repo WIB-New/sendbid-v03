@@ -17,7 +17,11 @@ from .models import P2PTransferIn
 @router.post("/p2p")
 async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
-    require_kyc_for_amount(user, payload.amount)
+    sender_wallet = await db.wallets.find_one({"user_id": user["id"]})
+    if not sender_wallet or not sender_wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
+    sender_ccy = sender_wallet["currency"]
+    require_kyc_for_amount(user, await fx.convert(payload.amount, sender_ccy, "EUR"))
     """Atomic P2P transfer: balance debit guarded by find_one_and_update with conditional filter."""
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     if payload.amount <= 0:
@@ -32,6 +36,15 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
     if recipient["id"] == user["id"]:
         raise HTTPException(status_code=400, detail="Impossible de s'envoyer à soi-même")
 
+    recip_wallet = await db.wallets.find_one({"user_id": recipient["id"]})
+    if not recip_wallet or not recip_wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille destinataire indisponible")
+    recip_ccy = recip_wallet["currency"]
+    rate = await fx.cross_rate(sender_ccy, recip_ccy)
+    credited_amount = round(payload.amount * rate, 2)
+    if credited_amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant trop faible après conversion")
+
     # Atomic conditional debit: only succeeds if balance >= amount
     debited = await db.wallets.find_one_and_update(
         {"user_id": user["id"], "balance": {"$gte": payload.amount}},
@@ -41,20 +54,22 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
     if not debited:
         raise HTTPException(status_code=400, detail="Solde insuffisant")
 
-    sender_ccy = debited.get("currency", "EUR")
+    sender_ccy = sender_wallet["currency"]
 
     # Conversion vers la devise du wallet destinataire (ex. EUR → XAF pour le Cameroun)
-    recip_wallet = await db.wallets.find_one({"user_id": recipient["id"]})
-    recip_ccy = (recip_wallet or {}).get("currency", sender_ccy)
-    rate = await fx.cross_rate(sender_ccy, recip_ccy)
-    credited_amount = round(payload.amount * rate, 2)
+    if debited.get("currency") != sender_ccy:
+        await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": payload.amount}})
+        raise HTTPException(status_code=409, detail="La devise du portefeuille a changé. Réessayez.")
 
     # Credit recipient (en devise destinataire)
-    credited = await db.wallets.find_one_and_update(
-        {"user_id": recipient["id"]},
-        {"$inc": {"balance": credited_amount}},
-        return_document=True,
-    )
+    try:
+        credited = await db.wallets.find_one_and_update(
+            {"user_id": recipient["id"], "currency": recip_ccy},
+            {"$inc": {"balance": credited_amount}},
+            return_document=True,
+        )
+    except Exception:
+        raise HTTPException(status_code=503, detail="Résultat du virement incertain. Ne renvoyez pas le paiement ; contactez le support.")
     if not credited:
         # Rollback sender
         await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": payload.amount}})

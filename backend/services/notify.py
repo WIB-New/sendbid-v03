@@ -8,6 +8,8 @@ import os
 import logging
 import asyncio
 from typing import Optional
+from html import escape, unescape
+from urllib.parse import urlsplit
 
 from twilio.rest import Client as TwilioClient
 from twilio.base.exceptions import TwilioRestException
@@ -21,7 +23,7 @@ logger = logging.getLogger("sendbid.notify")
 # --- Config ---
 TWILIO_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
-TWILIO_FROM = os.getenv("TWILIO_FROM_NUMBER")
+TWILIO_FROM = os.getenv("TWILIO_FROM_NUMBER") or os.getenv("TWILIO_FROM_PHONE")
 SENDGRID_KEY = os.getenv("SENDGRID_API_KEY")
 SENDGRID_FROM = os.getenv("SENDGRID_FROM_EMAIL", "noreply@sendbid.app")
 SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME", "SENDBID")
@@ -87,7 +89,7 @@ async def send_email(to: str, subject: str, html: str, plain: Optional[str] = No
     if _sg:
         try:
             message = Mail(
-                from_email=Email(SENDGRID_FROM, SENDGRID_FROM_NAME),
+                from_email=Email(SENDGRID_FROM, "PAYBID" if subject.startswith("PAYBID —") else SENDGRID_FROM_NAME),
                 to_emails=To(to),
                 subject=subject,
                 plain_text_content=Content("text/plain", plain or _strip_html(html)),
@@ -119,7 +121,7 @@ def _smtp_send(to: str, subject: str, html: str, plain: str) -> None:
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
-    msg["From"] = formataddr((SMTP_FROM_NAME, SMTP_FROM))
+    msg["From"] = formataddr(("PAYBID" if subject.startswith("PAYBID —") else SMTP_FROM_NAME, SMTP_FROM))
     msg["To"] = to
     msg.attach(MIMEText(plain, "plain", "utf-8"))
     msg.attach(MIMEText(html, "html", "utf-8"))
@@ -132,7 +134,15 @@ def _smtp_send(to: str, subject: str, html: str, plain: str) -> None:
 
 def _strip_html(s: str) -> str:
     import re
-    return re.sub(r"<[^>]+>", " ", s)
+    s = re.sub(r"<(head|style)\b[^>]*>.*?</\1>", "", s, flags=re.S | re.I)
+    s = re.sub(r"<br\s*/?>|</(?:p|div|tr)>", "\n", s, flags=re.I)
+    return unescape(re.sub(r"<[^>]+>", "", s)).strip()
+
+
+async def _email_brand(email: str) -> str:
+    from core.db import db
+    user = await db.users.find_one({"email": email.strip().lower()}, {"role": 1})
+    return "PAYBID" if user and user.get("role") in {"agent", "super_agent", "partner", "guichet", "agency_manager", "controller", "agent_admin", "agent_controller"} else "SENDBID"
 
 
 # ---------------- High-level templates ----------------
@@ -140,14 +150,15 @@ async def notify_signup_otp(email: str, phone: str, email_code: str, phone_code:
     """Send signup verification OTPs via both email + SMS (parallel).
     Returns {'email': bool, 'sms': bool} indicating delivery results.
     """
-    email_html = _render_otp_email(email_code, full_name)
+    brand = await _email_brand(email)
+    email_html = _render_otp_email(email_code, full_name).replace("SENDBID", brand)
     sms_body = f"SENDBID — Votre code de vérification : {phone_code}\nValide 3 minutes. Ne le partagez jamais."
 
     if not IS_PROD:
         logger.info(f"[OTP] DEV email={email_code} phone={phone_code}")
 
     email_ok, sms_ok = await asyncio.gather(
-        send_email(email, "SENDBID — Vérifiez votre email", email_html),
+        send_email(email, f"{brand} — Vérifiez votre email", email_html),
         send_sms(phone, sms_body),
         return_exceptions=False,
     )
@@ -155,14 +166,16 @@ async def notify_signup_otp(email: str, phone: str, email_code: str, phone_code:
 
 
 async def notify_password_reset(email: str, reset_url: str, full_name: str = "") -> bool:
-    html = _render_reset_email(reset_url, full_name)
-    return await send_email(email, "SENDBID — Réinitialisation de votre mot de passe", html)
+    brand = await _email_brand(email)
+    html = _render_reset_email(reset_url, full_name).replace("SENDBID", brand)
+    return await send_email(email, f"{brand} — Réinitialisation de votre mot de passe", html)
 
 
 async def notify_verification_reminder(email: str, full_name: str = "") -> bool:
     """Rappel périodique envoyé tant que le compte n'est pas vérifié (email+téléphone)."""
-    html = _render_verification_reminder_email(full_name)
-    return await send_email(email, "SENDBID — Finalisez la vérification de votre compte", html)
+    brand = await _email_brand(email)
+    html = _render_verification_reminder_email(full_name).replace("SENDBID", brand)
+    return await send_email(email, f"{brand} — Finalisez la vérification de votre compte", html)
 
 
 async def notify_transfer_created(email: str, phone: str, withdrawal_code: str, amount: float, currency: str, beneficiary: str) -> dict:
@@ -179,12 +192,12 @@ async def notify_transfer_created(email: str, phone: str, withdrawal_code: str, 
 # ---------------- Templates ----------------
 def _otp_layout(title: str, intro: str, code: str, footer: str) -> str:
     return f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#f8fafc;">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:32px 16px;">
-      <table width="600" style="max-width:100%;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
-        <tr><td style="background:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
+        <tr><td style="background-color:#0F4C81;background-image:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
           <div style="font-size:28px;font-weight:800;letter-spacing:2px;">SENDBID</div>
           <div style="font-size:14px;opacity:0.9;margin-top:4px;">{title}</div>
         </td></tr>
@@ -192,11 +205,11 @@ def _otp_layout(title: str, intro: str, code: str, footer: str) -> str:
           <p style="margin:0 0 16px 0;font-size:16px;">{intro}</p>
           <div style="background:#E6EFF7;border-radius:12px;padding:24px;text-align:center;margin:24px 0;">
             <div style="font-size:13px;color:#64748B;letter-spacing:1px;">CODE</div>
-            <div style="font-size:36px;font-weight:800;color:#0F4C81;letter-spacing:8px;margin-top:8px;">{code}</div>
+            <div style="font-size:36px;font-weight:800;color:#0F4C81;letter-spacing:8px;margin-top:8px;">{escape(code)}</div>
           </div>
           <p style="margin:0;font-size:13px;color:#64748B;">{footer}</p>
         </td></tr>
-        <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:11px;color:#94A3B8;text-align:center;">
+        <tr><td style="padding:16px 24px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:11px;color:#475569;text-align:center;">
           SENDBID — Transferts internationaux sécurisés.<br>
           Cet email est confidentiel. Si vous ne l'avez pas demandé, ignorez-le.
         </td></tr>
@@ -207,19 +220,23 @@ def _otp_layout(title: str, intro: str, code: str, footer: str) -> str:
 
 
 def _render_otp_email(code: str, name: str) -> str:
-    intro = f"Bonjour{(' ' + name) if name else ''},<br>Voici votre code de vérification SENDBID :"
+    intro = f"Bonjour{(' ' + escape(name)) if name else ''},<br>Voici votre code de vérification SENDBID :"
     footer = "Code valide 3 minutes. Ne le communiquez à personne, même à un agent SENDBID."
     return _otp_layout("Vérification d'email", intro, code, footer)
 
 
 def _render_reset_email(url: str, name: str) -> str:
+    if urlsplit(url).scheme not in {"https", "sendbid", "paybid"}:
+        raise ValueError("Lien de réinitialisation invalide")
+    url = escape(url, quote=True)
+    name = escape(name)
     return f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#f8fafc;">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:32px 16px;">
-      <table width="600" style="max-width:100%;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
-        <tr><td style="background:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
+        <tr><td style="background-color:#0F4C81;background-image:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
           <div style="font-size:28px;font-weight:800;letter-spacing:2px;">SENDBID</div>
           <div style="font-size:14px;opacity:0.9;margin-top:4px;">Réinitialisation du mot de passe</div>
         </td></tr>
@@ -230,7 +247,7 @@ def _render_reset_email(url: str, name: str) -> str:
             <a href="{url}" style="background:#10B981;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block;">Réinitialiser mon mot de passe</a>
           </p>
           <p style="font-size:13px;color:#64748B;">Lien valide 10 minutes. Si vous n'avez pas fait cette demande, ignorez cet email.</p>
-          <p style="font-size:11px;color:#94A3B8;word-break:break-all;">URL : {url}</p>
+          <p style="font-size:11px;color:#475569;word-break:break-all;">URL : {url}</p>
         </td></tr>
       </table>
     </td></tr>
@@ -239,19 +256,20 @@ def _render_reset_email(url: str, name: str) -> str:
 
 
 def _render_transfer_email(code: str, amount: float, currency: str, beneficiary: str) -> str:
-    intro = f"Votre transfert vers <b>{beneficiary}</b> ({amount:.2f} {currency}) est confirmé.<br>Code de retrait à transmettre :"
+    intro = f"Votre transfert vers <b>{escape(beneficiary)}</b> ({amount:.2f} {escape(currency)}) est confirmé.<br>Code de retrait à transmettre :"
     footer = "Code à usage unique. À fournir au bénéficiaire avec une pièce d'identité chez l'agent."
     return _otp_layout("Transfert confirmé", intro, code, footer)
 
 
 def _render_verification_reminder_email(name: str) -> str:
+    name = escape(name)
     return f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:#f8fafc;">
   <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center" style="padding:32px 16px;">
-      <table width="600" style="max-width:100%;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
-        <tr><td style="background:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
+        <tr><td style="background-color:#0F4C81;background-image:linear-gradient(135deg,#0F4C81,#10B981);padding:32px;text-align:center;color:#fff;">
           <div style="font-size:28px;font-weight:800;letter-spacing:2px;">SENDBID</div>
           <div style="font-size:14px;opacity:0.9;margin-top:4px;">Vérification de votre compte</div>
         </td></tr>

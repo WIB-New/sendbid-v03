@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
-import { Input } from "../../src/components/Input";
+import { Input, isValidEmail } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
@@ -137,7 +137,7 @@ export default function SignUp() {
       setErr("Prénom et nom obligatoires");
       return;
     }
-    if (!email.trim() || !email.includes("@")) {
+    if (!isValidEmail(email)) {
       setErr("Email invalide");
       return;
     }

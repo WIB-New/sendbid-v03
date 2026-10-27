@@ -19,13 +19,17 @@ type Props = TextInputProps & {
   boxStyle?: any;
 };
 
+export const isValidEmail = (value: string) => value.trim().length <= 254 && /^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(value.trim());
+
 export const Input = forwardRef<TextInput, Props>(function Input(
-  { label, error, icon, rightIcon, onRightPress, passwordToggle, hint, secureTextEntry, testID, style, labelColor, boxStyle, ...rest },
+  { label, error: providedError, icon, rightIcon, onRightPress, passwordToggle, hint, secureTextEntry, testID, style, labelColor, boxStyle, onBlur, ...rest },
   ref,
 ) {
   const { tokens } = useThemeTokens();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
+  const [touched, setTouched] = useState(false);
+  const error = providedError || (touched && rest.keyboardType === "email-address" && rest.value && !isValidEmail(rest.value) ? "Saisissez une adresse email valide (ex. nom@domaine.com)." : null);
   return (
     <View style={{ width: "100%", marginBottom: spacing.md }}>
       {label ? (
@@ -49,7 +53,8 @@ export const Input = forwardRef<TextInput, Props>(function Input(
           testID={testID}
           placeholderTextColor={tokens.neutrals.textTertiary}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={(event) => { setFocused(false); setTouched(true); onBlur?.(event); }}
+          autoCorrect={rest.keyboardType === "email-address" ? false : undefined}
           secureTextEntry={passwordToggle ? hidden : secureTextEntry}
           style={[
             {

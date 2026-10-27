@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
+from core.config import IS_PROD
 from core.security import gen_id
 from routers.notifications import create_notification
 from services import didit as didit_service
@@ -111,7 +112,9 @@ async def kyc_tier2_status(session_id: str, user: dict = Depends(get_current_use
             logger.warning("[kyc] tier2 status poll failed: %s", exc)
             # Fall through with persisted state
 
-    approved = didit_service.is_approved(status_label) or didit_service.is_approved(decision or "")
+    approved = didit_service.is_approved(status_label)
+    if IS_PROD and provider != "didit":
+        raise HTTPException(status_code=503, detail="Session de vérification invalide en production")
     promoted = False
     if approved and user.get("kyc_tier", 0) < 2:
         await db.users.update_one(
@@ -152,6 +155,8 @@ async def kyc_tier2_complete(body: dict, user: dict = Depends(get_current_user))
     if sess.get("provider", "didit") == "didit":
         # Force a real status check via Didit
         return await kyc_tier2_status(session_id, user)
+    if IS_PROD:
+        raise HTTPException(status_code=403, detail="La validation d’identité doit être confirmée par Didit")
     # Mock provider — just promote
     await db.kyc_sessions.update_one({"id": session_id}, {"$set": {"status": "verified", "completed_at": iso(now_utc())}})
     await db.users.update_one({"id": user["id"]}, {"$set": {"kyc_tier": 2, "kyc_status": "verified", "loyalty_level": "Gold"}})
@@ -169,26 +174,38 @@ async def kyc_tier2_webhook(request: Request):
     except Exception:  # noqa: BLE001
         raise HTTPException(status_code=400, detail="Payload invalide")
 
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload invalide")
     session_id = payload.get("session_id") or payload.get("id")
-    if not session_id:
-        raise HTTPException(status_code=400, detail="session_id manquant")
+    if not isinstance(session_id, str) or not session_id or len(session_id) > 128:
+        raise HTTPException(status_code=400, detail="session_id invalide")
 
     sess = await db.kyc_sessions.find_one({"id": session_id})
     if not sess:
         # Unknown session — silently accept to avoid 4xx storm from Didit retries
         return {"ok": True, "ignored": True}
 
-    status_label = payload.get("status") or (payload.get("decision") or {}).get("status")
+    if sess.get("provider") != "didit" or not didit_service.is_configured():
+        raise HTTPException(status_code=503, detail="Vérification Didit indisponible")
+    try:
+        verified = await didit_service.get_session(session_id)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Impossible de confirmer le résultat auprès de Didit")
+    status_label = verified.get("status")
+    if verified.get("provider") != "didit" or not isinstance(status_label, str):
+        raise HTTPException(status_code=502, detail="Réponse Didit invalide")
     await db.kyc_sessions.update_one(
         {"id": session_id},
         {"$set": {"status": status_label, "raw_webhook": payload, "updated_at": iso(now_utc())}},
     )
 
     if didit_service.is_approved(status_label or ""):
-        await db.users.update_one(
-            {"id": sess["user_id"]},
+        promoted = await db.users.update_one(
+            {"id": sess["user_id"], "$or": [{"kyc_tier": {"$lt": 2}}, {"kyc_tier": {"$exists": False}}]},
             {"$set": {"kyc_tier": 2, "kyc_status": "verified", "loyalty_level": "Gold"}},
         )
+        if not promoted.modified_count:
+            return {"ok": True, "session_id": session_id, "status": status_label}
         await db.kyc.update_one(
             {"user_id": sess["user_id"]},
             {"$set": {"tier": 2, "status": "verified", "verified_at": iso(now_utc())}},

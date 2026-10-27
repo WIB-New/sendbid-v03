@@ -1,5 +1,6 @@
 """FastAPI dependencies: get_current_user, require_pin (with brute-force lockout)."""
 from datetime import datetime, timedelta
+import math
 from typing import Optional
 import jwt
 from fastapi import Depends, Header, HTTPException, Cookie
@@ -84,10 +85,15 @@ async def require_verified_user(user: dict = Depends(get_current_user)) -> dict:
 def require_kyc_for_amount(user: dict, amount_eur: float) -> None:
     """Plafond par tier KYC — lève 403 si le montant dépasse le plafond du tier.
     T3 = illimité. Le message indique le tier à atteindre — zéro erreur muette."""
+    if not math.isfinite(amount_eur) or amount_eur <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
     tier = int(user.get("kyc_tier") or 0)
-    cap = TIER_TRANSFER_CAPS.get(tier, TIER_TRANSFER_CAPS[0])
+    if tier not in TIER_TRANSFER_CAPS:
+        tier = 0
+    if tier > 0 and user.get("kyc_status") not in {"verified", "approved"}:
+        tier = 0
+    cap = TIER_TRANSFER_CAPS[tier]
     if cap is not None and amount_eur > cap:
-        next_tier = min(tier + 1, 3)
         raise HTTPException(
             status_code=403,
             detail=(
