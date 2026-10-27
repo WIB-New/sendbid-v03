@@ -366,8 +366,11 @@ async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: fl
                     await db.wallet_tx.insert_one({
                         "id": gen_id(), "user_id": transfer["user_id"], "wallet_id": upd.get("id"),
                         "type": "refund", "amount": total, "currency": upd.get("currency", "EUR"),
-                        "counterparty": "SENDBID", "note": f"Remboursement transfert {transfer_id[:8].upper()} (enchère expirée)",
-                        "ref_transfer_id": transfer_id, "created_at": iso(now_utc()),
+                        "counterparty": "SENDBID",
+                        "label": "Remboursement — enchère expirée",
+                        "note": f"Remboursement transfert {transfer_id[:8].upper()} (enchère expirée)",
+                        "transfer_id": transfer_id, "status": "COMPLETED",
+                        "created_at": iso(now_utc()),
                     })
                     await create_notification(transfer["user_id"], "Transfert remboursé",
                                               f"Aucun agent disponible — {total:.2f} {upd.get('currency', 'EUR')} recrédités sur votre wallet.")
@@ -465,8 +468,30 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
         raise HTTPException(status_code=400, detail="Enchère non éligible à une relance")
     if transfer.get("agent_id"):
         raise HTTPException(status_code=409, detail="Un agent a déjà été assigné")
+    # Les fonds ont été remboursés à l'expiration → il faut les re-bloquer avant
+    # de relancer, sinon un agent remettrait du cash pour un transfert non payé.
+    total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
+    if transfer.get("refunded") and total > 0:
+        debited = await db.wallets.find_one_and_update(
+            {"user_id": user["id"], "balance": {"$gte": total}},
+            {"$inc": {"balance": -total}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+        if not debited:
+            raise HTTPException(status_code=400, detail="Solde insuffisant — le montant vous avait été remboursé. Rechargez votre wallet pour relancer.")
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
+            "amount": -total, "currency": debited.get("currency", "EUR"),
+            "counterparty": (transfer.get("beneficiary") or {}).get("full_name"),
+            "transfer_id": transfer_id, "status": "COMPLETED",
+            "label": "Fonds bloqués — relance de l'enchère",
+            "note": f"Relance transfert vers {transfer.get('destination_country', '')}",
+            "created_at": iso(now_utc()),
+        })
     await db.bids.delete_many({"transfer_id": transfer_id})
-    await db.transfers.update_one({"id": transfer_id}, {"$set": {"status": "BIDDING", "auction_round": 0}})
+    await db.transfers.update_one({"id": transfer_id}, {"$set": {
+        "status": "BIDDING", "auction_round": 0, "refunded": False,
+    }})
     await start_auction(transfer_id)
     return {"ok": True}
 

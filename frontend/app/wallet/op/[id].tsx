@@ -51,8 +51,9 @@ export default function WalletOperationDetail() {
         if (!found) { setErr("Opération introuvable"); return; }
         setTx(found);
         // Si la transaction est liée à un transfert, on charge ses détails (bénéficiaire, IBAN, etc.)
-        if (found.transfer_id) {
-          try { const r = await api.get(`/transfers/${found.transfer_id}`); setTransfer(r.data); } catch {}
+        const linkedId = found.transfer_id || found.ref_transfer_id;
+        if (linkedId) {
+          try { const r = await api.get(`/transfers/${linkedId}`); setTransfer(r.data); } catch {}
         }
       } catch (e: any) {
         setErr(e?.response?.data?.detail || "Erreur de chargement");
@@ -83,9 +84,14 @@ export default function WalletOperationDetail() {
     if (transfer) {
       events.push({ label: "Vous avez créé ce transfert", date: transfer.created_at, done: true });
       events.push({ label: "Fonds bloqués sur escrow", date: transfer.escrowed_at || transfer.created_at, done: !!transfer.escrowed_at || !!transfer.created_at });
-      events.push({ label: "Agent sélectionné", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
-      events.push({ label: "Transfert envoyé au bénéficiaire", date: transfer.delivered_at, done: transfer.status === "COMPLETED" });
-      events.push({ label: "Transfert terminé", date: transfer.completed_at || transfer.delivered_at, done: transfer.status === "COMPLETED" });
+      if (transfer.status === "EXPIRED" || transfer.refunded) {
+        events.push({ label: "Aucun agent disponible — enchère expirée", date: transfer.expired_at || transfer.refunded_at, done: true });
+        events.push({ label: "Montant remboursé sur votre wallet", date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
+      } else {
+        events.push({ label: "Agent sélectionné", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
+        events.push({ label: "Transfert envoyé au bénéficiaire", date: transfer.delivered_at, done: transfer.status === "COMPLETED" });
+        events.push({ label: "Transfert terminé", date: transfer.completed_at || transfer.delivered_at, done: transfer.status === "COMPLETED" });
+      }
     } else {
       events.push({ label: "Opération créée", date: tx.created_at, done: true });
       events.push({ label: "Opération validée", date: tx.created_at, done: tx.status === "COMPLETED" || tx.status === "SUCCESS" });
@@ -284,6 +290,17 @@ export default function WalletOperationDetail() {
             </TText>
             <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${amount.toFixed(2)} ${txCcy}`} bold />
             {transfer ? (
+              transfer.status === "EXPIRED" || transfer.refunded ? (
+                <>
+                  <KV label="Montant remboursé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                  <KV label="Raison" value="Aucun agent disponible — enchère expirée" />
+                  <KV label="Transfert d'origine" value={transfer.id.slice(0, 8).toUpperCase()} />
+                  <KV label="Destination" value={transfer.destination_country || "—"} />
+                  <KV label="Bénéficiaire prévu" value={transfer.beneficiary?.full_name || "—"} />
+                  <KV label="Remboursé le" value={fmtDate(transfer.refunded_at || tx.created_at)} />
+                  <KV label="Statut" value="Complété" />
+                </>
+              ) : (
               <>
                 <KV label="Frais SENDBID" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
                 <KV label={`${counterpart} a reçu`} value={`${Number(transfer.receive_amount || 0).toFixed(2)} ${transfer.destination_currency || ""}`} bold />
@@ -300,6 +317,7 @@ export default function WalletOperationDetail() {
                 {transfer.beneficiary?.email ? <KV label="Email" value={transfer.beneficiary.email} /> : null}
                 {transfer.beneficiary?.phone ? <KV label="Téléphone" value={transfer.beneficiary.phone} /> : null}
               </>
+              )
             ) : (
               <>
                 <KV label="Type" value={txCategory} />
@@ -310,7 +328,7 @@ export default function WalletOperationDetail() {
                 ) : null}
                 <KV label="Référence" value={tx.id.slice(0, 8).toUpperCase()} />
                 <KV label="Date" value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={tx.status || "—"} />
+                <KV label="Statut" value={{ COMPLETED: "Complété", SUCCESS: "Complété", PENDING: "En cours", FAILED: "Échoué" }[String(tx.status || "").toUpperCase()] || tx.status || "Complété"} />
               </>
             )}
 

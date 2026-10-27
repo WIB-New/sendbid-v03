@@ -192,15 +192,17 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         await db.transfer_drafts.update_one({"id": draft["id"]}, {"$setOnInsert": draft}, upsert=True)
         raise HTTPException(status_code=400, detail="Solde Floo Money insuffisant. Rechargez votre wallet.")
 
+    transfer_id = gen_id()
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
         "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
         "counterparty": draft["beneficiary"].get("full_name"),
+        "transfer_id": transfer_id,
+        "status": "COMPLETED",
+        "label": "Fonds bloqués — transfert",
         "note": f"Transfert vers {draft['destination_country']}",
         "created_at": iso(now_utc()),
     })
-
-    transfer_id = gen_id()
     withdrawal_code = gen_withdrawal_code()
     qr_payload = {
         "type": "transfer_pickup", "transfer_id": transfer_id,

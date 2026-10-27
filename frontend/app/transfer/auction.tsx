@@ -19,7 +19,7 @@ import { AgentLevelBadge } from "../../src/components/AgentLevelBadge";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { api, wsUrl } from "../../src/api";
-import { useAuth } from "../../src/store";
+import { useAuth, useDraft } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const ROUND_DURATION = 60; // v13 — Spec utilisateur : 60s par tour (laisse plus de temps aux agents)
@@ -313,6 +313,35 @@ export default function LiveAuction() {
                 }}
               >
                 <TText weight="extraBold" color="#3D1414">Relancer l'enchère</TText>
+              </TouchableOpacity>
+            ) : null}
+            {status === "EXPIRED" ? (
+              <TouchableOpacity
+                style={{ marginTop: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)", paddingVertical: 10, paddingHorizontal: 22, borderRadius: radii.full, alignSelf: "center" }}
+                onPress={() => {
+                  // "Modifier puis relancer" : on réhydrate le brouillon avec les
+                  // données du transfert expiré → l'utilisateur ajuste les frais
+                  // ou le bénéficiaire dans le récap, puis confirme (PIN) ce qui
+                  // crée un NOUVEAU transfert et relance une enchère propre.
+                  useDraft.getState().setDraft({
+                    send_amount: Number(transfer.send_amount || 0),
+                    receive_amount: Number(transfer.receive_amount || 0),
+                    send_currency: transfer.send_currency || transfer.source_currency || "EUR",
+                    source_currency: transfer.source_currency || "EUR",
+                    destination_currency: transfer.destination_currency || "",
+                    destination_country: transfer.destination_country || "",
+                    fx_rate: Number(transfer.fx_rate || 0),
+                    fee_percent: Number(transfer.fee_percent || 0),
+                    fee_amount: Number(transfer.fee_amount || 0),
+                    total_amount: Number(transfer.total_amount || transfer.send_amount || 0),
+                    beneficiary: transfer.beneficiary,
+                    beneficiary_id: transfer.beneficiary?.id,
+                    delivery_mode: transfer.delivery_mode || "cash",
+                  });
+                  router.push("/transfer/recap" as any);
+                }}
+              >
+                <TText weight="extraBold" color="white">Modifier puis relancer</TText>
               </TouchableOpacity>
             ) : null}
           </View>
