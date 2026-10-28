@@ -193,6 +193,28 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                 }, agent_ids=[a["id"] for a in pool])
             except Exception:
                 pass
+            # Push device (app fermée) — les agents éligibles reçoivent aussi
+            # une vraie notification, pas seulement le WebSocket en foreground.
+            try:
+                from services import push as _push
+                agent_user_ids = [a.get("user_id") for a in pool if a.get("user_id")]
+                if agent_user_ids:
+                    dest = transfer.get("destination_city") or transfer.get("destination_country") or ""
+                    agent_net = _commission_breakdown(send_amount, client_fee_pct)["agent_net"]
+                    body = (
+                        f"Transfert {send_amount} {transfer.get('send_currency','')} → {dest}. "
+                        f"Commission estimée : {agent_net} {transfer.get('send_currency','')}. Répondez en 60s."
+                    )
+                    asyncio.gather(*[
+                        _push.send_to_user(
+                            db, uid,
+                            title="Nouvelle offre près de vous",
+                            body=body,
+                            data={"type": "auction_invite", "transfer_id": transfer_id},
+                        ) for uid in agent_user_ids
+                    ], return_exceptions=True)
+            except Exception:
+                pass
 
             # Simulation : chaque agent répond (accept/decline/bid lower) dans la fenêtre 60s
             schedule = sorted([random.uniform(2, ROUND_SECONDS - 3) for _ in pool])

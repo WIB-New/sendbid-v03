@@ -192,6 +192,7 @@ async def on_startup():
         logger.exception("[settings] refresh au démarrage impossible")
     asyncio.create_task(_verification_reminder_loop())
     asyncio.create_task(_auction_watchdog_loop())
+    asyncio.create_task(_marketing_push_loop())
 
 
 async def _auction_watchdog_loop():
@@ -243,7 +244,7 @@ async def _auction_watchdog_loop():
                     await _db.bids.delete_many({"transfer_id": t["id"]})
                     await _db.transfers.update_one({"id": t["id"]}, {
                         "$set": {"status": "BIDDING", "reauctioned": True,
-                                 "bidding_started_at": _iso(now), "auction_round": 0},
+                                 "bidding_started_at": iso(now), "auction_round": 0},
                         "$unset": {"agent_id": "", "agent_snapshot": "",
                                    "selected_bid": "", "agent_assigned_at": "",
                                    "simulated_assignment": ""},
