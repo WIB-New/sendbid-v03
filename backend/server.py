@@ -338,7 +338,7 @@ async def _marketing_push_loop():
                         {"type": "marketing_kyc"},
                     )
                     await _db.users.update_one({"id": u["id"]}, {"$set": {"last_marketing_push_at": _iso(_now())}})
-                    if res:
+                    if any(r.get("ok") for r in res):
                         sent += 1
                 except Exception as e:
                     logger.warning(f"[marketing-push] user={u.get('id')}: {e}")
@@ -357,7 +357,7 @@ async def _marketing_push_loop():
                         {"type": "marketing_loyalty"},
                     )
                     await _db.users.update_one({"id": u["id"]}, {"$set": {"last_marketing_push_at": _iso(_now())}})
-                    if res:
+                    if any(r.get("ok") for r in res):
                         sent += 1
                 except Exception as e:
                     logger.warning(f"[marketing-push] user={u.get('id')}: {e}")
