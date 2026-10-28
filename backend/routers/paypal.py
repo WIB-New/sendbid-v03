@@ -20,10 +20,12 @@ from core.security import gen_id
 
 load_dotenv()
 
+from core.config import IS_PROD
+
 logger = logging.getLogger("sendbid.paypal")
 router = APIRouter(prefix="/paypal", tags=["paypal"])
 
-PAYPAL_MODE = os.getenv("PAYPAL_MODE", "sandbox")
+PAYPAL_MODE = os.getenv("PAYPAL_MODE", "live" if IS_PROD else "sandbox")
 PAYPAL_CLIENT_ID = os.getenv("PAYPAL_CLIENT_ID", "")
 PAYPAL_SECRET = os.getenv("PAYPAL_SECRET", "")
 PAYPAL_BASE = (
