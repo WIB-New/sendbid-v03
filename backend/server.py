@@ -307,6 +307,67 @@ async def _verification_reminder_loop():
         await _asyncio.sleep(12 * 3600)
 
 
+async def _marketing_push_loop():
+    """Push marketing intelligent ciblant le statut du profil (SENDBID).
+
+    Tourne toutes les 6h ; un utilisateur reçoit au plus un push marketing
+    par 7 jours (`last_marketing_push_at`). Priorité : KYC incomplet,
+    puis points fidélité disponibles.
+    """
+    import asyncio as _asyncio
+    from datetime import timedelta as _td
+    from core.db import db as _db, now_utc as _now, iso as _iso
+    from services import push as _push
+
+    await _asyncio.sleep(90)  # laisser le boot se finir
+    while True:
+        try:
+            cutoff_push = _iso(_now() - _td(days=7))
+            sent = 0
+            # Priorité 1 : KYC incomplet — inciter à débloquer les plafonds
+            cursor = _db.users.find({
+                "kyc_status": {"$nin": ["verified", "approved"]},
+                "$or": [{"last_marketing_push_at": {"$exists": False}}, {"last_marketing_push_at": {"$lt": cutoff_push}}],
+            }, {"id": 1, "full_name": 1}).limit(100)
+            async for u in cursor:
+                try:
+                    res = await _push.send_to_user(
+                        _db, u["id"],
+                        "Débloquez vos limites",
+                        "Vérifiez votre identité pour envoyer jusqu'à 10 000 € par mois.",
+                        {"type": "marketing_kyc"},
+                    )
+                    await _db.users.update_one({"id": u["id"]}, {"$set": {"last_marketing_push_at": _iso(_now())}})
+                    if res:
+                        sent += 1
+                except Exception as e:
+                    logger.warning(f"[marketing-push] user={u.get('id')}: {e}")
+            # Priorité 2 : points fidélité à utiliser
+            cursor = _db.users.find({
+                "loyalty_points": {"$gte": 100},
+                "kyc_status": {"$in": ["verified", "approved"]},
+                "$or": [{"last_marketing_push_at": {"$exists": False}}, {"last_marketing_push_at": {"$lt": cutoff_push}}],
+            }, {"id": 1, "loyalty_points": 1}).limit(100)
+            async for u in cursor:
+                try:
+                    res = await _push.send_to_user(
+                        _db, u["id"],
+                        "Vos récompenses vous attendent",
+                        f"Vous avez {u.get('loyalty_points', 0)} points fidélité — utilisez-les sur votre prochain transfert.",
+                        {"type": "marketing_loyalty"},
+                    )
+                    await _db.users.update_one({"id": u["id"]}, {"$set": {"last_marketing_push_at": _iso(_now())}})
+                    if res:
+                        sent += 1
+                except Exception as e:
+                    logger.warning(f"[marketing-push] user={u.get('id')}: {e}")
+            if sent:
+                logger.info(f"[marketing-push] {sent} push marketing envoyé(s)")
+        except Exception as e:
+            logger.warning(f"[marketing-push] loop error: {e}")
+        await _asyncio.sleep(6 * 3600)
+
+
 @app.on_event("shutdown")
 async def on_shutdown():
     from core.db import mongo
