@@ -61,6 +61,7 @@
             {% if alerts.cash_requests %}<tr><td>💰 Demandes de recharge caisse</td><td><b>{{ alerts.cash_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
             {% if alerts.loan_requests %}<tr><td>🏦 Demandes d'avance (encours)</td><td><b>{{ alerts.loan_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
             {% if alerts.open_disputes %}<tr><td>⚖️ Litiges ouverts</td><td><b>{{ alerts.open_disputes }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Arbitrer</a></td></tr>{% endif %}
+            {% if alerts.limit_requests %}<tr><td>📈 Augmentations de limites</td><td><b>{{ alerts.limit_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
             {% if alerts.bidding_stuck %}<tr><td>⚡ Enchères bloquées >15 min</td><td><b>{{ alerts.bidding_stuck }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/auctions">Voir</a></td></tr>{% endif %}
             {% if alerts.pending_agents %}<tr><td>👨‍💼 Agents en attente de validation</td><td><b>{{ alerts.pending_agents }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/agents">Valider</a></td></tr>{% endif %}
             {% if alerts.pending_kyc %}<tr><td>🛡️ KYC en attente</td><td><b>{{ alerts.pending_kyc }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/users">Vérifier</a></td></tr>{% endif %}
@@ -330,6 +331,31 @@
             </tr>
           {% else %}
             <tr><td colspan="6"><div class="empty"><div class="emoji">💰</div>Aucune demande de trésorerie.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>📈 Demandes d'augmentation de limites ({{ limit_requests|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Clients demandant des plafonds plus élevés. L'approbation passe le compte au niveau demandé et notifie l'utilisateur.</div>
+      <table>
+        <thead><tr><th>Client</th><th>Niveau actuel</th><th>Niveau demandé</th><th>Motif</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for r in limit_requests %}
+            <tr>
+              <td><b>{{ r.user_name }}</b></td>
+              <td><span class="pill pill-neutral">Tier {{ r.current_tier if r.current_tier is not none else '—' }}</span></td>
+              <td><span class="pill pill-approved" style="background:#DBEAFE;color:#1E40AF">Tier {{ r.requested_tier if r.requested_tier is not none else '—' }}</span></td>
+              <td style="color:var(--text-muted); max-width:220px">{{ r.reason or '—' }}</td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="limitAction('approve', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')">✅ Approuver</button>
+                <button class="btn btn-sm btn-danger" onclick="limitAction('reject', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')">❌ Refuser</button>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="empty"><div class="emoji">📈</div>Aucune demande en attente.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -704,6 +730,20 @@
           try {
             const reason = document.getElementById('f-reason').value.trim() || 'moderation';
             await apiCall('POST', '/admin/agents/moderate', {agent_id: agentId, action, reason});
+            setStatus('OK', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function limitAction(action, reqId, name) {
+      const labels = {approve: '✅ Approuver', reject: '❌ Refuser'};
+      openModal(labels[action] + ' la demande de limites', name,
+        `<label>Raison (visible par le client en cas de refus)</label><input type="text" id="f-reason" placeholder="Motif de la décision" />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim();
+            await apiCall('POST', '/admin/limit-requests/' + reqId + '/decision', {action, reason});
             setStatus('OK', false);
             setTimeout(() => location.reload(), 1200);
           } catch (e) { setStatus(e.message, true); }

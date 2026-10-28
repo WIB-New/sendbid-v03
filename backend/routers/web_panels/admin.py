@@ -37,6 +37,7 @@ async def admin_dashboard(request: Request):
         "bidding_stuck": await db.transfers.count_documents({"status": "BIDDING", "bidding_started_at": {"$lt": iso(now_utc() - _dt.timedelta(minutes=15))}}),
         "pending_agents": await db.agents.count_documents({"status": "pending_verification"}),
         "pending_kyc": await db.users.count_documents({"kyc_status": "pending"}),
+        "limit_requests": await db.limit_upgrade_requests.count_documents({"status": "pending"}),
     }
     alerts["total"] = sum(v for k, v in alerts.items() if k != "total")
     latest_requests = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(5)
@@ -298,6 +299,7 @@ async def admin_requests(request: Request):
     cash_reqs = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(100)
     loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    limit_reqs = await db.limit_upgrade_requests.find({"status": "pending"}, {"_id": 0}).sort("created_at", -1).to_list(100)
     # Enrichir avec le nom de l'agent
     agent_ids = {r.get("agent_id") for r in cash_reqs + loan_reqs if r.get("agent_id")}
     names: dict = {}
@@ -306,8 +308,16 @@ async def admin_requests(request: Request):
             names[a["id"]] = a.get("legal_name") or a.get("full_name") or a.get("profile_id") or "—"
     for r in cash_reqs + loan_reqs:
         r["agent_name"] = names.get(r.get("agent_id"), "—")
+    user_ids = {r.get("user_id") for r in limit_reqs if r.get("user_id")}
+    unames: dict = {}
+    if user_ids:
+        async for u in db.users.find({"id": {"$in": list(user_ids)}}, {"_id": 0, "id": 1, "full_name": 1, "phone": 1}):
+            unames[u["id"]] = u.get("full_name") or u.get("phone") or "—"
+    for r in limit_reqs:
+        r["user_name"] = unames.get(r.get("user_id"), "—")
     ctx = _panel_base_ctx(request, "admin", user, section="requests", section_title="Requêtes & Alertes",
-                          cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes)
+                          cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes,
+                          limit_requests=limit_reqs)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
