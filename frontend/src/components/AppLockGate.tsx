@@ -13,6 +13,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppState, AppStateStatus, Platform } from "react-native";
 import { useAuth } from "../store";
 import { PinGate } from "./PinGate";
+import { PinRecovery } from "./PinRecovery";
 
 const LOCK_AFTER_MS = 60 * 1000; // 60s
 
@@ -31,6 +32,7 @@ export function markFreshLogin() {
 export default function AppLockGate() {
   const user = useAuth((s) => s.user);
   const [locked, setLocked] = useState(false);
+  const [recovery, setRecovery] = useState(false);
   const lastBackgroundedAtRef = useRef<number | null>(null);
   const wasInactiveRef = useRef<boolean>(false);
 
@@ -74,19 +76,26 @@ export default function AppLockGate() {
     _initialUnlockDone = true;
     setLocked(false);
   };
-  const onCancel = async () => {
-    setLocked(false);
-    try { await useAuth.getState().logout(); } catch {}
-  };
+  // « Annuler » devenait un logout forcé — on ouvre le flux « PIN oublié »
+  // à la place : vérification d'identité puis nouveau PIN, sans re-login.
+  const onCancel = () => setRecovery(true);
 
   return (
-    <PinGate
-      visible={locked}
-      title="App verrouillée"
-      subtitle="Entrez votre code PIN pour reprendre"
-      onSuccess={onSuccess}
-      onCancel={onCancel}
-      allowBiometric
-    />
+    <>
+      <PinGate
+        visible={locked && !recovery}
+        title="App verrouillée"
+        subtitle="Entrez votre code PIN pour reprendre"
+        onSuccess={onSuccess}
+        onCancel={onCancel}
+        cancelLabel="Code PIN oublié ?"
+        allowBiometric
+      />
+      <PinRecovery
+        visible={recovery}
+        onClose={() => setRecovery(false)}
+        onDone={() => setRecovery(false)}
+      />
+    </>
   );
 }

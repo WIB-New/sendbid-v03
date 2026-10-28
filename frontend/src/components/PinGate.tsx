@@ -53,6 +53,8 @@ type Props = {
   subtitle?: string;
   onSuccess: () => void;
   onCancel: () => void;
+  /** Libellé du lien du bas — "Annuler" par défaut, ex. "Code PIN oublié ?" */
+  cancelLabel?: string;
   allowBiometric?: boolean;
   /**
    * Si fourni, le PIN saisi sera renvoyé au parent via onSuccess(pin) au lieu d'être vérifié par /auth/verify-pin.
@@ -74,6 +76,7 @@ export function PinGate({
   subtitle = "Entrez votre code PIN à 6 chiffres",
   onSuccess,
   onCancel,
+  cancelLabel = "Annuler",
   allowBiometric = true,
   returnPinToCaller,
   submitError,
@@ -278,7 +281,7 @@ export function PinGate({
             disabled={loading}
           >
             <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>
-              Annuler
+              {cancelLabel}
             </TText>
           </TouchableOpacity>
         </View>
