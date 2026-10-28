@@ -26,6 +26,14 @@ SIMULATE_BIDS = os.getenv("AUCTION_SIMULATE_BIDS", "0") == "1"  # OFF par défau
 
 
 async def simulate_non_cash_delivery(transfer_id: str):
+    """DÉMO UNIQUEMENT — simule la livraison d'un transfert non-cash.
+    En production, un transfert bank/momo reste PROCESSING jusqu'au vrai
+    règlement (payout ops) ; le compléter fictivement serait une fausse
+    preuve de remise et un trou de sécurité financière."""
+    from core.config import IS_PROD
+    if IS_PROD:
+        logger.warning("[auction] simulate_non_cash_delivery appelé en production — ignoré, le transfert reste PROCESSING jusqu'au règlement réel")
+        return
     await asyncio.sleep(8)
     await db.transfers.update_one({"id": transfer_id}, {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}})
 
