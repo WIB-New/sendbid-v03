@@ -257,17 +257,26 @@ function MethodChip({ active, onPress, icon, label, soon }: { active: boolean; o
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   return (
-    <TouchableOpacity onPress={onPress} disabled={soon} style={[styles.methodChip, active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }, soon && { opacity: 0.45 }]}>
-      <Ionicons name={icon} size={14} color={active ? "white" : colors.primary.base} />
-      <TText variant="label" weight="bold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 4, fontSize: 11 }} numberOfLines={1}>
-        {soon ? `${label} · Bientôt` : label}
-      </TText>
+    <TouchableOpacity onPress={onPress} disabled={soon} style={[styles.methodChip, active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }, soon && { opacity: 0.5 }]}>
+      <View style={{ alignItems: "center" }}>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Ionicons name={icon} size={14} color={active ? "white" : colors.primary.base} />
+          <TText variant="label" weight="bold" color={active ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 4, fontSize: 11 }} numberOfLines={1}>
+            {label}
+          </TText>
+        </View>
+        {soon ? (
+          <TText variant="label" color={colors.neutrals.textSecondary} style={{ fontSize: 9, marginTop: 1 }} numberOfLines={1}>
+            Bientôt
+          </TText>
+        ) : null}
+      </View>
     </TouchableOpacity>
   );
 }
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
-  methodsRow: { flexDirection: "row", gap: 6, marginVertical: spacing.md },
+  methodsRow: { flexDirection: "row", gap: 6, marginVertical: spacing.md, alignItems: "stretch" },
   balanceBox: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: c.overlays.primarySoft,

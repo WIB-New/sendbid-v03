@@ -61,6 +61,8 @@ VERIFICATION_REQUIRED_MSG = (
 
 # Plafonds KYC par tier (norme AML/fintech : Wave, Western Union, Remitly).
 # Montant en EUR — équivalent appliqué sur la devise d'envoi.
+# Valeurs par défaut — personnalisables depuis le dashboard admin
+# via services/settings.py (collection platform_settings).
 TIER_TRANSFER_CAPS: dict = {
     0: 100.0,      # Aucun KYC — petites sommes seulement
     1: 1_000.0,    # Infos personnelles vérifiées
@@ -73,6 +75,18 @@ KYC_TIER_LABELS = {
     1: "vérification d'identité (Tier 2)",
     2: "vérification renforcée (Tier 3)",
 }
+
+
+def _tier_cap(tier: int):
+    """Plafond du tier — paramètre admin si disponible, sinon constante."""
+    try:
+        from services import settings as _s
+        key = f"kyc_cap_tier{tier}_eur"
+        if key in _s.DEFAULTS:
+            return _s.get(key)
+    except Exception:  # noqa: BLE001 — fallback constante, jamais de blocage muet
+        pass
+    return TIER_TRANSFER_CAPS.get(tier)
 
 
 async def require_verified_user(user: dict = Depends(get_current_user)) -> dict:
@@ -92,7 +106,7 @@ def require_kyc_for_amount(user: dict, amount_eur: float) -> None:
         tier = 0
     if tier > 0 and user.get("kyc_status") not in {"verified", "approved"}:
         tier = 0
-    cap = TIER_TRANSFER_CAPS[tier]
+    cap = _tier_cap(tier)
     if cap is not None and amount_eur > cap:
         raise HTTPException(
             status_code=403,

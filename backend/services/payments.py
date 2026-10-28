@@ -44,7 +44,7 @@ RECHARGE_PACKAGES = {
 }
 
 CUSTOM_AMOUNT_MIN = 5.0
-CUSTOM_AMOUNT_MAX = 500.0
+CUSTOM_AMOUNT_MAX = 500.0  # valeurs par défaut — surcharge admin via services/settings
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -92,9 +92,13 @@ async def create_recharge_session(
         amount = RECHARGE_PACKAGES[package_id]["amount"]
         label = RECHARGE_PACKAGES[package_id]["label"]
     elif custom_amount is not None:
-        if custom_amount < CUSTOM_AMOUNT_MIN or custom_amount > CUSTOM_AMOUNT_MAX:
+        from services import settings as _settings
+        await _settings.refresh()
+        amt_min = _settings.get("card_recharge_min_eur")
+        amt_max = _settings.get("card_recharge_max_eur")
+        if custom_amount < amt_min or custom_amount > amt_max:
             raise ValueError(
-                f"Montant hors limites ({CUSTOM_AMOUNT_MIN:.0f}–{CUSTOM_AMOUNT_MAX:.0f} EUR)"
+                f"Montant hors limites ({amt_min:.0f}–{amt_max:.0f} EUR)"
             )
         amount = round(float(custom_amount), 2)
         label = f"Recharge personnalisée ({amount:.2f} €)"

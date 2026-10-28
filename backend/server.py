@@ -184,6 +184,12 @@ async def on_startup():
                 await db.seed_state.delete_one({"_id": "seed_lock"})
     except Exception:
         logger.exception("[seed] lock acquisition failed")
+    # Charge les paramètres plateforme (limites personnalisables admin) en cache
+    try:
+        from services import settings as _settings
+        await _settings.refresh()
+    except Exception:
+        logger.exception("[settings] refresh au démarrage impossible")
     asyncio.create_task(_verification_reminder_loop())
     asyncio.create_task(_auction_watchdog_loop())
 

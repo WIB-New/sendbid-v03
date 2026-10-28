@@ -228,3 +228,36 @@ async def get_user_detail(user_id: str, user: dict = Depends(get_current_user)):
         "disputes": await db.disputes.count_documents({"user_id": user_id}),
     }
     return {"user": u, "agent": agent, "wallet": wallet, "stats": stats}
+
+
+class PlatformSettingsIn(BaseModel):
+    card_recharge_min_eur: float | None = None
+    card_recharge_max_eur: float | None = None
+    kyc_cap_tier0_eur: float | None = None
+    kyc_cap_tier1_eur: float | None = None
+    kyc_cap_tier2_eur: float | None = None
+
+
+@router.get("/settings")
+async def get_platform_settings(user: dict = Depends(get_current_user)):
+    """Paramètres plateforme actuels (limites recharge, plafonds KYC)."""
+    await _require_admin(user)
+    from services import settings as _settings
+    await _settings.refresh()
+    return {"settings": {k: _settings.get(k) for k in _settings.DEFAULTS}}
+
+
+@router.put("/settings")
+async def update_platform_settings(payload: PlatformSettingsIn, user: dict = Depends(get_current_user)):
+    """Personnalise les limites depuis le dashboard admin — valeurs positives,
+    appliquées immédiatement (recharge carte + plafonds KYC par tier)."""
+    await _require_admin(user)
+    values = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not values:
+        raise HTTPException(status_code=400, detail="Aucun paramètre fourni")
+    if (values.get("card_recharge_min_eur") is not None and values.get("card_recharge_max_eur") is not None
+            and values["card_recharge_min_eur"] > values["card_recharge_max_eur"]):
+        raise HTTPException(status_code=400, detail="Le minimum de recharge dépasse le maximum")
+    from services import settings as _settings
+    updated = await _settings.update(values)
+    return {"settings": updated, "updated": sorted(values)}

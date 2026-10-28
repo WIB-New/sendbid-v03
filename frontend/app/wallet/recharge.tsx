@@ -23,7 +23,7 @@ type Pkg = { id: string; amount: number; label: string };
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
   { key: "cash", label: "Espèces", icon: "cash-outline", desc: "Présentez le QR Code à un agent pour déposer instantanément de l'argent sur votre compte. Code PIN requis", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
-  { key: "momo", label: "Mobile (Bientôt)", icon: "phone-portrait-outline", desc: "Wave, Orange Money, MTN MoMo — Intégration en cours de finalisation. Veuillez utiliser Carte ou Espèces.", available: false },
+  { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Wave, Orange Money, MTN MoMo — Bientôt disponible. Veuillez utiliser Carte ou Espèces.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
 ];
 
@@ -43,7 +43,14 @@ export default function Recharge() {
   const wallet = useAuth((s) => s.wallet);
   const walletCcy = wallet?.currency || "EUR";
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
-  const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? 500, 500); // cap backend = 500 EUR
+  const [cardLimits, setCardLimits] = useState<{ min: number; max: number }>({ min: 5, max: 500 });
+  useEffect(() => {
+    api.get("/payments/config").then((r) => {
+      const c = r?.data?.custom;
+      if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
+    }).catch(() => {});
+  }, []);
+  const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
   // Estimation FX : la carte est débitée en EUR mais le crédit arrive en devise du wallet (XAF…)
   const [fxRate, setFxRate] = useState<number | null>(null);
   useEffect(() => {
@@ -222,17 +229,6 @@ export default function Recharge() {
     <Screen title="Ajouter de l'argent" back hero scroll={false}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
-          {/* Solde disponible — affiché juste sous le titre de la page */}
-          <View style={styles.balanceBox}>
-            <Ionicons name="wallet-outline" size={18} color={colors.primary.base} />
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 8 }}>
-              Solde disponible :
-            </TText>
-            <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-              {Number(wallet?.balance ?? 0).toFixed(2)} {walletCcy}
-            </TText>
-          </View>
-
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
             {METHODS.map((m) => (
@@ -247,16 +243,25 @@ export default function Recharge() {
                   !m.available && { opacity: 0.45 },
                 ]}
               >
-                <Ionicons name={m.icon} size={18} color={method === m.key && m.available ? "white" : colors.primary.base} />
-                <TText
-                  variant="label"
-                  weight="bold"
-                  color={method === m.key && m.available ? "white" : colors.neutrals.textPrimary}
-                  style={{ marginLeft: 6 }}
-                  numberOfLines={1}
-                >
-                  {m.label}
-                </TText>
+                <View style={{ alignItems: "center" }}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <Ionicons name={m.icon} size={16} color={method === m.key && m.available ? "white" : colors.primary.base} />
+                    <TText
+                      variant="label"
+                      weight="bold"
+                      color={method === m.key && m.available ? "white" : colors.neutrals.textPrimary}
+                      style={{ marginLeft: 5 }}
+                      numberOfLines={1}
+                    >
+                      {m.label}
+                    </TText>
+                  </View>
+                  {!m.available ? (
+                    <TText variant="label" color={colors.neutrals.textSecondary} style={{ fontSize: 9, marginTop: 1 }} numberOfLines={1}>
+                      Bientôt
+                    </TText>
+                  ) : null}
+                </View>
               </TouchableOpacity>
             ))}
           </View>
@@ -287,7 +292,7 @@ export default function Recharge() {
                     keyboardType="decimal-pad"
                     icon="cash-outline"
                     placeholder="Ex : 50.00"
-                    hint={`Montant compris entre 5 € et ${cardMax} € (débit carte en EUR)`}
+                    hint={`Montant compris entre ${cardLimits.min} € et ${cardMax} € (débit carte en EUR)`}
                   />
                   {walletCcy !== "EUR" ? (
                     <View style={[styles.info, { marginTop: 4, marginBottom: 8, backgroundColor: colors.overlays.successSoft }]}>
@@ -417,7 +422,7 @@ export default function Recharge() {
             <TouchableOpacity onPress={() => { setPplApproveUrl(null); setPplOrderId(null); }} style={{ padding: 8 }}>
               <Ionicons name="close" size={24} color={colors.neutrals.textPrimary} />
             </TouchableOpacity>
-            <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>PayPal (Sandbox)</TText>
+            <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>PayPal</TText>
             <View style={{ width: 40 }} />
           </View>
           {pplApproveUrl ? (Platform.OS === "web" ? (

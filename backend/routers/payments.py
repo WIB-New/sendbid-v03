@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from core.deps import get_current_user, require_verified_user
-from services import payments as payments_service
+from services import payments as payments_service, settings as settings_service
 from routers.notifications import create_notification
 
 logger = logging.getLogger("sendbid.payments")
@@ -30,8 +30,8 @@ async def list_packages(_: dict = Depends(get_current_user)):
             {"id": pid, **info} for pid, info in payments_service.RECHARGE_PACKAGES.items()
         ],
         "custom": {
-            "min": payments_service.CUSTOM_AMOUNT_MIN,
-            "max": payments_service.CUSTOM_AMOUNT_MAX,
+            "min": (await settings_service.refresh()).get("card_recharge_min_eur", payments_service.CUSTOM_AMOUNT_MIN),
+            "max": (await settings_service.refresh()).get("card_recharge_max_eur", payments_service.CUSTOM_AMOUNT_MAX),
         },
         "currency": "EUR",
         "enabled": bool(payments_service.STRIPE_API_KEY),
