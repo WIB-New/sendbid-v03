@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, Platform, Alert, TouchableOpacity } from "react-native";
@@ -38,13 +38,20 @@ export default function Limits() {
   const colors = useThemedColors();
   const user = useAuth((s) => s.user);
   const currentTier = Math.min(Math.max(user?.kyc_tier ?? 0, 0), TIERS.length - 1);
+  const [ccy, setCcy] = useState("EUR");
+  const [rate, setRate] = useState(1);
+  useEffect(() => {
+    const w = (user as any)?.wallet?.currency || (user as any)?.currency || "EUR";
+    setCcy(w);
+    if (w !== "EUR") api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: w } }).then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
+  }, [user]);
 
   const requestUpgrade = async () => {
     const confirmMsg = "Confirmez-vous votre demande d'augmentation des limites ? Vous recevrez une réponse sous 48h par Email et messagerie interne.";
     const successMsg = "Votre demande a été prise en compte. Vous recevrez une réponse sous 48h par Email et messagerie interne.";
     const submit = async () => {
       try {
-        await api.post("/limits/upgrade-request");
+        await api.post("/limits/upgrade-request", { requested_tier: Math.min(currentTier + 1, 3), reason: "" });
         showToast(successMsg, "success");
       } catch (e: any) {
         showToast("Impossible d'envoyer la demande — réessayez.", "error");
@@ -77,12 +84,12 @@ export default function Limits() {
       </Card>
 
       <TText variant="subtitle" weight="bold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>
-        Vos limites actuelles (EUR)
+        Vos limites actuelles ({ccy})
       </TText>
       <View style={styles.limitsRow}>
-        <LimitCard label="Par transfert" value={TIERS[currentTier].perTx} icon="paper-plane-outline" />
-        <LimitCard label="Quotidien" value={TIERS[currentTier].daily} icon="today-outline" />
-        <LimitCard label="Mensuel" value={TIERS[currentTier].monthly} icon="calendar-outline" />
+        <LimitCard label="Par transfert" value={Math.round(TIERS[currentTier].perTx * rate)} icon="paper-plane-outline" />
+        <LimitCard label="Quotidien" value={Math.round(TIERS[currentTier].daily * rate)} icon="today-outline" />
+        <LimitCard label="Mensuel" value={Math.round(TIERS[currentTier].monthly * rate)} icon="calendar-outline" />
       </View>
 
       {/* CTA — Demander une augmentation des limites (remplace le tableau comparatif) */}
