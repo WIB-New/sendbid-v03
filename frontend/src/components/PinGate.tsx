@@ -29,6 +29,7 @@ import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TText } from "./TText";
 import { Button } from "./Button";
 import { PINPad } from "./PINPad";
@@ -87,6 +88,7 @@ export function PinGate({
   const [bioAvailable, setBioAvailable] = useState(false);
   const [noPin, setNoPin] = useState(false);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   // Init biométrie quand la modale s'ouvre
   useEffect(() => {
@@ -192,7 +194,7 @@ export function PinGate({
       onRequestClose={onCancel}
     >
       <View style={styles.bg}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: spacing.xxl + insets.bottom }]}>
           <View style={styles.handle} />
 
           <View style={styles.header}>
