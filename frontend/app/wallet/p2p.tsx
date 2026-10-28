@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -24,6 +24,7 @@ export default function P2P() {
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const params = useLocalSearchParams<{ profile_id?: string; full_name?: string; target?: string }>();
+  const router = useRouter();
   const [recipient, setRecipient] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [amount, setAmount] = useState("");
@@ -170,6 +171,12 @@ export default function P2P() {
                   <Ionicons name="people-outline" size={15} color={colors.primary.base} />
                   <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
                     Choisir un bénéficiaire
+                  </TText>
+                </TouchableOpacity>
+                <TouchableOpacity testID="p2p-scan" onPress={() => router.push("/contact-scan" as any)} style={styles.pickBen}>
+                  <Ionicons name="qr-code-outline" size={15} color={colors.primary.base} />
+                  <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                    Scanner un SBTag (QR)
                   </TText>
                 </TouchableOpacity>
               </>
