@@ -17,9 +17,9 @@ import { radii, spacing } from "../theme";
 import { registerToastEmitter } from "../toastBus";
 import type { ToastType } from "../toastBus";
 
-type ToastItem = { id: number; message: string; type: ToastType };
+type ToastItem = { id: number; message: string; type: ToastType; title?: string };
 
-const ToastCtx = createContext<{ toast: (message: string, type?: ToastType) => void }>({ toast: () => {} });
+const ToastCtx = createContext<{ toast: (message: string, type?: ToastType, title?: string) => void }>({ toast: () => {} });
 export const useToast = () => useContext(ToastCtx);
 
 export { showToast } from "../toastBus";
@@ -28,6 +28,7 @@ const META: Record<ToastType, { icon: keyof typeof Ionicons.glyphMap; color: str
   success: { icon: "checkmark-circle", color: "#065F46", bg: "#D1FAE5" },
   error: { icon: "alert-circle", color: "#991B1B", bg: "#FEE2E2" },
   info: { icon: "information-circle", color: "#1E40AF", bg: "#DBEAFE" },
+  warning: { icon: "warning", color: "#92400E", bg: "#FEF3C7" },
 };
 
 function ToastView({ item, onDone }: { item: ToastItem; onDone: () => void }) {
@@ -48,9 +49,16 @@ function ToastView({ item, onDone }: { item: ToastItem; onDone: () => void }) {
       <View style={[styles.iconWrap, { backgroundColor: meta.bg }]}>
         <Ionicons name={meta.icon} size={16} color={meta.color} />
       </View>
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textPrimary} style={{ flex: 1, marginLeft: 10 }}>
-        {item.message}
-      </TText>
+      <View style={{ flex: 1, marginLeft: 10 }}>
+        {item.title ? (
+          <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1}>
+            {item.title}
+          </TText>
+        ) : null}
+        <TText variant="caption" weight={item.title ? "regular" : "semiBold"} color={item.title ? colors.neutrals.textSecondary : colors.neutrals.textPrimary}>
+          {item.message}
+        </TText>
+      </View>
       <TouchableOpacity onPress={onDone} hitSlop={10} style={{ marginLeft: 8 }}>
         <Ionicons name="close" size={14} color={colors.neutrals.textTertiary} />
       </TouchableOpacity>
@@ -63,14 +71,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const nextId = useRef(1);
   const lastRef = useRef<{ msg: string; type: ToastType; at: number } | null>(null);
 
-  const toast = useCallback((message: string, type: ToastType = "info") => {
+  const toast = useCallback((message: string, type: ToastType = "info", title?: string) => {
     // Anti-spam : ignore le même message identique < 8s (polling auto-refresh, retries…)
     const now = Date.now();
     const last = lastRef.current;
     if (last && last.msg === message && last.type === type && now - last.at < 8000) return;
     lastRef.current = { msg: message, type, at: now };
     const id = nextId.current++;
-    setItems((prev) => [...prev.slice(-2), { id, message, type }]);
+    setItems((prev) => [...prev.slice(-2), { id, message, type, title }]);
   }, []);
 
   useEffect(() => registerToastEmitter(toast), [toast]);
