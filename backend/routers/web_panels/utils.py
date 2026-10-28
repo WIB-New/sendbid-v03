@@ -190,18 +190,22 @@ async def _admin_kpis(scope_transfers=None, scope_agents=None, scope_users=None)
         {**scope_transfers, "status": {"$in": ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"]}}
     )
     vol = 0.0
+    fees = 0.0
     async for x in db.transfers.aggregate([
         {"$match": {**scope_transfers, "status": "COMPLETED"}},
-        {"$group": {"_id": None, "v": {"$sum": "$send_amount"}}},
+        {"$group": {"_id": None, "v": {"$sum": "$send_amount"}, "f": {"$sum": "$fee_amount"}}},
     ]):
         vol = float(x.get("v") or 0)
+        fees = float(x.get("f") or 0)
+    expired = await db.transfers.count_documents({**scope_transfers, "status": "EXPIRED"})
     total_float = 0.0
     async for x in db.agent_floats.aggregate([{"$group": {"_id": "$currency", "t": {"$sum": "$balance"}}}]):
         total_float += float(x.get("t") or 0)
     return {
         "users": {"total": total_users, "new_30d": new_users_30d},
         "agents": {"total": total_agents, "active": active_agents, "pending": pending_agents},
-        "transfers": {"total": total_transfers, "completed": completed, "in_progress": in_progress, "volume_eur": round(vol, 2)},
+        "transfers": {"total": total_transfers, "completed": completed, "in_progress": in_progress,
+                      "volume_eur": round(vol, 2), "fees_eur": round(fees, 2), "expired": expired},
         "float": {"total_declared": round(total_float, 2)},
     }
 

@@ -39,6 +39,8 @@
       <div class="stat"><div class="stat-label">En cours</div><div class="stat-value">{{ (kpis.transfers or {}).in_progress or 0 }}</div><div class="stat-sub">temps moyen 3min</div></div>
       <div class="stat"><div class="stat-label">Volume €</div><div class="stat-value">{{ '{:,.0f}'.format((kpis.transfers or {}).volume_eur or 0).replace(',', ' ') }} €</div><div class="stat-sub">cumulé</div></div>
       <div class="stat"><div class="stat-label">Float / Fonds de caisse</div><div class="stat-value">{{ '{:,.0f}'.format((kpis.float or {}).total_declared or kpis.cash_total or 0).replace(',', ' ') }}</div><div class="stat-sub">multi-devises EUR equiv.</div></div>
+      <div class="stat"><div class="stat-label">Revenus frais</div><div class="stat-value">{{ '{:,.2f}'.format((kpis.transfers or {}).fees_eur or 0).replace(',', ' ') }} €</div><div class="stat-sub">sur transferts complétés</div></div>
+      <div class="stat"><div class="stat-label">Expirés / remboursés</div><div class="stat-value">{{ (kpis.transfers or {}).expired or 0 }}</div><div class="stat-sub">enchères sans agent</div></div>
       {% endif %}
       {% if kpis and kpis.guichets_total is defined %}
       <div class="stat"><div class="stat-label">Guichets rattachés</div><div class="stat-value">{{ kpis.guichets_total }}</div><div class="stat-sub up">{{ kpis.guichets_available or 0 }} disponibles</div></div>
@@ -65,6 +67,26 @@
           </tbody>
         </table>
       {% endif %}
+    </div>
+    {% endif %}
+
+    {% if latest_requests %}
+    <div class="card">
+      <div class="card-header"><h2>Dernières requêtes</h2><a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests" class="btn btn-ghost">Tout voir →</a></div>
+      <table>
+        <thead><tr><th>Type</th><th>Agent</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for r in latest_requests %}
+            <tr>
+              <td>{{ "Recharge caisse" if r.get("kind") == "cash" else "Recharge wallet" if r.get("kind") == "wallet" else (r.get("kind") or r.get("method") or "Requête") }}</td>
+              <td><b>{{ r.agent_name or r.agent_id or '—' }}</b></td>
+              <td><b>{{ '{:,.0f}'.format(r.amount or 0).replace(',', ' ') }} {{ r.currency or '' }}</b></td>
+              <td><span class="pill pill-pending">{{ r.status or 'pending' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:10] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% endif %}
 
