@@ -63,35 +63,59 @@ async def verify_pin(payload: VerifyPinIn, user: dict = Depends(get_current_user
 
 
 class PinForgotVerifyIn(BaseModel):
-    value: str
+    code: str
 
 class PinResetIn(BaseModel):
     reset_token: str
     new_pin: str
 
 
+@router.post("/pin/forgot-send")
+async def pin_forgot_send(user: dict = Depends(get_current_user)):
+    """« PIN oublié » — envoie un code OTP à l'email enregistré du compte.
+    Le JWT reste valide (le verrou est client-side) : le code prouve la
+    possession du canal email avant d'autoriser le reset."""
+    rec = await db.users.find_one({"id": user["id"]}, {"_id": 0, "email": 1, "full_name": 1})
+    email = (rec or {}).get("email")
+    if not email:
+        raise HTTPException(status_code=400, detail="Aucun email vérifié sur ce compte — contactez le support")
+    code = gen_otp()
+    await db.pin_reset_otp.update_one(
+        {"user_id": user["id"]},
+        {"$set": {
+            "code_hash": hash_password(code), "attempts": 0,
+            "expires_at": iso(now_utc() + timedelta(minutes=10)),
+            "created_at": iso(now_utc()),
+        }},
+        upsert=True,
+    )
+    from services.notify import send_email
+    sent = await send_email(
+        email,
+        "SENDBID — Code de réinitialisation de votre PIN",
+        f"<p>Bonjour {rec.get('full_name') or ''},</p>"
+        f"<p>Votre code de réinitialisation PIN :</p>"
+        f"<h2 style='letter-spacing:6px'>{code}</h2>"
+        f"<p>Il expire dans <b>10 minutes</b>. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message et contactez le support.</p>",
+        f"Votre code SENDBID : {code} (valable 10 min)",
+    )
+    if not sent:
+        raise HTTPException(status_code=503, detail="Envoi email impossible — réessayez plus tard")
+    masked = email[0] + "•••" + email[email.find("@"):]
+    return {"ok": True, "email_hint": masked}
+
+
 @router.post("/pin/forgot-verify")
 async def pin_forgot_verify(payload: PinForgotVerifyIn, user: dict = Depends(get_current_user)):
-    """Étape 1 du « PIN oublié » : l'utilisateur prouve son identité via un
-    élément de son compte (email, téléphone ou date de naissance).
-    Le JWT reste valide (le verrou est côté client) — on compare simplement
-    la valeur saisie aux données du compte, puis on émet un jeton de reset
-    à usage unique (10 min)."""
-    v = (payload.value or "").strip()
-    if not v:
-        raise HTTPException(status_code=400, detail="Saisissez votre email, téléphone ou date de naissance")
-    rec = await db.users.find_one({"id": user["id"]}, {"_id": 0, "email": 1, "phone": 1, "date_of_birth": 1, "birthdate": 1})
-    if not rec:
-        raise HTTPException(status_code=404, detail="Compte introuvable")
-    import re
-    digits = lambda s: re.sub(r"\D", "", s or "")
-    ok = (
-        v.lower() == str(rec.get("email") or "").lower()
-        or digits(v) == digits(rec.get("phone") or "")
-        or v == str(rec.get("date_of_birth") or rec.get("birthdate") or "")
-    )
-    if not ok:
-        raise HTTPException(status_code=400, detail="Information incorrecte — vérifiez et réessayez")
+    """Étape 2 : vérifie le code OTP reçu par email → jeton de reset (10 min)."""
+    rec = await db.pin_reset_otp.find_one({"user_id": user["id"]})
+    if not rec or rec.get("expires_at", "") < iso(now_utc()):
+        raise HTTPException(status_code=400, detail="Code expiré — demandez un nouveau code")
+    if (rec.get("attempts") or 0) >= 5:
+        raise HTTPException(status_code=429, detail="Trop de tentatives — demandez un nouveau code")
+    if not verify_password(payload.code.strip(), rec.get("code_hash") or ""):
+        await db.pin_reset_otp.update_one({"user_id": user["id"]}, {"$inc": {"attempts": 1}})
+        raise HTTPException(status_code=400, detail="Code incorrect")
     import secrets
     token = secrets.token_urlsafe(24)
     await db.pin_reset_tokens.insert_one({
@@ -99,6 +123,7 @@ async def pin_forgot_verify(payload: PinForgotVerifyIn, user: dict = Depends(get
         "expires_at": iso(now_utc() + timedelta(minutes=10)),
         "created_at": iso(now_utc()),
     })
+    await db.pin_reset_otp.delete_one({"user_id": user["id"]})
     return {"ok": True, "reset_token": token}
 
 

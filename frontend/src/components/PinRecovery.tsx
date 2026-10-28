@@ -1,10 +1,11 @@
 /**
  * PinRecovery — flux « Code PIN oublié ? » depuis l'écran de verrouillage.
- * Étape 1 : vérification d'identité (email, téléphone ou date de naissance)
- * Étape 2 : nouveau PIN + confirmation → reset via /auth/pin/reset.
+ * Étape 1 : envoi d'un code OTP à l'email enregistré du compte
+ * Étape 2 : saisie du code → jeton de reset
+ * Étape 3 : nouveau PIN + confirmation → /auth/pin/reset.
  */
 import React, { useState } from "react";
-import { Modal, View, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
+import { Modal, View, StyleSheet, TouchableOpacity, TextInput } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
 import { Button } from "./Button";
@@ -16,26 +17,34 @@ import { useThemedColors } from "../themeContext";
 export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: () => void }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
-  const [step, setStep] = useState<1 | 2>(1);
-  const [identity, setIdentity] = useState("");
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [emailHint, setEmailHint] = useState("");
+  const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const reset = () => { setStep(1); setIdentity(""); setPin(""); setPin2(""); setResetToken(""); setErr(null); };
+  const reset = () => { setStep(1); setEmailHint(""); setCode(""); setPin(""); setPin2(""); setResetToken(""); setErr(null); };
   const close = () => { reset(); onClose(); };
+
+  const sendCode = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const { data } = await api.post("/auth/pin/forgot-send", {});
+      setEmailHint(data.email_hint || "votre email");
+      setStep(2);
+    } catch (e: any) { setErr(apiError(e)); } finally { setBusy(false); }
+  };
 
   const verify = async () => {
     setBusy(true); setErr(null);
     try {
-      const { data } = await api.post("/auth/pin/forgot-verify", { value: identity.trim() });
+      const { data } = await api.post("/auth/pin/forgot-verify", { code: code.trim() });
       setResetToken(data.reset_token);
-      setStep(2);
-    } catch (e: any) {
-      setErr(apiError(e));
-    } finally { setBusy(false); }
+      setStep(3);
+    } catch (e: any) { setErr(apiError(e)); } finally { setBusy(false); }
   };
 
   const submit = async () => {
@@ -46,17 +55,17 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
       showToast("Code PIN réinitialisé — entrez votre nouveau code pour déverrouiller", "success");
       reset();
       onDone();
-    } catch (e: any) {
-      setErr(apiError(e));
-    } finally { setBusy(false); }
+    } catch (e: any) { setErr(apiError(e)); } finally { setBusy(false); }
   };
+
+  const titles = { 1: "PIN oublié", 2: "Code de vérification", 3: "Nouveau code PIN" } as const;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.bg}>
         <View style={styles.card}>
           <View style={styles.head}>
-            <TText variant="title" weight="extraBold">{step === 1 ? "PIN oublié" : "Nouveau code PIN"}</TText>
+            <TText variant="title" weight="extraBold">{titles[step]}</TText>
             <TouchableOpacity onPress={close} style={{ padding: 4 }}><Ionicons name="close" size={22} color={colors.neutrals.textPrimary} /></TouchableOpacity>
           </View>
           {err ? (
@@ -65,22 +74,32 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
           {step === 1 ? (
             <>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md, lineHeight: 19 }}>
-                Vérifiez votre identité — saisissez votre <TText weight="bold">email</TText>, votre <TText weight="bold">numéro de téléphone</TText> ou votre <TText weight="bold">date de naissance</TText> (AAAA-MM-JJ) telle qu'enregistrée sur votre compte.
+                Pour votre sécurité, nous allons envoyer un <TText weight="bold">code de vérification à l'adresse email</TText> enregistrée sur votre compte.
+              </TText>
+              <Button title="Envoyer le code par email" icon="mail" loading={busy} onPress={sendCode} />
+            </>
+          ) : step === 2 ? (
+            <>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md, lineHeight: 19 }}>
+                Un code à 6 chiffres a été envoyé à <TText weight="bold">{emailHint}</TText>. Il expire dans 10 minutes.
               </TText>
               <TextInput
-                value={identity} onChangeText={setIdentity} autoCapitalize="none"
-                placeholder="email / téléphone / date de naissance"
-                style={styles.input} placeholderTextColor={colors.neutrals.textTertiary}
+                value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
+                keyboardType="number-pad" placeholder="Code à 6 chiffres"
+                style={[styles.input, styles.big]} placeholderTextColor={colors.neutrals.textTertiary}
               />
-              <Button title="Vérifier mon identité" icon="shield-checkmark" loading={busy} disabled={identity.trim().length < 4} onPress={verify} />
+              <Button title="Vérifier le code" icon="shield-checkmark" loading={busy} disabled={code.length !== 6} onPress={verify} />
+              <TouchableOpacity onPress={sendCode} disabled={busy} style={{ marginTop: spacing.sm, alignItems: "center" }}>
+                <TText variant="caption" weight="semiBold" color={colors.primary.base}>Renvoyer le code</TText>
+              </TouchableOpacity>
             </>
           ) : (
             <>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
                 Identité vérifiée — choisissez votre nouveau code PIN à 6 chiffres.
               </TText>
-              <TextInput value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry placeholder="Nouveau PIN (6 chiffres)" style={[styles.input, styles.pin]} placeholderTextColor={colors.neutrals.textTertiary} />
-              <TextInput value={pin2} onChangeText={(v) => setPin2(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry placeholder="Confirmer le PIN" style={[styles.input, styles.pin]} placeholderTextColor={colors.neutrals.textTertiary} />
+              <TextInput value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry placeholder="Nouveau PIN (6 chiffres)" style={[styles.input, styles.big]} placeholderTextColor={colors.neutrals.textTertiary} />
+              <TextInput value={pin2} onChangeText={(v) => setPin2(v.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" secureTextEntry placeholder="Confirmer le PIN" style={[styles.input, styles.big]} placeholderTextColor={colors.neutrals.textTertiary} />
               <Button title="Réinitialiser mon PIN" icon="checkmark-circle" loading={busy} disabled={pin.length !== 6 || pin2.length !== 6} onPress={submit} />
             </>
           )}
@@ -96,5 +115,5 @@ const makeStyles = (c: any) => StyleSheet.create({
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
   errBox: { flexDirection: "row", alignItems: "center", padding: 10, borderRadius: radii.lg, backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error + "44", marginBottom: spacing.sm },
   input: { borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, padding: 14, marginBottom: spacing.md, color: c.neutrals.textPrimary, backgroundColor: c.neutrals.background },
-  pin: { fontSize: 22, letterSpacing: 8, textAlign: "center", fontWeight: "700" },
+  big: { fontSize: 22, letterSpacing: 8, textAlign: "center", fontWeight: "700" },
 });
