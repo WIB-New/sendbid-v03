@@ -2,6 +2,8 @@ import React from "react";
 import { Text, TextProps } from "react-native";
 import { fontFamily, fontSize } from "../theme";
 import { useThemeTokens } from "../themeContext";
+import { useLocale } from "../i18n";
+import { tr } from "../i18n/dict";
 
 type Variant = "display" | "title" | "subtitle" | "body" | "caption" | "label";
 type Weight = "regular" | "medium" | "semiBold" | "bold" | "extraBold";
@@ -38,6 +40,10 @@ function pickFamily(variant: Variant, weight: Weight, serif?: boolean): string {
 
 export function TText({ variant = "body", weight, color, align, style, serif, children, ...rest }: Props) {
   const { tokens } = useThemeTokens();
+  // Abonné à la locale → re-render + retraduction à chaque changement de langue,
+  // même hors remontée complète du Stack.
+  useLocale((s) => s.locale);
+  const kids = React.Children.map(children, (c) => (typeof c === "string" ? tr(c) : c));
   const fw: Weight =
     weight || (variant === "display" || variant === "title" ? "bold" : variant === "subtitle" ? "semiBold" : "regular");
   const ff = pickFamily(variant, fw, serif);
@@ -56,7 +62,7 @@ export function TText({ variant = "body", weight, color, align, style, serif, ch
       ]}
       {...rest}
     >
-      {children}
+      {kids}
     </Text>
   );
 }

@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { radii, spacing, fontFamily, fontSize } from "../theme";
 import { useThemeTokens } from "../themeContext";
 import { TText } from "./TText";
+import { useLocale } from "../i18n";
+import { tr } from "../i18n/dict";
 
 type Props = TextInputProps & {
   label?: string;
@@ -26,10 +28,11 @@ export const Input = forwardRef<TextInput, Props>(function Input(
   ref,
 ) {
   const { tokens } = useThemeTokens();
+  useLocale((s) => s.locale);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(!!secureTextEntry);
   const [touched, setTouched] = useState(false);
-  const error = providedError || (touched && rest.keyboardType === "email-address" && rest.value && !isValidEmail(rest.value) ? "Saisissez une adresse email valide (ex. nom@domaine.com)." : null);
+  const error = (providedError ? tr(providedError) : null) || (touched && rest.keyboardType === "email-address" && rest.value && !isValidEmail(rest.value) ? tr("Saisissez une adresse email valide (ex. nom@domaine.com).") : null);
   return (
     <View style={{ width: "100%", marginBottom: spacing.md }}>
       {label ? (
@@ -69,6 +72,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
             style as any,
           ]}
           {...rest}
+          placeholder={typeof rest.placeholder === "string" ? tr(rest.placeholder) : rest.placeholder}
         />
         {passwordToggle ? (
           <TouchableOpacity onPress={() => setHidden((p) => !p)} hitSlop={10}>
