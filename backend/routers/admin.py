@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
+from routers.notifications import create_notification
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -171,7 +172,45 @@ async def list_requests(user: dict = Depends(get_current_user)):
     cash_reqs = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(100)
     loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
-    return {"cash_requests": cash_reqs, "loan_requests": loan_reqs, "disputes": open_disputes}
+    limit_reqs = await db.limit_upgrade_requests.find({"status": "pending"}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return {"cash_requests": cash_reqs, "loan_requests": loan_reqs, "disputes": open_disputes, "limit_requests": limit_reqs}
+
+
+class LimitRequestDecisionIn(BaseModel):
+    action: str  # approve | reject
+    reason: Optional[str] = None
+
+
+@router.post("/limit-requests/{rid}/decision")
+async def decide_limit_request(rid: str, payload: LimitRequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Approuve ou rejette une demande d'augmentation de plafonds."""
+    await _require_admin(user)
+    if payload.action not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="Action inconnue")
+    req = await db.limit_upgrade_requests.find_one_and_update(
+        {"id": rid, "status": "pending"},
+        {"$set": {
+            "status": "approved" if payload.action == "approve" else "rejected",
+            "decided_at": iso(now_utc()),
+            "decided_by": user.get("id"),
+            "decision_reason": payload.reason or "",
+        }},
+    )
+    if not req:
+        raise HTTPException(status_code=404, detail="Demande introuvable ou déjà traitée")
+    if payload.action == "approve":
+        new_tier = min(max(int(req.get("requested_tier") or (req.get("current_tier", 0) + 1)), 0), 3)
+        await db.users.update_one({"id": req["user_id"]}, {"$set": {"kyc_tier": new_tier}})
+        await create_notification(
+            req["user_id"], "Limites augmentées",
+            f"Votre demande a été approuvée — vos plafonds passent au niveau {new_tier}.", "success",
+        )
+    else:
+        await create_notification(
+            req["user_id"], "Demande refusée",
+            payload.reason or "Votre demande d'augmentation de plafonds a été refusée.", "warning",
+        )
+    return {"ok": True, "status": "approved" if payload.action == "approve" else "rejected"}
 
 
 @router.get("/notifications")
