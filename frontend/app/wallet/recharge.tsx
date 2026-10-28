@@ -4,6 +4,7 @@ import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal,
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import QRCode from "react-native-qrcode-svg";
 import { Screen } from "../../src/components/Screen";
@@ -36,6 +37,7 @@ const ORIGIN = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
 export default function Recharge() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const insets = useSafeAreaInsets();
   const styles = makeStyles(colors);
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -381,7 +383,7 @@ export default function Recharge() {
 
       <Modal visible={!!checkoutUrl} animationType="slide" onRequestClose={() => setCheckoutUrl(null)}>
         <View style={{ flex: 1, backgroundColor: colors.neutrals.surface }}>
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { paddingTop: insets.top + spacing.sm }]}>
             <TouchableOpacity onPress={() => setCheckoutUrl(null)} style={{ padding: 8 }}><Ionicons name="close" size={24} color={colors.neutrals.textPrimary} /></TouchableOpacity>
             <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>Paiement sécurisé</TText>
             <View style={{ width: 40 }} />
@@ -418,7 +420,7 @@ export default function Recharge() {
       {/* PayPal WebView */}
       <Modal visible={!!pplApproveUrl} animationType="slide" onRequestClose={() => { setPplApproveUrl(null); setPplOrderId(null); }}>
         <View style={{ flex: 1, backgroundColor: colors.neutrals.surface }}>
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { paddingTop: insets.top + spacing.sm }]}>
             <TouchableOpacity onPress={() => { setPplApproveUrl(null); setPplOrderId(null); }} style={{ padding: 8 }}>
               <Ionicons name="close" size={24} color={colors.neutrals.textPrimary} />
             </TouchableOpacity>
