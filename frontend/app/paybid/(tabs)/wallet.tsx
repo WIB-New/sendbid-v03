@@ -31,6 +31,7 @@ import { api } from "../../../src/api";
 import { t, useLocale } from "../../../src/i18n";
 import { useAuth } from "../../../src/store";
 import { spacing, radii } from "../../../src/theme";
+import { txLabel } from "../../../src/txLabels";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 
@@ -65,19 +66,7 @@ function getAmount(tx: any): number {
   return typeof v === "number" && !isNaN(v) ? v : Number(v) || 0;
 }
 function formatLabel(tx: any): string {
-  if (tx.label) return tx.label;
-  const map: any = {
-    topup: "Recharge",
-    withdraw: "Retrait",
-    p2p_in: "Reçu",
-    p2p_out: "Envoyé",
-    transfer_escrow: "Transfert international",
-    transfer_release: "Commission agent",
-    agent_commission: "Commission agent",
-    refund: "Remboursement",
-    bonus: "Bonus",
-  };
-  return map[(tx.type || "").toLowerCase()] || tx.type || "Opération";
+  return txLabel(tx);
 }
 
 export default function PaybidWalletTab() {

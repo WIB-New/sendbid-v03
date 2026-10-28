@@ -14,6 +14,7 @@ import { PinGate } from "../../src/components/PinGate";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
+import { txLabel } from "../../src/txLabels";
 
 /**
  * PAYBID Float — Déclaration et gestion des espèces en caisse (v02).
@@ -89,14 +90,7 @@ export default function AgentFloat() {
     }
   };
   const tint = (type: string) => type === "declare" || type === "cashin" ? paybidColors.primary.base : type === "settlement" || type === "payout" ? paybidColors.status.error : pc.primary.base;
-  const label = (type: string) => ({
-    declare: "Déclaration", payout: "Paiement bénéficiaire",
-    cashin: "Encaissement client", settlement: "Versement au siège",
-    adjustment: "Régularisation",
-    wallet_recharge: "Dépôt wallet client",
-    wallet_withdraw: "Retrait wallet client",
-    transfer_payout: "Remise transfert",
-  } as any)[type] || type;
+  const label = (type: string) => txLabel({ type });
 
   return (
     <Screen title="Gestion des espèces" back scroll={false}>
