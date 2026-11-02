@@ -96,6 +96,8 @@ export default function LiveAuction() {
           else if (msg.event === "new_bid") {
             setBids(prev => [...prev.filter(b => b.id !== msg.bid.id), msg.bid].sort((a, b) => a.bid_fee_percent - b.bid_fee_percent));
             setRoundEndedNoOffer(false); // dès qu'une offre arrive, on masque l'état "fin de tour sans offre"
+            const pct = Number(msg.bid?.bid_fee_percent || 0);
+            showToast(`Nouvelle offre agent — ${pct.toFixed(2)} % de frais`, "info");
           }
           else if (msg.event === "round_started") {
             if (typeof msg.round === "number") setRound(msg.round);
@@ -120,6 +122,7 @@ export default function LiveAuction() {
             // (l'event agent_assigned arrivera juste après pour finaliser).
           } else if (msg.event === "agent_assigned") {
             setStatus("ASSIGNED");
+            showToast("Un agent PAYBID a été assigné à votre transfert", "success");
             api.get(`/transfers/${transfer_id}`).then(r => {
               setTransfer(r.data);
               setAssignedAgent(r.data?.assigned_agent || r.data?.agent || null);
