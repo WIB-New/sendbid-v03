@@ -32,6 +32,8 @@ FXP_API_URL = os.getenv("FXP_API_URL", "https://api-forexplatform.sendbid.app").
 FXP_API_KEY = os.getenv("FXP_API_KEY", "")
 _FXP_CACHE: dict = {}  # {ccy: (ts, rate_eur)}
 _FXP_TTL_S = 60  # 60 s — taux quasi temps réel sans spammer le microservice
+_FXP_DOWN_UNTIL = 0.0  # circuit breaker : timestamp avant lequel on skip FXP
+_FXP_BREAKER_S = 60  # 60 s de coupure après un échec — évite les timeouts en chaîne
 
 
 def _validated_rate(data: dict, field: str) -> float:
@@ -48,6 +50,7 @@ def _validated_rate(data: dict, field: str) -> float:
 
 async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
     """Taux de marché `from → to` via le microservice FX propriétaire, ou None."""
+    global _FXP_DOWN_UNTIL
     if not FXP_API_URL:
         return None
     src, dst = from_currency.upper(), to_currency.upper()
@@ -58,6 +61,8 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
     cached = _FXP_CACHE.get(key)
     if cached and now - cached[0] < _FXP_TTL_S:
         return cached[1]
+    if now < _FXP_DOWN_UNTIL:
+        return None
     import httpx
     headers = {"Content-Type": "application/json"}
     if FXP_API_KEY:
@@ -88,6 +93,7 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
         return out
     except Exception as e:
         logger.warning("[fx] FXP unreachable %s->%s: %s", src, dst, e)
+        _FXP_DOWN_UNTIL = now + _FXP_BREAKER_S
         return None
 
 
@@ -103,6 +109,8 @@ async def _fxp_rate_eur(currency: str) -> Optional[float]:
     cached = _FXP_CACHE.get(f"EUR:{ccy}")
     if cached and now - cached[0] < _FXP_TTL_S:
         return cached[1]
+    if now < _FXP_DOWN_UNTIL:
+        return None
     import httpx
     headers = {"Content-Type": "application/json"}
     if FXP_API_KEY:
