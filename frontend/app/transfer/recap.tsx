@@ -184,6 +184,16 @@ export default function TransferStep3() {
         disabled={insufficient || knowBen !== true}
         style={{ marginTop: spacing.md, paddingVertical: 12 }}
       />
+      {err && err.toLowerCase().includes("insuffisant") ? (
+        <Button
+          testID="recap-recharge-after-fail"
+          title="Recharger mon portefeuille pour continuer"
+          icon="add-circle-outline"
+          variant="outline"
+          onPress={() => router.push("/wallet/recharge" as any)}
+          style={{ marginTop: 8 }}
+        />
+      ) : null}
 
       <PinGate
         visible={pinModal}

@@ -35,12 +35,20 @@ def _capabilities(corridor: dict) -> List[str]:
 
     Un mode peut être explicitement désactivé via `disabled_modes: ["bank"]`
     sur le document corridor (ops/back-office).
+
+    « momo » n'est proposé QUE si le pays a un opérateur mobile money :
+    `momo_available: true` explicit, ou `momo_partner` renseigné. Sinon le
+    choix est masqué côté app (règle métier : pas de remise impossible).
     """
     disabled = set(corridor.get("disabled_modes") or [])
+    momo_ok = bool(corridor.get("momo_available", corridor.get("momo_partner")))
     caps: List[str] = []
     for m in ("cash", "bank", "momo"):
-        if m not in disabled:
-            caps.append(m)
+        if m in disabled:
+            continue
+        if m == "momo" and not momo_ok:
+            continue
+        caps.append(m)
     if not caps:
         caps = ["cash"]
     return caps

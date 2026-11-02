@@ -307,18 +307,17 @@ export default function TransferStep1() {
         Comment voulez-vous que le bénéficiaire reçoive l&apos;argent ?
       </TText>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-        {DELIVERY_MODES.map((m) => {
-          const supported = !country || country.delivery_modes.includes(m.key);
-          const active = mode === m.key && supported;
+        {/* Les modes indisponibles pour le pays (ex. pas d'opérateur
+            mobile money) sont MASQUÉS, pas seulement désactivés. */}
+        {DELIVERY_MODES.filter((m) => !country || country.delivery_modes.includes(m.key)).map((m) => {
+          const active = mode === m.key;
           return (
             <TouchableOpacity
               key={m.key}
               testID={`transfer-mode-${m.key}`}
-              disabled={!supported}
               style={[
                 styles.modeChip,
                 active && { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
-                !supported && { opacity: 0.4 },
               ]}
               onPress={() => setMode(m.key)}
             >
