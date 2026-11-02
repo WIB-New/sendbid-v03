@@ -132,8 +132,11 @@ export default function TransferSuccess() {
             <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
               <Ionicons name="checkmark" size={30} color="white" />
             </LinearGradient>
+            {/* Titre dynamique : reflète l'état courant (recherche / agent
+                trouvé / erreur) — fini le doublon statique « Transfert
+                enregistré » + statut « confirmed ». */}
             <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
-              Transfert créé
+              {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : "Agent trouvé"}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
               Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
