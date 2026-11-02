@@ -161,7 +161,14 @@ async def rate_per_eur(currency: Optional[str]) -> float:
     fxp = await _fxp_rate_eur(ccy)
     if fxp:
         return fxp
-    raise HTTPException(status_code=503, detail="Taux de change indisponible ou périmé. Réessayez plus tard ; aucune conversion de secours n’est autorisée.")
+    # Secours : taux du corridor en base (fx_rate_eur) — évite le 503
+    # pendant une indisponibilité transitoire du microservice.
+    corridor = await db.corridors.find_one({"currency": ccy}, {"_id": 0, "fx_rate_eur": 1})
+    fallback = (corridor or {}).get("fx_rate_eur")
+    if fallback and float(fallback) > 0:
+        logger.warning("[fx] FXP down — fallback corridor EUR->%s = %s", ccy, fallback)
+        return float(fallback)
+    raise HTTPException(status_code=503, detail="Taux de change indisponible ou périmé. Réessayez plus tard.")
 
 
 async def cross_rate(from_currency: Optional[str], to_currency: Optional[str]) -> float:

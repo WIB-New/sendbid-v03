@@ -193,6 +193,7 @@ async def on_startup():
     asyncio.create_task(_verification_reminder_loop())
     asyncio.create_task(_auction_watchdog_loop())
     asyncio.create_task(_marketing_push_loop())
+    asyncio.create_task(_fxp_keepalive_loop())
 
 
 async def _auction_watchdog_loop():
@@ -366,6 +367,21 @@ async def _marketing_push_loop():
         except Exception as e:
             logger.warning(f"[marketing-push] loop error: {e}")
         await _asyncio.sleep(6 * 3600)
+
+
+async def _fxp_keepalive_loop():
+    """Keep-alive du microservice FX (hébergement qui se met en veille) :
+    ping léger toutes les 5 min pour éviter le cold-start et les 503 FX.
+    Aucun impact fonctionnel — lecture seule d'un taux."""
+    import asyncio as _asyncio
+    from services import fx as _fx
+    await _asyncio.sleep(60)  # laisser le boot se finir
+    while True:
+        try:
+            await _fx._fxp_rate("EUR", "XAF")
+        except Exception:
+            pass
+        await _asyncio.sleep(300)
 
 
 @app.on_event("shutdown")
