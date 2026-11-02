@@ -30,7 +30,6 @@ export default function TransferSuccess() {
   // Pager horizontal — Détails ↔ Code de retrait
   const { width: winW, height: winH } = useWindowDimensions();
   const pageWidth = winW;
-  const [page, setPage] = useState(0);
   const pagerRef = useRef<ScrollView>(null);
 
   // Intro UX : globe centré qui tourne ~2,2 s, puis remonte en haut
@@ -51,12 +50,32 @@ export default function TransferSuccess() {
     return () => clearTimeout(timer);
   }, [t, intro]);
 
+  // Polling du statut toutes les 3 s : le globe tourne tant que la
+  // recherche d'agent est en cours ; dès qu'un agent est assigné on
+  // bascule automatiquement vers la page de suivi (pas de bouton
+  // "Poursuivre" manuel). En état terminal (EXPIRED/ABSORBED) on
+  // affiche l'erreur correspondante sur place.
   useEffect(() => {
     if (!transfer_id) return;
-    api.get(`/transfers/${transfer_id}`).then((r) => setT(r.data));
+    let alive = true;
+    const load = () => api.get(`/transfers/${transfer_id}`).then((r) => { if (alive) setT(r.data); }).catch(() => {});
+    load();
+    const iv = setInterval(load, 3000);
+    return () => { alive = false; clearInterval(iv); };
   }, [transfer_id]);
 
+  useEffect(() => {
+    if (!t) return;
+    const s = String(t.status || "").toUpperCase();
+    if (["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
+      goTrack();
+    }
+  }, [t]);
+
   if (!t) return null;
+  const status = String(t.status || "").toUpperCase();
+  const searching = !["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT", "EXPIRED", "ABSORBED", "CANCELLED"].includes(status);
+  const failed = ["EXPIRED", "ABSORBED", "CANCELLED"].includes(status);
 
   const copyCode = async () => {
     try {
@@ -123,145 +142,122 @@ export default function TransferSuccess() {
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Globe d'intro : centré à l'ouverture, glisse à gauche et disparaît
-          pour révéler la carte blanche qui entre par la droite. */}
-      <Animated.View
-        pointerEvents="none"
-        style={{
-          position: "absolute", top: winH * 0.32, left: 0, right: 0,
-          alignItems: "center", zIndex: 10,
-          transform: [{ translateX: globeExitX }, { scale: globeScale }],
-          opacity: globeOpacity,
-        }}
-      >
-        <AnimatedGlobe />
-      </Animated.View>
+      {/* Globe : tourne au centre de l'écran tant qu'aucun agent n'est
+          assigné. L'écran se redirige automatiquement vers le suivi dès
+          l'assignation — pas de bouton "Poursuivre". */}
+      {searching ? (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: winH * 0.30, left: 0, right: 0, alignItems: "center", zIndex: 10 }}
+        >
+          <AnimatedGlobe />
+          <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 8 }}>
+            Recherche d&apos;un agent PAYBID…
+          </TText>
+        </View>
+      ) : null}
 
       <Animated.View style={{ flex: 1, transform: [{ translateX: cardX }] }}>
       <View style={styles.card}>
-        {/* Pager horizontal : slide ←→ entre "Détails" et "Code de retrait" */}
-        <ScrollView
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          ref={pagerRef}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth))}
-          style={{ flex: 1 }}
-        >
-          {/* PAGE 1 — Détails + actions */}
-          <ScrollView style={{ width: pageWidth }} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
-            <View style={styles.detailsBox}>
-              <Row label="# Transaction" value={`#${(t.reference || t.id).slice(-10).toUpperCase()}`} mono />
-              <Row label="Montant envoyé" value={`${Number(t.send_amount).toFixed(2)} ${t.send_currency || t.source_currency || "EUR"}`} />
-              <Row
-                label="Bénéficiaire"
-                value={t.beneficiary?.full_name || "—"}
-                sub={t.destination_country}
-              />
-              <Row label="Statut" value={t.status || "BIDDING"} tint={colors.status.success} last statusBadge={(t.status || "BIDDING") as any} />
-            </View>
+        <ScrollView contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
+          <View style={styles.detailsBox}>
+            <Row label="# Transaction" value={`#${(t.reference || t.id).slice(-10).toUpperCase()}`} mono />
+            <Row label="Montant envoyé" value={`${Number(t.send_amount).toFixed(2)} ${t.send_currency || t.source_currency || "EUR"}`} />
+            <Row
+              label="Bénéficiaire"
+              value={t.beneficiary?.full_name || "—"}
+              sub={t.destination_country}
+            />
+            <Row label="Statut" value={t.status || "BIDDING"} tint={colors.status.success} last statusBadge={(t.status || "BIDDING") as any} />
+          </View>
 
-            <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
-              <TouchableOpacity
-                testID="success-track"
-                onPress={goTrack}
-                style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 12, paddingHorizontal: 6, borderRadius: radii.lg, gap: 5 }}
-                activeOpacity={0.85}
-              >
-                <Ionicons name={t.delivery_mode === "cash" ? "arrow-forward" : "eye-outline"} size={15} color="white" />
-                <TText variant="label" weight="extraBold" color="white" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>
-                  {t.delivery_mode === "cash" ? "Poursuivre" : "Suivre transfert"}
-                </TText>
+          {/* Page unique : le code de retrait est affiché sous le récap,
+              pendant que le globe cherche un agent. */}
+          {failed ? (
+            <View style={[styles.detailsBox, { marginTop: spacing.md, padding: spacing.md, borderColor: colors.status.error }]}>
+              <TText variant="body" weight="extraBold" color={colors.status.error} align="center">
+                {status === "EXPIRED" ? "Aucun agent trouvé — enchère expirée" : status === "ABSORBED" ? "Transfert pris en charge par la plateforme" : "Transfert annulé"}
+              </TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+                {status === "EXPIRED" ? "Vos fonds ont été remboursés automatiquement sur votre wallet." : "Vous pouvez suivre ce transfert depuis l'historique."}
+              </TText>
+            </View>
+          ) : null}
+
+          <View style={styles.codeCard}>
+            <View style={styles.codeHeader}>
+              <Ionicons name="key" size={16} color={colors.status.success} />
+              <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: colors.status.success }}>
+                CODE DE RETRAIT UNIQUE
+              </TText>
+            </View>
+            <TText variant="title" weight="extraBold" align="center" style={styles.codeValue}>
+              {t.withdrawal_code}
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center">
+              À transmettre à <TText variant="caption" weight="bold">{t.beneficiary?.full_name || "votre bénéficiaire"}</TText>
+            </TText>
+            <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
+              À usage unique
+            </TText>
+
+            <View style={styles.codeActionsRow}>
+              <TouchableOpacity testID="copy-code" style={styles.smallBtn} onPress={copyCode}>
+                <Ionicons name="copy-outline" size={18} color={colors.status.success} />
+                <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Copier</TText>
+              </TouchableOpacity>
+              <TouchableOpacity testID="share-code" style={styles.smallBtn} onPress={share}>
+                <Ionicons name="share-social-outline" size={18} color={colors.status.success} />
+                <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Partager</TText>
               </TouchableOpacity>
               <TouchableOpacity
-                testID="success-new"
-                onPress={() => router.replace("/transfer/new")}
-                style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary.base, paddingVertical: 12, paddingHorizontal: 6, borderRadius: radii.lg, gap: 5 }}
-                activeOpacity={0.85}
+                testID="success-chat-fab"
+                style={styles.smallBtn}
+                onPress={async () => {
+                  const { Linking } = require("react-native");
+                  const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
+                  const appUrl = "https://sendbid.51-195-109-156.sslip.io";
+                  const pickupUrl = t.qr_token ? `${appUrl}/pickup?t=${t.qr_token}` : appUrl;
+                  const msg = [
+                    `Bonjour ${t.beneficiary?.full_name || ""},`,
+                    ``,
+                    `${t.sender_snapshot?.full_name || "Un proche"} vous a envoyé ${Number(t.receive_amount).toFixed(0)} ${t.destination_currency || "XAF"} via SENDBID.`,
+                    ``,
+                    `Votre code de retrait : ${t.withdrawal_code}`,
+                    `Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`,
+                    ``,
+                    `Pour retirer vos espèces chez un agent PAYBID :`,
+                    `1. Téléchargez l'app SENDBID : ${appUrl}`,
+                    `2. Ou présentez directement ce code à l'agent`,
+                    ``,
+                    `Votre QR de retrait : ${pickupUrl}`,
+                  ].join("\n");
+                  if (phone) {
+                    try { await Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`); return; } catch {}
+                  }
+                  try { await Share.share({ message: msg }); } catch {}
+                }}
               >
-                <Ionicons name="add" size={15} color={colors.primary.base} />
-                <TText variant="label" weight="extraBold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>
-                  Nouveau transfert
-                </TText>
+                <Ionicons name="logo-whatsapp" size={18} color={colors.status.success} />
+                <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>WhatsApp</TText>
               </TouchableOpacity>
             </View>
+          </View>
 
-            <TouchableOpacity onPress={() => pagerRef.current?.scrollTo({ x: pageWidth, animated: true })} style={{ alignSelf: "center", marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <TText variant="caption" weight="bold" color={colors.status.success}>Voir le code de retrait</TText>
-              <Ionicons name="arrow-forward" size={14} color={colors.status.success} />
+          <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
+            <TouchableOpacity
+              testID="success-new"
+              onPress={() => router.replace("/transfer/new")}
+              style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.primary.base, paddingVertical: 12, paddingHorizontal: 6, borderRadius: radii.lg, gap: 5 }}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="add" size={15} color={colors.primary.base} />
+              <TText variant="label" weight="extraBold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>
+                Nouveau transfert
+              </TText>
             </TouchableOpacity>
-          </ScrollView>
-
-          {/* PAGE 2 — Code de retrait + partage */}
-          <ScrollView style={{ width: pageWidth }} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
-            <View style={styles.codeCard}>
-              <View style={styles.codeHeader}>
-                <Ionicons name="key" size={16} color={colors.status.success} />
-                <TText variant="label" weight="extraBold" style={{ marginLeft: 6, letterSpacing: 1, color: colors.status.success }}>
-                  CODE DE RETRAIT UNIQUE
-                </TText>
-              </View>
-              <TText variant="title" weight="extraBold" align="center" style={styles.codeValue}>
-                {t.withdrawal_code}
-              </TText>
-              <TText variant="caption" color={colors.neutrals.textSecondary} align="center">
-                À transmettre à <TText variant="caption" weight="bold">{t.beneficiary?.full_name || "votre bénéficiaire"}</TText>
-              </TText>
-              <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
-                À usage unique
-              </TText>
-
-              <View style={styles.codeActionsRow}>
-                <TouchableOpacity testID="copy-code" style={styles.smallBtn} onPress={copyCode}>
-                  <Ionicons name="copy-outline" size={18} color={colors.status.success} />
-                  <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Copier</TText>
-                </TouchableOpacity>
-                <TouchableOpacity testID="share-code" style={styles.smallBtn} onPress={share}>
-                  <Ionicons name="share-social-outline" size={18} color={colors.status.success} />
-                  <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>Partager</TText>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  testID="success-chat-fab"
-                  style={styles.smallBtn}
-                  onPress={async () => {
-                    const { Linking } = require("react-native");
-                    const phone = (t.beneficiary?.phone || "").replace(/\D/g, "");
-                    const appUrl = "https://sendbid.51-195-109-156.sslip.io";
-                    const pickupUrl = t.qr_token ? `${appUrl}/pickup?t=${t.qr_token}` : appUrl;
-                    const msg = [
-                      `Bonjour ${t.beneficiary?.full_name || ""},`,
-                      ``,
-                      `${t.sender_snapshot?.full_name || "Un proche"} vous a envoyé ${Number(t.receive_amount).toFixed(0)} ${t.destination_currency || "XAF"} via SENDBID.`,
-                      ``,
-                      `Votre code de retrait : ${t.withdrawal_code}`,
-                      `Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`,
-                      ``,
-                      `Pour retirer vos espèces chez un agent PAYBID :`,
-                      `1. Téléchargez l'app SENDBID : ${appUrl}`,
-                      `2. Ou présentez directement ce code à l'agent`,
-                      ``,
-                      `Votre QR de retrait : ${pickupUrl}`,
-                    ].join("\n");
-                    if (phone) {
-                      try { await Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`); return; } catch {}
-                    }
-                    try { await Share.share({ message: msg }); } catch {}
-                  }}
-                >
-                  <Ionicons name="logo-whatsapp" size={18} color={colors.status.success} />
-                  <TText variant="caption" weight="semiBold" style={{ marginLeft: 6, color: colors.status.success }}>WhatsApp</TText>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </ScrollView>
+          </View>
         </ScrollView>
-
-        {/* Indicateurs de page (dots) */}
-        <View style={{ flexDirection: "row", justifyContent: "center", gap: 6, paddingVertical: 8 }}>
-          {[0, 1].map((i) => (
-            <View key={i} style={{ width: page === i ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: page === i ? colors.status.success : colors.neutrals.border }} />
-          ))}
-        </View>
       </View>
       </Animated.View>
     </View>
