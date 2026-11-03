@@ -3,11 +3,11 @@ import logging
 import datetime as _dt
 from typing import Optional
 
-from fastapi import Request, Form, HTTPException
+from fastapi import Request, Form, Query, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db, now_utc, iso, clean_doc
-from core.security import verify_password, create_access_token
+from core.security import verify_password, create_access_token, gen_id
 
 from . import router, templates
 from .utils import (
@@ -163,6 +163,72 @@ async def superadmin_wallets(request: Request):
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.get("/web/superadmin/credit", response_class=HTMLResponse)
+async def superadmin_credit_page(request: Request, user_id: str = Query(..., description="ID de l'utilisateur à créditer")):
+    """Page de crédit wallet — miroir admin pour le superadmin."""
+    user = await _resolve_session("superadmin", request)
+    if not user:
+        return _login_page(request, "superadmin")
+    target = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0}) or {"balance": 0.0, "currency": "EUR"}
+    ctx = _panel_base_ctx(request, "superadmin", user, section="wallets", target=target, wallet=wallet, sidebar_role_path="superadmin")
+    return templates.TemplateResponse("panels/credit.html", ctx)
+
+
+@router.post("/web/superadmin/credit", response_class=HTMLResponse)
+async def superadmin_credit_submit(request: Request, user_id: str = Form(...), amount: str = Form(...), reason: str = Form(...)):
+    """Crédit wallet atomique — miroir de l'endpoint admin pour superadmin."""
+    user = await _resolve_session("superadmin", request)
+    if not user:
+        return _login_page(request, "superadmin")
+    target = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target:
+        raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+    try:
+        delta = float(amount.replace(",", "."))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if delta <= 0:
+        raise HTTPException(status_code=400, detail="Le montant doit être positif")
+    existing = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+    currency = existing.get("currency") if existing else "EUR"
+    if not existing:
+        await db.wallets.insert_one({
+            "id": gen_id(), "user_id": user_id, "balance": 0.0,
+            "currency": currency, "created_at": iso(now_utc()),
+        })
+    old_balance = float((existing or {}).get("balance", 0))
+    upd = await db.wallets.find_one_and_update(
+        {"user_id": user_id, "currency": currency},
+        {"$inc": {"balance": delta}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
+    )
+    new_balance = float((upd or {}).get("balance", old_balance + delta))
+    await db.wallet_tx.insert_one({
+        "id": gen_id(), "user_id": user_id, "type": "admin_adjustment",
+        "amount": delta, "currency": currency,
+        "counterparty": f"SuperAdmin ({user.get('email')})",
+        "note": reason, "status": "completed",
+        "created_at": iso(now_utc()),
+    })
+    await db.admin_audit_log.insert_one({
+        "id": gen_id(), "actor_id": user.get("id"), "actor_role": user.get("role"),
+        "actor_email": user.get("email"), "action": "wallet.adjust",
+        "target_type": "wallet", "target_id": user_id,
+        "before": {"balance": old_balance}, "after": {"balance": new_balance},
+        "reason": reason, "created_at": iso(now_utc()),
+    })
+    try:
+        from routers.notifications import create_notification
+        await create_notification(user_id, "Ajustement de votre compte",
+            f"Votre compte a été crédité de {delta:,.2f} {currency} par l'équipe SENDBID. Motif : {reason}", type_="wallet")
+    except Exception:
+        pass
+    return RedirectResponse(url=f"{_url_prefix(request)}/superadmin/users?credit=ok&user_id={user_id}", status_code=303)
 
 
 @router.get("/web/superadmin/audit", response_class=HTMLResponse)
