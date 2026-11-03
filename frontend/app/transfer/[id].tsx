@@ -104,8 +104,8 @@ function buildCashStandard(tx: any): ProgressStep[] {
     { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
     { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté le transfert` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
-    { key: "funds", label: "Reçu par le bénéficiaire", description: "Prêts pour le retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "done", label: "Transfert terminé", description: cur >= 5 ? `Argent récupéré par ${benName}` : "—", state: s(5, cur, status), timestamp: ts(5, ["completed_at", "processing_at"]) },
+    { key: "funds", label: "Retrait effectué", description: "Prêts pour le retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "done", label: "Fonds retirés par le bénéficiaire", description: cur >= 5 ? `Argent récupéré par ${benName}` : "—", state: s(5, cur, status), timestamp: ts(5, ["completed_at", "processing_at"]) },
   ];
 }
 
@@ -407,6 +407,34 @@ export default function TransferDetail() {
         </View>
 
         {/* Progression */}
+        {/* Sort des fonds sur transfert expiré/annulé + relance */}
+        {tx.status === "EXPIRED" ? (
+          <View style={{ backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.status.pending }}>
+            <TText variant="body" weight="extraBold" color={colors.status.pending}>
+              Fonds remboursés sur votre wallet
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
+              Aucun agent n'a accepté ce transfert. Le montant total (envoi + frais) a été recrédité automatiquement{tx.expired_at ? ` — expiration le ${fmt(tx.expired_at)}` : ""}.
+            </TText>
+            <TouchableOpacity
+              testID="detail-relaunch"
+              onPress={() => router.replace({ pathname: "/transfer/new", params: { beneficiary_id: tx.beneficiary?.id || "", send_amount: String(tx.send_amount || ""), mode: tx.delivery_mode || "cash" } } as any)}
+              style={{ marginTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 11, borderRadius: radii.lg, gap: 6 }}
+            >
+              <Ionicons name="refresh" size={16} color="white" />
+              <TText weight="extraBold" color="white">Relancer le transfert</TText>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        {tx.status === "ABSORBED" ? (
+          <View style={{ backgroundColor: colors.overlays.successSoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.status.success }}>
+            <TText variant="body" weight="extraBold" color={colors.status.success}>Pris en charge par la plateforme</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
+              SENDBID traite votre transfert directement — délai de remise étendu.
+            </TText>
+          </View>
+        ) : null}
+
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionTitle}>
           PROGRESSION
         </TText>
@@ -416,7 +444,7 @@ export default function TransferDetail() {
 
 
         {/* Withdrawal code reminder for active cash transfers */}
-        {mode === "cash" && tx.status !== "COMPLETED" && tx.withdrawal_code ? (
+        {mode === "cash" && !["COMPLETED", "EXPIRED", "FAILED", "CANCELLED_USER"].includes(tx.status) && tx.withdrawal_code ? (
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.withdrawal_code)} style={styles.codeStrip}>
             <Ionicons name="key" size={16} color={colors.status.success} />
             <View style={{ flex: 1, marginLeft: 8 }}>
@@ -428,7 +456,7 @@ export default function TransferDetail() {
         ) : null}
 
         {/* QR de retrait — l'expéditeur peut le partager au bénéficiaire */}
-        {mode === "cash" && tx.status !== "COMPLETED" && tx.qr_token ? (
+        {mode === "cash" && !["COMPLETED", "EXPIRED", "FAILED", "CANCELLED_USER"].includes(tx.status) && tx.qr_token ? (
           <View style={{ alignItems: "center", marginTop: spacing.md }}>
             <View style={{ backgroundColor: "white", padding: 10, borderRadius: radii.md, borderWidth: 1, borderColor: colors.neutrals.border }}>
               <QRCode value={tx.qr_token} size={150} backgroundColor="white" color="#0A0E2E" />
