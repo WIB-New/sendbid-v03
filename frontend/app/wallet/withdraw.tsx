@@ -35,6 +35,9 @@ export default function Withdraw() {
   const [momoOp, setMomoOp] = useState("Wave");
   const [momoNumber, setMomoNumber] = useState("");
   const [momoMethod, setMomoMethod] = useState<any | null>(null);
+  const [momoMethods, setMomoMethods] = useState<any[]>([]);
+  const [paypalMethods, setPaypalMethods] = useState<any[]>([]);
+  const [bankMethods, setBankMethods] = useState<any[]>([]);
   const [methodsLoaded, setMethodsLoaded] = useState(false);
   // paypal
   const [paypalEmail, setPaypalEmail] = useState("");
@@ -51,13 +54,32 @@ export default function Withdraw() {
   // un, on dégrise ET on pré-remplit opérateur + numéro.
   useEffect(() => {
     api.get("/payment-methods").then((r) => {
-      const momo = (r.data || []).find((m: any) => m.type === "momo");
+      const momos = (r.data || []).filter((m: any) => m.type === "momo");
+      setMomoMethods(momos);
+      const momo = momos[0];
       if (momo) {
         setMomoMethod(momo);
-        const opLabel = ({ wave: "Wave", orange_money: "Orange Money", mtn_momo: "MTN MoMo", moov_money: "Moov Money", free_money: "Free Money", airtel_money: "Airtel Money", tigo_pesa: "Tigo Pesa", m_pesa: "M-Pesa" } as any)[momo.operator] || momo.operator || "Wave";
-        setMomoOp(opLabel);
+        // Tolérant : l'opérateur peut être stocké "mtn_momo", "MTN MoMo",
+        // "mtn momo"… on normalise pour pré-sélectionner le bon chip.
+        const norm = String(momo.operator || "").toLowerCase().replace(/[\s_-]+/g, "");
+        const OP_MAP: Record<string, string> = {
+          wave: "Wave", orangemoney: "Orange Money", orange: "Orange Money",
+          mtnmomo: "MTN MoMo", mtn: "MTN MoMo",
+          moovmoney: "Moov Money", moov: "Moov Money",
+          freemoney: "Free Money", airtelmoney: "Airtel Money",
+          tigopesa: "Tigo Pesa", mpesa: "M-Pesa",
+        };
+        setMomoOp(OP_MAP[norm] || momo.operator || "Wave");
         if (momo.phone) setMomoNumber(momo.phone);
       }
+      // Même logique pour PayPal + banque : tous les moyens enregistrés
+      // sont proposés et pré-remplissent le formulaire.
+      const ppls = (r.data || []).filter((m: any) => m.type === "paypal");
+      setPaypalMethods(ppls);
+      if (ppls[0]?.email) setPaypalEmail(ppls[0].email);
+      const banks = (r.data || []).filter((m: any) => m.type === "bank");
+      setBankMethods(banks);
+      if (banks[0]) { setIban(banks[0].iban || ""); setBankName(banks[0].bank || banks[0].label || ""); }
       setMethodsLoaded(true);
     }).catch(() => setMethodsLoaded(true));
   }, []);
@@ -205,6 +227,33 @@ export default function Withdraw() {
 
       {method === "momo" ? (
         <>
+          {momoMethods.length > 1 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              {momoMethods.map((m) => {
+                const sel = momoMethod?.id === m.id;
+                return (
+                  <TouchableOpacity
+                    key={m.id}
+                    onPress={() => {
+                      setMomoMethod(m);
+                      const norm = String(m.operator || "").toLowerCase().replace(/[\s_-]+/g, "");
+                      const OP_MAP: Record<string, string> = {
+                        wave: "Wave", orangemoney: "Orange Money", orange: "Orange Money",
+                        mtnmomo: "MTN MoMo", mtn: "MTN MoMo", moovmoney: "Moov Money", moov: "Moov Money",
+                        freemoney: "Free Money", airtelmoney: "Airtel Money", tigopesa: "Tigo Pesa", mpesa: "M-Pesa",
+                      };
+                      setMomoOp(OP_MAP[norm] || m.operator || "Wave");
+                      if (m.phone) setMomoNumber(m.phone);
+                    }}
+                    style={[styles.opChip, sel && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}
+                  >
+                    <Ionicons name="phone-portrait" size={12} color={sel ? "white" : colors.neutrals.textSecondary} style={{ marginRight: 4 }} />
+                    <TText variant="caption" weight="bold" color={sel ? "white" : colors.neutrals.textPrimary}>{m.label || "Compte"}</TText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             {["Wave", "Orange Money", "MTN MoMo", "Moov Money", "Free Money"].map((op) => (
               <TouchableOpacity key={op} testID={`mm-${op}`} onPress={() => setMomoOp(op)} style={[styles.opChip, momoOp === op && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
@@ -217,7 +266,23 @@ export default function Withdraw() {
       ) : null}
 
       {method === "paypal" ? (
-        <Input testID="withdraw-paypal-email" label="Email PayPal" value={paypalEmail} onChangeText={setPaypalEmail} icon="logo-paypal" keyboardType="email-address" autoCapitalize="none" />
+        <>
+          {paypalMethods.length > 1 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              {paypalMethods.map((m) => {
+                const sel = paypalEmail === m.email;
+                return (
+                  <TouchableOpacity key={m.id} onPress={() => setPaypalEmail(m.email || "")}
+                    style={[styles.opChip, sel && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
+                    <Ionicons name="logo-paypal" size={12} color={sel ? "white" : "#003087"} style={{ marginRight: 4 }} />
+                    <TText variant="caption" weight="bold" color={sel ? "white" : colors.neutrals.textPrimary}>{m.label || "PayPal"}</TText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : null}
+          <Input testID="withdraw-paypal-email" label="Email PayPal" value={paypalEmail} onChangeText={setPaypalEmail} icon="logo-paypal" keyboardType="email-address" autoCapitalize="none" />
+        </>
       ) : null}
 
       {/* Récapitulatif */}
