@@ -74,7 +74,17 @@ export default function PaybidAuctions() {
     setRefreshing(true);
     try {
       const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" } });
-      setList(data || []);
+      const items = data || [];
+      // Filtre « Ma ville » vide → bascule automatiquement sur « Toutes »
+      // plutôt qu'une liste vide trompeuse (les offres d'autres villes
+      // restent acceptables par l'agent).
+      if (filter === "city" && items.length === 0) {
+        const { data: all } = await api.get("/agent/auctions");
+        setList(all || []);
+        setFilter("all");
+        return;
+      }
+      setList(items);
     } catch (e: any) {
       setErr(e?.response?.data?.detail || "Impossible de charger les offres. Tirez pour réessayer.");
     }
@@ -170,7 +180,14 @@ export default function PaybidAuctions() {
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
-        ListEmptyComponent={<View style={styles.empty}><Ionicons name="flash-off-outline" size={36} color={paybidColors.neutrals.textTertiary} /><TText color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune offre pour le moment</TText></View>}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="flash-off-outline" size={36} color={paybidColors.neutrals.textTertiary} />
+            <TText color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+              {"Aucune offre ouverte pour le moment.\nLes enchères apparaissent dès qu'un client initie un transfert — restez en ligne."}
+            </TText>
+          </View>
+        }
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct(((item.fee_percent || 2) - 0.5).toFixed(2)); }}>
             <View style={styles.cardTop}>
