@@ -262,6 +262,9 @@ async def partner_approve_agent(agent_id: str, request: Request):
         {"id": agent_id},
         {"$set": {"status": "approved", "approved_at": iso(now_utc()), "approved_by": user["id"]}},
     )
+    await _log_partner_action(user, "agent.approve", agent_id, agent)
+    await _notify_agent(agent, "Compte agent approuvé",
+                        "Votre compte PAYBID a été approuvé par votre partenaire de zone. Vous pouvez maintenant recevoir des offres.")
     return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)
 
 
@@ -280,6 +283,9 @@ async def partner_suspend_agent(agent_id: str, request: Request):
         {"id": agent_id},
         {"$set": {"status": "suspended", "suspended_at": iso(now_utc()), "suspended_by": user["id"], "available": False}},
     )
+    await _log_partner_action(user, "agent.suspend", agent_id, agent)
+    await _notify_agent(agent, "Compte agent suspendu",
+                        "Votre compte PAYBID a été suspendu par votre partenaire de zone. Contactez le support pour plus d'informations.")
     return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)
 
 
@@ -298,4 +304,40 @@ async def partner_reject_agent(agent_id: str, request: Request):
         {"id": agent_id},
         {"$set": {"status": "rejected", "rejected_at": iso(now_utc()), "rejected_by": user["id"]}},
     )
+    await _log_partner_action(user, "agent.reject", agent_id, agent)
+    await _notify_agent(agent, "Candidature agent refusée",
+                        "Votre candidature PAYBID a été refusée par votre partenaire de zone. Contactez le support pour plus d'informations.")
     return RedirectResponse(url=_u(request, "/partner/agents"), status_code=303)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Helpers — audit + notification agent (robustesse : aucune action silencieuse)
+# ─────────────────────────────────────────────────────────────────────────────
+async def _log_partner_action(actor: dict, action: str, agent_id: str, agent: dict):
+    """Trace chaque action partenaire dans admin_audit_log — même format
+    que les actions admin (avant/après, raison, acteur)."""
+    try:
+        from core.security import gen_id
+        await db.admin_audit_log.insert_one({
+            "id": gen_id(),
+            "actor_id": actor.get("id"), "actor_role": actor.get("role"),
+            "actor_email": actor.get("email"), "action": action,
+            "target_type": "agent", "target_id": agent_id,
+            "before": {"status": agent.get("status")},
+            "after": {"zone": agent.get("country")},
+            "reason": f"Action partenaire de zone ({actor.get('email')})",
+            "created_at": iso(now_utc()),
+        })
+    except Exception:
+        logger.exception(f"[partner] audit log failed for {action} on {agent_id}")
+
+
+async def _notify_agent(agent: dict, title: str, body: str):
+    """Notifie l'agent via son user_id — push + in-app. Jamais silencieux."""
+    try:
+        if not agent.get("user_id"):
+            return
+        from routers.notifications import create_notification
+        await create_notification(agent["user_id"], title, body, "agent")
+    except Exception:
+        logger.exception(f"[partner] notify agent failed for {agent.get('id')}")

@@ -148,11 +148,17 @@ async def superadmin_notifications(request: Request):
 @router.get("/web/superadmin/wallets", response_class=HTMLResponse)
 async def superadmin_wallets(request: Request):
     wallets = await db.wallets.find({}, {"_id": 0}).sort("balance", -1).to_list(200)
-    # Enrichir avec nom/email utilisateur pour le tableau
+    # Enrichir avec nom/email utilisateur — jointure unique $in (pas de
+    # boucle N+1 : 200 requêtes séquentielles sinon)
+    user_ids = [w.get("user_id") for w in wallets if w.get("user_id")]
+    users_map = {}
+    if user_ids:
+        async for u in db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "full_name": 1, "email": 1}):
+            users_map[u["id"]] = u
     for w in wallets:
-        u = await db.users.find_one({"id": w.get("user_id")}, {"_id": 0, "full_name": 1, "email": 1})
-        w["user_name"] = (u or {}).get("full_name")
-        w["user_email"] = (u or {}).get("email")
+        u = users_map.get(w.get("user_id"), {})
+        w["user_name"] = u.get("full_name")
+        w["user_email"] = u.get("email")
     ctx = await _super_ctx(request, "wallets", section_title="Wallets", wallets=wallets)
     if not ctx:
         return _login_page(request, "superadmin")

@@ -192,11 +192,14 @@ async def admin_credit_submit(request: Request, user_id: str = Form(...), amount
         wallet = await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0})
 
     old_balance = float(wallet.get("balance", 0))
-    new_balance = round(old_balance + delta, 2)
-    await db.wallets.update_one(
+    # Crédit ATOMIQUE via $inc — un débit concurrent ne peut pas écraser
+    # le solde (read-then-write race si on faisait un $set calculé).
+    upd = await db.wallets.find_one_and_update(
         {"id": wallet["id"]},
-        {"$set": {"balance": new_balance, "updated_at": iso(now_utc())}},
+        {"$inc": {"balance": delta}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
     )
+    new_balance = float((upd or {}).get("balance", old_balance + delta))
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": user_id, "type": "admin_adjustment",
         "amount": delta, "currency": currency,
