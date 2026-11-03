@@ -44,9 +44,14 @@ export default function PaybidLogin() {
   };
 
   const submit = async () => {
-    setErr(null); setLoading(true);
+    setErr(null);
+    if (!email.trim() || !password) {
+      setErr("Renseignez votre email et votre mot de passe.");
+      return;
+    }
+    setLoading(true);
     try {
-      const { data } = await api.post("/auth/login", { identifier: email, password });
+      const { data } = await api.post("/auth/login", { identifier: email.trim(), password });
       if (data.user?.role !== "agent") {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
@@ -135,6 +140,7 @@ export default function PaybidLogin() {
             onChangeText={setEmail}
             icon="person-outline"
             autoCapitalize="none"
+            keyboardType="email-address"
             labelColor={paybidColors.accent.base}
             boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
             style={{ color: paybidColors.neutrals.textPrimary }}
