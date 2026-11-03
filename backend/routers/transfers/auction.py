@@ -348,6 +348,52 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     await assign_agent(transfer_id, valid[0]["id"], auto=True)
                     return
 
+        # ============================== TOUR PREMIUM — TOP AGENTS ==============================
+        # Avant d'expirer : dernier round automatique ciblant les 5 meilleurs
+        # agents (meilleur score composite — réputation, historique, proximité).
+        # Le système retente une attribution automatique sans intervention du
+        # client. Si un agent top accepte → assigné directement.
+        premium = ranked[:5]
+        if premium:
+            t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
+            if t and t["status"] == "BIDDING" and not t.get("agent_id"):
+                logger.info(f"[auction] {transfer_id} premium round → top {len(premium)} agents")
+                await db.transfers.update_one({"id": transfer_id}, {"$set": {"auction_round": ROUNDS + 1}})
+                await manager.broadcast(transfer_id, {
+                    "event": "round_started", "round": ROUNDS + 1, "total_rounds": ROUNDS + 1,
+                    "duration_sec": ROUND_SECONDS, "transfer_id": transfer_id,
+                    "agents_in_round": len(premium), "phase": "premium",
+                })
+                try:
+                    await manager.broadcast_agents({
+                        "event": "auction_invite",
+                        "transfer_id": transfer_id, "round": ROUNDS + 1, "phase": "premium",
+                        "destination_country": transfer.get("destination_country"),
+                        "destination_city": transfer.get("destination_city"),
+                        "send_amount": send_amount,
+                        "client_fee_pct": client_fee_pct,
+                        "commission": _commission_breakdown(send_amount, client_fee_pct),
+                        "delivery_mode": transfer.get("delivery_mode"),
+                        "expires_in_sec": ROUND_SECONDS,
+                        "priority": "top_agents",
+                    }, agent_ids=[a["id"] for a in premium])
+                except Exception:
+                    pass
+                # Attente 60 s — un agent top peut répondre et être assigné.
+                waited = 0.0
+                while waited < ROUND_SECONDS:
+                    await asyncio.sleep(min(0.5, ROUND_SECONDS - waited))
+                    waited += 0.5
+                    t_chk = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
+                    if not t_chk or t_chk["status"] != "BIDDING" or t_chk.get("agent_id"):
+                        return
+                    last_bids = await db.bids.find({"transfer_id": transfer_id, "phase": "premium"}, {"_id": 0}).to_list(50)
+                    valid = [b for b in last_bids if b.get("bid_fee_percent", 99) <= client_fee_pct]
+                    if valid:
+                        valid.sort(key=lambda b: (b["bid_fee_percent"], -float(b.get("agent_rating") or 0)))
+                        await assign_agent(transfer_id, valid[0]["id"], auto=True)
+                        return
+
         # ============================== AUCUN GAGNANT — FALLBACK DIRECT ==============================
         # RÈGLE PRODUIT (déc 2026) : Les frais d'un agent NE PEUVENT JAMAIS être supérieurs
         # aux frais souhaités par le client. La phase de "counter-bid uplift" qui permettait
@@ -355,7 +401,7 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
         #
         # Si aucun agent n'a accepté dans les 5 tours standards (frais ≤ client_fee_pct),
         # on bascule directement vers le fallback (ABSORBED ou EXPIRED).
-        logger.info(f"[auction] {transfer_id} no winner after {ROUNDS} standard rounds → fallback (counter-bid désactivé)")
+        logger.info(f"[auction] {transfer_id} no winner after {ROUNDS} standard + premium rounds → fallback (counter-bid désactivé)")
         return await _run_fallback(transfer_id, send_amount, client_fee_pct)
     except Exception as e:
         logger.error(f"auction error: {e}", exc_info=True)
