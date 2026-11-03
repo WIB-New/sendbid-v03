@@ -33,6 +33,13 @@ const showAlert = (title: string, msg?: string) => {
   if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
   else showToast(msg ? `${title} — ${msg}` : title, "info");
 };
+const maskPhone = (phone?: string) => {
+  if (!phone) return "";
+  const digits = String(phone).replace(/\D/g, "");
+  if (digits.length <= 6) return phone;
+  return `${digits.slice(0, 3)} ••• ${digits.slice(-3)}`;
+};
+
 const confirmAsync = (title: string, msg: string): Promise<boolean> =>
   new Promise((resolve) => {
     if (Platform.OS === "web") resolve((window as any).confirm(`${title}\n\n${msg}`));
@@ -159,7 +166,7 @@ export default function PaymentMethods() {
         </LinearGradient>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{m.label || provider?.name || m.provider}</TText>
-          <TText variant="label" color={themed.neutrals.textSecondary}>{m.phone || "—"}</TText>
+          <TText variant="label" color={themed.neutrals.textSecondary}>{maskPhone(m.phone) || "—"}</TText>
         </View>
         <TouchableOpacity testID={`rm-momo-${m.id}`} onPress={() => remove(m)} style={[styles.roundBtnLight, { backgroundColor: themed.overlays.errorSoft }]}>
           <Ionicons name="trash-outline" size={16} color="#EF4444" />

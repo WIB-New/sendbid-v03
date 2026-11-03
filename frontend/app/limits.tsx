@@ -17,17 +17,17 @@ const TIERS = [
     note: "Compte non vérifié — limites minimales",
   },
   {
-    tier: 1, label: "Bronze (KYC Tier 1)", color: "#CD7F32", icon: "ribbon-outline" as const,
+    tier: 1, label: "Niveau Bronze", color: "#CD7F32", icon: "ribbon-outline" as const,
     monthly: 500, perTx: 200, daily: 500,
     note: "Auto-déclaration validée instantanément",
   },
   {
-    tier: 2, label: "Gold (KYC Tier 2)", color: colors.accent.base, icon: "shield-checkmark-outline" as const,
+    tier: 2, label: "Niveau Or", color: colors.accent.base, icon: "shield-checkmark-outline" as const,
     monthly: 10000, perTx: 5000, daily: 10000,
     note: "Pièce d'identité scannée + selfie via Didit",
   },
   {
-    tier: 3, label: "Platinum (KYC Tier 3)", color: colors.primary.base, icon: "medal-outline" as const,
+    tier: 3, label: "Niveau Platine", color: colors.primary.base, icon: "medal-outline" as const,
     monthly: 50000, perTx: 25000, daily: 50000,
     note: "KYC renforcé — preuve d'adresse + revenus vérifiés",
   },
