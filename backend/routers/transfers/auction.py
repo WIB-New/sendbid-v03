@@ -364,48 +364,44 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
 
 async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: float):
     """Fallback cascade — appelé quand la phase standard échoue et qu'aucune contre-enchère n'est autorisée
-    (ou si la contre-enchère a aussi échoué). Politique simple : si send_amount < 200 EUR → ABSORBED, sinon EXPIRED."""
+    (ou si la contre-enchère a aussi échoué). Politique : EXPIRED + remboursement.
+
+    Le statut ABSORBED ("la plateforme prend en charge") est désactivé tant
+    qu'aucun réseau d'agents PAYBID réel n'existe pour honorer la remise —
+    afficher "pris en charge" serait une fausse promesse. Le client est
+    remboursé intégralement et peut relancer plus tard."""
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0}) or {}
-    if send_amount < 200:
-        await db.transfers.update_one({"id": transfer_id}, {"$set": {
-            "status": "ABSORBED",
-            "absorbed_at": iso(now_utc()),
-            "absorption_reason": "no_agent_after_5_rounds",
-        }})
-        await manager.broadcast(transfer_id, {"event": "auction_absorbed", "transfer_id": transfer_id})
-        try:
-            await create_notification(transfer.get("user_id"), "Transfert pris en charge",
-                                      "Aucun agent disponible — la plateforme prend en charge votre transfert directement. Délai de remise étendu.")
-        except Exception:
-            pass
-    else:
-        await db.transfers.update_one({"id": transfer_id}, {"$set": {"status": "EXPIRED"}})
-        await manager.broadcast(transfer_id, {"event": "auction_expired"})
-        # REMBOURSEMENT — le client ne doit jamais perdre ses fonds.
-        # total_debit = send_amount + frais (débité à la confirmation).
-        try:
-            total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
-            if total > 0 and not transfer.get("refunded"):
-                upd = await db.wallets.find_one_and_update(
-                    {"user_id": transfer["user_id"]},
-                    {"$inc": {"balance": total}, "$set": {"updated_at": iso(now_utc())}},
-                    return_document=True,
+    await db.transfers.update_one({"id": transfer_id}, {"$set": {"status": "EXPIRED"}})
+    await manager.broadcast(transfer_id, {"event": "auction_expired"})
+    # REMBOURSEMENT — le client ne doit jamais perdre ses fonds.
+    # total_debit = send_amount + frais (débité à la confirmation).
+    try:
+        total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
+        if total > 0 and not transfer.get("refunded"):
+            upd = await db.wallets.find_one_and_update(
+                {"user_id": transfer["user_id"]},
+                {"$inc": {"balance": total}, "$set": {"updated_at": iso(now_utc())}},
+                return_document=True,
+            )
+            if upd:
+                await db.transfers.update_one({"id": transfer_id}, {"$set": {"refunded": True, "refunded_at": iso(now_utc())}})
+                await db.wallet_tx.insert_one({
+                    "id": gen_id(), "user_id": transfer["user_id"], "wallet_id": upd.get("id"),
+                    "type": "refund", "amount": total, "currency": upd.get("currency", "EUR"),
+                    "counterparty": "SENDBID",
+                    "label": "Remboursement — enchère expirée",
+                    "note": f"Remboursement transfert {transfer_id[:8].upper()} (enchère expirée)",
+                    "transfer_id": transfer_id, "status": "COMPLETED",
+                    "created_at": iso(now_utc()),
+                })
+                await create_notification(
+                    transfer["user_id"], "Transfert remboursé",
+                    f"Aucun agent disponible — {total:.2f} {upd.get('currency', 'EUR')} recrédités sur votre wallet. "
+                    "Astuce : relancez en augmentant légèrement vos frais pour attirer plus d'agents, ou contactez le support.",
+                    "wallet",
                 )
-                if upd:
-                    await db.transfers.update_one({"id": transfer_id}, {"$set": {"refunded": True, "refunded_at": iso(now_utc())}})
-                    await db.wallet_tx.insert_one({
-                        "id": gen_id(), "user_id": transfer["user_id"], "wallet_id": upd.get("id"),
-                        "type": "refund", "amount": total, "currency": upd.get("currency", "EUR"),
-                        "counterparty": "SENDBID",
-                        "label": "Remboursement — enchère expirée",
-                        "note": f"Remboursement transfert {transfer_id[:8].upper()} (enchère expirée)",
-                        "transfer_id": transfer_id, "status": "COMPLETED",
-                        "created_at": iso(now_utc()),
-                    })
-                    await create_notification(transfer["user_id"], "Transfert remboursé",
-                                              f"Aucun agent disponible — {total:.2f} {upd.get('currency', 'EUR')} recrédités sur votre wallet.")
-        except Exception:
-            logger.exception(f"[auction] refund failed for {transfer_id}")
+    except Exception:
+        logger.exception(f"[auction] refund failed for {transfer_id}")
 
 
 
