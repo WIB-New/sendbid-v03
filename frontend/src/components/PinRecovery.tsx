@@ -4,7 +4,7 @@
  * Étape 2 : saisie du code → jeton de reset
  * Étape 3 : nouveau PIN + confirmation → /auth/pin/reset.
  */
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal, View, StyleSheet, TouchableOpacity, TextInput } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
@@ -25,8 +25,21 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
   const [resetToken, setResetToken] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Compte à rebours : 10 min de validité du code + cooldown 60 s avant renvoi.
+  const [expiresIn, setExpiresIn] = useState(600);
+  const [resendIn, setResendIn] = useState(60);
+  const timer = useRef<any>(null);
 
-  const reset = () => { setStep(1); setEmailHint(""); setCode(""); setPin(""); setPin2(""); setResetToken(""); setErr(null); };
+  useEffect(() => {
+    if (step !== 2) { if (timer.current) clearInterval(timer.current); return; }
+    timer.current = setInterval(() => {
+      setExpiresIn((s) => Math.max(0, s - 1));
+      setResendIn((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(timer.current);
+  }, [step]);
+
+  const reset = () => { setStep(1); setEmailHint(""); setCode(""); setPin(""); setPin2(""); setResetToken(""); setErr(null); setExpiresIn(600); setResendIn(60); };
   const close = () => { reset(); onClose(); };
 
   const sendCode = async () => {
@@ -34,6 +47,7 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
     try {
       const { data } = await api.post("/auth/pin/forgot-send", {});
       setEmailHint(data.email_hint || "votre email");
+      setExpiresIn(600); setResendIn(60);
       setStep(2);
     } catch (e: any) { setErr(apiError(e)); } finally { setBusy(false); }
   };
@@ -80,8 +94,11 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
             </>
           ) : step === 2 ? (
             <>
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md, lineHeight: 19 }}>
-                Un code à 6 chiffres a été envoyé à <TText weight="bold">{emailHint}</TText>. Il expire dans 10 minutes.
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.sm, lineHeight: 19 }}>
+                Un code à 6 chiffres a été envoyé à <TText weight="bold">{emailHint}</TText>.
+              </TText>
+              <TText variant="caption" weight="extraBold" color={expiresIn > 0 ? colors.primary.base : colors.status.error} align="center" style={{ marginBottom: spacing.md, fontSize: 15 }}>
+                {expiresIn > 0 ? `Expire dans ${Math.floor(expiresIn / 60)}:${String(expiresIn % 60).padStart(2, "0")}` : "Code expiré — renvoyez-en un nouveau"}
               </TText>
               <TextInput
                 value={code} onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
@@ -89,8 +106,10 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
                 style={[styles.input, styles.big]} placeholderTextColor={colors.neutrals.textTertiary}
               />
               <Button title="Vérifier le code" icon="shield-checkmark" loading={busy} disabled={code.length !== 6} onPress={verify} />
-              <TouchableOpacity onPress={sendCode} disabled={busy} style={{ marginTop: spacing.sm, alignItems: "center" }}>
-                <TText variant="caption" weight="semiBold" color={colors.primary.base}>Renvoyer le code</TText>
+              <TouchableOpacity onPress={sendCode} disabled={busy || resendIn > 0} style={{ marginTop: spacing.sm, alignItems: "center" }}>
+                <TText variant="caption" weight="semiBold" color={resendIn > 0 ? colors.neutrals.textTertiary : colors.primary.base}>
+                  {resendIn > 0 ? `Renvoyer le code (${resendIn}s)` : "Renvoyer le code"}
+                </TText>
               </TouchableOpacity>
             </>
           ) : (
