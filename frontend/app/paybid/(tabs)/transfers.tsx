@@ -16,8 +16,14 @@ const CATS = [
   { key: "done", label: "Terminés" },
 ];
 
+const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
+const modeLabel = (m: string) => MODE_LABEL[String(m || "cash").toLowerCase()] || "Espèces";
+
 const STATUS_META: Record<string, { label: string; tint: "pending" | "success" | "error" | "muted" }> = {
+  BIDDING: { label: "Recherche d'agent", tint: "muted" },
   AGENT_ASSIGNED: { label: "À démarrer", tint: "pending" },
+  NOTIFIED: { label: "Bénéficiaire notifié", tint: "pending" },
+  PENDING_PAYMENT: { label: "En attente de paiement", tint: "muted" },
   PROCESSING: { label: "En cours", tint: "pending" },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", tint: "pending" },
   VIP_DELIVERY: { label: "Livraison VIP", tint: "pending" },
@@ -114,7 +120,7 @@ export default function PaybidTransfers() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
                   <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-                    {item.destination_city ? `${item.destination_city}, ` : ""}{item.destination_country} · {(item.delivery_mode || "cash").toUpperCase()}
+                    {item.destination_city ? `${item.destination_city}, ` : ""}{item.destination_country} · {modeLabel(item.delivery_mode)}
                   </TText>
                 </View>
                 <View style={[styles.statusChip, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
@@ -125,7 +131,7 @@ export default function PaybidTransfers() {
                 <View>
                   <TText variant="label" color={paybidColors.neutrals.textTertiary}>À remettre</TText>
                   <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base}>
-                    {Number(item.receive_amount).toFixed(0)} {item.destination_currency}
+                    {Number(item.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.destination_currency}
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>

@@ -89,6 +89,10 @@ function fmtDate(iso?: string) {
   }
 }
 
+const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
+const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+
 const STATUS_META: Record<
   string,
   { label: string; icon: any; color: string }
@@ -248,7 +252,7 @@ export default function PaybidTransferDetail() {
               color="white"
               style={{ marginTop: 4 }}
             >
-              {Number(t.receive_amount).toFixed(0)}{" "}
+              {Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
               <TText
                 variant="title"
                 weight="bold"
@@ -272,7 +276,7 @@ export default function PaybidTransferDetail() {
           <View style={{ alignItems: "center", marginTop: 8 }}>
             <TText variant="caption" color="rgba(255,255,255,0.85)">
               {t.beneficiary?.full_name || "—"} · {t.destination_country} ·{" "}
-              {(t.delivery_mode || "").toUpperCase()}
+              {modeLabel(t.delivery_mode)}
               {t.vip_delivery ? " · VIP" : ""}
             </TText>
           </View>
@@ -388,7 +392,7 @@ export default function PaybidTransferDetail() {
                 {verified.beneficiary?.phone ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.phone}</TText> : null}
                 {verified.beneficiary?.city ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.city}</TText> : null}
                 <TText weight="extraBold" color={paybidColors.primary.base} style={{ marginTop: 6 }}>
-                  À remettre : {Number(verified.amount).toFixed(0)} {verified.currency}
+                  À remettre : {Number(verified.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {verified.currency}
                 </TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 6 }}>
                   Vérifiez la pièce d'identité de la personne devant vous avant de remettre les espèces.
@@ -545,10 +549,10 @@ export default function PaybidTransferDetail() {
               label="Pays / Devise"
               value={`${t.destination_country} · ${t.destination_currency}`}
             />
-            <Row label="Mode" value={(t.delivery_mode || "").toUpperCase()} />
+            <Row label="Mode" value={modeLabel(t.delivery_mode)} />
             <Row
               label="Montant à remettre"
-              value={`${Number(t.receive_amount).toFixed(0)} ${t.destination_currency}`}
+              value={fmtRecv(t.receive_amount, t.destination_currency)}
               bold
             />
             <Row

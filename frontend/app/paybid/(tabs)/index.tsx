@@ -14,6 +14,7 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
 
 const SERVICES = [
+  { key: "sbtag",  label: "Mon PBTag",            icon: "qr-code-outline"      as const, route: "/sbtag" },
   { key: "tr",     label: "Mes transferts",       icon: "paper-plane-outline"  as const, route: "/paybid/(tabs)/transfers" },
   { key: "gains",  label: "Mes gains",            icon: "trophy-outline"       as const, route: "/paybid/(tabs)/earnings" },
   { key: "ag",     label: "Mon agence",           icon: "business-outline"     as const, route: "/paybid/float" },
@@ -87,9 +88,9 @@ export default function PaybidDashboard() {
       ) : null}
     </SafeAreaView>
   );
-  const { agent, stats, active_transfers, auctions_preview } = data;
+  const { agent = {}, stats = {}, active_transfers = [], auctions_preview = [] } = data;
   const unread = (data?.unread_notifs as number) || 0;
-  const hasLiveBids = (auctions_preview || []).length > 0;
+  const hasLiveBids = auctions_preview.length > 0;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
@@ -220,11 +221,11 @@ export default function PaybidDashboard() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="semiBold">{t.beneficiary?.full_name || "—"}</TText>
                   <TText variant="label" color={paybidColors.neutrals.textSecondary}>
-                    {t.destination_country} · {(t.delivery_mode || "").toUpperCase()}{t.vip_delivery ? " · VIP" : ""}
+                    {t.destination_country} · {{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(t.delivery_mode || "").toLowerCase() as string] || "Espèces"}{t.vip_delivery ? " · VIP" : ""}
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount).toFixed(0)} {t.destination_currency}</TText>
+                  <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t.destination_currency}</TText>
                   <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain ~ {(t.fee_amount || 0).toFixed(2)} €</TText>
                 </View>
               </TouchableOpacity>
@@ -261,22 +262,25 @@ export default function PaybidDashboard() {
           <QuickAction icon="trophy" color="#EC4899" label="Gains" onPress={() => router.push("/paybid/(tabs)/earnings" as any)} />
         </View>
 
-        {/* ===== Services (parité SendBID — conteneur brown, items white) ===== */}
+        {/* ===== Services — raccourcis compacts (parité SendBID) ===== */}
         <View style={{ marginTop: spacing.xl }}>
-          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Services</TText>
-          <View style={styles.servicesGrid}>
+          <TText variant="caption" weight="bold" style={{ fontSize: 12, marginBottom: 10 }}>Services</TText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
             {SERVICES.map((s) => (
               <TouchableOpacity
                 key={s.key}
+                testID={`paybid-service-${s.key}`}
                 onPress={() => router.push(s.route as any)}
                 activeOpacity={0.7}
-                style={styles.serviceMiniCard}
+                style={styles.serviceShortcut}
               >
-                <Ionicons name={s.icon} size={20} color="white" />
-                <TText variant="label" weight="semiBold" color="white" align="center" style={{ marginTop: 4 }} numberOfLines={2}>{s.label}</TText>
+                <View style={styles.serviceShortcutIcon}>
+                  <Ionicons name={s.icon} size={20} color={paybidColors.primary.base} />
+                </View>
+                <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }} numberOfLines={2}>{s.label}</TText>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -339,7 +343,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   rowIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
 
-  // Services brown container — fond MARRON UNI #54280f (item 1)
-  servicesGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, backgroundColor: "#54280f", borderRadius: radii.xl, borderWidth: 1, borderColor: "#3D1C0A", padding: 8 },
-  serviceMiniCard: { width: "31.5%", paddingVertical: 8, paddingHorizontal: 4, backgroundColor: "transparent", alignItems: "center", minHeight: 60 },
+  // Services — raccourcis compacts (parité SendBID)
+  serviceShortcut: { alignItems: "center", width: 72 },
+  serviceShortcutIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
 });

@@ -15,6 +15,10 @@ import { fmtAmount } from "../../../src/txLabels";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 
+const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
+const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+
 export default function PaybidAuctions() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
@@ -131,7 +135,7 @@ export default function PaybidAuctions() {
         setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) doit être strictement inférieure au maximum client (${clientMax.toFixed(2)}%).`);
         return;
       }
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: parseInt(eta) });
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: parseInt(eta) || 30 });
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       const msg = c
@@ -173,7 +177,7 @@ export default function PaybidAuctions() {
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {(item.delivery_mode || "").toUpperCase()}{item.vip_delivery ? " · VIP" : ""}</TText>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {modeLabel(item.delivery_mode)}{item.vip_delivery ? " · VIP" : ""}</TText>
               </View>
               {item.same_city ? <View style={styles.cityBadge}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View> : null}
             </View>
@@ -184,7 +188,7 @@ export default function PaybidAuctions() {
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le bénéficiaire reçoit</TText>
-                <TText variant="title" weight="extraBold">{Number(item.receive_amount).toFixed(0)} {item.destination_currency}</TText>
+                <TText variant="title" weight="extraBold">{fmtRecv(item.receive_amount, item.destination_currency)}</TText>
               </View>
             </View>
             <View style={styles.cardFoot}>
@@ -203,7 +207,7 @@ export default function PaybidAuctions() {
               {bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country}
             </TText>
             <TText variant="caption" weight="semiBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-              Remise : {Number(bidOpen?.receive_amount || 0).toFixed(0)} {bidOpen?.destination_currency}
+              Remise : {fmtRecv(bidOpen?.receive_amount, bidOpen?.destination_currency)}
             </TText>
             {bidOpen ? (
               <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
@@ -240,7 +244,7 @@ export default function PaybidAuctions() {
             <Input label="ETA (minutes)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
-            <Button title="Envoyer mon offre" onPress={() => setPinBidOpen(true)} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+            <Button title="Envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
             <Button
               title={`Accepter l'offre à ${Number(bidOpen?.fee_percent || 0).toFixed(2)}%`}
               icon="checkmark-circle-outline"
@@ -292,7 +296,7 @@ export default function PaybidAuctions() {
         title="Confirmer votre offre"
         subtitle="Cette enchère vous engage — confirmez avec votre empreinte ou votre code PIN"
         onSuccess={() => { setPinBidOpen(false); pendingAccept ? doAccept() : submitBid(); }}
-        onCancel={() => setPinBidOpen(false)}
+        onCancel={() => { setPinBidOpen(false); setPendingAccept(false); }}
         allowBiometric
       />
     </SafeAreaView>

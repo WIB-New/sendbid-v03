@@ -277,8 +277,8 @@ export default function PaybidProfile() {
                 >
                   {agent?.full_name || user?.full_name}
                 </TText>
-                <View style={styles.idChip}>
-                  <Ionicons name="finger-print" size={10} color="white" />
+                <TouchableOpacity testID="paybid-profile-sbtag" onPress={() => router.push("/sbtag" as any)} style={styles.idChip} activeOpacity={0.8}>
+                  <Ionicons name="qr-code" size={10} color="white" />
                   <TText
                     variant="label"
                     weight="extraBold"
@@ -287,7 +287,8 @@ export default function PaybidProfile() {
                   >
                     @{user?.profile_id || "PB"}
                   </TText>
-                </View>
+                  <Ionicons name="chevron-forward" size={10} color="white" style={{ marginLeft: 4 }} />
+                </TouchableOpacity>
                 <View style={styles.userMeta}>
                   <AgentLevelBadge
                     level={agent?.agent_level}
@@ -431,8 +432,8 @@ export default function PaybidProfile() {
               icon="options"
               label="Modes de remise"
               value={(agent?.delivery_modes || [])
-                .join(" · ")
-                .toUpperCase() || "—"}
+                .map((m: string) => ({ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(m).toLowerCase()] || m))
+                .join(" · ") || "—"}
               tint={paybidColors.status.pending}
             />
             <DetailRow

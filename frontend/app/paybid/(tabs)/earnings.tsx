@@ -51,7 +51,7 @@ export default function PaybidEarnings() {
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}>
         <LinearGradient colors={paybidColors.gradients.earnings} start={{x:0,y:0}} end={{x:1,y:1}} style={[styles.hero, shadows.lg]}>
           <Ionicons name="trending-up" size={28} color="white" />
-          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 8 }}>Vos gains des {data.period_days} derniers jours</TText>
+          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 8 }}>Vos gains des {data.period_days || 30} derniers jours</TText>
           <TText variant="display" weight="extraBold" color="white">{Number(data?.total_eur ?? 0).toFixed(2)} {ccy}</TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)">{(data.transactions || []).length} transferts encaissés</TText>
         </LinearGradient>
