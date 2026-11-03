@@ -435,6 +435,19 @@ export default function TransferDetail() {
           </View>
         ) : null}
 
+        {/* Recherche en cours — retour vers l'écran live (globe).
+            Si l'utilisateur ferme l'app pendant l'enchère, il retrouve
+            ici le bouton pour revenir sur la recherche en temps réel. */}
+        {mode === "cash" && tx.status === "BIDDING" ? (
+          <TouchableOpacity
+            onPress={() => router.replace({ pathname: "/transfer/live-offers", params: { transfer_id: tx.id } } as any)}
+            style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 12, borderRadius: radii.lg, gap: 8, marginBottom: spacing.md }}
+          >
+            <Ionicons name="earth" size={17} color="white" />
+            <TText weight="extraBold" color="white">Suivre la recherche d'agent en direct</TText>
+          </TouchableOpacity>
+        ) : null}
+
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionTitle}>
           PROGRESSION
         </TText>
