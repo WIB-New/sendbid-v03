@@ -9,6 +9,8 @@ import { Input, isValidEmail } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
+import { useAuth } from "../../src/store";
+import { markFreshLogin } from "../../src/components/AppLockGate";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { spacing, radii } from "../../src/theme";
@@ -75,6 +77,28 @@ export default function PaybidSignup() {
         registration_number: needsCompany ? registrationNumber.trim() || null : null,
         parent_agent_id: needsParent ? parentAgentId : null,
       });
+      // Onboarding continu : après l'inscription on connecte l'agent
+      // automatiquement pour l'enchaîner directement sur la création de
+      // son code PIN — pas de retour vers la page de connexion.
+      try {
+        const { data } = await api.post("/auth/login", {
+          identifier: email.trim().toLowerCase(),
+          password,
+        });
+        const u = data?.user;
+        if (data?.access_token && u) {
+          markFreshLogin();
+          await useAuth.getState().setSession(data.access_token, u);
+          if (u.has_pin === false) {
+            router.replace({ pathname: "/(auth)/create-pin", params: { user_id: u.id, skip_otp: "1" } } as any);
+          } else {
+            router.replace("/paybid/(tabs)" as any);
+          }
+          return;
+        }
+      } catch {
+        // Le compte existe — la session démarre via le login manuel
+      }
       router.replace("/paybid/login" as any);
     } catch (e: any) {
       setErr(apiError(e));
