@@ -22,8 +22,8 @@ const LABELS: Record<string, string> = {
   withdraw_momo: "Retrait Mobile Money",
   withdraw_paypal: "Retrait PayPal",
   wallet_withdraw: "Retrait du wallet",
-  p2p_in: "Argent reçu (P2P)",
-  p2p_out: "Argent envoyé (P2P)",
+  p2p_in: "Virement reçu",
+  p2p_out: "Virement envoyé",
   declare: "Déclaration de caisse",
   payout: "Paiement bénéficiaire",
   cashin: "Encaissement client",
@@ -58,4 +58,14 @@ export function fmtAmount(n: number, ccy?: string): string {
 export function fmtRate(r: number): string {
   if (!r || !Number.isFinite(r) || r <= 0) return "—";
   return r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r.toFixed(6);
+}
+
+/** Libellés métier FR des modes de remise — jamais de CASH/BANK/MOMO brut. */
+const DELIVERY_MODE_LABELS: Record<string, string> = {
+  cash: "Espèces",
+  bank: "Virement bancaire",
+  momo: "Portefeuille mobile",
+};
+export function modeLabel(mode?: string): string {
+  return DELIVERY_MODE_LABELS[String(mode || "").toLowerCase()] || "Espèces";
 }

@@ -11,22 +11,35 @@ import { api } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 // KYC Status v4.0 — "38 KYC Status" : hero gold + progress Tier 1→2→3 + checklist verified
+// Plafonds de référence en EUR — affichés convertis en devise du wallet.
 const TIERS = [
-  { tier: 0, name: "Basique", limits: "200 €/mois", icon: "person-circle-outline" as const },
-  { tier: 1, name: "Bronze", limits: "2 000 €/mois", icon: "ribbon-outline" as const },
-  { tier: 2, name: "Gold", limits: "10 000 €/mois", icon: "trophy" as const },
-  { tier: 3, name: "Platinum", limits: "Illimité", icon: "diamond" as const },
+  { tier: 0, name: "Basique", monthlyEur: 200, icon: "person-circle-outline" as const },
+  { tier: 1, name: "Bronze", monthlyEur: 2000, icon: "ribbon-outline" as const },
+  { tier: 2, name: "Gold", monthlyEur: 10000, icon: "trophy" as const },
+  { tier: 3, name: "Platinum", monthlyEur: null, icon: "diamond" as const },
 ];
 
 export default function KycHome() {
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
+  const wallet = useAuth((s) => s.wallet);
   const [kyc, setKyc] = useState<any>({ tier: 0, status: "none" });
+  const walletCcy = wallet?.currency || "EUR";
+  const [rate, setRate] = useState(1);
 
   useFocusEffect(useCallback(() => {
     api.get("/kyc").then((r) => setKyc(r.data)).catch(() => {});
-  }, []));
+    if (walletCcy !== "EUR") {
+      api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
+        .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
+    }
+  }, [walletCcy]));
+
+  const limitLabel = (eur: number | null) =>
+    eur == null ? "Illimité" : walletCcy === "EUR"
+      ? `${eur.toLocaleString("fr-FR")} €/mois`
+      : `${Math.round(eur * rate).toLocaleString("fr-FR")} ${walletCcy}/mois (≈${eur.toLocaleString("fr-FR")} €)`;
 
   const myTier = user?.kyc_tier ?? 0;
   const cur = TIERS[myTier];
@@ -61,7 +74,7 @@ export default function KycHome() {
               {cur.name} {myTier > 0 ? "Validé" : ""}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.9)" align="center">
-              Plafond {cur.limits}
+              Plafond {limitLabel(cur.monthlyEur)}
             </TText>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${progress}%` }]} />

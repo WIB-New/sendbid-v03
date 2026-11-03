@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -13,7 +13,7 @@ import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useAuth, useDraft } from "../../src/store";
-import { amountDecimals, fmtRate } from "../../src/txLabels";
+import { amountDecimals, fmtRate, modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -25,6 +25,15 @@ const DELIVERY_MODES = [
 ];
 const PURPOSES = ["Aide familiale", "Épargne", "Éducation", "Investissement", "Autres"];
 const SOURCES = ["Salaire", "Autres revenus", "Économies", "Investissements", "Emprunts et découverts bancaires", "Autre"];
+
+// Montant minimum d'envoi par devise du portefeuille — aligné sur
+// MIN_SEND_AMOUNTS du backend (transfers/core.py).
+const MIN_SEND_AMOUNTS: Record<string, number> = {
+  EUR: 5, USD: 5, GBP: 5, CHF: 5, CAD: 5,
+  XAF: 500, XOF: 500, NGN: 2000, GHS: 50,
+  KES: 500, MAD: 50, TZS: 10000, UGX: 15000,
+  RWF: 5000, DOP: 250, INR: 400,
+};
 
 type Corridor = {
   country_code: string;
@@ -57,6 +66,9 @@ export default function TransferStep1() {
   const [showCountry, setShowCountry] = useState(false);
   const [showBenSelect, setShowBenSelect] = useState(false);
   const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
+  // Armé quand on part scanner un SBTag — au retour, le nouveau bénéficiaire
+  // créé (auto-enregistré) est présélectionné automatiquement.
+  const pendingScanBen = useRef(false);
   const [selectedBen, setSelectedBen] = useState<any>(null);
 
   // Saisie bidirectionnelle des montants (identique à Accueil)
@@ -83,10 +95,30 @@ export default function TransferStep1() {
       const d = useDraft.getState().draft;
       if (!d) {
         setSelectedBen(null); setBenQuery("");
+        setCountry(null); setMode(params.mode || "cash");
+        setPurpose(PURPOSES[0]); setSource(SOURCES[0]);
         setSendAmountStr(params.send_amount || ""); setReceiveAmountStr("");
         setFeeInput(params.fee_percent || "1"); setErr(null);
       }
-    }, [params.send_amount, params.fee_percent])
+      // Rafraîchit la liste au retour de /beneficiaries/add ; si on revenait
+      // d'un scan SBTag (auto-enregistrement), présélectionne le plus récent.
+      api.get("/beneficiaries").then((rb) => {
+        const bens = rb.data || [];
+        setBeneficiaries(bens);
+        if (pendingScanBen.current) {
+          pendingScanBen.current = false;
+          const newest = [...bens].sort((a: any, b: any) =>
+            String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+          if (newest) {
+            setSelectedBen(newest);
+            const c = corridors.find((x) => x.country_code === newest.country);
+            if (c) setCountry(c);
+            const dm = String(newest.default_delivery_mode || "cash").toLowerCase();
+            if (["cash", "bank", "momo"].includes(dm)) setMode(dm);
+          }
+        }
+      }).catch(() => {});
+    }, [params.send_amount, params.fee_percent, params.mode, corridors])
   );
 
   // Suggestions dynamiques par préfixe nom/prénom (insensible casse)
@@ -195,6 +227,8 @@ export default function TransferStep1() {
     if (!country) return fail("Sélectionnez un pays.");
     if (!Number.isFinite(effRate) || effRate <= 0) return fail("Taux de change indisponible. Réessayez avant de poursuivre.");
     if (sendAmt <= 0) return fail("Saisissez un montant valide.");
+    const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
+    if (sendAmt < minSend) return fail(`Le montant minimum d'envoi est de ${minSend} ${walletCcy}.`);
     if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
     if (mode === "cash" && (feePercent < 0.5 || feePercent > 10)) return fail("Le pourcentage de frais doit être compris entre 0,5 % et 10 %.");
     if (!country.delivery_modes.includes(mode)) {
@@ -395,6 +429,18 @@ export default function TransferStep1() {
             icon="search-outline"
             style={{ marginBottom: 0 } as any}
           />
+          {/* Création express : scanner le SBTag d'un client SENDBID enregistre
+              automatiquement le bénéficiaire et le sélectionne au retour. */}
+          <TouchableOpacity
+            testID="ben-scan-sbtag"
+            onPress={() => { pendingScanBen.current = true; router.push("/contact-scan?mode=beneficiary&auto=1" as any); }}
+            style={styles.scanBenBtn}
+          >
+            <Ionicons name="qr-code-outline" size={16} color={colors.primary.base} />
+            <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+              Scanner un SBTag — ajout automatique du bénéficiaire
+            </TText>
+          </TouchableOpacity>
           {benQuery.trim().length > 0 ? (
             <View style={styles.suggestBox}>
               {benSuggestions.length === 0 ? (
@@ -427,7 +473,7 @@ export default function TransferStep1() {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <TText variant="body" weight="semiBold">{b.full_name}</TText>
                       <TText variant="label" color={colors.neutrals.textSecondary}>
-                        {b.country}{b.city ? ` · ${b.city}` : ""}{b.default_delivery_mode ? ` · ${String(b.default_delivery_mode).toUpperCase()}` : ""}
+                        {b.country}{b.city ? ` · ${b.city}` : ""}{b.default_delivery_mode ? ` · ${modeLabel(b.default_delivery_mode)}` : ""}
                       </TText>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
@@ -652,6 +698,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   suggestRow: { flexDirection: "row", alignItems: "center", padding: 10 },
   suggestRowSep: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   createBenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 10, borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 14 },
+  scanBenBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base + "55", marginTop: 8, alignSelf: "flex-start" },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 8, marginLeft: 4 },
 
   warnBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.pendingSoft, borderWidth: 1, borderColor: c.status.pending + "55", borderRadius: radii.lg, padding: 10, marginTop: 8 },

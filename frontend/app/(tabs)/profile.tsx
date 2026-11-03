@@ -144,12 +144,13 @@ export default function Profile() {
               </View>
               <View style={{ flex: 1, marginLeft: spacing.lg }}>
                 <TText variant="title" weight="extraBold" color="white" numberOfLines={2}>{user.full_name}</TText>
-                <View style={styles.idChip}>
-                  <Ionicons name="finger-print" size={10} color="white" />
+                <TouchableOpacity testID="profile-sbtag" onPress={() => router.push("/sbtag" as any)} style={styles.idChip} activeOpacity={0.8}>
+                  <Ionicons name="qr-code" size={10} color="white" />
                   <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4, letterSpacing: 0.5 }}>
                     @{user.profile_id}
                   </TText>
-                </View>
+                  <Ionicons name="chevron-forward" size={10} color="white" style={{ marginLeft: 4 }} />
+                </TouchableOpacity>
                 <View style={[styles.userMeta, { marginTop: 10 }]}>
                   <View style={[styles.kycChipDark]}>
                     <Ionicons name="shield-checkmark" size={11} color="white" />

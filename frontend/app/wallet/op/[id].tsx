@@ -91,7 +91,11 @@ export default function WalletOperationDetail() {
       }
     } else {
       events.push({ label: "Opération créée", date: tx.created_at, done: true });
-      events.push({ label: "Opération validée", date: tx.created_at, done: tx.status === "COMPLETED" || tx.status === "SUCCESS" });
+      // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
+      // "non validée" que pour les statuts explicitement non finaux — un
+      // status absent/null ne doit plus laisser l'étape décochée.
+      const st = String(tx.status || "COMPLETED").toUpperCase();
+      events.push({ label: "Opération validée", date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
     }
     return events;
   }, [tx, transfer]);
@@ -325,7 +329,7 @@ export default function WalletOperationDetail() {
                 ) : null}
                 <KV label="Référence" value={tx.id.slice(0, 8).toUpperCase()} />
                 <KV label="Date" value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={{ COMPLETED: "Complété", SUCCESS: "Complété", PENDING: "En cours", FAILED: "Échoué" }[String(tx.status || "").toUpperCase()] || tx.status || "Complété"} />
+                <KV label="Statut" value={{ COMPLETED: "Complété", SUCCESS: "Complété", PENDING: "En cours", FAILED: "Échoué" }[String(tx.status || "").toUpperCase()] || "Complété"} />
               </>
             )}
 

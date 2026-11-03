@@ -7,7 +7,7 @@ import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { StatusChip } from "../src/components/StatusChip";
 import { api } from "../src/api";
-import { txLabel } from "../src/txLabels";
+import { txLabel, modeLabel } from "../src/txLabels";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 
@@ -48,7 +48,7 @@ export default function Operations() {
         id: t.id,
         kind: "transfer" as const,
         title: `Transfert ${t.beneficiary?.full_name || ""}`.trim(),
-        subtitle: `${t.destination_country || ""} • ${(t.delivery_mode || "").toUpperCase()}`,
+        subtitle: `${t.destination_country || ""} • ${modeLabel(t.delivery_mode)}`,
         status: t.status,
         amount: -Math.abs(t.send_amount || 0),
         currency: t.send_currency || "EUR",

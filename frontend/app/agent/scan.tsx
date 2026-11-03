@@ -7,6 +7,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
+import { modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
@@ -127,7 +128,7 @@ export default function AgentScan() {
                 <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
                 <Row label="Pays" value={result.destination_country || "—"} />
                 <Row label="Montant" value={`${result.receive_amount?.toFixed?.(0) || "—"} ${result.destination_currency || ""}`} bold />
-                <Row label="Mode" value={(result.delivery_mode || "").toUpperCase()} />
+                <Row label="Mode" value={modeLabel(result.delivery_mode)} />
               </View>
             ) : (
               <TText color={colors.status.error} align="center" style={{ marginTop: spacing.md }}>

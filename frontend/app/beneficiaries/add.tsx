@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
@@ -47,7 +47,7 @@ export default function AddBeneficiary() {
   const colors = useThemedColors();
   const { toast } = useToast();
   const router = useRouter();
-  const params = useLocalSearchParams<{ edit_id?: string; return_to?: string }>();
+  const params = useLocalSearchParams<{ edit_id?: string; return_to?: string; sbtag?: string }>();
   const editId = params.edit_id || null;
   const [editLoaded, setEditLoaded] = useState(false);
   const [corridors, setCorridors] = useState<Corridor[]>([]);
@@ -75,6 +75,9 @@ export default function AddBeneficiary() {
   const [searchCountry, setSearchCountry] = useState("");
   const [searchCity, setSearchCity] = useState("");
   const [busy, setBusy] = useState(false);
+  // auto-submit après scan SBTag (mode transfert) — déclenché une seule fois
+  // quand prénom+nom+pays+téléphone+ville sont tous remplis par le pré-fill.
+  const autoSubmit = useRef(false);
 
   useEffect(() => {
     api.get("/corridors").then((r) => {
@@ -82,6 +85,32 @@ export default function AddBeneficiary() {
       setCorridors(list);
     }).catch(() => {});
   }, []);
+
+  // Pré-remplissage via SBTag : le tag scanné (client SENDBID existant)
+  // résout nom, téléphone, pays et ville → création rapide du bénéficiaire.
+  useEffect(() => {
+    if (!params.sbtag || editId) return;
+    api.get(`/users/by-tag/${params.sbtag}`)
+      .then((r) => {
+        const u = r.data || {};
+        const parts = String(u.full_name || "").trim().split(/\s+/);
+        setFirstName(parts[0] || "");
+        setLastName(parts.slice(1).join(" ") || "");
+        if (u.phone) setPhone(u.phone);
+        const c = corridors.find((x) => x.country_code === u.country);
+        if (c) setCountry(c);
+        if (u.city) setCity(u.city);
+        showToast(`${u.full_name || "Utilisateur"} identifié via son SBTag`, "success");
+        // auto=1 (scan depuis le flow de transfert) : si tous les champs requis
+        // sont remplis, on enregistre le bénéficiaire sans attendre — sinon le
+        // formulaire reste pré-rempli pour compléter manuellement (ex. ville).
+        if ((params as any).auto === "1") {
+          autoSubmit.current = true;
+        }
+      })
+      .catch((e: any) => showToast(apiError(e), "error"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.sbtag, corridors, editId]);
 
   // Mode édition : pré-remplir le formulaire avec les infos connues du
   // bénéficiaire (venant de "Mettre à jour les informations").
@@ -181,6 +210,20 @@ export default function AddBeneficiary() {
     } finally { setBusy(false); }
   };
 
+  // Auto-enregistrement post-scan : dès que le pré-remplissage SBTag couvre
+  // tous les champs requis, on soumet tout seul et on revient à l'écran
+  // précédent (le flow de transfert). S'il manque la ville, le formulaire
+  // reste ouvert pré-rempli — le flag reste armé pour partir dès qu'elle
+  // est choisie.
+  useEffect(() => {
+    if (!autoSubmit.current || busy || editId) return;
+    if (firstName && lastName && phone && country && city) {
+      autoSubmit.current = false;
+      submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstName, lastName, phone, country, city, busy]);
+
   const operatorLabel = MOMO_OPERATORS.find((o) => o.key === momoOperator)?.label || "Sélectionner un opérateur";
 
   return (
@@ -188,6 +231,26 @@ export default function AddBeneficiary() {
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
         Renseignez les informations du bénéficiaire. Pays et ville sont en sélection guidée.
       </TText>
+
+      {/* Création rapide : scanner le SBTag d'un client SENDBID remplit
+          automatiquement nom, téléphone, pays et ville. */}
+      {!editId ? (
+        <TouchableOpacity
+          testID="ben-scan-sbtag"
+          style={styles.sbtagBanner}
+          onPress={() => router.push({ pathname: "/contact-scan", params: { mode: "beneficiary" } } as any)}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="scan-outline" size={20} color={colors.primary.base} />
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <TText variant="body" weight="extraBold" color={colors.primary.base}>Scanner un SBTag</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+              Le formulaire se remplit automatiquement si la personne a un compte SENDBID
+            </TText>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.primary.base} />
+        </TouchableOpacity>
+      ) : null}
 
       {/* Identité */}
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -408,6 +471,11 @@ export default function AddBeneficiary() {
 }
 
 const styles = StyleSheet.create({
+  sbtagBanner: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "#022a6b12", borderWidth: 1.5, borderColor: "#022a6b33",
+    borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md,
+  },
   selector: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     backgroundColor: colors.neutrals.surface, borderRadius: radii.xl,

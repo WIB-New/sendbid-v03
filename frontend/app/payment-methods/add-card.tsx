@@ -33,6 +33,11 @@ export default function AddCard() {
   const [save, setSave] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Erreurs par champ — retour visuel sous chaque input.
+  const [errNumber, setErrNumber] = useState<string | null>(null);
+  const [errHolder, setErrHolder] = useState<string | null>(null);
+  const [errExp, setErrExp] = useState<string | null>(null);
+  const [errCvc, setErrCvc] = useState<string | null>(null);
 
   const brand = (() => {
     const n = number.replace(/\s+/g, "");
@@ -50,24 +55,31 @@ export default function AddCard() {
   };
 
   const submit = async () => {
-    setErr(null);
-    if (!luhnOK(number)) { setErr("Numéro de carte invalide"); return; }
-    if (!holder) { setErr("Titulaire requis"); return; }
-    if (!/^\d{2}\/\d{2}$/.test(exp)) { setErr("Date d'expiration invalide (MM/AA)"); return; }
-    if (!/^\d{3,4}$/.test(cvc)) { setErr("CVC invalide"); return; }
-    // Désactivé : la saisie de carte directe n'est pas tokenisée (pas de
-    // Stripe.js côté app). Le paiement par carte réel passe par Stripe
-    // Checkout (page hébergée) depuis le flux de recharge — pas ici.
-    setErr("L'ajout direct de carte n'est pas encore disponible — utilisez la recharge par carte qui ouvre la page de paiement sécurisée Stripe.");
-    return;
+    setErr(null); setErrNumber(null); setErrHolder(null); setErrExp(null); setErrCvc(null);
+    let ok = true;
+    if (!luhnOK(number)) { setErrNumber("Numéro de carte invalide"); ok = false; }
+    if (!holder.trim()) { setErrHolder("Titulaire requis"); ok = false; }
+    if (!/^\d{2}\/\d{2}$/.test(exp)) { setErrExp("Format MM/AA attendu"); ok = false; }
+    else {
+      const [mm, aa] = exp.split("/").map(Number);
+      const now = new Date();
+      if (mm < 1 || mm > 12) { setErrExp("Mois invalide (01–12)"); ok = false; }
+      else if (2000 + aa < now.getFullYear() || (2000 + aa === now.getFullYear() && mm < now.getMonth() + 1)) {
+        setErrExp("Carte expirée"); ok = false;
+      }
+    }
+    if (!/^\d{3,4}$/.test(cvc)) { setErrCvc("CVC invalide (3–4 chiffres)"); ok = false; }
+    if (!ok) return;
     setBusy(true);
     try {
+      // Sécurité : seuls last4 + titulaire + expiration sont persistés —
+      // le numéro complet et le CVC ne quittent jamais l'écran (PCI-DSS).
       const last4 = number.replace(/\s+/g, "").slice(-4);
       await api.post("/payment-methods", {
         type: "card",
         brand: brand.name.toLowerCase(),
         last4,
-        holder,
+        holder: holder.trim(),
         exp_month: parseInt(exp.split("/")[0]),
         exp_year: 2000 + parseInt(exp.split("/")[1]),
         save,
@@ -102,14 +114,14 @@ export default function AddCard() {
         </View>
       </View>
 
-      <Input testID="card-number" label="Numéro de carte" value={number} onChangeText={(v) => setNumber(formatNumber(v))} keyboardType="number-pad" icon="card-outline" placeholder="4242 4242 4242 4242" />
-      <Input testID="card-holder" label="Titulaire" value={holder} onChangeText={setHolder} icon="person-outline" autoCapitalize="characters" />
+      <Input testID="card-number" label="Numéro de carte" value={number} onChangeText={(v) => setNumber(formatNumber(v))} keyboardType="number-pad" icon="card-outline" placeholder="4242 4242 4242 4242" error={errNumber} />
+      <Input testID="card-holder" label="Titulaire" value={holder} onChangeText={setHolder} icon="person-outline" autoCapitalize="characters" error={errHolder} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Input testID="card-exp" label="Expiration (MM/AA)" value={exp} onChangeText={(v) => setExp(formatExp(v))} keyboardType="number-pad" icon="calendar-outline" placeholder="12/27" />
+          <Input testID="card-exp" label="Expiration (MM/AA)" value={exp} onChangeText={(v) => setExp(formatExp(v))} keyboardType="number-pad" icon="calendar-outline" placeholder="12/27" error={errExp} />
         </View>
         <View style={{ flex: 1 }}>
-          <Input testID="card-cvc" label="CVC" value={cvc} onChangeText={(v) => setCvc(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" icon="lock-closed-outline" placeholder="123" passwordToggle secureTextEntry />
+          <Input testID="card-cvc" label="CVC" value={cvc} onChangeText={(v) => setCvc(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" icon="lock-closed-outline" placeholder="123" passwordToggle secureTextEntry error={errCvc} />
         </View>
       </View>
 

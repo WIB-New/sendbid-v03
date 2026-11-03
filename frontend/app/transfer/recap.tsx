@@ -10,7 +10,7 @@ import { StepIndicator } from "../../src/components/StepIndicator";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
-import { amountDecimals, fmtAmount, fmtRate } from "../../src/txLabels";
+import { amountDecimals, fmtAmount, fmtRate, modeLabel } from "../../src/txLabels";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -48,6 +48,12 @@ export default function TransferStep3() {
   const total = draft.send_amount + fee + otherFees;
   const insufficient = !!wallet && wallet.balance < total;
 
+  // Le draft serveur n'est créé QU'UNE FOIS par session de validation.
+  // Chaque retry PIN/biométrie réutilise le MÊME draft_id — l'idempotence
+  // du endpoint /confirm (lookup par draft_id) garantit un seul transfert
+  // même si le client retente après un timeout ou une coupure réseau.
+  const draftIdRef = useRef<string | null>(null);
+
   const confirm = async (pin: string, transactionToken?: string) => {
     if (loading) return; // anti double-soumission (double-tap sur Valider)
     if (!isFullyVerified(user)) {
@@ -57,32 +63,45 @@ export default function TransferStep3() {
     setLoading(true);
     setErr(null);
     try {
-      const draftRes = await api.post("/transfers/draft", {
-        destination_country: draft.destination_country,
-        destination_currency: draft.destination_currency,
-        send_currency: wallet?.currency || "EUR",
-        send_amount: draft.send_amount,
-        receive_amount: draft.receive_amount,
-        fx_rate: draft.fx_rate,
-        // Le cap des bids agents est basé strictement sur ce pourcentage.
-        fee_percent: draft.fee_percent,
-        delivery_mode: draft.delivery_mode,
-        beneficiary: draft.beneficiary,
-        delivery_details: draft.delivery_details,
-        purpose: draft.purpose,
-        source_of_funds: draft.source_of_funds,
-      });
-      const confirmed = await api.post("/transfers/confirm", {
-        draft_id: draftRes.data.id,
-        pin: pin || undefined,
-        transaction_token: transactionToken,
-      });
-      await refreshMe();
+      if (!draftIdRef.current) {
+        const draftRes = await api.post("/transfers/draft", {
+          destination_country: draft.destination_country,
+          destination_currency: draft.destination_currency,
+          send_currency: wallet?.currency || "EUR",
+          send_amount: draft.send_amount,
+          receive_amount: draft.receive_amount,
+          fx_rate: draft.fx_rate,
+          // Le cap des bids agents est basé strictement sur ce pourcentage.
+          fee_percent: draft.fee_percent,
+          delivery_mode: draft.delivery_mode,
+          beneficiary: draft.beneficiary,
+          delivery_details: draft.delivery_details,
+          purpose: draft.purpose,
+          source_of_funds: draft.source_of_funds,
+        });
+        draftIdRef.current = draftRes.data.id;
+      }
+      let confirmed;
+      try {
+        confirmed = await api.post("/transfers/confirm", {
+          draft_id: draftIdRef.current,
+          pin: pin || undefined,
+          transaction_token: transactionToken,
+        });
+      } catch (e: any) {
+        // Draft expiré/consommé sans transfert retourné → la prochaine
+        // tentative en recrée un neuf au lieu d'échouer en boucle.
+        if ([404, 409].includes(e?.response?.status)) draftIdRef.current = null;
+        throw e;
+      }
       setPinModal(false);
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
       // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
       useDraft.getState().clear();
       router.replace({ pathname: "/transfer/success", params: { transfer_id: confirmed.data.id } });
+      // Fire-and-forget — la navigation ne doit plus attendre le refresh
+      // du wallet (c'était la cause du spinner PIN qui tournait après succès).
+      refreshMe();
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
@@ -94,7 +113,7 @@ export default function TransferStep3() {
     <Screen title={t("transferFlow.recap")} back hero>
       <StepIndicator step={2} total={3} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.lg }}>
-        Étape 3/4 — Vérifiez les informations
+        Étape 2/3 — Vérifiez les informations
       </TText>
 
       <View style={styles.heroBox}>
@@ -131,7 +150,7 @@ export default function TransferStep3() {
           INFORMATIONS COMPLÉMENTAIRES
         </TText>
         <Row label="Taux de change" value={`1 ${sendCcy} = ${fmtRate(draft.fx_rate)} ${draft.destination_currency}`} />
-        <Row label="Mode de remise" value={draft.delivery_mode === "cash" ? "Espèces" : draft.delivery_mode === "bank" ? "Virement bancaire" : draft.delivery_mode === "momo" ? "Portefeuille mobile" : draft.delivery_mode.toUpperCase()} />
+        <Row label="Mode de remise" value={modeLabel(draft.delivery_mode)} />
         <Row label="Motif" value={draft.purpose} />
       </View>
 

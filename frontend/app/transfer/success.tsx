@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
+import { fmtAmount } from "../../src/txLabels";
 import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -224,7 +225,7 @@ export default function TransferSuccess() {
                   const msg = [
                     `Bonjour ${t.beneficiary?.full_name || ""},`,
                     ``,
-                    `${t.sender_snapshot?.full_name || "Un proche"} vous a envoyé ${Number(t.receive_amount).toFixed(0)} ${t.destination_currency || "XAF"} via SENDBID.`,
+                    `${t.sender_snapshot?.full_name || "Un proche"} vous a envoyé ${fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} ${t.destination_currency || "XAF"} via SENDBID.`,
                     ``,
                     `Votre code de retrait : ${t.withdrawal_code}`,
                     `Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}`,

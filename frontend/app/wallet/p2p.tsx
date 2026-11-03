@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList } from "react-native";
+import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -44,6 +44,29 @@ export default function P2P() {
     if (params.full_name) setRecipientName(String(params.full_name));
   }, [params.profile_id, params.full_name, params.target]);
 
+  // Vérification du destinataire AVANT le PIN : si l'identifiant ressemble à
+  // un SBTag/PBTag, on le résout tout de suite (nom affiché, "introuvable"
+  // signalé immédiatement — pas après la saisie du code).
+  const [tagStatus, setTagStatus] = useState<"idle" | "checking" | "found" | "notfound">("idle");
+  useEffect(() => {
+    const tag = recipient.trim().replace(/^@/, "");
+    if (!/^[A-Za-z]{2}\d{4,}$/.test(tag)) { setTagStatus("idle"); return; }
+    let alive = true;
+    setTagStatus("checking");
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await api.get(`/users/by-tag/${encodeURIComponent(tag)}`);
+        if (!alive) return;
+        setTagStatus("found");
+        if (data?.full_name) setRecipientName(data.full_name);
+      } catch (e: any) {
+        if (!alive) return;
+        setTagStatus(e?.response?.status === 404 ? "notfound" : "idle");
+      }
+    }, 400);
+    return () => { alive = false; clearTimeout(t); };
+  }, [recipient]);
+
   const openBeneficiaries = async () => {
     setBenOpen(true);
     if (bens.length || benLoading) return;
@@ -68,7 +91,7 @@ export default function P2P() {
   const walletCcy = wallet?.currency || "EUR";
   const sendAmt = parseFloat(amount.replace(",", ".")) || 0;
   const insufficient = sendAmt > balance;
-  const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient;
+  const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient && tagStatus !== "notfound" && tagStatus !== "checking";
 
   const submit = async (pin: string, transactionToken?: string) => {
     if (loading) return; // anti double-soumission
@@ -181,6 +204,27 @@ export default function P2P() {
                 </TouchableOpacity>
               </>
             )}
+            {/* Statut du destinataire SBTag — vérifié immédiatement, avant le PIN */}
+            {tagStatus === "checking" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+                <ActivityIndicator size={12} color={colors.primary.base} />
+                <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>Vérification du destinataire…</TText>
+              </View>
+            ) : tagStatus === "found" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+                <Ionicons name="checkmark-circle" size={14} color={colors.status.success} />
+                <TText variant="label" color={colors.status.success} style={{ marginLeft: 6 }}>
+                  Destinataire vérifié{recipientName ? ` — ${recipientName}` : ""}
+                </TText>
+              </View>
+            ) : tagStatus === "notfound" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
+                <Ionicons name="alert-circle" size={14} color={colors.status.error} />
+                <TText variant="label" color={colors.status.error} style={{ marginLeft: 6 }}>
+                  Destinataire introuvable — vérifiez le SBTag
+                </TText>
+              </View>
+            ) : null}
           </View>
 
           {/* Section montant */}

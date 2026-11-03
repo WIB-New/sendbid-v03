@@ -1,13 +1,16 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
+import { api } from "../src/api";
+import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 type Cap = { method: string; label: string; icon: any; perTx: number; daily: number; currency: string; note?: string };
 
+// Plafonds de référence en EUR — affichés convertis dans la devise du wallet.
 const CAPS: Cap[] = [
   { method: "card", label: "Carte bancaire (Stripe 3DS)", icon: "card-outline", perTx: 500, daily: 1500, currency: "EUR", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
   { method: "paypal", label: "PayPal", icon: "logo-paypal", perTx: 500, daily: 1500, currency: "EUR" },  { method: "momo", label: "Portefeuille mobile (Wave, Orange Money…)", icon: "phone-portrait-outline", perTx: 1000, daily: 3000, currency: "EUR" },
@@ -17,12 +20,22 @@ const CAPS: Cap[] = [
 export default function PaymentCaps() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const wallet = useAuth((s) => s.wallet);
+  const walletCcy = wallet?.currency || "EUR";
+  const [rate, setRate] = useState(1);
+  useEffect(() => {
+    if (walletCcy === "EUR") return;
+    api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
+      .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
+  }, [walletCcy]);
+  const conv = (eur: number) => Math.round(eur * rate).toLocaleString("fr-FR");
   return (
     <Screen title={t("screens.paymentCaps")} back hero>
       <View style={styles.banner}>
         <Ionicons name="information-circle-outline" size={20} color={colors.primary.base} />
         <TText variant="caption" color={colors.primary.base} style={{ flex: 1, marginLeft: 8 }}>
           Ces plafonds s&apos;appliquent par moyen de paiement, indépendamment de votre niveau KYC.
+          {walletCcy !== "EUR" ? ` Montants affichés en ${walletCcy} (référence EUR).` : ""}
         </TText>
       </View>
 
@@ -35,8 +48,8 @@ export default function PaymentCaps() {
             <TText weight="bold">{c.label}</TText>
             {c.note ? <TText variant="caption" color={colors.neutrals.textSecondary}>{c.note}</TText> : null}
             <View style={{ flexDirection: "row", marginTop: 8, gap: 16 }}>
-              <Stat label="Par transaction" value={`${c.perTx.toLocaleString("fr-FR")} ${c.currency}`} />
-              <Stat label="Quotidien" value={`${c.daily.toLocaleString("fr-FR")} ${c.currency}`} />
+              <Stat label="Par transaction" value={`${conv(c.perTx)} ${walletCcy}`} />
+              <Stat label="Quotidien" value={`${conv(c.daily)} ${walletCcy}`} />
             </View>
           </View>
         </View>

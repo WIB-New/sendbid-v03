@@ -6,7 +6,7 @@
 import React, { useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Platform, TextInput } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -26,6 +26,9 @@ function extractProfileId(raw: string): string | null {
 export default function ContactScan() {
   const colors = useThemedColors();
   const router = useRouter();
+  // mode=beneficiary → le SBTag scanné pré-remplit le formulaire de création
+  // de bénéficiaire ; sinon (défaut) → envoi P2P rapide vers un client SENDBID.
+  const { mode, auto } = useLocalSearchParams<{ mode?: string; auto?: string }>();
   const [camPermission, requestCamPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -40,7 +43,11 @@ export default function ContactScan() {
       busy.current = false;
       return;
     }
-    router.replace({ pathname: "/wallet/p2p", params: { profile_id: pid } } as any);
+    if (mode === "beneficiary") {
+      router.replace({ pathname: "/beneficiaries/add", params: { sbtag: pid, auto: auto === "1" ? "1" : undefined } } as any);
+    } else {
+      router.replace({ pathname: "/wallet/p2p", params: { profile_id: pid } } as any);
+    }
   };
 
   const onBarcode = ({ data }: { data: string }) => {

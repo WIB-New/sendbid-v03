@@ -19,7 +19,7 @@ import { fmtAmount, fmtRate } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Détail Transfert v6.4 — Timelines conditionnelles selon delivery_mode
- *  - CASH (Espèces) : 1) Créé 2) Fonds débités 3) Confié à un agent 4) Reçu par le bénéficiaire 5) Bénéficiaire notifié 6) Terminé
+ *  - CASH (Espèces) : 1) Créé 2) Fonds payés 3) Agent sélectionné 4) Retiré — libellés par viewer (expéditeur/bénéficiaire)
  *  - BANK (Virement) : 1) Créé 2) Fonds débités 3) Virement bancaire en cours 4) Argent remis à la banque
  *  - MOMO (Mobile) : 1) Créé 2) Fonds débités 3) Portefeuille mobile en cours 4) Argent déposé sur le portefeuille mobile
  */
@@ -77,15 +77,15 @@ function pickTs(tx: any, keys: string[], opts?: { fallbackToCreated?: boolean })
   return fallback ? fmt(tx?.created_at) : undefined;
 }
 
-// Cas 1 — Espèces standard (6 étapes)
-function buildCashStandard(tx: any): ProgressStep[] {
+// Cas 1 — Espèces standard (4 étapes) — libellés adaptés au viewer
+// (expéditeur ou bénéficiaire) selon la demande produit.
+function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
   else if (["BIDDING", "AGENT_ASSIGNED"].includes(status)) cur = 2;
-  else if (status === "PROCESSING") cur = 3;
-  else if (status === "NOTIFIED") cur = 4;
-  else if (status === "COMPLETED") cur = 5;
+  else if (["PROCESSING", "NOTIFIED"].includes(status)) cur = 3;
+  else if (status === "COMPLETED") cur = 4;
   else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
@@ -102,10 +102,13 @@ function buildCashStandard(tx: any): ProgressStep[] {
 
   return [
     { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
-    { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté le transfert` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
-    { key: "funds", label: "Retrait effectué", description: "Prêts pour le retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "done", label: "Fonds retirés par le bénéficiaire", description: cur >= 5 ? `Argent récupéré par ${benName}` : "—", state: s(5, cur, status), timestamp: ts(5, ["completed_at", "processing_at"]) },
+    v === "beneficiary"
+      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté ${v === "beneficiary" ? "de vous remettre l'argent" : "le transfert"}` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
+    v === "beneficiary"
+      ? { key: "done", label: "Vous avez retiré l'argent", description: cur >= 4 ? "Retrait confirmé auprès de l'agent" : "En attente de votre retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) }
+      : { key: "done", label: "Fonds retirés par le bénéficiaire", description: cur >= 4 ? `Argent récupéré par ${benName}` : "En attente du retrait par le bénéficiaire", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) },
   ];
 }
 
@@ -140,7 +143,7 @@ function buildCashVip(tx: any): ProgressStep[] {
 }
 
 // Cas 3 — Virement bancaire (3 étapes)
-function buildBank(tx: any): ProgressStep[] {
+function buildBank(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
@@ -155,13 +158,15 @@ function buildBank(tx: any): ProgressStep[] {
   };
   return [
     { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
-    { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "sent", label: "Envoyé à la banque du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
+    v === "beneficiary"
+      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre compte" : "Envoyé à la banque du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
   ];
 }
 
 // Cas 4 — Portefeuille mobile (3 étapes)
-function buildMomo(tx: any): ProgressStep[] {
+function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
@@ -176,8 +181,10 @@ function buildMomo(tx: any): ProgressStep[] {
   };
   return [
     { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
-    { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "sent", label: "Envoyé sur le téléphone du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
+    v === "beneficiary"
+      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre téléphone" : "Envoyé sur le téléphone du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
   ];
 }
 
@@ -201,6 +208,7 @@ export default function TransferDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const token = useAuth((s) => s.token);
+  const me = useAuth((s) => s.user);
   const [tx, setTx] = useState<any>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const load = () => {
@@ -287,11 +295,19 @@ export default function TransferDetail() {
       await Share.share({ message: `SENDBID Transfert ${tx.reference || tx.id}\n${tx.receive_amount} ${tx.destination_currency} à ${tx.beneficiary?.full_name}\nStatut : ${hero.label}` });
     } catch {}
   };
+  // Perspective du viewer : bénéficiaire ou expéditeur — les libellés de la
+  // progression s'adaptent (ex. "Vous avez retiré" chez le bénéficiaire).
+  const isBenView = !!me && !!tx && (
+    tx.beneficiary_user_id === me.id ||
+    (!!tx.beneficiary?.phone && String(tx.beneficiary.phone) === String(me.phone || ""))
+  ) && tx.user_id !== me.id;
+  const v: "sender" | "beneficiary" = isBenView ? "beneficiary" : "sender";
+
   // Sélection de la timeline selon le mode de remise et le niveau de service
   let steps: ProgressStep[];
-  if (mode === "bank") steps = buildBank(tx);
-  else if (mode === "momo") steps = buildMomo(tx);
-  else steps = buildCashStandard(tx);
+  if (mode === "bank") steps = buildBank(tx, v);
+  else if (mode === "momo") steps = buildMomo(tx, v);
+  else steps = buildCashStandard(tx, v);
   const activeIdx = steps.findIndex((s) => s.state === "active");
 
   return (
@@ -351,7 +367,7 @@ export default function TransferDetail() {
               <Separator />
               <ActorRow
                 label="AGENT"
-                name={tx.agent_snapshot?.profile_id || (tx.status === "BIDDING" ? "En attente…" : "—")}
+                name={tx.agent_snapshot?.full_name || tx.agent_snapshot?.profile_id || (tx.status === "BIDDING" ? "En attente…" : "—")}
                 sub={tx.agent_snapshot?.city || (tx.status === "BIDDING" ? "Sélection en cours" : "—")}
                 color={colors.status.pending}
                 rating={tx.agent_snapshot?.rating}

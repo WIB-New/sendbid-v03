@@ -10,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
+import { fmtAmount } from "../../src/txLabels";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useAuth } from "../../src/store";
@@ -111,7 +112,7 @@ export default function ReceivedTransfers() {
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <View style={{ flex: 1 }}>
                     <TText variant="body" weight="extraBold">
-                      {Number(t.receive_amount).toFixed(0)} {t.destination_currency}
+                      {fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} {t.destination_currency}
                     </TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                       De {t.sender_name || "un expéditeur"} · {t.destination_country || ""}

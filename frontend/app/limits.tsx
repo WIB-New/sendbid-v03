@@ -37,14 +37,17 @@ export default function Limits() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const user = useAuth((s) => s.user);
+  const wallet = useAuth((s) => s.wallet);
   const currentTier = Math.min(Math.max(user?.kyc_tier ?? 0, 0), TIERS.length - 1);
   const [ccy, setCcy] = useState("EUR");
   const [rate, setRate] = useState(1);
   useEffect(() => {
-    const w = (user as any)?.wallet?.currency || (user as any)?.currency || "EUR";
+    // Les plafonds sont définis en EUR (règle AML) — on convertit dans la
+    // devise du wallet pour l'affichage (XAF pour un camerounais…).
+    const w = wallet?.currency || "EUR";
     setCcy(w);
     if (w !== "EUR") api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: w } }).then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
-  }, [user]);
+  }, [wallet]);
 
   const requestUpgrade = async () => {
     const confirmMsg = "Confirmez-vous votre demande d'augmentation des limites ? Vous recevrez une réponse sous 48h par Email et messagerie interne.";

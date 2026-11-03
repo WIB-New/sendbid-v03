@@ -46,10 +46,22 @@ export default function Recharge() {
   const walletCcy = wallet?.currency || "EUR";
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
   const [cardLimits, setCardLimits] = useState<{ min: number; max: number }>({ min: 5, max: 500 });
+  // Stripe désactivé côté serveur (clé absente) → on masque l'option Carte
+  // au lieu de laisser l'utilisateur échouer sur un 503 générique.
+  const [cardEnabled, setCardEnabled] = useState<boolean | null>(null);
+  // Cartes enregistrées — réutilisables dans le flux de recharge.
+  const [savedCards, setSavedCards] = useState<any[]>([]);
+  const [selectedCard, setSelectedCard] = useState<any | null>(null);
   useEffect(() => {
-    api.get("/payments/config").then((r) => {
+    api.get("/payments/packages").then((r) => {
       const c = r?.data?.custom;
       if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
+      setCardEnabled(r?.data?.enabled !== false);
+    }).catch(() => setCardEnabled(null));
+    api.get("/payment-methods").then((r) => {
+      const cards = (r.data || []).filter((m: any) => m.type === "card");
+      setSavedCards(cards);
+      if (cards.length) setSelectedCard(cards[0]);
     }).catch(() => {});
   }, []);
   const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
@@ -99,6 +111,7 @@ export default function Recharge() {
   const startCard = async () => {
     setErr(null); setPaid(null);
     if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (cardEnabled === false) { setErr("Le paiement par carte est temporairement indisponible. Utilisez Espèces ou PayPal."); return; }
     setLoading(true);
     try {
       const body: any = { origin_url: ORIGIN };
@@ -233,39 +246,42 @@ export default function Recharge() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
-            {METHODS.map((m) => (
+            {METHODS.map((m) => {
+              const available = m.key === "card" ? cardEnabled !== false : m.available;
+              return (
               <TouchableOpacity
                 key={m.key}
                 testID={`recharge-chip-${m.key}`}
-                disabled={!m.available}
+                disabled={!available}
                 onPress={() => setMethod(m.key)}
                 style={[
                   styles.methodChip,
-                  method === m.key && m.available && { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
-                  !m.available && { opacity: 0.45 },
+                  method === m.key && available && { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
+                  !available && { opacity: 0.45 },
                 ]}
               >
                 <View style={{ alignItems: "center" }}>
                   <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Ionicons name={m.icon} size={16} color={method === m.key && m.available ? "white" : colors.primary.base} />
+                    <Ionicons name={m.icon} size={16} color={method === m.key && available ? "white" : colors.primary.base} />
                     <TText
                       variant="label"
                       weight="bold"
-                      color={method === m.key && m.available ? "white" : colors.neutrals.textPrimary}
+                      color={method === m.key && available ? "white" : colors.neutrals.textPrimary}
                       style={{ marginLeft: 5 }}
                       numberOfLines={1}
                     >
                       {m.label}
                     </TText>
                   </View>
-                  {!m.available ? (
+                  {!available ? (
                     <TText variant="label" color={colors.neutrals.textSecondary} style={{ fontSize: 9, marginTop: 1 }} numberOfLines={1}>
                       Bientôt
                     </TText>
                   ) : null}
                 </View>
               </TouchableOpacity>
-            ))}
+              );
+            })}
           </View>
 
           {/* Description du mode actif */}
@@ -286,6 +302,38 @@ export default function Recharge() {
             <View style={{ marginTop: spacing.lg }}>
               {method === "card" ? (
                 <>
+                  {/* Cartes enregistrées — sélection rapide ou ajout d'une nouvelle carte */}
+                  <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+                    Carte utilisée
+                  </TText>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                    {savedCards.map((c: any) => {
+                      const active = selectedCard?.id === c.id;
+                      return (
+                        <TouchableOpacity
+                          key={c.id}
+                          testID={`recharge-card-${c.id}`}
+                          onPress={() => setSelectedCard(c)}
+                          style={[styles.savedCardChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
+                        >
+                          <Ionicons name="card" size={16} color={colors.primary.base} />
+                          <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
+                            {(c.brand || "Carte").toUpperCase()} •••• {c.last4}
+                          </TText>
+                        </TouchableOpacity>
+                      );
+                    })}
+                    <TouchableOpacity
+                      testID="recharge-add-card"
+                      onPress={() => router.push("/payment-methods/add-card" as any)}
+                      style={[styles.savedCardChip, { borderStyle: "dashed" }]}
+                    >
+                      <Ionicons name="add" size={16} color={colors.primary.base} />
+                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                        {savedCards.length ? "Nouvelle carte" : "Ajouter une carte"}
+                      </TText>
+                    </TouchableOpacity>
+                  </View>
                   <Input
                     testID="recharge-card-amount"
                     label="Montant à débiter sur la carte (EUR)"
@@ -515,6 +563,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
   successBox: { backgroundColor: c.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
   opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  savedCardChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
   limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
   cashInfoBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.successSoft, borderWidth: 1, borderColor: c.accent.base, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md },

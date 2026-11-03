@@ -12,7 +12,7 @@ import { SendBidLogo } from "../../src/components/Logo";
 import { api, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
-import { fmtAmount, fmtRate } from "../../src/txLabels";
+import { fmtAmount, fmtRate, modeLabel } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Official Receipt v4.0 — matches "29 Reçu de transfert":
@@ -109,7 +109,7 @@ export default function OfficialReceipt() {
           {tx.completed_at ? (
             <PaperRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} />
           ) : null}
-          <PaperRow label="Mode de remise" value={String(tx.delivery_mode || "—").toUpperCase()} />
+          <PaperRow label="Mode de remise" value={modeLabel(tx.delivery_mode)} />
 
           <Divider />
 

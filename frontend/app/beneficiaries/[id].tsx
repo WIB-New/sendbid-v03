@@ -9,6 +9,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
+import { modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function BeneficiaryDetail() {
@@ -84,7 +85,7 @@ export default function BeneficiaryDetail() {
               {b.country}{b.city ? ` · ${b.city}` : ""}{b.relation ? ` · ${b.relation}` : ""}
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
-              Mode par défaut : {String(b.default_delivery_mode || "cash").toUpperCase()}
+              Mode par défaut : {modeLabel(b.default_delivery_mode)}
             </TText>
           </View>
         </View>

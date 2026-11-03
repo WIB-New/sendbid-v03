@@ -8,6 +8,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api, apiError } from "../../src/api";
+import { modeLabel, fmtAmount } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const STATUSES = [
@@ -96,13 +97,13 @@ export default function AdminTransfers() {
           <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
             <View style={styles.icon}><Ionicons name="swap-horizontal" size={18} color={colors.primary.base} /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="semiBold">{item.destination_country} • {(item.delivery_mode || "").toUpperCase()}{item.vip_delivery ? " • VIP" : ""}</TText>
+              <TText weight="semiBold">{item.destination_country} • {modeLabel(item.delivery_mode)}{item.vip_delivery ? " • VIP" : ""}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary}>Bénéficiaire : {item.beneficiary?.full_name || "\u2014"}</TText>
               <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <TText weight="extraBold">{Number(item.send_amount || 0).toFixed(2)} EUR</TText>
-              <TText variant="caption" color={colors.neutrals.textTertiary}>{Number(item.receive_amount || 0).toFixed(0)} {item.destination_currency}</TText>
+              <TText variant="caption" color={colors.neutrals.textTertiary}>{fmtAmount(Number(item.receive_amount || 0), item.destination_currency)} {item.destination_currency}</TText>
             </View>
           </TouchableOpacity>
         )}
@@ -117,10 +118,10 @@ export default function AdminTransfers() {
                 <View style={{ marginTop: spacing.md, gap: 4 }}>
                   <KV l="Statut" v={selected.status} />
                   <KV l="Montant envoi" v={`${Number(selected.send_amount || 0).toFixed(2)} EUR`} />
-                  <KV l="Montant reçu" v={`${Number(selected.receive_amount || 0).toFixed(0)} ${selected.destination_currency}`} />
+                  <KV l="Montant reçu" v={`${fmtAmount(Number(selected.receive_amount || 0), selected.destination_currency)} ${selected.destination_currency}`} />
                   <KV l="Frais" v={`${Number(selected.fee_amount || 0).toFixed(2)} EUR (${Number(selected.fee_percent || 0).toFixed(2)}%)`} />
                   <KV l="Destination" v={selected.destination_country} />
-                  <KV l="Livraison" v={(selected.delivery_mode || "\u2014").toUpperCase()} />
+                  <KV l="Livraison" v={modeLabel(selected.delivery_mode)} />
                   <KV l="VIP" v={selected.vip_delivery ? "Oui" : "Non"} />
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />

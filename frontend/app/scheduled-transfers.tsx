@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
-import { fmtAmount } from "../src/txLabels";
+import { fmtAmount, modeLabel } from "../src/txLabels";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
@@ -72,7 +72,7 @@ export default function Scheduled() {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="extraBold">{s.beneficiary_name || "Bénéficiaire"}</TText>
-                <TText variant="label" color={colors.neutrals.textSecondary}>{s.destination_country} · {String(s.delivery_mode || "cash").toUpperCase()}</TText>
+                <TText variant="label" color={colors.neutrals.textSecondary}>{s.destination_country} · {modeLabel(s.delivery_mode)}</TText>
               </View>
               <View style={styles.freqChip}>
                 <Ionicons name="sync" size={10} color={colors.primary.base} />

@@ -179,7 +179,6 @@ export default function WalletTab() {
       <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.menuOverlay} onPress={() => setShowMenu(false)}>
           <View style={styles.menuCard}>
-            <MenuRow icon="qr-code-outline" label="SBTag" onPress={() => { setShowMenu(false); router.push("/sbtag" as any); }} />
             <MenuRow icon="people-circle-outline" label="Mes contacts" onPress={() => { setShowMenu(false); router.push("/contacts" as any); }} />
             <MenuRow icon="speedometer-outline" label="Mes plafonds" onPress={() => { setShowMenu(false); router.push("/payment-caps" as any); }} />
             <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); router.push("/support" as any); }} last />
