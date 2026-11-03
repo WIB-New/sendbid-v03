@@ -7,6 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
+import { api } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
@@ -36,7 +37,7 @@ export default function Call() {
     ).start();
     // L'appel réel : ouverture du composeur natif de l'appareil.
     // Pas de simulation — on lance le numéroteur puis on quitte l'écran.
-    const t = setTimeout(() => { dialNative(); }, 600);
+    const t = setTimeout(() => { dialInternal(); }, 600);
     return () => clearTimeout(t);
   }, [pulse]);
 
@@ -51,14 +52,35 @@ export default function Call() {
     setTimeout(() => router.back(), 800);
   };
 
+  // Appel interne : Twilio appelle le client puis bridge vers l'agent —
+  // les numéros réels restent masqués (privacy). Fallback sur le
+  // composeur natif si le service n'est pas configuré.
+  const dialInternal = async () => {
+    if (!transfer_id) { showToast("Transfert introuvable.", "error"); return; }
+    try {
+      const { data } = await api.post("/calls/bridge", { transfer_id });
+      if (data?.ok) {
+        setStatus("ringing");
+        showToast("Appel en cours — SENDBID vous appelle puis vous connecte à l'agent.", "success");
+        setTimeout(() => setStatus("in_call"), 8000);
+        return;
+      }
+    } catch (e: any) {
+      const detail = e?.response?.data?.detail || "";
+      if (detail.includes("non configuré") || detail.includes("indisponible")) {
+        dialNative();
+        return;
+      }
+      showToast(detail || "Impossible d'établir l'appel pour le moment", "error");
+    }
+  };
+
   const dialNative = async () => {
     if (!phone) { showToast("Numéro indisponible — Aucun numéro n'est associé à cet agent.", "error"); return; }
     const url = `tel:${phone.replace(/\s+/g, "")}`;
     if (Platform.OS === "web") {
       showToast("Appel indisponible sur le web — Sur téléphone, cette action ouvrira directement votre composeur.", "error"); return;
     }
-    const can = await Linking.canOpenURL(url);
-    if (!can) { showToast("Impossible — Votre appareil ne prend pas en charge les appels téléphoniques.", "error"); return; }
     Linking.openURL(url);
   };
 
@@ -98,7 +120,7 @@ export default function Call() {
         <View style={styles.controls}>
           <View style={styles.ctrlRow}>
             <CtrlBtn icon="chatbubble-ellipses" onPress={() => router.replace({ pathname: "/transfer/chat", params: { transfer_id: transfer_id! } } as any)} label="Chat" />
-            <CtrlBtn icon="call" onPress={dialNative} label="Rappeler" tint="#3B82F6" />
+            <CtrlBtn icon="call" onPress={dialInternal} label="Rappeler" tint="#3B82F6" />
             <CtrlBtn icon="arrow-back" onPress={() => router.back()} label="Retour" />
           </View>
 
