@@ -318,7 +318,7 @@
       <div class="card-header"><h2>💰 Demandes de trésorerie ({{ cash_requests|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Besoin en caisse / wallet poussés par les agences vers le partenaire de zone.</div>
       <table>
-        <thead><tr><th>Agence / Guichet</th><th>Type</th><th>Montant</th><th>Auto</th><th>Statut</th><th>Date</th></tr></thead>
+        <thead><tr><th>Agence / Guichet</th><th>Type</th><th>Montant</th><th>Auto</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
         <tbody>
           {% for r in cash_requests %}
             <tr>
@@ -328,9 +328,13 @@
               <td>{{ '🤖 seuil 20 %' if r.auto else 'manuelle' }}</td>
               <td><span class="pill pill-{{ r.status }}">{{ r.status or 'pending' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="requestAction('cash', 'deliver', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">✅ Livrer</button>
+                <button class="btn btn-sm btn-danger" onclick="requestAction('cash', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">❌ Refuser</button>
+              </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">💰</div>Aucune demande de trésorerie.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji">💰</div>Aucune demande de trésorerie.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -364,7 +368,7 @@
     <div class="card">
       <div class="card-header"><h2>🏦 Demandes d'avance — encours ({{ loan_requests|length }})</h2></div>
       <table>
-        <thead><tr><th>Agence</th><th>Montant</th><th>Motif</th><th>Statut</th><th>Date</th></tr></thead>
+        <thead><tr><th>Agence</th><th>Montant</th><th>Motif</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
         <tbody>
           {% for r in loan_requests %}
             <tr>
@@ -373,9 +377,15 @@
               <td style="color:var(--text-muted)">{{ r.reason or '—' }}</td>
               <td><span class="pill pill-{{ r.status }}">{{ r.status or 'pending' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                {% if r.status not in ('approved', 'rejected') %}
+                <button class="btn btn-sm" onclick="requestAction('loan', 'approve', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">✅ Approuver</button>
+                <button class="btn btn-sm btn-danger" onclick="requestAction('loan', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">❌ Refuser</button>
+                {% endif %}
+              </td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">🏦</div>Aucune demande d'avance.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji">🏦</div>Aucune demande d'avance.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -384,7 +394,7 @@
     <div class="card">
       <div class="card-header"><h2>⚖️ Litiges ouverts ({{ disputes|length }})</h2></div>
       <table>
-        <thead><tr><th>Transfert</th><th>Ouvert par</th><th>Motif</th><th>Statut</th><th>Ouvert le</th></tr></thead>
+        <thead><tr><th>Transfert</th><th>Ouvert par</th><th>Motif</th><th>Statut</th><th>Ouvert le</th><th>Actions</th></tr></thead>
         <tbody>
           {% for d in disputes %}
             <tr>
@@ -393,9 +403,37 @@
               <td>{{ d.reason or d.category or '—' }}</td>
               <td><span class="pill pill-{{ d.status or 'open' }}">{{ d.status or 'open' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (d.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="disputeAction('{{ d.id }}', '{{ ((d.transfer_id or '')[:8])|escape }}')">⚖️ Résoudre</button>
+              </td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>💸 Retraits en attente de versement ({{ payouts|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Débits wallet déjà effectués — versez côté prestataire puis marquez « Versé ». Un refus rembourse automatiquement le client.</div>
+      <table>
+        <thead><tr><th>Client</th><th>Méthode</th><th>Montant</th><th>Détail</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for p in payouts %}
+            <tr>
+              <td><code style="font-size:12px">{{ (p.user_id or '')[:10] }}</code></td>
+              <td><span class="pill pill-neutral">{{ p.method or '—' }}</span></td>
+              <td><b>{{ '{:,.2f}'.format(p.amount or 0) }}</b></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ p.email or p.phone or p.iban or '—' }}</td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (p.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="payoutAction('complete', '{{ p.id }}')">✅ Versé</button>
+                <button class="btn btn-sm btn-danger" onclick="payoutAction('fail', '{{ p.id }}')">↩️ Refusé</button>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6"><div class="empty"><div class="emoji">💸</div>Aucun payout en attente.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -744,6 +782,50 @@
           try {
             const reason = document.getElementById('f-reason').value.trim();
             await apiCall('POST', '/admin/limit-requests/' + reqId + '/decision', {action, reason});
+            setStatus('OK', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function requestAction(kind, action, reqId, name) {
+      const labels = {deliver: '✅ Livrer la recharge', approve: '✅ Approuver l\'avance', reject: '❌ Refuser'};
+      const path = '/admin/' + (kind === 'cash' ? 'cash-requests' : 'loan-requests') + '/' + reqId + '/decision';
+      openModal(labels[action] || action, name,
+        `<label>Raison (notifiée à l'agent)</label><input type="text" id="f-reason" placeholder="Motif de la décision" />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim();
+            await apiCall('POST', path, {action, reason});
+            setStatus('OK', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function disputeAction(did, ref) {
+      openModal('⚖️ Résoudre le litige', 'Transfert ' + ref,
+        `<label>Résolution (visible par le client)</label><input type="text" id="f-reason" placeholder="ex: remboursement effectué, litige infondé..." />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim();
+            await apiCall('POST', '/admin/disputes/' + did + '/resolve', {action: 'resolve', reason});
+            setStatus('Litige résolu', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function payoutAction(action, pid) {
+      const isComplete = action === 'complete';
+      openModal(isComplete ? '✅ Confirmer le versement' : '↩️ Refuser et rembourser',
+        isComplete ? 'Le virement a été effectué côté prestataire — marquez-le comme versé.'
+                   : 'Le client sera automatiquement remboursé (montant + frais).',
+        `<label>Note${isComplete ? ' (référence virement…)' : ' — raison du refus (visible par le client)'}</label><input type="text" id="f-reason" />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim();
+            await apiCall('POST', '/admin/payouts/' + pid + '/' + action, {action, reason});
             setStatus('OK', false);
             setTimeout(() => location.reload(), 1200);
           } catch (e) { setStatus(e.message, true); }

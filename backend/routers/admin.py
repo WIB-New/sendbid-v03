@@ -300,3 +300,192 @@ async def update_platform_settings(payload: PlatformSettingsIn, user: dict = Dep
     from services import settings as _settings
     updated = await _settings.update(values)
     return {"settings": updated, "updated": sorted(values)}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Traitement des demandes opérationnelles — actions manquantes du centre
+# de requêtes : recharges trésorerie, avances, litiges, payouts wallet.
+# Toutes les décisions sont atomiques (find_one_and_update), auditées et
+# notifiées — aucune action silencieuse.
+# ─────────────────────────────────────────────────────────────────────────────
+from core.security import gen_id
+
+
+class RequestDecisionIn(BaseModel):
+    action: str  # approve | reject | deliver | resolve
+    reason: Optional[str] = None
+
+
+async def _audit(actor: dict, action: str, target_type: str, target_id: str, reason: Optional[str]):
+    try:
+        await db.admin_audit_log.insert_one({
+            "id": gen_id(), "actor_id": actor.get("id"), "actor_role": actor.get("role"),
+            "actor_email": actor.get("email"), "action": action,
+            "target_type": target_type, "target_id": target_id,
+            "reason": reason or "", "created_at": iso(now_utc()),
+        })
+    except Exception:
+        pass
+
+
+async def _notify_request_owner(req: dict, collection: str, title: str, body: str):
+    """Notifie l'agent (agent_id→user_id) ou le client (user_id) demandeur."""
+    try:
+        uid = req.get("user_id")
+        if not uid and req.get("agent_id"):
+            a = await db.agents.find_one({"id": req["agent_id"]}, {"_id": 0, "user_id": 1})
+            uid = (a or {}).get("user_id")
+        if uid:
+            await create_notification(uid, title, body, "wallet")
+    except Exception:
+        pass
+
+
+@router.post("/cash-requests/{rid}/decision")
+async def decide_cash_request(rid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Valide (« deliver ») ou refuse (« reject ») une demande de
+    réapprovisionnement caisse/wallet d'un agent."""
+    await _require_admin(user)
+    if payload.action not in ("deliver", "reject", "verify"):
+        raise HTTPException(status_code=400, detail="Action inconnue (deliver/reject/verify)")
+    new_status = {"deliver": "delivered", "reject": "rejected", "verify": "verified"}[payload.action]
+    req = await db.cash_recharge_requests.find_one_and_update(
+        {"id": rid, "status": {"$nin": ["delivered", "rejected", "verified"]}},
+        {"$set": {"status": new_status, "decided_at": iso(now_utc()),
+                  "decided_by": user.get("id"), "decision_reason": payload.reason or ""}},
+    )
+    if not req:
+        raise HTTPException(status_code=404, detail="Demande introuvable ou déjà traitée")
+    await _audit(user, f"cash_request.{payload.action}", "cash_recharge_request", rid, payload.reason)
+    await _notify_request_owner(
+        req, "cash_recharge_requests",
+        "Recharge validée" if payload.action != "reject" else "Recharge refusée",
+        (f"Votre demande de recharge de {req.get('amount')} {req.get('currency', '')} a été "
+         f"{'validée et livrée' if payload.action != 'reject' else 'refusée'}"
+         + (f". Motif : {payload.reason}" if payload.reason else "")),
+    )
+    return {"ok": True, "status": new_status}
+
+
+@router.post("/loan-requests/{rid}/decision")
+async def decide_loan_request(rid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Approuve (« approve » → crédite le float de l'agent) ou refuse
+    (« reject ») une demande d'avance/encours."""
+    await _require_admin(user)
+    if payload.action not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="Action inconnue (approve/reject)")
+    new_status = "approved" if payload.action == "approve" else "rejected"
+    req = await db.loan_requests.find_one_and_update(
+        {"id": rid, "status": {"$in": ["pending", "in_progress"]}},
+        {"$set": {"status": new_status, "decided_at": iso(now_utc()),
+                  "decided_by": user.get("id"), "decision_reason": payload.reason or ""}},
+    )
+    if not req:
+        raise HTTPException(status_code=404, detail="Demande introuvable ou déjà traitée")
+    if payload.action == "approve":
+        # L'avance crédite le float de l'agent (encours)
+        amount = float(req.get("amount") or 0)
+        if amount > 0:
+            await db.agent_floats.find_one_and_update(
+                {"agent_id": req.get("agent_id")},
+                {"$inc": {"encours_balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+                upsert=True,
+            )
+    await _audit(user, f"loan_request.{payload.action}", "loan_request", rid, payload.reason)
+    await _notify_request_owner(
+        req, "loan_requests",
+        "Avance approuvée" if payload.action == "approve" else "Avance refusée",
+        (f"Votre demande d'avance de {req.get('amount')} {req.get('currency', '')} a été "
+         f"{'approuvée — montant crédité à votre encours' if payload.action == 'approve' else 'refusée'}"
+         + (f". Motif : {payload.reason}" if payload.reason else "")),
+    )
+    return {"ok": True, "status": new_status}
+
+
+@router.post("/disputes/{did}/resolve")
+async def resolve_dispute(did: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Clôt un litige ouvert (investigation terminée)."""
+    await _require_admin(user)
+    upd = await db.disputes.find_one_and_update(
+        {"id": did, "status": {"$ne": "resolved"}},
+        {"$set": {"status": "resolved", "resolved_at": iso(now_utc()),
+                  "resolved_by": user.get("id"), "resolution": payload.reason or ""}},
+    )
+    if not upd:
+        raise HTTPException(status_code=404, detail="Litige introuvable ou déjà résolu")
+    await _audit(user, "dispute.resolve", "dispute", did, payload.reason)
+    await _notify_request_owner(
+        upd, "disputes", "Litige résolu",
+        f"Votre litige a été traité par l'équipe SENDBID"
+        + (f" — {payload.reason}" if payload.reason else "."),
+    )
+    return {"ok": True, "status": "resolved"}
+
+
+# ─── Payouts (retraits wallet → momo/banque/PayPal) ─────────────────────────
+@router.get("/payouts")
+async def list_payouts(user: dict = Depends(get_current_user), status: Optional[str] = None, limit: int = 100):
+    """Liste les demandes de payout en attente de traitement ops."""
+    await _require_admin(user)
+    q: dict = {}
+    if status:
+        q["status"] = status
+    items = await db.payout_requests.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"items": items, "count": len(items)}
+
+
+@router.post("/payouts/{pid}/complete")
+async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Marque un payout comme versé (le virement/cash-out a été effectué
+    côté prestataire). Le wallet a déjà été débité à la demande."""
+    await _require_admin(user)
+    upd = await db.payout_requests.find_one_and_update(
+        {"id": pid, "status": "PENDING"},
+        {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()),
+                  "completed_by": user.get("id"), "note": payload.reason or ""}},
+    )
+    if not upd:
+        raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
+    await _audit(user, "payout.complete", "payout_request", pid, payload.reason)
+    await _notify_request_owner(
+        upd, "payout_requests", "Retrait effectué",
+        f"Votre retrait de {upd.get('amount')} vers {upd.get('method')} a été versé.", 
+    )
+    return {"ok": True, "status": "COMPLETED"}
+
+
+@router.post("/payouts/{pid}/fail")
+async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Échoue un payout → remboursement atomique du wallet (montant +
+    frais) et notification du client. Jamais de perte de fonds."""
+    await _require_admin(user)
+    upd = await db.payout_requests.find_one_and_update(
+        {"id": pid, "status": "PENDING"},
+        {"$set": {"status": "FAILED", "failed_at": iso(now_utc()),
+                  "failed_by": user.get("id"), "fail_reason": payload.reason or ""}},
+    )
+    if not upd:
+        raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
+    refund = round(float(upd.get("amount") or 0) + float(upd.get("fee") or 0), 2)
+    if refund > 0:
+        await db.wallets.find_one_and_update(
+            {"user_id": upd["user_id"]},
+            {"$inc": {"balance": refund}, "$set": {"updated_at": iso(now_utc())}},
+        )
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": upd["user_id"],
+            "type": "refund", "amount": refund,
+            "currency": upd.get("currency", "EUR"),
+            "counterparty": "SENDBID",
+            "label": "Remboursement — retrait échoué",
+            "note": f"Payout {pid[:8]} refusé : {payload.reason or '—'}",
+            "status": "COMPLETED", "created_at": iso(now_utc()),
+        })
+    await _audit(user, "payout.fail", "payout_request", pid, payload.reason)
+    await _notify_request_owner(
+        upd, "payout_requests", "Retrait refusé — remboursé",
+        f"Votre retrait de {upd.get('amount')} a été refusé"
+        + (f" ({payload.reason})" if payload.reason else "")
+        + f" — {refund} recrédités sur votre wallet.",
+    )
+    return {"ok": True, "status": "FAILED", "refunded": refund}

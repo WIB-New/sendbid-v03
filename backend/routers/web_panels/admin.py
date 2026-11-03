@@ -303,6 +303,7 @@ async def admin_requests(request: Request):
     loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
     limit_reqs = await db.limit_upgrade_requests.find({"status": "pending"}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    payouts = await db.payout_requests.find({"status": "PENDING"}, {"_id": 0}).sort("created_at", -1).to_list(100)
     # Enrichir avec le nom de l'agent
     agent_ids = {r.get("agent_id") for r in cash_reqs + loan_reqs if r.get("agent_id")}
     names: dict = {}
@@ -320,7 +321,7 @@ async def admin_requests(request: Request):
         r["user_name"] = unames.get(r.get("user_id"), "—")
     ctx = _panel_base_ctx(request, "admin", user, section="requests", section_title="Requêtes & Alertes",
                           cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes,
-                          limit_requests=limit_reqs)
+                          limit_requests=limit_reqs, payouts=payouts)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
