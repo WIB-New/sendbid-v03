@@ -79,17 +79,29 @@ async def _super_ctx(request: Request, section: str, **extra):
 
 @router.get("/web/superadmin/users", response_class=HTMLResponse)
 async def superadmin_users(request: Request):
-    ctx = await _super_ctx(request, "users", section_title="Utilisateurs",
-                           users=await db.users.find({}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).to_list(200))
+    users = _coerce_dates(
+        await db.users.find({}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).to_list(200),
+        "created_at")
+    ctx = await _super_ctx(request, "users", section_title="Utilisateurs", users=users)
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
+def _coerce_dates(docs: list, *fields: str):
+    """datetime → ISO string pour les templates qui slicent [:16]."""
+    for d in docs:
+        for f in fields:
+            v = d.get(f)
+            if isinstance(v, _dt.datetime):
+                d[f] = v.isoformat()
+    return docs
+
+
 @router.get("/web/superadmin/agents", response_class=HTMLResponse)
 async def superadmin_agents(request: Request):
     ctx = await _super_ctx(request, "agents", section_title="Agents",
-                           agents=await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(200))
+                           agents=_coerce_dates(await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(200), "created_at", "approved_at"))
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -98,7 +110,7 @@ async def superadmin_agents(request: Request):
 @router.get("/web/superadmin/transfers", response_class=HTMLResponse)
 async def superadmin_transfers(request: Request):
     ctx = await _super_ctx(request, "transfers", section_title="Transferts",
-                           transfers=await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(200))
+                           transfers=_coerce_dates(await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(200), "created_at", "updated_at", "completed_at"))
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -107,7 +119,7 @@ async def superadmin_transfers(request: Request):
 @router.get("/web/superadmin/auctions", response_class=HTMLResponse)
 async def superadmin_auctions(request: Request):
     ctx = await _super_ctx(request, "auctions", section_title="Enchères live",
-                           auctions=await db.transfers.find({"status": "BIDDING"}, {"_id": 0}).sort("created_at", -1).to_list(100))
+                           auctions=_coerce_dates(await db.transfers.find({"status": "BIDDING"}, {"_id": 0}).sort("created_at", -1).to_list(100), "created_at"))
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -116,7 +128,7 @@ async def superadmin_auctions(request: Request):
 @router.get("/web/superadmin/bids", response_class=HTMLResponse)
 async def superadmin_bids(request: Request):
     ctx = await _super_ctx(request, "bids", section_title="Offres d'enchères",
-                           bids=await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(150))
+                           bids=_coerce_dates(await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(150), "created_at"))
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -139,7 +151,7 @@ async def superadmin_requests(request: Request):
 @router.get("/web/superadmin/notifications", response_class=HTMLResponse)
 async def superadmin_notifications(request: Request):
     ctx = await _super_ctx(request, "notifications", section_title="Notifications",
-                           notifications=await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(150))
+                           notifications=_coerce_dates(await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(150), "created_at"))
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
