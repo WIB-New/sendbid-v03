@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
 from core.security import gen_id
+from core.rate_limit import rate_limit
 from routers.notifications import create_notification
 from routers.transfers import TransferDraftIn
 
@@ -114,6 +115,27 @@ async def support_contact(payload: ContactIn, user: dict = Depends(get_current_u
     await db.support_tickets.insert_one(dict(doc))
     await create_notification(user["id"], "Message reçu", "Notre équipe vous répondra sous 24h.")
     return clean_doc(dict(doc))
+
+
+# Rate-limit strict : ce endpoint expose le téléphone d'un utilisateur
+# à partir de son tag — sans limite, un attaquant pourrait énumérer
+# SB000001…SB999999 et récolter les numéros de tous les clients.
+@router.get("/users/by-tag/{tag}", dependencies=[Depends(rate_limit("users:by-tag", 30, 60))])
+async def user_by_tag(tag: str, user: dict = Depends(get_current_user)):
+    """Résout un SBTag/PBTag (profile_id) vers les infos publiques de
+    l'utilisateur — utilisé pour pré-remplir le formulaire bénéficiaire
+    (scan SBTag) et l'envoi P2P rapide entre clients SENDBID."""
+    u = await db.users.find_one({"profile_id": tag.strip().upper()}, {"_id": 0})
+    if not u:
+        raise HTTPException(status_code=404, detail="Aucun utilisateur SENDBID ne correspond à ce tag")
+    return {
+        "profile_id": u["profile_id"],
+        "full_name": u.get("full_name"),
+        "phone": u.get("phone"),
+        "country": u.get("country"),
+        "city": u.get("city"),
+        "avatar_url": u.get("avatar_url"),
+    }
 
 
 @router.get("/agents/{agent_id}")

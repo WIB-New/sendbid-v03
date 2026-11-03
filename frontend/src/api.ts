@@ -54,7 +54,12 @@ export function apiError(e: any): string {
   if (status >= 500) return messages.server;
   if (status === 401) return typeof detail === "string" && !/not authenticated|invalid token|token expired/i.test(detail) ? detail : messages.unauthorized;
   if (status === 403) return typeof detail === "string" ? detail : messages.forbidden;
-  if (status === 404) return typeof detail === "string" ? detail : messages.notFound;
+  // 404 : ne JAMAIS afficher le "Not Found" brut de FastAPI (route inexistante) —
+  // seuls les messages métier explicites du backend passent, sinon le texte traduit.
+  if (status === 404) {
+    if (typeof detail === "string" && detail.trim() && !/^\s*(not found|404|page not found)\s*$/i.test(detail)) return detail;
+    return messages.notFound;
+  }
   if (status === 409) return typeof detail === "string" ? detail : messages.conflict;
   if (status === 429) return messages.limited;
   if (Array.isArray(detail)) return messages.invalid;

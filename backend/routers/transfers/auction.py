@@ -471,6 +471,13 @@ async def assign_agent(transfer_id: str, bid_id: str, auto: bool = False):
             "phone": agent.get("phone") or agent_user.get("phone"),
             "full_name": agent.get("full_name") or agent_user.get("full_name"),
         }
+    # Règle réelle : un agent sans compte utilisateur lié ne peut pas être
+    # assigné — sinon son snapshot n'a ni nom ni téléphone (boutons grisés)
+    # et il ne peut recevoir aucune notification. En production, seuls des
+    # agents réels connectés placent des enchères.
+    if agent and not agent_user:
+        logger.warning(f"[auction] refuse to assign agent {bid['agent_id']} — no linked user account")
+        return None
     # Assignation ATOMIQUE : la condition status=BIDDING + agent_id absent
     # garantit qu'une seule assignation passe, même si deux chemins
     # (auto fin de round + acceptation manuelle) courent en même temps.

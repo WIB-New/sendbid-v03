@@ -16,7 +16,7 @@
  * - Verrouille en cas d'échecs répétés (côté backend : 5 essais → lock 15min)
  */
 import Constants from "expo-constants";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -89,10 +89,14 @@ export function PinGate({
   const [noPin, setNoPin] = useState(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Évite la boucle : l'auto-déclenchement biométrique ne se fait qu'UNE
+  // fois par ouverture de la modale, jamais en boucle après un échec.
+  const bioAttemptedRef = useRef(false);
 
   // Init biométrie quand la modale s'ouvre
   useEffect(() => {
     if (!visible) return;
+    bioAttemptedRef.current = false;
     setPin("");
     setErr(null);
     setNoPin(false);
@@ -144,19 +148,33 @@ export function PinGate({
       }
     } catch (e: any) {
       setErr(e?.response ? apiError(e) : null);
+      // Token biométrique invalide/expiré côté serveur → on désactive la
+      // biométrie pour cette session au lieu de boucler : le PIN prend le relais.
+      const status = e?.response?.status;
+      if (status === 401 || status === 403 || status === 404) {
+        setBioAvailable(false);
+        try {
+          isWeb ? await AsyncStorage.removeItem(BIO_TOKEN_KEY) : await SecureStore.deleteItemAsync(BIO_TOKEN_KEY);
+        } catch {}
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  // Auto-déclenchement biométrique à l'ouverture (UX fluide)
+  // Auto-déclenchement biométrique à l'ouverture (UX fluide) — UNE fois par
+  // ouverture, plus jamais de retry en boucle après un échec.
   useEffect(() => {
-    if (visible && bioAvailable) {
+    if (visible && bioAvailable && !bioAttemptedRef.current) {
+      bioAttemptedRef.current = true;
       // Délai léger pour laisser le modal s'animer
       const t = setTimeout(tryBiometric, 250);
       return () => clearTimeout(t);
     }
-  }, [visible, bioAvailable, returnPinToCaller]);
+    // returnPinToCaller exclu des deps : c'est une nouvelle référence à chaque
+    // render du parent, ce qui relançait la biométrie à chaque re-render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, bioAvailable]);
 
   const submitPin = async () => {
     if (pin.length !== 6) return;

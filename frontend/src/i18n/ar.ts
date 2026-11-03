@@ -88,6 +88,7 @@ export default {
     support: "المساعدة والدعم",
     transferLimits: "حدود التحويل",
     paymentCaps: "سقوف الدفع",
+    sbtag: "SBTag الخاص بي",
   },
   delivery: {
     cash: "نقدًا",

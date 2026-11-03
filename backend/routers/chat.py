@@ -1,8 +1,4 @@
 """3-party chat (sender + agent + beneficiary) tied to transfer lifecycle."""
-import asyncio
-import random
-from typing import Optional
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -81,32 +77,4 @@ async def post_chat(transfer_id: str, payload: ChatMessageIn, user: dict = Depen
         "created_at": iso(now_utc()),
     }
     await db.chat_messages.insert_one(dict(msg))
-    # Simuler une réponse agent UNIQUEMENT si l'agent assigné est un agent
-    # simulateur (pas de user_id → aucune personne physique ne peut répondre).
-    # Si un vrai agent (avec user_id) est en ligne, on laisse le vrai chat suivre.
-    if my_role == "sender":
-        agent_id = t.get("agent_id")
-        if agent_id:
-            _agent = await db.agents.find_one({"id": agent_id}, {"_id": 0, "user_id": 1})
-            if _agent and _agent.get("user_id"):
-                # Vrai agent connecté — pas de bot fake reply
-                return clean_doc(dict(msg))
-        asyncio.create_task(_simulate_agent_reply(transfer_id, t.get("agent_snapshot")))
     return clean_doc(dict(msg))
-
-
-async def _simulate_agent_reply(transfer_id: str, agent: Optional[dict]):
-    await asyncio.sleep(random.uniform(2.0, 4.0))
-    replies = [
-        "Bonjour, je suis disponible pour la remise.",
-        "Veuillez vous présenter avec votre QR code et le code à 10 chiffres.",
-        "Je vous attends à l'agence.",
-        "Tout est prêt côté caisse.",
-    ]
-    msg = {
-        "id": gen_id(), "transfer_id": transfer_id, "role": "agent",
-        "author_name": (agent or {}).get("full_name", "Agent"),
-        "content": random.choice(replies),
-        "created_at": iso(now_utc()),
-    }
-    await db.chat_messages.insert_one(dict(msg))

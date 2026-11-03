@@ -109,7 +109,7 @@ async def seed_demo_data():
             )
 
     # Demo client
-    if not await db.users.find_one({"email": DEMO_CLIENT_EMAIL}):
+    if not IS_PROD and not await db.users.find_one({"email": DEMO_CLIENT_EMAIL}):
         demo_id = gen_id()
         demo_phone = "+33612345678"
         if await db.users.find_one({"phone": demo_phone}):
@@ -180,7 +180,7 @@ async def seed_demo_data():
             logger.info(f"[seed] Web panel account created: {cfg['email']} ({cfg['role']})")
 
     # Demo PAYBID agent (linked user + agent profile)
-    if not await db.users.find_one({"email": "agent@paybid.app"}):
+    if not IS_PROD and not await db.users.find_one({"email": "agent@paybid.app"}):
         agent_user_id = gen_id()
         agent_profile_id = gen_id()
         await db.users.insert_one({
@@ -232,7 +232,7 @@ async def seed_demo_data():
 
     # ── NOUVEAUX comptes démo juin 2026 : agent mobile + client ──
     # Agent mobile "runner@paybid.app" — indépendant Dakar
-    if not await db.users.find_one({"email": "runner@paybid.app"}):
+    if not IS_PROD and not await db.users.find_one({"email": "runner@paybid.app"}):
         runner_user_id = gen_id()
         runner_profile_id = gen_id()
         await db.users.insert_one({
@@ -273,7 +273,7 @@ async def seed_demo_data():
     # Le responsable = responsable@paybid.app — rôle "agent" obligatoire :
     # l'app PAYBID et les endpoints /agent/* exigent user.role == "agent".
     # Chaque guichet a son compte, sa caisse (agent_floats), ses opérations.
-    if not await db.users.find_one({"email": "responsable@paybid.app"}):
+    if not IS_PROD and not await db.users.find_one({"email": "responsable@paybid.app"}):
         resp_user_id = gen_id()
         resp_agent_id = gen_id()
         await db.users.insert_one({
@@ -362,7 +362,7 @@ async def seed_demo_data():
                 logger.info(f"[seed] Agence démo — compte créé : {g['email']} ({'contrôleur' if g.get('controller') else 'guichet'})")
 
     # Client démo "demo@sendbid.app" — KYC Silver, wallet 500 €
-    if not await db.users.find_one({"email": "demo@sendbid.app"}):
+    if not IS_PROD and not await db.users.find_one({"email": "demo@sendbid.app"}):
         demo2_id = gen_id()
         await db.users.insert_one({
             "id": demo2_id, "profile_id": "SB100999", "email": "demo@sendbid.app",
@@ -382,7 +382,7 @@ async def seed_demo_data():
         await db.wallets.insert_one({"id": gen_id(), "user_id": demo2_id, "balance": 500.0, "currency": "EUR", "created_at": iso(now_utc())})
 
     # ── Compte test BOSS — Paris France, wallet 5000 EUR, KYC vérifié ──
-    if not await db.users.find_one({"email": "test.boss@sendbid.app"}):
+    if not IS_PROD and not await db.users.find_one({"email": "test.boss@sendbid.app"}):
         boss_id = gen_id()
         await db.users.insert_one({
             "id": boss_id, "profile_id": "SB900001", "email": "test.boss@sendbid.app",
@@ -412,7 +412,7 @@ async def seed_demo_data():
         logger.info("[seed] Test boss account created: test.boss@sendbid.app")
 
     # Seeded agents (with realistic city geocoordinates for Maps integration)
-    if await db.agents.count_documents({}) == 0:
+    if not IS_PROD and await db.agents.count_documents({}) == 0:
         city_coords = {
             "Dakar": (14.6928, -17.4467), "Abidjan": (5.3600, -4.0083),
             "Bamako": (12.6392, -8.0029), "Yaoundé": (3.8480, 11.5021),
@@ -443,7 +443,7 @@ async def seed_demo_data():
         await db.agents.insert_many(agents_to_seed)
 
     # === Seed dédié agents CM (KYC tier 3, disponibles) — idempotent par profile_id ===
-    # Permet de tester la livraison cash réelle sur le corridor Cameroun.
+    # Démo uniquement : en production aucun agent fictif n'est créé.
     for a in [
         {
             "id": gen_id(), "full_name": "Patrick Mbarga", "profile_id": "PB100002",
@@ -474,7 +474,7 @@ async def seed_demo_data():
             "created_at": iso(now_utc()),
         },
     ]:
-        await db.agents.update_one({"profile_id": a["profile_id"]}, {"$set": a}, upsert=True)
+        if not IS_PROD: await db.agents.update_one({"profile_id": a["profile_id"]}, {"$set": a}, upsert=True)
     else:
         # Backfill lat/lng on existing agents missing them (idempotent)
         city_coords = {

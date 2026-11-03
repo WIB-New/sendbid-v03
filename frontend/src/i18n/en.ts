@@ -88,6 +88,7 @@ export default {
     support: "Help & Support",
     transferLimits: "Transfer limits",
     paymentCaps: "Payment caps",
+    sbtag: "My SBTag",
   },
   delivery: {
     cash: "Cash",

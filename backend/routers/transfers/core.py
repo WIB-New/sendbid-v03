@@ -22,6 +22,16 @@ from .models import TransferDraftIn, ConfirmTransferIn, ValidateCodeIn, ExtendPi
 PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "NOTIFIED", "ABSORBED"}
 TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER"}
 
+# Montant minimum d'envoi selon la devise du portefeuille (plancher AML/ops).
+# Toute devise absente de la table tombe sur DEFAULT_MIN_SEND.
+MIN_SEND_AMOUNTS = {
+    "EUR": 5.0, "USD": 5.0, "GBP": 5.0, "CHF": 5.0, "CAD": 5.0,
+    "XAF": 500.0, "XOF": 500.0, "NGN": 2000.0, "GHS": 50.0,
+    "KES": 500.0, "MAD": 50.0, "TZS": 10000.0, "UGX": 15000.0,
+    "RWF": 5000.0, "DOP": 250.0, "INR": 400.0,
+}
+DEFAULT_MIN_SEND = 1.0
+
 
 async def _notify_beneficiary_sms(transfer: dict) -> None:
     """SMS au bénéficiaire (cash) : montant + code de retrait + lien app.
@@ -128,6 +138,9 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
     send_currency = wallet["currency"].upper()
     if payload.send_currency and payload.send_currency.upper() != send_currency:
         raise HTTPException(status_code=400, detail="La devise d’envoi ne correspond pas à votre portefeuille")
+    min_send = MIN_SEND_AMOUNTS.get(send_currency, DEFAULT_MIN_SEND)
+    if payload.send_amount < min_send:
+        raise HTTPException(status_code=400, detail=f"Le montant minimum d'envoi est de {min_send:g} {send_currency}.")
     require_kyc_for_amount(user, await fx.convert(payload.send_amount, send_currency, "EUR"))
     rate = await fx.cross_rate(send_currency, payload.destination_currency)
     receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
@@ -253,11 +266,11 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     if draft["delivery_mode"] == "cash" and ben_phone:
         asyncio.create_task(_notify_beneficiary_sms(dict(transfer)))
 
-    from .auction import start_auction, simulate_non_cash_delivery
+    from .auction import start_auction
     if draft["delivery_mode"] == "cash":
         await start_auction(transfer_id)
-    else:
-        asyncio.create_task(simulate_non_cash_delivery(transfer_id))
+    # Non-cash (bank/momo) : reste PROCESSING jusqu'au règlement réel par
+    # les ops — aucune livraison simulée, même en dev.
 
     await create_notification(user["id"], "Transfert créé", f"Code retrait: {withdrawal_code}")
     return clean_doc(dict(transfer))

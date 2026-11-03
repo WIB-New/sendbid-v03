@@ -27,9 +27,11 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
 
-    ident = payload.recipient_identifier.strip()
+    ident = payload.recipient_identifier.strip().lstrip("@").strip()
+    import re as _re
     recipient = await db.users.find_one({"$or": [
-        {"email": ident.lower()}, {"phone": ident}, {"profile_id": ident.upper()},
+        {"email": ident.lower()}, {"phone": ident},
+        {"profile_id": {"$regex": f"^{_re.escape(ident)}$", "$options": "i"}},
     ]})
     if not recipient:
         raise HTTPException(status_code=404, detail="Destinataire introuvable")
