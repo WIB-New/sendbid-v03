@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
+import { useRouter } from "expo-router";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -18,6 +19,7 @@ type Method = "cash" | "bank" | "momo" | "paypal";
 
 export default function Withdraw() {
   useLocale((st) => st.locale);
+  const router = useRouter();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
@@ -29,9 +31,11 @@ export default function Withdraw() {
   // bank
   const [iban, setIban] = useState("");
   const [bankName, setBankName] = useState("");
-  // momo
+  // momo — activé uniquement si un portefeuille mobile est enregistré
   const [momoOp, setMomoOp] = useState("Wave");
   const [momoNumber, setMomoNumber] = useState("");
+  const [momoMethod, setMomoMethod] = useState<any | null>(null);
+  const [methodsLoaded, setMethodsLoaded] = useState(false);
   // paypal
   const [paypalEmail, setPaypalEmail] = useState("");
   // pin / state
@@ -41,6 +45,22 @@ export default function Withdraw() {
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
   const pollTimer = useRef<any>(null);
+
+  // Prérequis Mobile : un compte momo enregistré dans "Moyens de paiement".
+  // L'option reste grisée tant qu'aucun compte n'existe ; dès qu'il y en a
+  // un, on dégrise ET on pré-remplit opérateur + numéro.
+  useEffect(() => {
+    api.get("/payment-methods").then((r) => {
+      const momo = (r.data || []).find((m: any) => m.type === "momo");
+      if (momo) {
+        setMomoMethod(momo);
+        const opLabel = ({ wave: "Wave", orange_money: "Orange Money", mtn_momo: "MTN MoMo", moov_money: "Moov Money", free_money: "Free Money", airtel_money: "Airtel Money", tigo_pesa: "Tigo Pesa", m_pesa: "M-Pesa" } as any)[momo.operator] || momo.operator || "Wave";
+        setMomoOp(opLabel);
+        if (momo.phone) setMomoNumber(momo.phone);
+      }
+      setMethodsLoaded(true);
+    }).catch(() => setMethodsLoaded(true));
+  }, []);
 
   // Polling : tant que le QR de retrait est affiché, on vérifie si l'agent
   // a remis les espèces → bascule automatique vers l'écran succès.
@@ -73,11 +93,15 @@ export default function Withdraw() {
   // - PayPal  : 0.5% (plateforme) + 2% + 0.35 € (frais PayPal pour cash-out)
   //   Spec : les frais PayPal facturés au client incluent désormais
   //   à la fois les frais plateforme et les frais que PayPal impose à ses clients.
+  // - Mobile  : 1% min 0,5 (devise wallet) — min de retrait 50 XAF/XOF (5 ailleurs)
   const amt = parseFloat(amount || "0");
   const platformPaypalFee = amt * 0.005;          // 0.5 % plateforme
   const paypalProviderFee = amt * 0.02 + 0.35;     // PayPal cash-out (sandbox = simulation)
+  const momoMin = ["XAF", "XOF"].includes(walletCcy) ? 50 : 5;
   const fee = method === "cash"
     ? Math.max(0.1, amt * 0.01)
+    : method === "momo"
+    ? Math.max(0.5, amt * 0.01)
     : method === "bank"
     ? 0
     : method === "paypal"
@@ -99,9 +123,23 @@ export default function Withdraw() {
   const submitOther = async (pin: string, transactionToken?: string) => {
     if (loading) return; setErr(null); setLoading(true);
     try {
-      // Reuse the withdraw-qr endpoint as a generic debit endpoint for the demo
-      // and immediately finalise with a "completed" stub. Real bank/momo routing
-      // is wired by the back-office on production.
+      if (method === "momo" || method === "paypal") {
+        // Vrai endpoint de payout — débit atomique + payout_request traitée par les ops.
+        const { data } = await api.post("/wallet/withdraw", {
+          amount: parseFloat(amount),
+          method,
+          details: method === "momo" ? { operator: momoOp, phone: momoNumber } : { email: paypalEmail },
+          pin: pin || undefined,
+          transaction_token: transactionToken,
+        });
+        await refreshMe();
+        setPinModal(false);
+        showToast(method === "momo"
+            ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`
+            : `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1-3 minutes.`, "success");
+        setQr({ ...data, _hideQr: true });
+        return;
+      }
       const { data } = await api.post("/wallet/withdraw-qr", {
         amount: parseFloat(amount),
         pin: pin || undefined,
@@ -109,11 +147,7 @@ export default function Withdraw() {
       });
       await refreshMe();
       setPinModal(false);
-      showToast(method === "bank"
-          ? `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`
-          : method === "paypal"
-          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours… Délai 1-3 minutes.`
-          : `Transfert de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`, "success");
+      showToast(`Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`, "success");
       setQr({ ...data, _hideQr: true });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -128,29 +162,27 @@ export default function Withdraw() {
     return method === "cash" ? submitCash(pin, transactionToken) : submitOther(pin, transactionToken);
   };
   const canSubmit = parseFloat(amount || "0") > 0 && (
-    method === "cash" || (method === "bank" && iban.length >= 8) || (method === "momo" && momoNumber.length >= 6) || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
+    method === "cash" || (method === "bank" && iban.length >= 8)
+    || (method === "momo" && momoNumber.length >= 6 && amt >= momoMin)
+    || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
   );
 
   return (
     <Screen title={t("walletOps.withdrawTitle")} back hero>
-      {/* Solde disponible — design unifié avec Recharge */}
-      <View style={styles.balanceBox}>
-        <Ionicons name="wallet-outline" size={18} color={colors.primary.base} />
-        <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 8 }}>
-          Solde disponible :
-        </TText>
-        <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-          {Number(wallet?.balance ?? 0).toFixed(2)} {walletCcy}
-        </TText>
-      </View>
-
       {/* Method selector */}
       <View style={styles.methodsRow}>
         <MethodChip active={method === "cash"} onPress={() => setMethod("cash")} icon="qr-code-outline" label="Espèces" />
         <MethodChip active={false} soon onPress={() => {}} icon="business-outline" label="Banque" />
-        <MethodChip active={false} soon onPress={() => {}} icon="phone-portrait-outline" label="Mobile" />
-        <MethodChip active={false} soon onPress={() => {}} icon="logo-paypal" label="PayPal" />
+        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Mobile" />
+        <MethodChip active={method === "paypal"} onPress={() => setMethod("paypal")} icon="logo-paypal" label="PayPal" />
       </View>
+      {methodsLoaded && !momoMethod ? (
+        <TouchableOpacity onPress={() => router.push("/payment-methods" as any)} style={{ marginBottom: 6 }}>
+          <TText variant="label" color={colors.primary.base} weight="semiBold">
+            Retrait mobile — enregistrez un portefeuille (MTN, Orange, Wave…) dans Moyens de paiement pour l'activer →
+          </TText>
+        </TouchableOpacity>
+      ) : null}
 
       <View style={styles.info}>
         <Ionicons name="information-circle-outline" size={18} color={colors.primary.base} />
@@ -215,6 +247,11 @@ export default function Withdraw() {
         </View>
       </View>
 
+      {method === "momo" && amt > 0 && amt < momoMin ? (
+        <TText variant="label" color={colors.status.error} style={{ marginBottom: 8 }}>
+          Montant minimum de retrait mobile : {momoMin} {walletCcy}
+        </TText>
+      ) : null}
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
       <Button testID="withdraw-submit" title={method === "cash" ? "Générer le QR de retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
 

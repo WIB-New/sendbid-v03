@@ -30,13 +30,31 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
-    if payload.method not in ("bank", "sepa"):
-        raise HTTPException(status_code=400, detail="Méthode non supportée (bank uniquement)")
+    if payload.method not in ("bank", "sepa", "momo", "paypal"):
+        raise HTTPException(status_code=400, detail="Méthode non supportée (bank/momo/paypal)")
     details = payload.details or {}
-    if not details.get("iban") or not details.get("holder"):
-        raise HTTPException(status_code=400, detail="IBAN et titulaire requis")
-    fee = 1.0  # 1 EUR flat SEPA fee
-    fee = await fx.convert(fee, "EUR", wallet["currency"])
+    ccy = wallet["currency"].upper()
+    if payload.method == "momo":
+        # Retrait vers portefeuille mobile enregistré (MTN, Orange, Wave, Moov).
+        # Minimum : 50 XAF/XOF (≈5 dans les autres devises) ; frais 1 % min 0,5.
+        if not details.get("phone") or not details.get("operator"):
+            raise HTTPException(status_code=400, detail="Opérateur et numéro mobile requis")
+        min_amount = 50.0 if ccy in ("XAF", "XOF") else 5.0
+        if payload.amount < min_amount:
+            raise HTTPException(status_code=400, detail=f"Montant minimum de retrait : {min_amount:g} {ccy}")
+        fee = round(max(0.5, payload.amount * 0.01), 2)
+    elif payload.method == "paypal":
+        # Retrait PayPal — email requis ; frais plateforme 0,5 % + frais
+        # fournisseur PayPal 2 % + 0,35 (cohérent avec l'affichage app).
+        if not details.get("email") or "@" not in str(details["email"]):
+            raise HTTPException(status_code=400, detail="Email PayPal requis")
+        fee_eur = payload.amount * 0.005 + payload.amount * 0.02 + 0.35
+        fee = await fx.convert(round(fee_eur, 2), "EUR", ccy)
+    else:
+        if not details.get("iban") or not details.get("holder"):
+            raise HTTPException(status_code=400, detail="IBAN et titulaire requis")
+        fee = 1.0  # 1 EUR flat SEPA fee
+        fee = await fx.convert(fee, "EUR", ccy)
     total = round(payload.amount + fee, 2)
     # Atomic debit — fail if balance insufficient
     upd = await db.wallets.find_one_and_update(
@@ -44,18 +62,23 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         {"$inc": {"balance": -total}},
     )
     if not upd:
-        raise HTTPException(status_code=400, detail="Solde insuffisant (frais 1 EUR inclus)")
+        raise HTTPException(status_code=400, detail="Solde insuffisant (frais inclus)")
     wallet_ccy = upd.get("currency", "EUR")
     tx_id = gen_id()
+    is_momo = payload.method == "momo"
+    is_paypal = payload.method == "paypal"
     tx = {
         "id": tx_id,
         "user_id": user["id"],
-        "type": "withdraw_bank",
+        "type": "withdraw_momo" if is_momo else ("withdraw_paypal" if is_paypal else "withdraw_bank"),
         "amount": -total,
         "amount_signed": -total,
         "currency": wallet_ccy,
-        "label": f"Virement bancaire vers {str(details.get('iban'))[-4:]}",
-        "meta": {"iban": details.get("iban"), "holder": details.get("holder"), "bank": details.get("bank"), "bic": details.get("bic"), "fee": fee},
+        "label": (f"Retrait {details.get('operator')} vers {str(details.get('phone'))[-6:]}"
+                  if is_momo else
+                  (f"Retrait PayPal vers {details.get('email')}" if is_paypal else
+                   f"Virement bancaire vers {str(details.get('iban'))[-4:]}")),
+        "meta": {**details, "fee": fee},
         "status": "PROCESSING",
         "created_at": iso(now_utc()),
     }
@@ -64,24 +87,28 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         "id": gen_id(),
         "user_id": user["id"],
         "wallet_tx_id": tx_id,
+        "method": payload.method,
         "amount": payload.amount,
         "fee": fee,
-        "iban": details.get("iban"),
-        "holder": details.get("holder"),
-        "bank": details.get("bank"),
-        "bic": details.get("bic"),
         "status": "PENDING",
-        "eta_days": 3,
+        "eta_days": 0 if is_momo or is_paypal else 3,
         "created_at": iso(now_utc()),
+        **({"operator": details.get("operator"), "phone": details.get("phone")} if is_momo else
+           ({"email": details.get("email")} if is_paypal else
+            {"iban": details.get("iban"), "holder": details.get("holder"), "bank": details.get("bank"), "bic": details.get("bic")})),
     }
     await db.payout_requests.insert_one(payout)
     await create_notification(
         user["id"],
-        "Virement bancaire initié",
-        f"Votre virement de {payload.amount:.2f} {wallet_ccy} sera crédité sous 1 à 3 jours ouvrés.",
+        "Retrait mobile initié" if is_momo else ("Retrait PayPal initié" if is_paypal else "Virement bancaire initié"),
+        (f"Votre retrait de {payload.amount:.2f} {wallet_ccy} vers {details.get('operator')} ({details.get('phone')}) est en cours de traitement."
+         if is_momo else
+         (f"Votre retrait de {payload.amount:.2f} {wallet_ccy} vers votre compte PayPal ({details.get('email')}) est en cours de traitement."
+          if is_paypal else
+          f"Votre virement de {payload.amount:.2f} {wallet_ccy} sera crédité sous 1 à 3 jours ouvrés.")),
         "wallet",
     )
-    return {"ok": True, "tx_id": tx_id, "payout_id": payout["id"], "eta_days": 3, "fee": fee}
+    return {"ok": True, "tx_id": tx_id, "payout_id": payout["id"], "eta_days": payout["eta_days"], "fee": fee}
 
 
 
