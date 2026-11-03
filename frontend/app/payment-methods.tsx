@@ -64,6 +64,8 @@ export default function PaymentMethods() {
 
   // Modal d'ajout Mobile Money (conservé)
   const [momoModalOpen, setMomoModalOpen] = useState(false);
+  const [pplModalOpen, setPplModalOpen] = useState(false);
+  const [pplEmail, setPplEmail] = useState("");
   const [pickedProvider, setPickedProvider] = useState<any>(null);
   const [momoName, setMomoName] = useState("");
   const [momoPhone, setMomoPhone] = useState("");
@@ -121,11 +123,15 @@ export default function PaymentMethods() {
     }
   };
 
-  const addPaypal = async () => {
-    const email = await promptAsync("Email PayPal :");
-    if (!email) return;
+  const addPaypal = () => { setPplEmail(""); setPplModalOpen(true); };
+
+  const submitPaypal = async () => {
+    const email = pplEmail.trim();
+    if (!/\S+@\S+\.\S+/.test(email)) { showAlert("Email invalide", "Saisissez une adresse PayPal valide."); return; }
     try {
       await api.post("/payment-methods", { type: "paypal", label: "PayPal", email });
+      setPplModalOpen(false);
+      showToast("Compte PayPal ajouté.", "success");
       load();
     } catch (e: any) { showAlert("Erreur", e?.response?.data?.detail || "Impossible d'ajouter PayPal."); }
   };
@@ -391,6 +397,42 @@ export default function PaymentMethods() {
             )}
 
             <TouchableOpacity onPress={() => setMomoModalOpen(false)} style={{ alignSelf: "center", marginTop: 8, padding: 8 }}>
+              <TText variant="caption" color={themed.neutrals.textSecondary}>Annuler</TText>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* === Modal d'ajout PayPal === */}
+      <Modal visible={pplModalOpen} transparent animationType="slide" onRequestClose={() => setPplModalOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setPplModalOpen(false)}>
+          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={styles.modalSheet}>
+            <Ionicons name="logo-paypal" size={30} color="#003087" style={{ alignSelf: "center" }} />
+            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>
+              Ajouter un compte PayPal
+            </TText>
+            <View style={{ marginTop: spacing.md }}>
+              <Input
+                testID="paypal-email"
+                label="Email PayPal"
+                value={pplEmail}
+                onChangeText={setPplEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                icon="logo-paypal"
+              />
+            </View>
+            <Button
+              testID="paypal-add-submit"
+              title="Enregistrer"
+              icon="checkmark"
+              onPress={submitPaypal}
+              disabled={!/\S+@\S+\.\S+/.test(pplEmail.trim())}
+              style={{ marginTop: spacing.sm }}
+            />
+            <TouchableOpacity onPress={() => setPplModalOpen(false)} style={{ alignSelf: "center", marginTop: 8, padding: 8 }}>
               <TText variant="caption" color={themed.neutrals.textSecondary}>Annuler</TText>
             </TouchableOpacity>
           </TouchableOpacity>

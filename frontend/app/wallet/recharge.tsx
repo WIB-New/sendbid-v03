@@ -52,6 +52,9 @@ export default function Recharge() {
   // Cartes enregistrées — réutilisables dans le flux de recharge.
   const [savedCards, setSavedCards] = useState<any[]>([]);
   const [selectedCard, setSelectedCard] = useState<any | null>(null);
+  // Comptes PayPal enregistrés — même logique que les cartes.
+  const [savedPaypals, setSavedPaypals] = useState<any[]>([]);
+  const [selectedPaypal, setSelectedPaypal] = useState<any | null>(null);
   useEffect(() => {
     api.get("/payments/packages").then((r) => {
       const c = r?.data?.custom;
@@ -62,6 +65,9 @@ export default function Recharge() {
       const cards = (r.data || []).filter((m: any) => m.type === "card");
       setSavedCards(cards);
       if (cards.length) setSelectedCard(cards[0]);
+      const ppls = (r.data || []).filter((m: any) => m.type === "paypal");
+      setSavedPaypals(ppls);
+      if (ppls.length) setSelectedPaypal(ppls[0]);
     }).catch(() => {});
   }, []);
   const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
@@ -371,9 +377,51 @@ export default function Recharge() {
                 </>
               ) : method === "paypal" ? (
                 <>
+                  {/* Comptes PayPal enregistrés — même UX que les cartes */}
+                  <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+                    Compte PayPal utilisé
+                  </TText>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                    {savedPaypals.map((p: any) => {
+                      const active = selectedPaypal?.id === p.id;
+                      return (
+                        <TouchableOpacity
+                          key={p.id}
+                          testID={`recharge-paypal-${p.id}`}
+                          onPress={() => setSelectedPaypal(p)}
+                          style={[styles.savedCardChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
+                        >
+                          <Ionicons name="logo-paypal" size={16} color={colors.primary.base} />
+                          <TText variant="label" weight="bold" style={{ marginLeft: 6 }} numberOfLines={1}>
+                            {p.email || "PayPal"}
+                          </TText>
+                        </TouchableOpacity>
+                      );
+                    })}
+                    <TouchableOpacity
+                      testID="recharge-add-paypal"
+                      onPress={() => router.push("/payment-methods" as any)}
+                      style={[styles.savedCardChip, { borderStyle: "dashed" }]}
+                    >
+                      <Ionicons name="add" size={16} color={colors.primary.base} />
+                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                        {savedPaypals.length ? "Nouveau compte" : "Ajouter un compte PayPal"}
+                      </TText>
+                    </TouchableOpacity>
+                  </View>
                   <Input label="Montant débité (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                  {walletCcy !== "EUR" ? (
+                    <View style={[styles.info, { marginTop: 4, marginBottom: 8, backgroundColor: colors.overlays.successSoft }]}>
+                      <Ionicons name="swap-horizontal-outline" size={18} color={colors.status.success} />
+                      <TText variant="caption" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, flex: 1 }}>
+                        {fxRate && parseFloat((amount || "0").replace(",", ".")) > 0
+                          ? `≈ ${(parseFloat(amount.replace(",", ".")) * fxRate).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${walletCcy} crédités sur votre wallet`
+                          : `Votre wallet est en ${walletCcy} — le montant EUR débité sera converti automatiquement`}
+                      </TText>
+                    </View>
+                  ) : null}
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, marginTop: 4 }}>
-                    Frais plateforme : 0%. Frais Paypal à prévoir
+                    Frais plateforme : 0%. Frais PayPal à prévoir
                   </TText>
                   <Button testID="recharge-pay-paypal" title="Payer avec PayPal" onPress={submitPaypal} loading={loading} disabled={parseFloat(amount) <= 0} icon="logo-paypal" />
                 </>
