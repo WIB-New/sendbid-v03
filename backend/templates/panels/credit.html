@@ -2,8 +2,8 @@
 
 {% block sidebar_nav %}
   {% set sr = sidebar_role_path or role or 'admin' %}
-  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
-  <a href="{{ url_prefix }}/{{ sr }}/wallets"><span class="nav-icon">💳</span>Wallets</a>
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><i data-lucide="users" class="nav-icon"></i>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/wallets"><i data-lucide="credit-card" class="nav-icon"></i>Wallets</a>
 {% endblock %}
 
 {% block page_title %}Créditer un wallet{% endblock %}
@@ -30,7 +30,7 @@
       <input type="text" name="reason" required placeholder="ex: Crédit test client CM">
     </div>
     <div style="display:flex; gap:10px; margin-top:8px">
-      <button type="submit" class="btn">✅ Créditer {{ wallet.currency or 'EUR' }}</button>
+      <button type="submit" class="btn"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Créditer {{ wallet.currency or 'EUR' }}</button>
       <a class="btn btn-ghost" href="{{ url_prefix }}/{{ sidebar_role_path or role or 'admin' }}/users">Annuler</a>
     </div>
   </form>

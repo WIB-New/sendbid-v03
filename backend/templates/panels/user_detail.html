@@ -4,14 +4,14 @@
 
 {% block sidebar_nav %}
   {% set sr = sidebar_role_path or role or 'admin' %}
-  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
-  <a href="{{ url_prefix }}/{{ sr }}/transfers"><span class="nav-icon">💸</span>Transferts</a>
-  <a href="{{ url_prefix }}/{{ sr }}/requests"><span class="nav-icon">🚨</span>Requêtes</a>
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><i data-lucide="users" class="nav-icon"></i>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/transfers"><i data-lucide="send" class="nav-icon"></i>Transferts</a>
+  <a href="{{ url_prefix }}/{{ sr }}/requests"><i data-lucide="alert-circle" class="nav-icon"></i>Requêtes</a>
 {% endblock %}
 
 {% block content %}
   {% if flash %}
-    <div class="card" style="background:#D1FAE5; border-color:#A7F3D0; color:#065F46">✅ {{ flash }}</div>
+    <div class="card" style="background:#D1FAE5; border-color:#A7F3D0; color:#065F46"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> {{ flash }}</div>
   {% endif %}
 
   <!-- ═══ Fiche identité ═══ -->
@@ -38,14 +38,14 @@
   <div class="card">
     <div class="card-header"><h2>Opérations sur le compte</h2></div>
     <div class="ops-grid">
-      <button class="op-btn" onclick="op('adjust')">💳<span>Ajuster le solde</span><small>Crédit / débit wallet</small></button>
-      <button class="op-btn" onclick="op('verify')">✅<span>Vérifications</span><small>Email / téléphone</small></button>
+      <button class="op-btn" onclick="op('adjust')"><i data-lucide="credit-card" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i><span>Ajuster le solde</span><small>Crédit / débit wallet</small></button>
+      <button class="op-btn" onclick="op('verify')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i><span>Vérifications</span><small>Email / téléphone</small></button>
       <button class="op-btn" onclick="op('kyc')">🛡️<span>KYC</span><small>Tier + statut</small></button>
-      <button class="op-btn" onclick="op('reset-pin')">🔑<span>Réinit. PIN</span><small>Efface — user le recrée</small></button>
-      <button class="op-btn" onclick="op('reset-pwd')">🔒<span>Réinit. MDP</span><small>Mot de passe temporaire</small></button>
+      <button class="op-btn" onclick="op('reset-pin')"><i data-lucide="key" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i><span>Réinit. PIN</span><small>Efface — user le recrée</small></button>
+      <button class="op-btn" onclick="op('reset-pwd')"><i data-lucide="lock" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i><span>Réinit. MDP</span><small>Mot de passe temporaire</small></button>
       <button class="op-btn warn" onclick="op('suspend')">⛔<span>{{ 'Réactiver' if target.suspended else 'Suspendre' }}</span><small>Blocage du compte</small></button>
       {% if role == 'superadmin' %}
-      <button class="op-btn danger" onclick="op('delete')">🗑️<span>Supprimer</span><small>Action irréversible</small></button>
+      <button class="op-btn danger" onclick="op('delete')"><i data-lucide="trash-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i><span>Supprimer</span><small>Action irréversible</small></button>
       {% endif %}
     </div>
   </div>

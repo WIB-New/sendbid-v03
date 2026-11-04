@@ -3,11 +3,11 @@
 {% block page_subtitle %}Vos enchères, vos gains, votre float.{% endblock %}
 
 {% block sidebar_nav %}
-  <a href="{{ url_prefix }}/agent" class="{% if section == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Tableau de bord</a>
-  <a href="{{ url_prefix }}/agent/auctions" class="{% if section == 'auctions' %}active{% endif %}"><span class="nav-icon">⚡</span>Enchères live</a>
-  <a href="{{ url_prefix }}/agent/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Mes transferts</a>
-  <a href="{{ url_prefix }}/agent/float" class="{% if section == 'float' %}active{% endif %}"><span class="nav-icon">💰</span>Float multi-devises</a>
-  <a href="{{ url_prefix }}/agent/earnings" class="{% if section == 'earnings' %}active{% endif %}"><span class="nav-icon">📈</span>Gains</a>
+  <a href="{{ url_prefix }}/agent" class="{% if section == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard" class="nav-icon"></i>Tableau de bord</a>
+  <a href="{{ url_prefix }}/agent/auctions" class="{% if section == 'auctions' %}active{% endif %}"><i data-lucide="zap" class="nav-icon"></i>Enchères live</a>
+  <a href="{{ url_prefix }}/agent/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Mes transferts</a>
+  <a href="{{ url_prefix }}/agent/float" class="{% if section == 'float' %}active{% endif %}"><i data-lucide="banknote" class="nav-icon"></i>Float multi-devises</a>
+  <a href="{{ url_prefix }}/agent/earnings" class="{% if section == 'earnings' %}active{% endif %}"><i data-lucide="trending-up" class="nav-icon"></i>Gains</a>
 {% endblock %}
 
 {% block content %}
@@ -22,7 +22,7 @@
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>⚡ Enchères à ne pas manquer</h2><a href="{{ url_prefix }}/agent/auctions" class="btn btn-ghost">Tout voir →</a></div>
+      <div class="card-header"><h2><i data-lucide="zap" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Enchères à ne pas manquer</h2><a href="{{ url_prefix }}/agent/auctions" class="btn btn-ghost">Tout voir →</a></div>
       {% if auctions_preview %}
         <table>
           <thead><tr><th>ID</th><th>Montant</th><th>Destination</th><th>Bids reçus</th><th>Début</th></tr></thead>
@@ -45,7 +45,7 @@
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>💸 Transferts en cours</h2></div>
+      <div class="card-header"><h2><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Transferts en cours</h2></div>
       {% if active_transfers %}
         <table>
           <thead><tr><th>ID</th><th>Montant</th><th>Destination</th><th>Statut</th><th>Date</th></tr></thead>
@@ -62,7 +62,7 @@
           </tbody>
         </table>
       {% else %}
-        <div class="empty"><div class="emoji">✅</div>Tous vos transferts sont à jour.</div>
+        <div class="empty"><div class="emoji"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Tous vos transferts sont à jour.</div>
       {% endif %}
     </div>
   {% elif section == 'auctions' %}
@@ -114,14 +114,14 @@
       {% endfor %}
     </div>
     <div class="card">
-      <div class="card-header"><h2>💰 Détail du float multi-devises</h2></div>
+      <div class="card-header"><h2><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Détail du float multi-devises</h2></div>
       <table>
         <thead><tr><th>Devise</th><th>Balance</th><th>Mouvements (30j)</th><th>Dernière déclaration</th></tr></thead>
         <tbody>
           {% for f in floats %}
             <tr><td><b>{{ f.currency }}</b></td><td>{{ '{:,.2f}'.format(f.balance or 0).replace(',', ' ') }}</td><td>{{ f.movements_count or 0 }}</td><td style="color:var(--text-muted); font-size:13px">{{ (f.declared_at or '')[:10] or '—' }}</td></tr>
           {% else %}
-            <tr><td colspan="4"><div class="empty"><div class="emoji">💰</div>Pas de float déclaré.</div></td></tr>
+            <tr><td colspan="4"><div class="empty"><div class="emoji"><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Pas de float déclaré.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -135,14 +135,14 @@
       <div class="stat"><div class="stat-label">Total cumulé</div><div class="stat-value">{{ '{:,.2f}'.format(earnings.total or 0).replace(',', ' ') }} €</div></div>
     </div>
     <div class="card">
-      <div class="card-header"><h2>📈 Détail des commissions (30 derniers transferts)</h2></div>
+      <div class="card-header"><h2><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Détail des commissions (30 derniers transferts)</h2></div>
       <table>
         <thead><tr><th>Date</th><th>Transfert</th><th>Montant</th><th>% frais</th><th>Commission</th></tr></thead>
         <tbody>
           {% for e in earnings_list %}
             <tr><td style="color:var(--text-muted); font-size:13px">{{ (e.completed_at or e.created_at or '')[:10] }}</td><td><code style="font-size:12px">{{ e.id[:8] if e.id else '—' }}</code></td><td>{{ '{:,.2f}'.format(e.send_amount or 0).replace(',', ' ') }} €</td><td>{{ '{:.2f}'.format(e.fee_percent or 0) }}%</td><td><b style="color:#04ba28">+{{ '{:,.2f}'.format(e.commission or 0).replace(',', ' ') }} €</b></td></tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">💰</div>Pas encore de gains.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Pas encore de gains.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

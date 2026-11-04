@@ -134,6 +134,9 @@ async def user_by_tag(tag: str, user: dict = Depends(get_current_user)):
         "phone": u.get("phone"),
         "country": u.get("country"),
         "city": u.get("city"),
+        "email": u.get("email"),
+        "address": u.get("address") or u.get("street_address"),
+        "postal_code": u.get("postal_code"),
         "avatar_url": u.get("avatar_url"),
     }
 

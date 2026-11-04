@@ -3,10 +3,10 @@
 {% block page_subtitle %}Gérez votre réseau d'agents et suivez les performances consolidées.{% endblock %}
 
 {% block sidebar_nav %}
-  <a href="{{ url_prefix }}/superagent" class="{% if section == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Tableau de bord</a>
-  <a href="{{ url_prefix }}/superagent/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👥</span>Mon réseau</a>
-  <a href="{{ url_prefix }}/superagent/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts réseau</a>
-  <a href="{{ url_prefix }}/superagent/earnings" class="{% if section == 'earnings' %}active{% endif %}"><span class="nav-icon">📈</span>Override commission</a>
+  <a href="{{ url_prefix }}/superagent" class="{% if section == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard" class="nav-icon"></i>Tableau de bord</a>
+  <a href="{{ url_prefix }}/superagent/agents" class="{% if section == 'agents' %}active{% endif %}"><i data-lucide="users" class="nav-icon"></i>Mon réseau</a>
+  <a href="{{ url_prefix }}/superagent/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Transferts réseau</a>
+  <a href="{{ url_prefix }}/superagent/earnings" class="{% if section == 'earnings' %}active{% endif %}"><i data-lucide="trending-up" class="nav-icon"></i>Override commission</a>
 {% endblock %}
 
 {% block content %}
@@ -21,7 +21,7 @@
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>👥 Top agents de votre réseau</h2><a href="{{ url_prefix }}/superagent/agents" class="btn btn-ghost">Voir tout →</a></div>
+      <div class="card-header"><h2><i data-lucide="users" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Top agents de votre réseau</h2><a href="{{ url_prefix }}/superagent/agents" class="btn btn-ghost">Voir tout →</a></div>
       <table>
         <thead><tr><th>Agent</th><th>Ville</th><th>Statut</th><th>Note</th><th>Transferts</th><th>Volume €</th></tr></thead>
         <tbody>
@@ -35,7 +35,7 @@
               <td><b>{{ '{:,.0f}'.format(a.volume_eur or 0).replace(',', ' ') }} €</b></td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">👥</div>Pas d'agent dans votre réseau.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="users" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Pas d'agent dans votre réseau.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -57,7 +57,7 @@
               <td>{{ a.transfers_count or 0 }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="7"><div class="empty"><div class="emoji">👥</div>Réseau vide.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji"><i data-lucide="users" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Réseau vide.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -77,21 +77,21 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:10] }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">💸</div>Aucun transfert.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun transfert.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   {% elif section == 'earnings' %}
     <div class="card">
-      <div class="card-header"><h2>📈 Override commission par agent</h2></div>
+      <div class="card-header"><h2><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Override commission par agent</h2></div>
       <table>
         <thead><tr><th>Agent</th><th>Transferts complétés</th><th>Volume</th><th>Override (10%)</th></tr></thead>
         <tbody>
           {% for e in overrides %}
             <tr><td><b>{{ e.agent_name }}</b></td><td>{{ e.completed }}</td><td>{{ '{:,.2f}'.format(e.volume or 0).replace(',', ' ') }} €</td><td><b style="color:#04ba28">+{{ '{:,.2f}'.format(e.override or 0).replace(',', ' ') }} €</b></td></tr>
           {% else %}
-            <tr><td colspan="4"><div class="empty"><div class="emoji">💰</div>Pas encore de commission override.</div></td></tr>
+            <tr><td colspan="4"><div class="empty"><div class="emoji"><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Pas encore de commission override.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

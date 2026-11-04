@@ -2,8 +2,8 @@
 
 {% block sidebar_nav %}
   {% set sr = sidebar_role_path or role or 'admin' %}
-  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><span class="nav-icon">👥</span>Utilisateurs</a>
-  <a href="{{ url_prefix }}/{{ sr }}/wallets"><span class="nav-icon">💳</span>Wallets</a>
+  <a href="{{ url_prefix }}/{{ sr }}/users" class="active"><i data-lucide="users" class="nav-icon"></i>Utilisateurs</a>
+  <a href="{{ url_prefix }}/{{ sr }}/wallets"><i data-lucide="credit-card" class="nav-icon"></i>Wallets</a>
 {% endblock %}
 
 {% block page_title %}Vérifier les coordonnées{% endblock %}

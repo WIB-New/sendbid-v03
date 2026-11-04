@@ -4,28 +4,28 @@
 
 {% block sidebar_nav %}
   {% set sr = sidebar_role_path or role or 'admin' %}
-  <a href="{{ url_prefix }}/{{ sr }}" class="{% if section == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Tableau de bord</a>
+  <a href="{{ url_prefix }}/{{ sr }}" class="{% if section == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard" class="nav-icon"></i>Tableau de bord</a>
   {% if sr == 'agency' %}
-    <a href="{{ url_prefix }}/agency/guichets" class="{% if section == 'guichets' %}active{% endif %}"><span class="nav-icon">🏦</span>Guichets</a>
-    <a href="{{ url_prefix }}/agency/operations" class="{% if section == 'operations' %}active{% endif %}"><span class="nav-icon">🔁</span>Opérations</a>
-    <a href="{{ url_prefix }}/agency/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
+    <a href="{{ url_prefix }}/agency/guichets" class="{% if section == 'guichets' %}active{% endif %}"><i data-lucide="landmark" class="nav-icon"></i>Guichets</a>
+    <a href="{{ url_prefix }}/agency/operations" class="{% if section == 'operations' %}active{% endif %}"><i data-lucide="repeat" class="nav-icon"></i>Opérations</a>
+    <a href="{{ url_prefix }}/agency/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Transferts</a>
   {% elif sr == 'partner' %}
-    <a href="{{ url_prefix }}/partner/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
-    <a href="{{ url_prefix }}/partner/agencies" class="{% if section == 'agencies' %}active{% endif %}"><span class="nav-icon">🏦</span>Agences</a>
-    <a href="{{ url_prefix }}/partner/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
-    <a href="{{ url_prefix }}/partner/requests" class="{% if section == 'requests' %}active{% endif %}"><span class="nav-icon">🚨</span>Requêtes</a>
-    <a href="{{ url_prefix }}/partner/disputes" class="{% if section == 'disputes' %}active{% endif %}"><span class="nav-icon">⚖️</span>Litiges</a>
-    <a href="{{ url_prefix }}/partner/notifications" class="{% if section == 'notifications' %}active{% endif %}"><span class="nav-icon">🔔</span>Notifications</a>
+    <a href="{{ url_prefix }}/partner/agents" class="{% if section == 'agents' %}active{% endif %}"><i data-lucide="user-cog" class="nav-icon"></i>Agents</a>
+    <a href="{{ url_prefix }}/partner/agencies" class="{% if section == 'agencies' %}active{% endif %}"><i data-lucide="landmark" class="nav-icon"></i>Agences</a>
+    <a href="{{ url_prefix }}/partner/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Transferts</a>
+    <a href="{{ url_prefix }}/partner/requests" class="{% if section == 'requests' %}active{% endif %}"><i data-lucide="alert-circle" class="nav-icon"></i>Requêtes</a>
+    <a href="{{ url_prefix }}/partner/disputes" class="{% if section == 'disputes' %}active{% endif %}"><i data-lucide="scale" class="nav-icon"></i>Litiges</a>
+    <a href="{{ url_prefix }}/partner/notifications" class="{% if section == 'notifications' %}active{% endif %}"><i data-lucide="bell" class="nav-icon"></i>Notifications</a>
   {% else %}
-    <a href="{{ url_prefix }}/{{ sr }}/users" class="{% if section == 'users' %}active{% endif %}"><span class="nav-icon">👥</span>Utilisateurs</a>
-    <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><span class="nav-icon">👨‍💼</span>Agents</a>
-    <a href="{{ url_prefix }}/{{ sr }}/transfers" class="{% if section == 'transfers' %}active{% endif %}"><span class="nav-icon">💸</span>Transferts</a>
-    <a href="{{ url_prefix }}/{{ sr }}/auctions" class="{% if section == 'auctions' %}active{% endif %}"><span class="nav-icon">⚡</span>Enchères live</a>
-    <a href="{{ url_prefix }}/{{ sr }}/bids" class="{% if section == 'bids' %}active{% endif %}"><span class="nav-icon">🏷️</span>Offres</a>
-    <a href="{{ url_prefix }}/{{ sr }}/requests" class="{% if section == 'requests' %}active{% endif %}"><span class="nav-icon">🚨</span>Requêtes</a>
-    <a href="{{ url_prefix }}/{{ sr }}/notifications" class="{% if section == 'notifications' %}active{% endif %}"><span class="nav-icon">🔔</span>Notifications</a>
-    <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><span class="nav-icon">💳</span>Wallets</a>
-    <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><span class="nav-icon">📜</span>Audit logs</a>
+    <a href="{{ url_prefix }}/{{ sr }}/users" class="{% if section == 'users' %}active{% endif %}"><i data-lucide="users" class="nav-icon"></i>Utilisateurs</a>
+    <a href="{{ url_prefix }}/{{ sr }}/agents" class="{% if section == 'agents' %}active{% endif %}"><i data-lucide="user-cog" class="nav-icon"></i>Agents</a>
+    <a href="{{ url_prefix }}/{{ sr }}/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Transferts</a>
+    <a href="{{ url_prefix }}/{{ sr }}/auctions" class="{% if section == 'auctions' %}active{% endif %}"><i data-lucide="zap" class="nav-icon"></i>Enchères live</a>
+    <a href="{{ url_prefix }}/{{ sr }}/bids" class="{% if section == 'bids' %}active{% endif %}"><i data-lucide="tag" class="nav-icon"></i>Offres</a>
+    <a href="{{ url_prefix }}/{{ sr }}/requests" class="{% if section == 'requests' %}active{% endif %}"><i data-lucide="alert-circle" class="nav-icon"></i>Requêtes</a>
+    <a href="{{ url_prefix }}/{{ sr }}/notifications" class="{% if section == 'notifications' %}active{% endif %}"><i data-lucide="bell" class="nav-icon"></i>Notifications</a>
+    <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><i data-lucide="credit-card" class="nav-icon"></i>Wallets</a>
+    <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><i data-lucide="scroll-text" class="nav-icon"></i>Audit logs</a>
   {% endif %}
 {% endblock %}
 
@@ -50,19 +50,19 @@
     {% if alerts %}
     <div class="card" style="border-left:4px solid {% if alerts.total > 0 %}#F59E0B{% else %}#10B981{% endif %}">
       <div class="card-header">
-        <h2>🚨 Centre d'alertes {% if alerts.total > 0 %}<span class="pill pill-pending" style="margin-left:8px">{{ alerts.total }}</span>{% endif %}</h2>
+        <h2><i data-lucide="alert-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Centre d'alertes {% if alerts.total > 0 %}<span class="pill pill-pending" style="margin-left:8px">{{ alerts.total }}</span>{% endif %}</h2>
         <a href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests" class="btn btn-ghost">Tout traiter →</a>
       </div>
       {% if alerts.total == 0 %}
-        <div class="empty"><div class="emoji">✅</div>Aucune alerte en attente — tout est sous contrôle.</div>
+        <div class="empty"><div class="emoji"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune alerte en attente — tout est sous contrôle.</div>
       {% else %}
         <table>
           <tbody>
-            {% if alerts.cash_requests %}<tr><td>💰 Demandes de recharge caisse</td><td><b>{{ alerts.cash_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
-            {% if alerts.loan_requests %}<tr><td>🏦 Demandes d'avance (encours)</td><td><b>{{ alerts.loan_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
-            {% if alerts.open_disputes %}<tr><td>⚖️ Litiges ouverts</td><td><b>{{ alerts.open_disputes }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Arbitrer</a></td></tr>{% endif %}
-            {% if alerts.limit_requests %}<tr><td>📈 Augmentations de limites</td><td><b>{{ alerts.limit_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
-            {% if alerts.bidding_stuck %}<tr><td>⚡ Enchères bloquées >15 min</td><td><b>{{ alerts.bidding_stuck }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/auctions">Voir</a></td></tr>{% endif %}
+            {% if alerts.cash_requests %}<tr><td><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes de recharge caisse</td><td><b>{{ alerts.cash_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.loan_requests %}<tr><td><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes d'avance (encours)</td><td><b>{{ alerts.loan_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.open_disputes %}<tr><td><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Litiges ouverts</td><td><b>{{ alerts.open_disputes }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Arbitrer</a></td></tr>{% endif %}
+            {% if alerts.limit_requests %}<tr><td><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Augmentations de limites</td><td><b>{{ alerts.limit_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.bidding_stuck %}<tr><td><i data-lucide="zap" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Enchères bloquées >15 min</td><td><b>{{ alerts.bidding_stuck }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/auctions">Voir</a></td></tr>{% endif %}
             {% if alerts.pending_agents %}<tr><td>👨‍💼 Agents en attente de validation</td><td><b>{{ alerts.pending_agents }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/agents">Valider</a></td></tr>{% endif %}
             {% if alerts.pending_kyc %}<tr><td>🛡️ KYC en attente</td><td><b>{{ alerts.pending_kyc }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/users">Vérifier</a></td></tr>{% endif %}
           </tbody>
@@ -134,7 +134,7 @@
           </tbody>
         </table>
       {% else %}
-        <div class="empty"><div class="emoji">👥</div>Aucun agent enregistré.</div>
+        <div class="empty"><div class="emoji"><i data-lucide="users" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun agent enregistré.</div>
       {% endif %}
     </div>
     {% endif %}
@@ -173,7 +173,7 @@
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">👥</div>Aucun utilisateur.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="users" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun utilisateur.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -199,23 +199,23 @@
                   {% if a.status != 'approved' %}
                   <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/approve" style="display:inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="btn btn-sm" type="submit">✅ Approuver</button>
+                    <button class="btn btn-sm" type="submit"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
                   </form>
                   {% endif %}
                   <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/suspend" style="display:inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="btn btn-sm btn-warn" type="submit">⏸️ Suspendre</button>
+                    <button class="btn btn-sm btn-warn" type="submit"><i data-lucide="pause" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Suspendre</button>
                   </form>
                   {% if a.status == 'pending_verification' %}
                   <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/reject" style="display:inline">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button class="btn btn-sm btn-danger" type="submit">❌ Rejeter</button>
+                    <button class="btn btn-sm btn-danger" type="submit"><i data-lucide="x" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Rejeter</button>
                   </form>
                   {% endif %}
                 {% else %}
-                  <button class="btn btn-sm" onclick="agentAction('approve', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">✅ Approuver</button>
-                  <button class="btn btn-sm btn-warn" onclick="agentAction('suspend', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">⏸️ Suspendre</button>
-                  <button class="btn btn-sm btn-warn" onclick="agentAction('reactivate', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')">▶️ Réactiver</button>
+                  <button class="btn btn-sm" onclick="agentAction('approve', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
+                  <button class="btn btn-sm btn-warn" onclick="agentAction('suspend', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')"><i data-lucide="pause" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Suspendre</button>
+                  <button class="btn btn-sm btn-warn" onclick="agentAction('reactivate', '{{ a.id }}', '{{ (a.full_name or '')|escape }}')"><i data-lucide="play" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Réactiver</button>
                 {% endif %}
               </td>
             </tr>
@@ -246,16 +246,16 @@
               <td><b>{{ '{:,.2f}'.format(t.send_amount or 0).replace(',', ' ') }} €</b></td>
               <td><span class="pill pill-{{ t.status }}">{{ t.status or 'N/A' }}</span></td>
               <td>
-                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ t.id }}/chat">💬 Chat</a>
-                <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')">🔄 Forcer statut</button>
-                <button class="btn btn-sm" onclick="transferAction('cancel-refund', '{{ t.id }}')" style="color:#b45309">💸 Annul.+remb.</button>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ t.id }}/chat"><i data-lucide="message-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Chat</a>
+                <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')"><i data-lucide="refresh-cw" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Forcer statut</button>
+                <button class="btn btn-sm" onclick="transferAction('cancel-refund', '{{ t.id }}')" style="color:#b45309"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Annul.+remb.</button>
                 {% if role == 'superadmin' %}
-                  <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')">🗑️ Supp.</button>
+                  <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')"><i data-lucide="trash-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Supp.</button>
                 {% endif %}
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="7"><div class="empty"><div class="emoji">💸</div>Aucun transfert.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun transfert.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -263,7 +263,7 @@
 
   {% elif section == 'auctions' %}
     <div class="card">
-      <div class="card-header"><h2>⚡ Enchères en cours ({{ auctions|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="zap" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Enchères en cours ({{ auctions|length }})</h2></div>
       <table>
         <thead><tr><th>Transfert</th><th>Montant</th><th>Destination</th><th>Bids reçus</th><th>Meilleur frais</th><th>Début</th></tr></thead>
         <tbody>
@@ -277,7 +277,7 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (a.created_at or '')[:16].replace('T', ' ') }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">⚡</div>Aucune enchère live actuellement.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="zap" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune enchère live actuellement.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -285,7 +285,7 @@
 
   {% elif section == 'bids' %}
     <div class="card">
-      <div class="card-header"><h2>🏷️ Offres d'enchères ({{ bids|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="tag" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Offres d'enchères ({{ bids|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Offres réelles des agents + offres générées par le moteur (démo). Descendant strict &lt; frais client.</div>
       <table>
         <thead><tr><th>Transfert</th><th>Agent</th><th>Taux proposé</th><th>ETA</th><th>Type</th><th>Date</th></tr></thead>
@@ -308,7 +308,7 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (b.created_at or '')[:16].replace('T', ' ') }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">🏷️</div>Aucune offre enregistrée.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="tag" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune offre enregistrée.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -316,7 +316,7 @@
 
   {% elif section == 'requests' %}
     <div class="card">
-      <div class="card-header"><h2>💰 Demandes de trésorerie ({{ cash_requests|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes de trésorerie ({{ cash_requests|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Besoin en caisse / wallet poussés par les agences vers le partenaire de zone.</div>
       <table>
         <thead><tr><th>Agence / Guichet</th><th>Type</th><th>Montant</th><th>Auto</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
@@ -330,19 +330,19 @@
               <td><span class="pill pill-{{ r.status }}">{{ r.status or 'pending' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
-                <button class="btn btn-sm" onclick="requestAction('cash', 'deliver', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">✅ Livrer</button>
-                <button class="btn btn-sm btn-danger" onclick="requestAction('cash', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">❌ Refuser</button>
+                <button class="btn btn-sm" onclick="requestAction('cash', 'deliver', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Livrer</button>
+                <button class="btn btn-sm btn-danger" onclick="requestAction('cash', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')"><i data-lucide="x" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Refuser</button>
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="7"><div class="empty"><div class="emoji">💰</div>Aucune demande de trésorerie.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji"><i data-lucide="banknote" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune demande de trésorerie.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>📈 Demandes d'augmentation de limites ({{ limit_requests|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes d'augmentation de limites ({{ limit_requests|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Clients demandant des plafonds plus élevés. L'approbation passe le compte au niveau demandé et notifie l'utilisateur.</div>
       <table>
         <thead><tr><th>Client</th><th>Niveau actuel</th><th>Niveau demandé</th><th>Motif</th><th>Date</th><th>Actions</th></tr></thead>
@@ -355,19 +355,19 @@
               <td style="color:var(--text-muted); max-width:220px">{{ r.reason or '—' }}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
-                <button class="btn btn-sm" onclick="limitAction('approve', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')">✅ Approuver</button>
-                <button class="btn btn-sm btn-danger" onclick="limitAction('reject', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')">❌ Refuser</button>
+                <button class="btn btn-sm" onclick="limitAction('approve', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
+                <button class="btn btn-sm btn-danger" onclick="limitAction('reject', '{{ r.id }}', '{{ (r.user_name or '')|escape }}')"><i data-lucide="x" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Refuser</button>
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">📈</div>Aucune demande en attente.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune demande en attente.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>🏦 Demandes d'avance — encours ({{ loan_requests|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes d'avance — encours ({{ loan_requests|length }})</h2></div>
       <table>
         <thead><tr><th>Agence</th><th>Montant</th><th>Motif</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>
         <tbody>
@@ -380,20 +380,20 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (r.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
                 {% if r.status not in ('approved', 'rejected') %}
-                <button class="btn btn-sm" onclick="requestAction('loan', 'approve', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">✅ Approuver</button>
-                <button class="btn btn-sm btn-danger" onclick="requestAction('loan', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')">❌ Refuser</button>
+                <button class="btn btn-sm" onclick="requestAction('loan', 'approve', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
+                <button class="btn btn-sm btn-danger" onclick="requestAction('loan', 'reject', '{{ r.id }}', '{{ (r.agent_name or '')|escape }}')"><i data-lucide="x" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Refuser</button>
                 {% endif %}
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">🏦</div>Aucune demande d'avance.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune demande d'avance.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>⚖️ Litiges ouverts ({{ disputes|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Litiges ouverts ({{ disputes|length }})</h2></div>
       <table>
         <thead><tr><th>Transfert</th><th>Ouvert par</th><th>Motif</th><th>Statut</th><th>Ouvert le</th><th>Actions</th></tr></thead>
         <tbody>
@@ -405,18 +405,18 @@
               <td><span class="pill pill-{{ d.status or 'open' }}">{{ d.status or 'open' }}</span></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (d.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
-                <button class="btn btn-sm" onclick="disputeAction('{{ d.id }}', '{{ ((d.transfer_id or '')[:8])|escape }}')">⚖️ Résoudre</button>
+                <button class="btn btn-sm" onclick="disputeAction('{{ d.id }}', '{{ ((d.transfer_id or '')[:8])|escape }}')"><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Résoudre</button>
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun litige ouvert.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
     <div class="card">
-      <div class="card-header"><h2>💸 Retraits en attente de versement ({{ payouts|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Retraits en attente de versement ({{ payouts|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Débits wallet déjà effectués — versez côté prestataire puis marquez « Versé ». Un refus rembourse automatiquement le client.</div>
       <table>
         <thead><tr><th>Client</th><th>Méthode</th><th>Montant</th><th>Détail</th><th>Date</th><th>Actions</th></tr></thead>
@@ -429,12 +429,12 @@
               <td style="color:var(--text-muted); font-size:13px">{{ p.email or p.phone or p.iban or '—' }}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (p.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
-                <button class="btn btn-sm" onclick="payoutAction('complete', '{{ p.id }}')">✅ Versé</button>
+                <button class="btn btn-sm" onclick="payoutAction('complete', '{{ p.id }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Versé</button>
                 <button class="btn btn-sm btn-danger" onclick="payoutAction('fail', '{{ p.id }}')">↩️ Refusé</button>
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">💸</div>Aucun payout en attente.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun payout en attente.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -442,7 +442,7 @@
 
   {% elif section == 'notifications' %}
     <div class="card">
-      <div class="card-header"><h2>🔔 Notifications émises ({{ notifications|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="bell" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Notifications émises ({{ notifications|length }})</h2></div>
       <div class="hint" style="padding: 0 16px 12px">Journal des notifications envoyées aux utilisateurs des deux apps.</div>
       <table>
         <thead><tr><th>Destinataire</th><th>Titre</th><th>Message</th><th>Type</th><th>Date</th></tr></thead>
@@ -456,7 +456,7 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (n.created_at or '')[:16].replace('T', ' ') }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">🔔</div>Aucune notification enregistrée.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="bell" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune notification enregistrée.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -475,14 +475,14 @@
               <td><b>{{ '{:,.2f}'.format(w.balance or 0).replace(',', ' ') }} €</b></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (w.updated_at or '')[:10] }}</td>
               <td>
-                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ w.user_id }}">💳 Créditer</a>
+                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/credit?user_id={{ w.user_id }}"><i data-lucide="credit-card" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Créditer</a>
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="adminAction('reset-wallet', '{{ w.user_id }}', '{{ (w.user_name or w.user_email or '')|escape }}')">🔥 Reset</button>
                 {% endif %}
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">💳</div>Aucun wallet.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="credit-card" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun wallet.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -490,7 +490,7 @@
 
   {% elif section == 'audit' %}
     <div class="card">
-      <div class="card-header"><h2>📜 Journal d'audit admin</h2><button class="btn btn-ghost" onclick="loadAuditLog()">🔄 Rafraîchir</button></div>
+      <div class="card-header"><h2>📜 Journal d'audit admin</h2><button class="btn btn-ghost" onclick="loadAuditLog()"><i data-lucide="refresh-cw" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Rafraîchir</button></div>
       <table id="audit-log-table">
         <thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Raison</th></tr></thead>
         <tbody id="audit-log-body">
@@ -502,7 +502,7 @@
   {% elif section == 'agencies' %}
     <div class="card">
       <div class="card-header">
-        <h2>🏦 Agences de ma zone ({{ agencies|length }})</h2>
+        <h2><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Agences de ma zone ({{ agencies|length }})</h2>
         {% if zones %}<div class="hint">Zones : {{ zones|join(', ') }}</div>{% endif %}
       </div>
       <table>
@@ -520,19 +520,19 @@
                 {% if a.status != 'approved' %}
                 <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/approve" style="display:inline">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                  <button class="btn btn-sm" type="submit">✅ Approuver</button>
+                  <button class="btn btn-sm" type="submit"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
                 </form>
                 {% endif %}
                 {% if a.status == 'approved' %}
                 <form method="POST" action="{{ url_prefix }}/partner/agents/{{ a.id }}/suspend" style="display:inline">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                  <button class="btn btn-sm btn-warn" type="submit">⏸️ Suspendre</button>
+                  <button class="btn btn-sm btn-warn" type="submit"><i data-lucide="pause" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Suspendre</button>
                 </form>
                 {% endif %}
               </td>
             </tr>
           {% else %}
-            <tr><td colspan="7"><div class="empty"><div class="emoji">🏦</div>Aucune agence dans votre zone.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji"><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune agence dans votre zone.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -541,7 +541,7 @@
   {% elif section == 'disputes' %}
     <div class="card">
       <div class="card-header">
-        <h2>⚖️ Litiges de ma zone ({{ disputes|length }})</h2>
+        <h2><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Litiges de ma zone ({{ disputes|length }})</h2>
         {% if zones %}<div class="hint">Première ligne d'arbitrage · escalade Admin sous 24h</div>{% endif %}
       </div>
       <table>
@@ -556,7 +556,7 @@
               <td style="color:var(--text-muted); font-size:13px">{{ (d.created_at or '')[:16].replace('T', ' ') }}</td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">⚖️</div>Aucun litige ouvert dans votre zone.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun litige ouvert dans votre zone.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -564,7 +564,7 @@
 
   {% elif section == 'guichets' %}
     <div class="card">
-      <div class="card-header"><h2>🏦 Guichets rattachés à votre agence ({{ guichets|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Guichets rattachés à votre agence ({{ guichets|length }})</h2></div>
       <table>
         <thead><tr><th>Libellé</th><th>Ville</th><th>Espèces</th><th>Capacité</th><th>Note</th><th>Dispo</th></tr></thead>
         <tbody>
@@ -578,7 +578,7 @@
               <td>{% if g.available %}🟢{% else %}🔴{% endif %}</td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">🏦</div>Aucun guichet rattaché.</div></td></tr>
+            <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun guichet rattaché.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -586,7 +586,7 @@
 
   {% elif section == 'operations' %}
     <div class="card">
-      <div class="card-header"><h2>🔁 Opérations récentes du réseau ({{ operations|length }})</h2></div>
+      <div class="card-header"><h2><i data-lucide="repeat" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Opérations récentes du réseau ({{ operations|length }})</h2></div>
       <table>
         <thead><tr><th>Date</th><th>Guichet</th><th>Type</th><th>Devise</th><th>Montant</th></tr></thead>
         <tbody>
@@ -599,7 +599,7 @@
               <td><b>{{ '{:+,.2f}'.format(o.amount_signed or 0).replace(',', ' ') }}</b></td>
             </tr>
           {% else %}
-            <tr><td colspan="5"><div class="empty"><div class="emoji">🔁</div>Aucune opération enregistrée.</div></td></tr>
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="repeat" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucune opération enregistrée.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>

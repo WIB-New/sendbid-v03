@@ -89,10 +89,24 @@ export default function TransferStep3() {
           transaction_token: transactionToken,
         });
       } catch (e: any) {
-        // Draft expiré/consommé sans transfert retourné → la prochaine
-        // tentative en recrée un neuf au lieu d'échouer en boucle.
-        if ([404, 409].includes(e?.response?.status)) draftIdRef.current = null;
-        throw e;
+        // Timeout/réseau sans réponse → le serveur a peut-être déjà créé le
+        // transfert. On vérifie les transferts récents AVANT de laisser un
+        // retry recréer un draft — sinon on débitait le wallet 2 fois.
+        if (!e?.response) {
+          try {
+            const recent = await api.get("/transfers", { params: { limit: 10 } });
+            const rows = recent.data?.items || (Array.isArray(recent.data) ? recent.data : []);
+            const match = rows.find((x: any) =>
+              Math.abs((x.send_amount || 0) - draft.send_amount) < 0.01 &&
+              x.destination_currency === draft.destination_currency &&
+              Date.now() - new Date(x.created_at).getTime() < 120000);
+            if (match) { confirmed = { data: match }; }
+          } catch {}
+        }
+        if (!confirmed) {
+          if ([404, 409].includes(e?.response?.status)) draftIdRef.current = null;
+          throw e;
+        }
       }
       setPinModal(false);
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
