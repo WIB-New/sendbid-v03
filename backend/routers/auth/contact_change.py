@@ -56,6 +56,44 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
     return {"ok": True, "sent_to": phone[-4:]}
 
 
+@router.post("/request-profile-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
+async def request_profile_otp(user: dict = Depends(get_current_user)):
+    """Step-up verification : code OTP obligatoire avant toute modification
+    des champs d'identité du profil (nom, téléphone, adresse, ville, pays).
+    Envoyé par email + SMS (best-effort) sur les coordonnées ACTUELLES —
+    c'est bien le titulaire du compte qui doit confirmer, pas le nouveau
+    destinataire."""
+    code = f"{__import__('secrets').randbelow(1_000_000):06d}"
+    await db.otp_codes.update_one(
+        {"user_id": user["id"]},
+        {"$set": {
+            "user_id": user["id"], "profile_code": code,
+            "profile_expires_at": iso(now_utc() + timedelta(minutes=10)),
+            "created_at": iso(now_utc()),
+        }},
+        upsert=True,
+    )
+    sent_to = []
+    try:
+        if user.get("email"):
+            html = (
+                f"<p>Votre code de vérification SENDBID : <b>{code}</b></p>"
+                f"<p>Requis pour modifier vos informations personnelles. "
+                f"Valide 10 minutes. Ne le partagez jamais.</p>"
+            )
+            await send_email(user["email"], "SENDBID — Vérification de votre profil", html)
+            sent_to.append("email")
+    except Exception:
+        pass
+    try:
+        if user.get("phone"):
+            await send_sms(user["phone"], f"SENDBID — Code de vérification profil : {code}\nValide 10 minutes. Ne le partagez jamais.")
+            sent_to.append("sms")
+    except Exception:
+        pass
+    return {"ok": True, "channels": sent_to}
+
+
 @router.post("/request-email-change")
 async def request_email_change(payload: EmailChangeIn, user: dict = Depends(get_current_user)):
     """Envoie un lien de confirmation à la nouvelle adresse.

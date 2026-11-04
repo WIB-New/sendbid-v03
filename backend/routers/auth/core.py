@@ -169,12 +169,35 @@ async def me(user: dict = Depends(get_current_user)):
     return {"user": user_clean, "wallet": wallet}
 
 
+SENSITIVE_PROFILE_FIELDS = {"full_name", "phone", "address", "city", "country"}
+
+
 @router.put("/me")
 async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user)):
-    """v6 — Personal info update. Used by the /personal-info page."""
-    patch = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
+    """v6 — Personal info update. Used by the /personal-info page.
+
+    Sécurité : tout changement de champ d'identité exige un code OTP
+    (obtenu via POST /auth/request-profile-otp, envoyé par email/SMS sur
+    les coordonnées actuelles). Les préférences (langue, thème, devise
+    secondaire, notifications) restent modifiables sans OTP."""
+    patch = {k: v for k, v in payload.model_dump(exclude_none=True).items() if k != "otp"}
     if not patch:
         raise HTTPException(status_code=400, detail="Aucune modification fournie")
+    if SENSITIVE_PROFILE_FIELDS & set(patch):
+        code = (payload.otp or "").strip()
+        rec = await db.otp_codes.find_one({"user_id": user["id"]})
+        if not code:
+            raise HTTPException(status_code=400, detail="OTP_REQUIRED")
+        if not rec or rec.get("profile_code") != code:
+            raise HTTPException(status_code=400, detail="Code de vérification incorrect")
+        exp = rec.get("profile_expires_at")
+        if not exp or datetime.fromisoformat(exp) < now_utc():
+            raise HTTPException(status_code=400, detail="Code expiré — renvoyez un nouveau code")
+        # OTP à usage unique : invalidé dès consommation.
+        await db.otp_codes.update_one(
+            {"user_id": user["id"]},
+            {"$unset": {"profile_code": "", "profile_expires_at": ""}},
+        )
     patch["updated_at"] = iso(now_utc())
     if "country" in patch and patch["country"]:
         patch["country"] = patch["country"].strip().upper()[:2]

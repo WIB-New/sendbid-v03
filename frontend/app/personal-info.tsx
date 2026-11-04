@@ -37,6 +37,7 @@ export default function PersonalInfo() {
   // États dédiés à la procédure de vérification
   const [showEmailFlow, setShowEmailFlow] = useState(false);
   const [showPhoneFlow, setShowPhoneFlow] = useState(false);
+  const [showProfileOtp, setShowProfileOtp] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -54,17 +55,39 @@ export default function PersonalInfo() {
     setCountry((user as any).country || "");
   }, [user]);
 
+  // Sécurité : toute modification des champs d'identité passe par un
+  // code OTP envoyé sur les coordonnées actuelles du compte.
   const save = async () => {
     setBusy(true);
     setMsg(null);
+    try {
+      await api.post("/auth/request-profile-otp");
+      setOtp("");
+      setShowProfileOtp(true);
+      setMsgType("info");
+      setMsg("Un code de vérification vous a été envoyé par email et SMS. Saisissez-le pour confirmer la modification.");
+    } catch (e: any) {
+      setMsgType("info");
+      setMsg(apiError(e));
+    } finally { setBusy(false); }
+  };
+
+  const confirmSave = async () => {
+    if (!otp || otp.length < 4) {
+      showToast("Code requis — Saisissez le code reçu par email/SMS.", "error");
+      return;
+    }
+    setBusy(true);
     try {
       await api.put("/auth/me", {
         full_name: `${firstName} ${lastName}`.trim(),
         address,
         city: city.trim() || undefined,
         country: country.trim() || undefined,
+        otp,
       });
       await refreshMe();
+      setShowProfileOtp(false);
       setMsgType("success");
       setMsg("Vos informations ont été enregistrées.");
     } catch (e: any) {
@@ -144,7 +167,7 @@ export default function PersonalInfo() {
       <View style={styles.notice}>
         <Ionicons name="information-circle" size={16} color={colors.primary.base} />
         <TText variant="caption" color={colors.primary.base} weight="semiBold" style={{ marginLeft: 8, flex: 1 }}>
-          La modification de l&apos;Email et du numéro de téléphone nécessite une nouvelle vérification.
+          Toute modification du profil est protégée par un code de vérification envoyé à vos coordonnées.
         </TText>
       </View>
 
@@ -213,6 +236,19 @@ export default function PersonalInfo() {
             <Button testID="pi-email-step2" title="Confirmer la modification" icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
           </>
         )}
+      </CenteredModal>
+
+      {/* Modal OTP profil — vérification avant enregistrement */}
+      <CenteredModal visible={showProfileOtp} onClose={() => setShowProfileOtp(false)}>
+        <TText variant="subtitle" weight="extraBold">Vérification de sécurité</TText>
+        <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
+          Saisissez le code à 6 chiffres envoyé à votre email et votre téléphone pour confirmer la modification de votre profil.
+        </TText>
+        <Input testID="pi-otp-profile" label="Code de vérification" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" maxLength={6} />
+        <Button testID="pi-otp-confirm" title="Confirmer la modification" icon="shield-checkmark" onPress={confirmSave} loading={busy} style={{ marginTop: 12 }} />
+        <TouchableOpacity onPress={save} disabled={busy} style={{ marginTop: 14, alignSelf: "center" }}>
+          <TText variant="caption" weight="bold" color={colors.primary.base}>Renvoyer le code</TText>
+        </TouchableOpacity>
       </CenteredModal>
 
       {/* Modal Phone change — centrée */}

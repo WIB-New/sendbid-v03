@@ -66,6 +66,9 @@ class UpdateMeIn(BaseModel):
     country: Optional[str] = None
     language: Optional[str] = None
     theme: Optional[str] = None  # "light" | "dark" | "system"
+    secondary_currency: Optional[str] = None
+    notifications_prefs: Optional[dict] = None
+    otp: Optional[str] = None  # requis si un champ d'identité est modifié
 
 class PhoneOtpIn(BaseModel):
     phone: str
