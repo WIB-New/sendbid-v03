@@ -106,7 +106,9 @@ export default function AddBeneficiary() {
           // du pays — le champ le préfixe déjà, sinon il s'affichait doublé.
           const digits = String(u.phone).replace(/\D/g, "");
           const dial = String((c as any)?.dial_code || (c as any)?.phone_prefix || "").replace(/\D/g, "");
-          setPhone(dial && digits.startsWith(dial) ? digits.slice(dial.length) : String(u.phone).replace(/^\+/, ""));
+          const national = dial && digits.startsWith(dial) ? digits.slice(dial.length) : String(u.phone).replace(/^\+/, "");
+          setPhone(national);
+          setMomoPhone(national); // même numéro pré-rempli pour le mode MoMo
         }
         if (u.city) setCity(u.city);
         showToast(`${u.full_name || "Utilisateur"} identifié via son SBTag`, "success");
@@ -218,12 +220,14 @@ export default function AddBeneficiary() {
         if (r?.data?.id) await AsyncStorage.setItem("last_ben_id", String(r.data.id));
         if (r?.data?.already_exists) {
           toast(`« ${firstName} ${lastName} » est déjà dans vos bénéficiaires — sélectionné à la place du doublon.`, "info");
-          router.back();
+          if (params.return_to || (params as any).auto === "1") router.back(); else router.replace("/beneficiaries" as any);
           return;
         }
       }
       toast(editId ? `Bénéficiaire « ${firstName} ${lastName} » mis à jour.` : `Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
-      router.back();
+      // Depuis la liste ou l'accueil → retour direct à la liste (jamais le
+      // formulaire vide). Depuis le flow transfert/scan → back vers l'écran appelant.
+      if (params.return_to || (params as any).auto === "1" || editId) router.back(); else router.replace("/beneficiaries" as any);
     } catch (e: any) {
       toast(apiError(e), "error");
     } finally { setBusy(false); }
