@@ -71,6 +71,7 @@ export default function PaymentMethods() {
   // Modal d'ajout Mobile Money (conservé)
   const [momoModalOpen, setMomoModalOpen] = useState(false);
   const [pplModalOpen, setPplModalOpen] = useState(false);
+  const [pplBusy, setPplBusy] = useState(false);
   const [pplEmail, setPplEmail] = useState("");
   const [pickedProvider, setPickedProvider] = useState<any>(null);
   const [momoName, setMomoName] = useState("");
@@ -97,6 +98,10 @@ export default function PaymentMethods() {
       return;
     }
     setMomoPinErr(null);
+    // Fermer la modale momo AVANT d'ouvrir PinGate : PinGate est un overlay
+    // absoluteFill qui s'affiche DERRIÈRE une Modal native encore ouverte
+    // → le clavier PIN était invisible sur Android (ajout momo bloqué).
+    setMomoModalOpen(false);
     setMomoPinModal(true);
   };
 
@@ -134,12 +139,15 @@ export default function PaymentMethods() {
   const submitPaypal = async () => {
     const email = pplEmail.trim();
     if (!/\S+@\S+\.\S+/.test(email)) { showAlert("Email invalide", "Saisissez une adresse PayPal valide."); return; }
+    if (pplBusy) return;
+    setPplBusy(true);
     try {
       await api.post("/payment-methods", { type: "paypal", label: "PayPal", email });
       setPplModalOpen(false);
       showToast("Compte PayPal ajouté.", "success");
       load();
     } catch (e: any) { showAlert("Erreur", e?.response?.data?.detail || "Impossible d'ajouter PayPal."); }
+    finally { setPplBusy(false); }
   };
 
   const remove = async (m: any) => {

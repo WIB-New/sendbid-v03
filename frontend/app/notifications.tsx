@@ -32,6 +32,7 @@ export default function Notifications() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -107,8 +108,11 @@ export default function Notifications() {
   };
 
   const readAll = async () => {
-    await api.post("/notifications/read-all");
-    load();
+    if (busy) return;
+    setBusy(true);
+    try { await api.post("/notifications/read-all"); load(); }
+    catch (e: any) { setLoadErr(e?.response?.data?.detail || "Erreur réseau — réessayez."); }
+    finally { setBusy(false); }
   };
 
   return (

@@ -169,7 +169,7 @@ export default function AgentFloat() {
       </ScrollView>
 
       {/* Modal Déclaration — centrée (safe-area + clavier) */}
-      <CenteredModal visible={showDeclare} onClose={() => setShowDeclare(false)} colors={paybidColors}>
+      <CenteredModal visible={showDeclare && pinMode === null} onClose={() => setShowDeclare(false)} colors={paybidColors}>
         <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Déclarer un approvisionnement</TText>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
           Vous venez de recevoir physiquement un nouvel approvisionnement en espèces.
@@ -180,7 +180,7 @@ export default function AgentFloat() {
       </CenteredModal>
 
       {/* Modal Settlement — centrée */}
-      <CenteredModal visible={showSettle} onClose={() => setShowSettle(false)} colors={paybidColors}>
+      <CenteredModal visible={showSettle && pinMode === null} onClose={() => setShowSettle(false)} colors={paybidColors}>
         <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Remise d&apos;excédent de cash</TText>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
           Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).

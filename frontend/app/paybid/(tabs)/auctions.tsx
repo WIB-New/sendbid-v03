@@ -228,7 +228,7 @@ export default function PaybidAuctions() {
         )}
       />
 
-      <CenteredModal visible={!!bidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
+      <CenteredModal visible={!!bidOpen && !pinBidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Offre de transfert</TText>
             {/* Infos complètes : bénéficiaire, ville/pays, montants */}
