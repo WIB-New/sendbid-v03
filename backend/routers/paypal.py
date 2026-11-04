@@ -170,6 +170,13 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         "counterparty": "PayPal", "note": f"Recharge PayPal #{payload.order_id[:8]}",
         "created_at": iso(now_utc()),
     })
+    try:
+        from routers.notifications import create_notification
+        await create_notification(
+            user["id"], "Recharge confirmée",
+            f"+{credit_amount:.2f} {wallet_ccy} crédités sur votre wallet via PayPal.", "wallet")
+    except Exception:
+        pass
     await db.paypal_orders.update_one(
         {"id": payload.order_id},
         {"$set": {"status": "CAPTURED", "captured_at": iso(now_utc())}},
