@@ -103,7 +103,10 @@ export function PinGate({
     // L'utilisateur n'a JAMAIS créé de PIN (ex : agent inscrit puis connecté
     // sans passer par l'étape create-pin) → afficher directement l'option
     // de création au lieu de lui demander un code qui n'existe pas.
-    if (useAuth.getState().user?.has_pin === false) {
+    const u = useAuth.getState().user;
+    // !== true : couvre has_pin=false ET has_pin absent (session stale)
+    // — sinon le pavé demande un PIN inexistant → blocage de l'agent.
+    if (u && (u as any).has_pin !== true) {
       setNoPin(true);
     }
     (async () => {
