@@ -134,7 +134,7 @@ export default function TransferStep2() {
           </View>
           <View style={styles.feeBox}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{feePercent == null ? "—" : `${(draft.send_amount * feePercent / 100).toFixed(2)} ${draft.send_currency || "EUR"}`}</TText>
+              Frais à payer : <TText weight="extraBold" color={colors.primary.base}>{feePercent == null ? "—" : `${(Number(draft.send_amount || 0) * Number(feePercent) / 100).toFixed(2)} ${draft.send_currency || "EUR"}`}</TText>
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
               Plus le % est élevé, plus les agents proposeront rapidement.

@@ -162,7 +162,7 @@ export default function Operations() {
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
-                {op.amount >= 0 ? "+" : ""}{op.amount.toFixed(2)} {op.currency}
+                {Number(op.amount || 0) >= 0 ? "+" : ""}{Number(op.amount || 0).toFixed(2)} {op.currency}
               </TText>
               <TText variant="label" color={colors.neutrals.textTertiary}>
                 {new Date(op.ts).toLocaleDateString("fr-FR")}

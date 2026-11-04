@@ -149,7 +149,7 @@ export default function AgentAssigned() {
                 <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
                   <Ionicons name="star" size={12} color="#F59E0B" />
                   <TText variant="label" weight="semiBold" style={{ marginLeft: 2 }}>
-                    {(b.agent_rating || 4.8).toFixed(1)}
+                    {Number(b.agent_rating || 4.8).toFixed(1)}
                   </TText>
                   <TText variant="label" color={colors.neutrals.textTertiary}> · </TText>
                   <Ionicons name="location-outline" size={11} color={colors.neutrals.textTertiary} />
@@ -166,7 +166,7 @@ export default function AgentAssigned() {
               </View>
               <View style={styles.feePill}>
                 <TText variant="caption" weight="extraBold" color={isAssigned ? "#065F46" : colors.primary.base}>
-                  {b.bid_fee_percent.toFixed(2)}%
+                  {Number(b.bid_fee_percent || 0).toFixed(2)}%
                 </TText>
               </View>
             </View>

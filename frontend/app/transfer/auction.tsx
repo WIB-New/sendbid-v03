@@ -418,7 +418,7 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
       </View>
 
       <View style={{ marginTop: 14, gap: 8 }}>
-        <Row label="Frais à payer" value={`${(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
+        <Row label="Frais à payer" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${Number(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
         <Row label="Agence" value={agent?.agency_name || "—"} icon="business-outline" />
         <Row label="Adresse" value={agent?.agency_address || "—"} icon="location-outline" />
         <Row label="Ville" value={`${agent?.city || ""}${agent?.country_code ? ` · ${agent.country_code}` : ""}`} icon="navigate-outline" />
@@ -476,7 +476,7 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const sendCcy = transfer?.send_currency || "EUR";
-  const fxRate = bid?.fx_rate || transfer?.fx_rate || 1;
+  const fxRate = Number(bid?.fx_rate || transfer?.fx_rate || 1) || 1;
   const receiveAmount = Number(transfer?.send_amount || 0) * fxRate;
   const feeAmount = (Number(transfer?.send_amount || 0) * Number(bid?.bid_fee_percent || 0)) / 100;
   const rating = Number(bid?.agent_rating || 4.5);
