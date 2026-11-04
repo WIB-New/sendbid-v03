@@ -98,6 +98,8 @@ export default function AddBeneficiary() {
         setFirstName(parts[0] || "");
         setLastName(parts.slice(1).join(" ") || "");
         if (u.phone) setPhone(u.phone);
+        if (u.email) setEmail(u.email);
+        if (u.address) setAddress(u.address);
         const c = corridors.find((x) => x.country_code === u.country);
         if (c) setCountry(c);
         if (u.city) setCity(u.city);

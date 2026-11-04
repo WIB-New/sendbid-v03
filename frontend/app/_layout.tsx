@@ -53,6 +53,7 @@ import { ThemeProvider } from "../src/themeContext";
 import VerificationReminder from "../src/components/VerificationReminder";
 import { ToastProvider } from "../src/components/Toast";
 import AppLockGate from "../src/components/AppLockGate";
+import NotifWatcher from "../src/components/NotifWatcher";
 
 export default function RootLayout() {
   const colors = useThemedColors();
@@ -278,6 +279,7 @@ export default function RootLayout() {
             apparaître (pas de bouclier flottant, pas d'AppLockGate). Spec item 1. */}
         {user && (user as any).has_pin !== false ? <VerificationReminder /> : null}
         {user && (user as any).has_pin !== false ? <AppLockGate /> : null}
+        {user ? <NotifWatcher /> : null}
       </ThemeProvider>
     </SafeAreaProvider>
   );

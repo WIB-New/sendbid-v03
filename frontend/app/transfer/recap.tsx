@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity, InteractionManager } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -98,13 +98,13 @@ export default function TransferStep3() {
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
       // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
       useDraft.getState().clear();
-      // Navigation différée : router.replace pendant le teardown de la
-      // Modal PinGate fermait brutalement l'app sur Android (crash natif).
-      // On attend que la modale soit démontée avant de naviguer.
+      // Navigation sûre : un setTimeout fixe laissait le crash quand
+      // l'animation de fermeture de la Modal dépassait le délai. On attend
+      // la fin RÉELLE des animations/interactions avant de naviguer.
       const tid = confirmed.data.id;
-      setTimeout(() => {
+      InteractionManager.runAfterInteractions(() => {
         router.replace({ pathname: "/transfer/success", params: { transfer_id: tid } });
-      }, 350);
+      });
       // Fire-and-forget — la navigation ne doit plus attendre le refresh
       // du wallet (c'était la cause du spinner PIN qui tournait après succès).
       refreshMe();
