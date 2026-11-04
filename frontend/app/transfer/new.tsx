@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput, InteractionManager } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -646,7 +646,7 @@ export default function TransferStep1() {
             {beneficiaries.length === 0 ? (
               <View style={{ padding: spacing.lg, alignItems: "center" }}>
                 <TText color={colors.neutrals.textSecondary}>Aucun bénéficiaire enregistré</TText>
-                <Button title="Ajouter" variant="outline" style={{ marginTop: 12 }} onPress={() => { setShowBenSelect(false); router.push("/beneficiaries"); }} />
+                <Button title="Ajouter" variant="outline" style={{ marginTop: 12 }} onPress={() => { setShowBenSelect(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries")); }} />
               </View>
             ) : (
               <FlatList

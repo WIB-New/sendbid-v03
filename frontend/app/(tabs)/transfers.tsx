@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useMemo } from "react";
-import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } from "react-native";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal, InteractionManager } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
@@ -212,12 +212,12 @@ export default function Transfers() {
       <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
         <TouchableOpacity style={styles.menuOverlay} activeOpacity={1} onPress={() => setShowMenu(false)}>
           <View style={styles.menu}>
-            <MenuItem icon="search-outline" label="Vérifier un transfert" onPress={() => { setShowMenu(false); router.push("/verify-transfer" as any); }} />
-            <MenuItem icon="document-text-outline" label="Mes reçus" onPress={() => { setShowMenu(false); router.push("/receipts" as any); }} />
-            <MenuItem icon="warning-outline" label="Déclarer un litige" onPress={() => { setShowMenu(false); router.push("/disputes/new" as any); }} />
-            <MenuItem icon="speedometer-outline" label="Mes limites" onPress={() => { setShowMenu(false); router.push("/limits" as any); }} />
-            <MenuItem icon="people-outline" label="Mes bénéficiaires" onPress={() => { setShowMenu(false); router.push("/beneficiaries" as any); }} />
-            <MenuItem icon="card-outline" label={t("services.paymentMethods")} onPress={() => { setShowMenu(false); router.push("/payment-methods" as any); }} />
+            <MenuItem icon="search-outline" label="Vérifier un transfert" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/verify-transfer" as any)); }} />
+            <MenuItem icon="document-text-outline" label="Mes reçus" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/receipts" as any)); }} />
+            <MenuItem icon="warning-outline" label="Déclarer un litige" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/disputes/new" as any)); }} />
+            <MenuItem icon="speedometer-outline" label="Mes limites" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/limits" as any)); }} />
+            <MenuItem icon="people-outline" label="Mes bénéficiaires" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries" as any)); }} />
+            <MenuItem icon="card-outline" label={t("services.paymentMethods")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/payment-methods" as any)); }} />
           </View>
         </TouchableOpacity>
       </Modal>

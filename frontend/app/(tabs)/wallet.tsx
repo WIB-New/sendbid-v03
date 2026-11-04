@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
@@ -161,7 +161,8 @@ export default function WalletTab() {
                 {amt > 0 ? "+" : ""}{amt.toFixed(2)} {wallet?.currency || "EUR"}
               </TText>
             </TouchableOpacity>
-          );})}
+            );
+          })}
         </View>
 
         {/* Voir tout / Réduire */}
@@ -179,9 +180,9 @@ export default function WalletTab() {
       <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.menuOverlay} onPress={() => setShowMenu(false)}>
           <View style={styles.menuCard}>
-            <MenuRow icon="people-circle-outline" label="Mes contacts" onPress={() => { setShowMenu(false); router.push("/contacts" as any); }} />
-            <MenuRow icon="speedometer-outline" label="Mes plafonds" onPress={() => { setShowMenu(false); router.push("/payment-caps" as any); }} />
-            <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); router.push("/support" as any); }} last />
+            <MenuRow icon="people-circle-outline" label="Mes contacts" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/contacts" as any)); }} />
+            <MenuRow icon="speedometer-outline" label="Mes plafonds" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/payment-caps" as any)); }} />
+            <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/support" as any)); }} last />
           </View>
         </TouchableOpacity>
       </Modal>
