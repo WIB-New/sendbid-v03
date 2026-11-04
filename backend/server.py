@@ -173,8 +173,8 @@ async def _ensure_indexes():
     specs = [
         # auth / identité — lu à CHAQUE requête via get_current_user
         ("users", [("id", 1)], {"unique": True}),
-        ("users", [("email", 1)], {}),
-        ("users", [("phone", 1)], {}),
+        ("users", [("email", 1)], {"unique": True}),
+        ("users", [("phone", 1)], {"unique": True}),
         # wallet + ledger
         ("wallets", [("user_id", 1)], {"unique": True}),
         ("wallet_tx", [("user_id", 1), ("created_at", -1)], {}),
@@ -195,7 +195,10 @@ async def _ensure_indexes():
         ("bids", [("transfer_id", 1), ("created_at", -1)], {}),
         ("bids", [("agent_id", 1)], {}),
         # agents — zone géographique pour le ciblage des enchères
-        ("agents", [("user_id", 1)], {"unique": True}),
+        # user_id partiellement unique : la base contient des docs legacy
+        # avec user_id=null — un unique strict échouerait (E11000). Le
+        # filtre partiel n'indexe que les valeurs réelles.
+        ("agents", [("user_id", 1)], {"unique": True, "partialFilterExpression": {"user_id": {"$type": "string"}}}),
         ("agents", [("city", 1), ("country", 1)], {}),
         # anti-rejeu QR — lookup par token
         ("used_qr_tokens", [("token", 1)], {"unique": True}),
