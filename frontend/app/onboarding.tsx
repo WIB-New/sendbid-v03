@@ -9,8 +9,9 @@ import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { t, useLocale } from "../src/i18n";
 type Badge = {
-  label: string;
+  labelKey: string;
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
   pos: { top?: number; left?: number; right?: number; bottom?: number };
@@ -18,8 +19,8 @@ type Badge = {
 
 type Step = {
   key: string;
-  title: string;
-  desc: string;
+  titleKey: string;
+  descKey: string;
   heroImage: string;
   heroGradient: [string, string, string];
   badges: Badge[];
@@ -29,52 +30,52 @@ type Step = {
 const STEPS: Step[] = [
   {
     key: "s1",
-    title: "Envoyez partout dans le monde",
-    desc: "Transférez de l'argent dans 250 pays en quelques secondes, depuis votre mobile, avec les meilleurs taux.",
+    titleKey: "ob.s1Title",
+    descKey: "ob.s1Desc",
     heroImage: "https://images.pexels.com/photos/6631421/pexels-photo-6631421.jpeg",
     heroGradient: [colors.primary.base, colors.primary.dark, "#04d46f"],
     badges: [
-      { label: "250 pays", icon: "planet", color: "#04d46f", pos: { top: 6, right: -6 } },
-      { label: "Instantané", icon: "flash", color: colors.status.pending, pos: { bottom: 18, left: -10 } },
-      { label: "Meilleurs taux", icon: "trending-up", color: colors.accent.dark, pos: { top: "46%" as any, right: -16 } },
+      { labelKey: "ob.b250", icon: "planet", color: "#04d46f", pos: { top: 6, right: -6 } },
+      { labelKey: "ob.bInstant", icon: "flash", color: colors.status.pending, pos: { bottom: 18, left: -10 } },
+      { labelKey: "ob.bRates", icon: "trending-up", color: colors.accent.dark, pos: { top: "46%" as any, right: -16 } },
     ],
   },
   {
     key: "s2",
-    title: "Cash, virement ou mobile",
-    desc: "Choisissez librement le mode de remise : espèces, virement bancaire ou mobile.",
+    titleKey: "ob.s2Title",
+    descKey: "ob.s2Desc",
     heroImage: "https://images.pexels.com/photos/545065/pexels-photo-545065.jpeg",
     heroGradient: [colors.accent.dark, "#04d46f", colors.primary.base],
     badges: [
-      { label: "Cash", icon: "cash", color: "#04d46f", pos: { top: 10, left: -8 } },
-      { label: "Mobile Money", icon: "phone-portrait", color: "#F97316", pos: { top: "40%" as any, right: -14 } },
-      { label: "Virement", icon: "business", color: colors.primary.base, pos: { bottom: 10, left: "40%" as any } },
+      { labelKey: "ob.bCash", icon: "cash", color: "#04d46f", pos: { top: 10, left: -8 } },
+      { labelKey: "ob.bMomo", icon: "phone-portrait", color: "#F97316", pos: { top: "40%" as any, right: -14 } },
+      { labelKey: "ob.bWire", icon: "business", color: colors.primary.base, pos: { bottom: 10, left: "40%" as any } },
     ],
   },
   {
     key: "s3",
-    title: "Votre argent est protégé",
-    desc: "Code PIN à 6 chiffres, biométrie, KYC vérifié, chiffrement AES-256, traçabilité, conformité AML/RGPD.",
+    titleKey: "ob.s3Title",
+    descKey: "ob.s3Desc",
     heroImage: "https://images.unsplash.com/photo-1660732106134-f3009a1e90ea",
     heroGradient: ["#011645", colors.primary.base, colors.primary.dark],
     badges: [
-      { label: "PIN", icon: "keypad", color: "#04d46f", pos: { top: 8, left: -6 } },
-      { label: "KYC", icon: "ribbon", color: colors.primary.base, pos: { top: 8, right: -6 } },
-      { label: "AML", icon: "checkmark-done-circle", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
-      { label: "RGPD", icon: "lock-closed", color: colors.accent.dark, pos: { top: "50%" as any, right: -14 } },
-      { label: "Biométrie", icon: "finger-print", color: "#EC4899", pos: { bottom: 12, left: "42%" as any } },
+      { labelKey: "ob.bPin", icon: "keypad", color: "#04d46f", pos: { top: 8, left: -6 } },
+      { labelKey: "ob.bKyc", icon: "ribbon", color: colors.primary.base, pos: { top: 8, right: -6 } },
+      { labelKey: "ob.bAml", icon: "checkmark-done-circle", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
+      { labelKey: "ob.bRgpd", icon: "lock-closed", color: colors.accent.dark, pos: { top: "50%" as any, right: -14 } },
+      { labelKey: "ob.bBio", icon: "finger-print", color: "#EC4899", pos: { bottom: 12, left: "42%" as any } },
     ],
   },
   {
     key: "s4",
-    title: "Enchères agents en temps réel",
-    desc: "Recevez les meilleures offres de nos agents en moins de 5 minutes. Le client choisit toujours le meilleur taux.",
+    titleKey: "ob.s4Title",
+    descKey: "ob.s4Desc",
     heroImage: "https://images.pexels.com/photos/12960362/pexels-photo-12960362.jpeg",
     heroGradient: [colors.primary.base, "#04d46f", colors.accent.dark],
     badges: [
-      { label: "5 tours", icon: "repeat", color: "#04d46f", pos: { top: 8, right: -6 } },
-      { label: "60s", icon: "timer", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
-      { label: "Live", icon: "radio", color: colors.status.error, pos: { bottom: 14, right: -8 } },
+      { labelKey: "ob.bRounds", icon: "repeat", color: "#04d46f", pos: { top: 8, right: -6 } },
+      { labelKey: "ob.b60", icon: "timer", color: colors.status.pending, pos: { top: "50%" as any, left: -14 } },
+      { labelKey: "ob.bLive", icon: "radio", color: colors.status.error, pos: { bottom: 14, right: -8 } },
     ],
   },
 ];
@@ -89,6 +90,7 @@ try {
 } catch {}
 
 export default function Onboarding() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -124,7 +126,7 @@ export default function Onboarding() {
           </View>
           <TouchableOpacity testID="onboarding-skip" onPress={() => router.replace("/welcome")}>
             <TText variant="caption" weight="semiBold" color="rgba(255,255,255,0.7)">
-              Ignorer
+              {t("common.skip")}
             </TText>
           </TouchableOpacity>
         </View>
@@ -159,7 +161,7 @@ export default function Onboarding() {
             {/* Floating badges */}
             {cur.badges.map((b) => (
               <View
-                key={b.label}
+                key={b.labelKey}
                 style={[
                   styles.badge,
                   { backgroundColor: colors.neutrals.surface, borderColor: b.color, ...b.pos },
@@ -167,27 +169,27 @@ export default function Onboarding() {
               >
                 <Ionicons name={b.icon} size={12} color={b.color} />
                 <TText variant="label" weight="extraBold" style={{ marginLeft: 4, color: b.color }}>
-                  {b.label}
+                  {t(b.labelKey)}
                 </TText>
               </View>
             ))}
           </View>
 
           <TText variant="title" weight="extraBold" color="white" align="center" style={styles.title}>
-            {cur.title}
+            {t(cur.titleKey)}
           </TText>
           <TText variant="body" color="rgba(255,255,255,0.82)" align="center" style={styles.desc}>
-            {cur.desc}
+            {t(cur.descKey)}
           </TText>
         </View>
 
         <View style={styles.cta}>
           {!last ? (
-            <Button testID={`onboarding-next-${step}`} title="Suivant" onPress={next} icon="arrow-forward" style={styles.greenBtn} />
+            <Button testID={`onboarding-next-${step}`} title={t("common.next")} onPress={next} icon="arrow-forward" style={styles.greenBtn} />
           ) : (
             <Button
               testID={`onboarding-next-${step}`}
-              title="Ouvrir SENDBID"
+              title={t("ob.openApp")}
               onPress={next}
               icon="rocket"
               style={styles.greenBtn}
@@ -195,7 +197,7 @@ export default function Onboarding() {
           )}
           <Pressable onPress={() => setStep((s) => Math.max(0, s - 1))} style={styles.backRow} disabled={step === 0}>
             <TText variant="caption" color={step === 0 ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.75)"} weight="semiBold" align="center">
-              {step > 0 ? "Précédent" : " "}
+              {step > 0 ? t("ob.previous") : " "}
             </TText>
           </Pressable>
         </View>

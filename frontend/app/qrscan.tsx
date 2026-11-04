@@ -20,10 +20,12 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { spacing, radii } from "../src/theme";
+import { t, useLocale } from "../src/i18n";
 
 const PAY_LINK_RE = /https?:\/\/sendbid\.app\/pay\/([A-Z0-9]{4,12})/i;
 
 export default function QRScanScreen() {
+  useLocale((st) => st.locale);
   const router = useRouter();
   const [perm, requestPerm] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
@@ -54,12 +56,12 @@ export default function QRScanScreen() {
         <View style={styles.centerBox}>
           <Ionicons name="laptop-outline" size={64} color="rgba(255,255,255,0.6)" />
           <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 16 }}>
-            Scanner indisponible sur le web
+            {t("qrscan.webTitle")}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.7)" align="center" style={{ marginTop: 8, maxWidth: 280 }}>
-            Le scan QR utilise la caméra de votre téléphone — ouvrez Sendbid sur mobile pour l&apos;utiliser, ou saisissez le code manuellement.
+            {t("qrscan.webDesc")}
           </TText>
-          <Button title="Saisir un SBTag" icon="keypad" onPress={() => router.replace("/wallet/p2p" as any)} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
+          <Button title={t("qrscan.enterSbtag")} icon="keypad" onPress={() => router.replace("/wallet/p2p" as any)} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
         </View>
       </SafeAreaView>
     );
@@ -70,7 +72,7 @@ export default function QRScanScreen() {
       <SafeAreaView style={styles.bg}>
         <Header onBack={() => router.back()} />
         <View style={styles.centerBox}>
-          <TText color="white">Initialisation de la caméra…</TText>
+          <TText color="white">{t("qrscan.cameraInit")}</TText>
         </View>
       </SafeAreaView>
     );
@@ -83,18 +85,18 @@ export default function QRScanScreen() {
         <View style={styles.centerBox}>
           <Ionicons name="camera-outline" size={64} color="rgba(255,255,255,0.6)" />
           <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 16 }}>
-            Autoriser la caméra
+            {t("qrscan.allowCamera")}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.7)" align="center" style={{ marginTop: 8, maxWidth: 300 }}>
-            Sendbid utilise la caméra pour scanner les QR codes SBTag de vos contacts et payer en un geste.
+            {t("qrscan.cameraDesc")}
           </TText>
           {perm.canAskAgain ? (
-            <Button title="Autoriser la caméra" icon="camera" onPress={requestPerm} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
+            <Button title={t("qrscan.allowCamera")} icon="camera" onPress={requestPerm} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
           ) : (
-            <Button title="Ouvrir les paramètres" icon="settings" onPress={() => Linking.openSettings()} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
+            <Button title={t("qrscan.openSettings")} icon="settings" onPress={() => Linking.openSettings()} style={{ marginTop: 24, backgroundColor: "white" }} textColor="#022a6b" />
           )}
           <TouchableOpacity onPress={() => router.replace("/verify-transfer" as any)} style={{ marginTop: 18 }}>
-            <TText variant="caption" weight="bold" color="white">Saisir le code manuellement</TText>
+            <TText variant="caption" weight="bold" color="white">{t("qrscan.manualEntry")}</TText>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -114,11 +116,11 @@ export default function QRScanScreen() {
         <View style={styles.frameWrap}>
           <View style={styles.frame} />
           <TText variant="caption" weight="bold" color="white" align="center" style={{ marginTop: 18, textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 }}>
-            Pointez la caméra vers un QR SBTag
+            {t("qrscan.pointCamera")}
           </TText>
         </View>
         <View style={{ padding: 24 }}>
-          <Button title="Saisir le code manuellement" icon="keypad" variant="outline" onPress={() => router.replace("/verify-transfer" as any)} style={{ borderColor: "white" }} textColor="white" />
+          <Button title={t("qrscan.manualEntry")} icon="keypad" variant="outline" onPress={() => router.replace("/verify-transfer" as any)} style={{ borderColor: "white" }} textColor="white" />
         </View>
       </SafeAreaView>
     </View>
@@ -131,7 +133,7 @@ function Header({ onBack, onWhite }: { onBack: () => void; onWhite?: boolean }) 
       <TouchableOpacity onPress={onBack} style={[styles.iconBtn, onWhite && { backgroundColor: "rgba(0,0,0,0.45)" }]}>
         <Ionicons name="chevron-back" size={22} color="white" />
       </TouchableOpacity>
-      <TText weight="extraBold" color="white">Scanner un SBTag</TText>
+      <TText weight="extraBold" color="white">{t("qrscan.title")}</TText>
       <View style={styles.iconBtn} />
     </View>
   );

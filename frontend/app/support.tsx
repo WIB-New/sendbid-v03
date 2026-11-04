@@ -7,26 +7,28 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { t, useLocale } from "../src/i18n";
 // Support / FAQ v4.0 — "40 Support FAQ" : 3 quick buttons + filters + accordion + search
 const FAQ = [
-  { cat: "Transferts", q: "Combien de temps dure un transfert ?", a: "Le retrait se fait en agence, selon les disponibilités du réseau PAYBID." },
-  { cat: "Transferts", q: "Que se passe-t-il si le bénéficiaire n'a pas de compte ?", a: "Il recevra un email/WhatsApp avec un code de retrait à présenter à l'agent." },
-  { cat: "Transferts", q: "Puis-je annuler un transfert ?", a: "Oui, tant qu'aucun agent n'a été assigné. Après, ouvrez un litige." },
-  { cat: "Paiement", q: "Quels moyens de paiement acceptez-vous ?", a: "Carte bancaire, Orange Money, Wave, MTN, virement." },
-  { cat: "Paiement", q: "Les frais sont-ils inclus dans le taux ?", a: "Non, nos frais sont affichés séparément. Taux de change réel sans marge." },
-  { cat: "Compte", q: "Comment passer au KYC Tier 2 ?", a: "Profil → KYC → Passer au Gold. Vérification Didit en 3 minutes." },
-  { cat: "Compte", q: "Comment activer la biométrie ?", a: "Paramètres → Sécurité → Connexion biométrique." },
+  { cat: "transfers", qKey: "faq.q1", aKey: "faq.a1" },
+  { cat: "transfers", qKey: "faq.q2", aKey: "faq.a2" },
+  { cat: "transfers", qKey: "faq.q3", aKey: "faq.a3" },
+  { cat: "payment", qKey: "faq.q4", aKey: "faq.a4" },
+  { cat: "payment", qKey: "faq.q5", aKey: "faq.a5" },
+  { cat: "account", qKey: "faq.q6", aKey: "faq.a6" },
+  { cat: "account", qKey: "faq.q7", aKey: "faq.a7" },
 ];
-const CATS = ["Tous", "Transferts", "Paiement", "Compte"];
+const CATS = ["all", "transfers", "payment", "account"];
 
 export default function Support() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
-  const [cat, setCat] = useState("Tous");
+  const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<number | null>(null);
 
-  const filtered = FAQ.filter((f) => (cat === "Tous" || f.cat === cat) && (!query || f.q.toLowerCase().includes(query.toLowerCase())));
+  const filtered = FAQ.filter((f) => (cat === "all" || f.cat === cat) && (!query || t(f.qKey).toLowerCase().includes(query.toLowerCase())));
 
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
@@ -36,7 +38,7 @@ export default function Support() {
             <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Aide et support</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("hubs.helpTitle")}</TText>
             <TouchableOpacity onPress={() => router.push("/contact" as any)} style={styles.iconBtn}>
               <Ionicons name="headset" size={18} color="white" />
             </TouchableOpacity>
@@ -44,7 +46,7 @@ export default function Support() {
           <View style={styles.searchBox}>
             <Ionicons name="search-outline" size={18} color="rgba(255,255,255,0.6)" />
             <TextInput
-              placeholder="Rechercher une question…"
+              placeholder={t("support.search")}
               placeholderTextColor="rgba(255,255,255,0.5)"
               value={query} onChangeText={setQuery}
               style={styles.searchInput}
@@ -57,7 +59,7 @@ export default function Support() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 4 }}>
           {CATS.map((c) => (
             <TouchableOpacity key={c} testID={`cat-${c}`} onPress={() => setCat(c)} style={[styles.chip, cat === c && styles.chipActive]}>
-              <TText variant="caption" weight="extraBold" color={cat === c ? "white" : colors.neutrals.textPrimary}>{c}</TText>
+              <TText variant="caption" weight="extraBold" color={cat === c ? "white" : colors.neutrals.textPrimary}>{t(`supportCats.${c}`)}</TText>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -66,8 +68,8 @@ export default function Support() {
           {filtered.map((f, i) => (
             <TouchableOpacity key={i} testID={`faq-${i}`} onPress={() => setOpen(open === i ? null : i)} style={[styles.faqRow, i < filtered.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }]}>
               <View style={{ flex: 1 }}>
-                <TText variant="body" weight="extraBold">{f.q}</TText>
-                {open === i ? (<TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6, lineHeight: 18 }}>{f.a}</TText>) : null}
+                <TText variant="body" weight="extraBold">{t(f.qKey)}</TText>
+                {open === i ? (<TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6, lineHeight: 18 }}>{t(f.aKey)}</TText>) : null}
               </View>
               <Ionicons name={open === i ? "chevron-up" : "chevron-down"} size={18} color={colors.neutrals.textTertiary} />
             </TouchableOpacity>
@@ -75,7 +77,7 @@ export default function Support() {
           {filtered.length === 0 ? (
             <View style={{ padding: spacing.lg, alignItems: "center" }}>
               <Ionicons name="help-circle-outline" size={28} color={colors.neutrals.textTertiary} />
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun résultat</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("support.noResults")}</TText>
             </View>
           ) : null}
         </View>

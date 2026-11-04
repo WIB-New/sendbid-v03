@@ -8,28 +8,28 @@ import { Card } from "../src/components/Card";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 const DOCS = [
-  { name: "Conditions générales", icon: "document-text-outline" },
-  { name: "Politique de confidentialité", icon: "shield-checkmark-outline" },
-  { name: "Mentions légales", icon: "library-outline" },
-  { name: "Politique de remboursement", icon: "return-down-back-outline" },
-  { name: "Charte AML-CFT", icon: "lock-closed-outline" },
+  { nameKey: "docs.terms", icon: "document-text-outline" },
+  { nameKey: "docs.privacy", icon: "shield-checkmark-outline" },
+  { nameKey: "docs.legal", icon: "library-outline" },
+  { nameKey: "docs.refund", icon: "return-down-back-outline" },
+  { nameKey: "docs.aml", icon: "lock-closed-outline" },
 ];
 
 export default function Documents() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   return (
-    <Screen title="Documents" back>
+    <Screen title={t("docs.title")} back>
       <Card>
         <TText variant="caption" color={colors.neutrals.textSecondary}>
-          Téléchargez vos documents légaux et reçus depuis l&apos;écran de chaque transfert.
+          {t("docs.intro")}
         </TText>
       </Card>
       <View style={{ marginTop: spacing.md }}>
         {DOCS.map((d) => (
-          <TouchableOpacity key={d.name} style={styles.row}>
+          <TouchableOpacity key={d.nameKey} style={styles.row}>
             <View style={styles.icon}><Ionicons name={d.icon as any} size={20} color={colors.primary.base} /></View>
-            <TText weight="semiBold" style={{ flex: 1, marginLeft: 12 }}>{d.name}</TText>
+            <TText weight="semiBold" style={{ flex: 1, marginLeft: 12 }}>{t(d.nameKey)}</TText>
             <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
           </TouchableOpacity>
         ))}

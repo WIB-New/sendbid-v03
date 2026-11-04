@@ -35,7 +35,7 @@ export default function AgentAssigned() {
   const colors = useThemedColors();
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
   const router = useRouter();
-  const [t, setT] = useState<any>(null);
+  const [transfer, setTransfer] = useState<any>(null);
   const [bids, setBids] = useState<Bid[]>([]);
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -45,7 +45,7 @@ export default function AgentAssigned() {
         api.get(`/transfers/${transfer_id}`),
         api.get(`/transfers/${transfer_id}/bids`),
       ]);
-      setT(t1.data);
+      setTransfer(t1.data);
       setBids(t2.data || []);
     } catch {}
   };
@@ -62,9 +62,9 @@ export default function AgentAssigned() {
     return () => loop.stop();
   }, [pulse]);
 
-  if (!t) return null;
-  const a = t.agent_snapshot || {};
-  const assignedId = t.agent_id;
+  if (!transfer) return null;
+  const a = transfer.agent_snapshot || {};
+  const assignedId = transfer.agent_id;
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   const ringOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.1] });
 
@@ -83,7 +83,7 @@ export default function AgentAssigned() {
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Prise en charge de votre transfert</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("agentAssigned.title")}</TText>
             <View style={{ width: 36 }} />
           </View>
           <View style={styles.heroBody}>
@@ -95,12 +95,12 @@ export default function AgentAssigned() {
               </View>
             </View>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-              {assignedId ? "Agent assigné !" : "Recherche de payeurs…"}
+              {assignedId ? t("agentAssigned.assigned") : t("agentAssigned.searching")}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.8)" align="center">
               {assignedId
-                ? `${a.full_name || "Agent"} prend votre transfert en charge`
-                : `${bids.length} offre${bids.length > 1 ? "s" : ""} reçue${bids.length > 1 ? "s" : ""} — meilleure offre en cours`}
+                ? t("agentAssigned.takesOver", { name: a.full_name || t("agentAssigned.agentFallback") })
+                : t("agentAssigned.offers", { count: bids.length })}
             </TText>
           </View>
         </SafeAreaView>
@@ -108,14 +108,14 @@ export default function AgentAssigned() {
 
       <ScrollView style={styles.card} contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 1, marginBottom: 12 }}>
-          INFORMATIONS DE L&apos;AGENT
+          {t("agentAssigned.infoTitle")}
         </TText>
 
         {sortedBids.length === 0 ? (
           <View style={styles.emptyBox}>
             <Ionicons name="hourglass-outline" size={28} color={colors.neutrals.textTertiary} />
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>
-              En attente de l&apos;agent assigné…
+              {t("agentAssigned.waiting")}
             </TText>
           </View>
         ) : null}
@@ -129,7 +129,7 @@ export default function AgentAssigned() {
                 <View style={styles.assignedRibbon}>
                   <Ionicons name="checkmark-circle" size={12} color="white" />
                   <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4, letterSpacing: 1 }}>
-                    ASSIGNÉ
+                    {t("agentAssigned.badge")}
                   </TText>
                 </View>
               ) : null}
@@ -139,11 +139,11 @@ export default function AgentAssigned() {
                 </TText>
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="extraBold">{b.agent_profile_id || b.agent_id?.slice(0, 8) || "Agent"}</TText>
+                <TText variant="body" weight="extraBold">{b.agent_profile_id || b.agent_id?.slice(0, 8) || t("agentAssigned.agentFallback")}</TText>
                 <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
                   <Ionicons name="business-outline" size={11} color={colors.neutrals.textSecondary} />
                   <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 3 }}>
-                    {b.agent_company || b.agent_name || "Agence"}
+                    {b.agent_company || b.agent_name || t("agentAssigned.agencyFallback")}
                   </TText>
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
@@ -160,7 +160,7 @@ export default function AgentAssigned() {
                 <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
                   <Ionicons name="time-outline" size={11} color={colors.neutrals.textSecondary} />
                   <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 2 }}>
-                    ETA {b.eta_minutes || 30} min · {b.agent_transfers_count || 0} transferts
+                    ETA {b.eta_minutes || 30} min · {b.agent_transfers_count || 0} {t("agentAssigned.transfersSuffix")}
                   </TText>
                 </View>
               </View>
@@ -179,13 +179,13 @@ export default function AgentAssigned() {
         <View style={{ gap: 12, marginTop: spacing.lg }}>
           <Button
             testID="track-live"
-            title="Suivre en direct"
+            title={t("agentAssigned.trackLive")}
             icon="navigate"
             onPress={() => router.replace({ pathname: "/transfer/[id]", params: { id: transfer_id! } })}
           />
           <Button
             testID="track-chat"
-            title="Chat avec l'agent"
+            title={t("agentAssigned.chatAgent")}
             icon="chatbubbles-outline"
             variant="outline"
             onPress={() => router.push(`/chat/${transfer_id}` as any)}

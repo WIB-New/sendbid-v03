@@ -10,11 +10,11 @@ import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-const MODES: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { key: "drive", label: "Voiture", icon: "car-outline" },
-  { key: "walk", label: "À pied", icon: "walk-outline" },
-  { key: "transit", label: "Transports", icon: "bus-outline" },
-  { key: "bike", label: "Vélo", icon: "bicycle-outline" },
+const MODES: { key: string; labelKey: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: "drive", labelKey: "transferMap.modes.drive", icon: "car-outline" },
+  { key: "walk", labelKey: "transferMap.modes.walk", icon: "walk-outline" },
+  { key: "transit", labelKey: "transferMap.modes.transit", icon: "bus-outline" },
+  { key: "bike", labelKey: "transferMap.modes.bike", icon: "bicycle-outline" },
 ];
 
 type RouteData = {
@@ -35,14 +35,14 @@ export default function MapScreen() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const { transfer_id } = useLocalSearchParams<{ transfer_id: string }>();
-  const [t, setT] = useState<any>(null);
+  const [transfer, setTransfer] = useState<any>(null);
   const [mode, setMode] = useState("drive");
   const [route, setRoute] = useState<RouteData | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!transfer_id) return;
-    api.get(`/transfers/${transfer_id}`).then((r) => setT(r.data)).catch(() => {});
+    api.get(`/transfers/${transfer_id}`).then((r) => setTransfer(r.data)).catch(() => {});
   }, [transfer_id]);
 
   useEffect(() => {
@@ -67,13 +67,13 @@ export default function MapScreen() {
   };
 
   return (
-    <Screen title="Itinéraire vers l'agence" back hero>
+    <Screen title={t("transferMap.title")} back hero>
       <View style={styles.mapBox}>
         {loading ? (
           <View style={styles.fallback}>
             <ActivityIndicator color={colors.primary.base} />
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>
-              Calcul de l&apos;itinéraire…
+              {t("transferMap.calculating")}
             </TText>
           </View>
         ) : route?.embed_url && !route?.stub ? (
@@ -90,10 +90,10 @@ export default function MapScreen() {
             <Ionicons name="map" size={64} color={colors.primary.base} />
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
               {route?.stub_reason === "no_agent_assigned"
-                ? "En attente d'attribution d'un agent…"
+                ? t("transferMap.waitingAgent")
                 : route?.stub_reason === "non_vip_transfer"
-                ? "Carte indisponible — ce transfert est en mode classique. Le bénéficiaire se rend en agence avec son code de retrait."
-                : "Aperçu indisponible — itinéraire estimé localement"}
+                ? t("transferMap.noVip")
+                : t("transferMap.unavailable")}
             </TText>
           </View>
         )}
@@ -117,22 +117,22 @@ export default function MapScreen() {
         </View>
       ) : null}
 
-      {(t?.agent_snapshot || route?.agent) ? (
+      {(transfer?.agent_snapshot || route?.agent) ? (
         <View style={styles.agentBox}>
           <View style={styles.row}>
             <Ionicons name="storefront-outline" size={18} color={colors.primary.base} />
             <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>
-              Agence {(t?.agent_snapshot?.full_name) || route?.agent?.full_name}
+              {t("transferMap.agency")} {(transfer?.agent_snapshot?.full_name) || route?.agent?.full_name}
             </TText>
           </View>
           <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
-            {(t?.agent_snapshot?.city) || route?.agent?.city} • Ouverte 8h-20h
+            {(transfer?.agent_snapshot?.city) || route?.agent?.city} • {t("transferMap.hours")}
           </TText>
         </View>
       ) : null}
 
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 8 }}>
-        Mode de transport
+        {t("transferMap.transportMode")}
       </TText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {MODES.map((m) => (
@@ -144,14 +144,14 @@ export default function MapScreen() {
           >
             <Ionicons name={m.icon} size={20} color={mode === m.key ? "white" : colors.primary.base} />
             <TText variant="caption" weight="bold" color={mode === m.key ? "white" : colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>
-              {m.label}
+              {t(m.labelKey)}
             </TText>
           </TouchableOpacity>
         ))}
       </View>
 
       <Button
-        title="Ouvrir dans Plans"
+        title={t("transferMap.openInMaps")}
         icon="navigate"
         style={{ marginTop: spacing.lg }}
         onPress={openExternalNav}

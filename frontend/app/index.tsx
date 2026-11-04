@@ -7,12 +7,14 @@ import { SendBidLogo } from "../src/components/Logo";
 import { colors, spacing } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { useAuth } from "../src/store";
+import { t, useLocale } from "../src/i18n";
 
 /**
  * Splash v4.0 — Dark navy gradient + diamond logo + "SENDBID" +
  * slogan italique "Transférez. Simplement." + 3 dots animés + progress bar.
  */
 export default function Splash() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -60,7 +62,7 @@ export default function Splash() {
           SENDBID
         </TText>
         <TText variant="body" color="rgba(255,255,255,0.85)" style={{ marginTop: 6, fontStyle: "italic" }}>
-          Transférez. Simplement.
+          {t("welcome.slogan")}
         </TText>
 
         <View style={styles.dotsRow}>
@@ -75,7 +77,7 @@ export default function Splash() {
           <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
         </View>
         <TText variant="label" color="rgba(255,255,255,0.6)" align="center" style={{ marginTop: 6 }}>
-          Initialisation sécurisée…
+          {t("splash.secureInit")}
         </TText>
       </View>
     </LinearGradient>

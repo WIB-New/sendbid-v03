@@ -7,6 +7,7 @@ import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { t, useLocale } from "../src/i18n";
 
 /**
  * Page PUBLIQUE de retrait — accessible sans compte.
@@ -16,21 +17,22 @@ import { useThemedColors } from "../src/themeContext";
  * Le token signé EST le justificatif — pas besoin de session.
  */
 export default function PublicPickup() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
-  const { t } = useLocalSearchParams<{ t?: string }>();
-  const token = (t || "").trim();
+  const { t: tokenParam } = useLocalSearchParams<{ t?: string }>();
+  const token = (tokenParam || "").trim();
 
   return (
-    <Screen title="Retrait espèces" back>
+    <Screen title={t("pickup.title")} back>
       <View style={{ alignItems: "center", paddingTop: spacing.lg }}>
         <View style={[styles.heroIcon, { backgroundColor: colors.overlays.primarySoft }]}>
           <Ionicons name="cash-outline" size={34} color={colors.primary.base} />
         </View>
         <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
-          Remise d'espèces SENDBID
+          {t("pickup.heading")}
         </TText>
         <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6, paddingHorizontal: spacing.lg }}>
-          Présentez ce QR à un agent PAYBID. Il le scanne et vous remet vos espèces.
+          {t("pickup.instructions")}
         </TText>
 
         {token ? (
@@ -41,13 +43,13 @@ export default function PublicPickup() {
           <View style={[styles.warn, { backgroundColor: colors.overlays.pendingSoft }]}>
             <Ionicons name="warning-outline" size={18} color={colors.status.pending} />
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }}>
-              Lien incomplet — demandez à l'expéditeur de vous renvoyer le lien ou communiquez-lui le code à 10 chiffres.
+              {t("pickup.incomplete")}
             </TText>
           </View>
         )}
 
         <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: spacing.lg }}>
-          Ce QR est à usage unique et expire après utilisation.
+          {t("pickup.singleUse")}
         </TText>
       </View>
     </Screen>

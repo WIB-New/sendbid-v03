@@ -8,6 +8,7 @@ import { TText } from "../src/components/TText";
 import { SendBidLogo } from "../src/components/Logo";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { t, useLocale } from "../src/i18n";
 /**
  * SENDBID Landing page — Site promotionnel public.
  * Accessible sans authentification via /landing.
@@ -15,29 +16,30 @@ import { useThemedColors } from "../src/themeContext";
  * social proof / CTA final / footer.
  */
 const FEATURES = [
-  { icon: "flash", title: "Transferts instantanés", desc: "Offres en temps réel pour obtenir le meilleur taux en moins de 90 secondes.", color: "#F59E0B" },
-  { icon: "shield-checkmark", title: "100% sécurisé", desc: "KYC certifié, conformité AML-CFT, chiffrement bout-en-bout, code HMAC-SHA256.", color: "#10B981" },
-  { icon: "globe-outline", title: "50+ pays", desc: "Couverture Afrique, Europe, Asie, Amériques. 20 devises locales supportées.", color: "#3B82F6" },
-  { icon: "rocket-outline", title: "Livraison VIP", desc: "Livraison à domicile par un agent, suivi GPS en temps réel.", color: "#8B5CF6" },
-  { icon: "cash-outline", title: "Frais transparents", desc: "Affichage clair avant chaque transfert. Aucun frais caché.", color: "#EC4899" },
-  { icon: "people-outline", title: "Communauté de payeurs", desc: "500+ agents locaux validés et notés par nos clients.", color: "#0EA5E9" },
+  { icon: "flash", titleKey: "ld.f1t", descKey: "ld.f1d", color: "#F59E0B" },
+  { icon: "shield-checkmark", titleKey: "ld.f2t", descKey: "ld.f2d", color: "#10B981" },
+  { icon: "globe-outline", titleKey: "ld.f3t", descKey: "ld.f3d", color: "#3B82F6" },
+  { icon: "rocket-outline", titleKey: "ld.f4t", descKey: "ld.f4d", color: "#8B5CF6" },
+  { icon: "cash-outline", titleKey: "ld.f5t", descKey: "ld.f5d", color: "#EC4899" },
+  { icon: "people-outline", titleKey: "ld.f6t", descKey: "ld.f6d", color: "#0EA5E9" },
 ];
 
 const STEPS = [
-  { n: 1, title: "Inscrivez-vous", desc: "Créez votre compte en 30 secondes avec un email et un numéro." },
-  { n: 2, title: "Rechargez votre wallet", desc: "Carte, virement, PayPal, portefeuilles mobiles — plusieurs options." },
-  { n: 3, title: "Lancez une offre", desc: "Nos agents locaux enchérissent en temps réel pour obtenir votre virement." },
-  { n: 4, title: "Votre bénéficiaire reçoit", desc: "Espèces, virement bancaire, Mobile Money. Livraison instantanée ou VIP." },
+  { n: 1, titleKey: "ld.st1t", descKey: "ld.st1d" },
+  { n: 2, titleKey: "ld.st2t", descKey: "ld.st2d" },
+  { n: 3, titleKey: "ld.st3t", descKey: "ld.st3d" },
+  { n: 4, titleKey: "ld.st4t", descKey: "ld.st4d" },
 ];
 
 const STATS = [
-  { label: "Transferts réussis", value: "1M+" },
-  { label: "Volume annuel", value: "500M€" },
-  { label: "Agents vérifiés", value: "500+" },
-  { label: "Note moyenne", value: "4.8/5" },
+  { labelKey: "ld.sTransfers", value: "1M+" },
+  { labelKey: "ld.sVolume", value: "500M€" },
+  { labelKey: "ld.sAgents", value: "500+" },
+  { labelKey: "ld.sRating", value: "4.8/5" },
 ];
 
 export default function Landing() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   return (
@@ -49,10 +51,10 @@ export default function Landing() {
             <SendBidLogo size={36} showText variant="light" />
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TouchableOpacity onPress={() => router.push("/(auth)/login")} style={styles.navBtn}>
-                <TText variant="caption" weight="bold" color="white">Connexion</TText>
+                <TText variant="caption" weight="bold" color="white">{t("ld.navLogin")}</TText>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push("/(auth)/signup")} style={[styles.navBtn, styles.navBtnPrimary]}>
-                <TText variant="caption" weight="extraBold" color="white">Inscription</TText>
+                <TText variant="caption" weight="extraBold" color="white">{t("ld.navSignup")}</TText>
               </TouchableOpacity>
             </View>
           </View>
@@ -61,31 +63,31 @@ export default function Landing() {
           <View style={styles.audienceSwitch}>
             <View style={[styles.audienceTab, styles.audienceTabActive]}>
               <Ionicons name="person" size={14} color="#0A1338" />
-              <TText variant="caption" weight="extraBold" color="#0A1338" style={{ marginLeft: 6 }}>Pour les clients</TText>
+              <TText variant="caption" weight="extraBold" color="#0A1338" style={{ marginLeft: 6 }}>{t("ld.audClients")}</TText>
             </View>
             <TouchableOpacity onPress={() => router.push("/landing/paybid" as any)} style={styles.audienceTab}>
               <Ionicons name="briefcase" size={14} color="white" />
-              <TText variant="caption" weight="bold" color="white" style={{ marginLeft: 6 }}>Pour les agents PAYBID</TText>
+              <TText variant="caption" weight="bold" color="white" style={{ marginLeft: 6 }}>{t("ld.audAgents")}</TText>
             </TouchableOpacity>
           </View>
 
           {/* Hero */}
           <View style={styles.hero}>
-            <View style={styles.heroChip}><Ionicons name="flash" size={12} color="#F59E0B" /><TText variant="label" weight="bold" color="#F59E0B" style={{ marginLeft: 4 }}>NOUVEAU : 250+ pays couverts</TText></View>
+            <View style={styles.heroChip}><Ionicons name="flash" size={12} color="#F59E0B" /><TText variant="label" weight="bold" color="#F59E0B" style={{ marginLeft: 4 }}>{t("ld.heroChip")}</TText></View>
             <TText variant="display" weight="extraBold" color="white" align="center" style={{ fontSize: 36, lineHeight: 42 }}>
-              Transférez de{"\n"}l&apos;argent en{"\n"}<TText weight="extraBold" color="#5CE1A6" style={{ fontSize: 36 }}>quelques secondes</TText>
+              {t("ld.heroA")}<TText weight="extraBold" color="#5CE1A6" style={{ fontSize: 36 }}>{t("ld.heroB")}</TText>
             </TText>
             <TText variant="body" color="rgba(255,255,255,0.75)" align="center" style={{ marginTop: spacing.md, lineHeight: 22 }}>
-              Grâce aux offres en temps réel, nos agents locaux se concurrencent pour vous offrir le meilleur taux, partout dans le monde.
+              {t("ld.heroSub")}
             </TText>
             <View style={{ gap: 10, marginTop: spacing.lg }}>
               <TouchableOpacity onPress={() => router.push("/(auth)/signup")} style={styles.ctaPrimary}>
-                <TText variant="body" weight="extraBold" color="white">Commencer gratuitement</TText>
+                <TText variant="body" weight="extraBold" color="white">{t("ld.ctaPrimary")}</TText>
                 <Ionicons name="arrow-forward" size={20} color="white" style={{ marginLeft: 8 }} />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push("/landing/paybid" as any)} style={styles.ctaSecondary}>
                 <Ionicons name="people" size={20} color="white" style={{ marginRight: 8 }} />
-                <TText variant="body" weight="bold" color="white">Devenir agent PAYBID</TText>
+                <TText variant="body" weight="bold" color="white">{t("ld.ctaSecondary")}</TText>
               </TouchableOpacity>
             </View>
           </View>
@@ -93,40 +95,40 @@ export default function Landing() {
           {/* Stats */}
           <View style={styles.statsRow}>
             {STATS.map((s) => (
-              <View key={s.label} style={styles.stat}>
+              <View key={s.labelKey} style={styles.stat}>
                 <TText variant="title" weight="extraBold" color="#5CE1A6">{s.value}</TText>
-                <TText variant="label" color="rgba(255,255,255,0.65)">{s.label}</TText>
+                <TText variant="label" color="rgba(255,255,255,0.65)">{t(s.labelKey)}</TText>
               </View>
             ))}
           </View>
 
           {/* Features */}
           <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.xxl }}>
-            Pourquoi choisir SENDBID ?
+            {t("ld.featTitle")}
           </TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: spacing.lg, paddingHorizontal: spacing.lg }}>
             {FEATURES.map((f) => (
-              <View key={f.title} style={styles.feat}>
+              <View key={f.titleKey} style={styles.feat}>
                 <View style={[styles.featIcon, { backgroundColor: f.color + "22" }]}>
                   <Ionicons name={f.icon as any} size={22} color={f.color} />
                 </View>
-                <TText variant="body" weight="extraBold" color="white" style={{ marginTop: 8 }}>{f.title}</TText>
-                <TText variant="caption" color="rgba(255,255,255,0.7)" style={{ marginTop: 4, lineHeight: 18 }}>{f.desc}</TText>
+                <TText variant="body" weight="extraBold" color="white" style={{ marginTop: 8 }}>{t(f.titleKey)}</TText>
+                <TText variant="caption" color="rgba(255,255,255,0.7)" style={{ marginTop: 4, lineHeight: 18 }}>{t(f.descKey)}</TText>
               </View>
             ))}
           </View>
 
           {/* How it works */}
           <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.xxl }}>
-            Comment ça marche ?
+            {t("ld.howTitle")}
           </TText>
           <View style={{ paddingHorizontal: spacing.lg, marginTop: spacing.lg, gap: 10 }}>
             {STEPS.map((s) => (
               <View key={s.n} style={styles.step}>
                 <View style={styles.stepNum}><TText weight="extraBold" color="white">{s.n}</TText></View>
                 <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="extraBold" color="white">{s.title}</TText>
-                  <TText variant="caption" color="rgba(255,255,255,0.7)">{s.desc}</TText>
+                  <TText variant="body" weight="extraBold" color="white">{t(s.titleKey)}</TText>
+                  <TText variant="caption" color="rgba(255,255,255,0.7)">{t(s.descKey)}</TText>
                 </View>
               </View>
             ))}
@@ -134,20 +136,20 @@ export default function Landing() {
 
           {/* CTA final */}
           <LinearGradient colors={["#2D7DFF", "#22C4E8", "#2FDFB0"]} style={styles.ctaCard}>
-            <TText variant="title" weight="extraBold" color="white" align="center">Prêt à envoyer ?</TText>
-            <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 4 }}>Rejoignez les 100 000 utilisateurs qui font confiance à SENDBID.</TText>
+            <TText variant="title" weight="extraBold" color="white" align="center">{t("ld.ctaTitle")}</TText>
+            <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 4 }}>{t("ld.ctaSub")}</TText>
             <TouchableOpacity onPress={() => router.push("/(auth)/signup")} style={styles.ctaFinalBtn}>
-              <TText variant="body" weight="extraBold" color="#022a6b">Télécharger l&apos;app</TText>
+              <TText variant="body" weight="extraBold" color="#022a6b">{t("ld.ctaBtn")}</TText>
             </TouchableOpacity>
           </LinearGradient>
 
           {/* Footer */}
           <View style={styles.footer}>
-            <TText variant="caption" color="rgba(255,255,255,0.5)" align="center">© 2026 SENDBID SAS • Tous droits réservés</TText>
+            <TText variant="caption" color="rgba(255,255,255,0.5)" align="center">{t("ld.footer")}</TText>
             <View style={{ flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 8 }}>
-              <TouchableOpacity onPress={() => router.push("/legal" as any)}><TText variant="label" color="rgba(255,255,255,0.6)">CGU</TText></TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push("/legal" as any)}><TText variant="label" color="rgba(255,255,255,0.6)">Confidentialité</TText></TouchableOpacity>
-              <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@sendbid.app")}><TText variant="label" color="rgba(255,255,255,0.6)">Contact</TText></TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push("/legal" as any)}><TText variant="label" color="rgba(255,255,255,0.6)">{t("ld.footCgu")}</TText></TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push("/legal" as any)}><TText variant="label" color="rgba(255,255,255,0.6)">{t("ld.footPrivacy")}</TText></TouchableOpacity>
+              <TouchableOpacity onPress={() => Linking.openURL("mailto:contact@sendbid.app")}><TText variant="label" color="rgba(255,255,255,0.6)">{t("ld.footContact")}</TText></TouchableOpacity>
             </View>
           </View>
         </ScrollView>

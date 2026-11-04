@@ -16,8 +16,10 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
 import { useThemedPaybidColors } from "../../../src/themeContext";
+import { t, useLocale } from "../../../src/i18n";
 
 export default function CashboxDetail() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -34,7 +36,7 @@ export default function CashboxDetail() {
       const r = await api.get(`/agent/agency/cashboxes/${id}`);
       setData(r.data);
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || "Impossible de charger le guichet");
+      setErr(e?.response?.data?.detail || t("paybidCashbox.loadError"));
     } finally { setRefreshing(false); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -50,7 +52,7 @@ export default function CashboxDetail() {
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6, flex: 1 }} numberOfLines={1}>
-          {cb ? (cb.full_name || `Guichet ${id?.slice(-4).toUpperCase()}`) : "Guichet"}
+          {cb ? (cb.full_name || t("paybidCashbox.counterId", { id: id?.slice(-4).toUpperCase() })) : t("paybidCashbox.counter")}
         </TText>
       </View>
 
@@ -58,40 +60,40 @@ export default function CashboxDetail() {
         {err ? (
           <View style={styles.errorBox}><TText color={paybidColors.status.error}>{err}</TText></View>
         ) : !cb ? (
-          <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textSecondary}>Chargement…</TText></View>
+          <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("common.loading")}</TText></View>
         ) : (
           <>
             {/* Identité du guichet — compte commun, solde affiché dans Gestion */}
             <View style={[styles.balanceCard, { backgroundColor: "#54280f" }]}>
-              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>GUICHET</TText>
+              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>{t("paybidCashbox.counterUpper")}</TText>
               <TText weight="extraBold" color="white" style={{ fontSize: 20, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
                 {cb.full_name || "—"}
               </TText>
               <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 4 }}>
-                {cb.available ? "En ligne" : "Hors ligne"} · {cb.city || "—"} · ID {cb.profile_id || cb.id?.slice(-8)}
+                {cb.available ? t("paybidCashbox.online") : t("paybidCashbox.offline")} · {cb.city || "—"} · ID {cb.profile_id || cb.id?.slice(-8)}
               </TText>
               <TText variant="caption" color="rgba(255,255,255,0.65)" style={{ marginTop: 8 }}>
-                Opérations effectuées sur la caisse commune de l&apos;agence.
+                {t("paybidCashbox.sharedNote")}
               </TText>
             </View>
 
             {/* Infos */}
-            <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Informations</TText>
+            <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>{t("paybidCashbox.info")}</TText>
             <View style={styles.card}>
-              <Info label="Responsable" value={cb.full_name || "—"} />
-              <Info label="ID profil" value={cb.profile_id || cb.id} />
-              <Info label="Ville" value={cb.city || "—"} />
-              <Info label="Pays" value={cb.country || "—"} />
-              <Info label="Téléphone" value={cb.phone || "—"} />
-              <Info label="Email" value={cb.email || "—"} last />
+              <Info label={t("paybidCashbox.manager")} value={cb.full_name || "—"} />
+              <Info label={t("paybidCashbox.profileId")} value={cb.profile_id || cb.id} />
+              <Info label={t("paybidCashbox.city")} value={cb.city || "—"} />
+              <Info label={t("paybidCashbox.country")} value={cb.country || "—"} />
+              <Info label={t("paybidCashbox.phone")} value={cb.phone || "—"} />
+              <Info label={t("paybidCashbox.email")} value={cb.email || "—"} last />
             </View>
 
             {/* Opérations du guichet (compte commun — attribution pour traçabilité) */}
             <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>
-              Opérations du guichet ({movements.length})
+              {t("paybidCashbox.operations")} ({movements.length})
             </TText>
             {movements.length === 0 ? (
-              <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucun mouvement</TText></View>
+              <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textTertiary}>{t("paybidCashbox.noMovements")}</TText></View>
             ) : movements.map((m: any) => {
               const sign = Number(m.amount_signed || m.amount || 0);
               return (
