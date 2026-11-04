@@ -124,7 +124,7 @@ export default function PaybidLogin() {
           </View>
         </SafeAreaView>
       </LinearGradient>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.formWrap}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.formWrap}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           // @ts-ignore — inset clavier auto (iOS 13+ / Android)
@@ -193,10 +193,10 @@ export default function PaybidLogin() {
 }
 
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
-  hero: { flex: 1.05 },
+  hero: { flex: 0.8 },
   heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
-  logoBox: { width: 96, height: 96, borderRadius: radii.xxl, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
-  formWrap: { flex: 1.2, backgroundColor: c.neutrals.background },
+  logoBox: { width: 88, height: 88, borderRadius: radii.xxl, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
+  formWrap: { flex: 1.4, backgroundColor: c.neutrals.background },
   form: { padding: spacing.xl },
   bioRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: spacing.md, paddingVertical: 10 },
 });

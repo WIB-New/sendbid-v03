@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity, InteractionManager } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -117,7 +117,11 @@ export default function TransferStep3() {
       // à une vue succès INLINE — zéro navigation = zéro crash possible.
       setPinModal(false);
       setConfirmedTx(confirmed.data);
-      refreshMe();
+      // refreshMe() met à jour le store auth → la garde _layout peut re-router
+      // pendant que le composant démonte le PinGate + monte la vue succès dans
+      // le MÊME frame. On décale le refresh après la fin du cycle de rendu
+      // pour éviter une redirection pendant le teardown (crash natif).
+      InteractionManager.runAfterInteractions(() => { refreshMe(); });
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
