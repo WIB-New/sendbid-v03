@@ -40,7 +40,15 @@ class BeneficiaryIn(BaseModel):
 
 
 @router.get("")
-async def list_beneficiaries(user: dict = Depends(get_current_user)):
+async def list_beneficiaries(user: dict = Depends(get_current_user), page: int = 0):
+    """Bénéficiaires. Sans ?page → liste brute (rétrocompatible).
+    Avec ?page=N → payload paginé (50/page) pour le scroll infini."""
+    if page:
+        page = max(1, page)
+        total = await db.beneficiaries.count_documents({"user_id": user["id"]})
+        items = await (db.beneficiaries.find({"user_id": user["id"]}, {"_id": 0})
+                       .sort("created_at", -1).skip((page - 1) * 50).to_list(50))
+        return {"items": items, "page": page, "total": total, "has_more": page * 50 < total}
     return await db.beneficiaries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
 
 

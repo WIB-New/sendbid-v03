@@ -20,8 +20,19 @@ async def get_wallet(user: dict = Depends(get_current_user)):
 
 
 @router.get("/transactions")
-async def wallet_transactions(user: dict = Depends(get_current_user), limit: int = 50):
-    items = await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+async def wallet_transactions(user: dict = Depends(get_current_user), limit: int = 50, page: int = 0):
+    """Historique wallet. Sans ?page → liste brute (rétrocompatible).
+    Avec ?page=N → payload paginé {items,page,total,has_more} pour le scroll
+    infini de l'écran Mes opérations."""
+    if page:
+        size = min(max(1, limit), 50)
+        page = max(1, page)
+        total = await db.wallet_tx.count_documents({"user_id": user["id"]})
+        items = await (db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0})
+                       .sort("created_at", -1).skip((page - 1) * size).to_list(size))
+        return {"items": [enrich_tx(tx) for tx in items], "page": page,
+                "total": total, "has_more": page * size < total}
+    items = await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(min(limit, 50))
     return [enrich_tx(tx) for tx in items]
 
 

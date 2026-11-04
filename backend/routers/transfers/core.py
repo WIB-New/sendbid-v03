@@ -338,11 +338,20 @@ async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_curren
 
 
 @router.get("")
-async def list_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None, limit: int = 50):
+async def list_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None,
+                         limit: int = 50, page: int = 0):
+    """Liste des transferts de l'utilisateur. Sans ?page → liste brute
+    (rétrocompatible). Avec ?page=N → payload paginé pour le scroll infini."""
     q: dict = {"user_id": user["id"]}
     if status:
         q["status"] = status
-    return await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    if page:
+        size = min(max(1, limit), 50)
+        page = max(1, page)
+        total = await db.transfers.count_documents(q)
+        items = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).skip((page - 1) * size).to_list(size)
+        return {"items": items, "page": page, "total": total, "has_more": page * size < total}
+    return await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(min(limit, 50))
 
 
 @router.get("/for-me")
