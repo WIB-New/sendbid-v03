@@ -81,7 +81,6 @@ async def _notify_beneficiary_sms(transfer: dict) -> None:
             await send_email(email, "SENDBID — Vous avez reçu de l'argent", html, plain=body)
     except Exception as e:
         logger.warning(f"[transfers] beneficiary notify skipped: {e}")
-
 logger = logging.getLogger("sendbid.transfers.core")
 
 
@@ -244,10 +243,12 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         ben_user = await db.users.find_one({"phone": {"$regex": _re.escape(tail) + "$"}})
         if ben_user and ben_user.get("phone_verified"):
             transfer["beneficiary_user_id"] = ben_user["id"]
+            mode_txt = {"cash": "en espèces", "bank": "par virement bancaire",
+                        "momo": "sur votre portefeuille mobile"}.get(draft["delivery_mode"], "")
             await create_notification(
                 ben_user["id"], "Vous avez reçu un transfert",
                 f"{(draft.get('sender_snapshot') or {}).get('full_name') or 'Un expéditeur'} vous envoie "
-                f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} en espèces. "
+                f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} {mode_txt}. "
                 f"Retirez-le avec votre code dans l'onglet Transferts reçus.",
             )
     try:

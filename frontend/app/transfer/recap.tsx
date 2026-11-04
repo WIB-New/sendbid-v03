@@ -98,7 +98,13 @@ export default function TransferStep3() {
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
       // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
       useDraft.getState().clear();
-      router.replace({ pathname: "/transfer/success", params: { transfer_id: confirmed.data.id } });
+      // Navigation différée : router.replace pendant le teardown de la
+      // Modal PinGate fermait brutalement l'app sur Android (crash natif).
+      // On attend que la modale soit démontée avant de naviguer.
+      const tid = confirmed.data.id;
+      setTimeout(() => {
+        router.replace({ pathname: "/transfer/success", params: { transfer_id: tid } });
+      }, 350);
       // Fire-and-forget — la navigation ne doit plus attendre le refresh
       // du wallet (c'était la cause du spinner PIN qui tournait après succès).
       refreshMe();

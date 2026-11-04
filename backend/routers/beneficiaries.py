@@ -85,6 +85,14 @@ async def create_beneficiary(payload: BeneficiaryIn, user: dict = Depends(get_cu
     if data.get("phone"):
         from services.phone import phone_match_digits
         data["phone_digits"] = phone_match_digits(data["phone"])
+        # Déduplication : même téléphone = même bénéficiaire — on renvoie
+        # la fiche existante au lieu de créer un doublon (scan SBTag d'un
+        # bénéficiaire déjà enregistré).
+        existing = await db.beneficiaries.find_one(
+            {"user_id": user["id"], "phone_digits": data["phone_digits"]}, {"_id": 0})
+        if existing:
+            existing["already_exists"] = True
+            return clean_doc(existing)
     doc = {"id": gen_id(), "user_id": user["id"], **data, "favorite": False, "created_at": iso(now_utc())}
     await db.beneficiaries.insert_one(dict(doc))
     return clean_doc(dict(doc))

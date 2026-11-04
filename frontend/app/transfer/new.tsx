@@ -16,6 +16,7 @@ import { useAuth, useDraft } from "../../src/store";
 import { amountDecimals, fmtRate, modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // Modes de livraison — même structure que la page Accueil
 const DELIVERY_MODES = [
@@ -99,16 +100,33 @@ export default function TransferStep1() {
         setPurpose(PURPOSES[0]); setSource(SOURCES[0]);
         setSendAmountStr(params.send_amount || ""); setReceiveAmountStr("");
         setFeeInput(params.fee_percent || "1"); setErr(null);
+      } else {
+        // Un brouillon existe (ex. sauvegardé avant un scan SBTag) → on
+        // restaure le formulaire au lieu de laisser les champs vides.
+        const c = corridors.find((x) => x.country_code === d.destination_country);
+        if (c) setCountry(c);
+        if (d.delivery_mode) setMode(d.delivery_mode);
+        if (d.send_amount != null) setSendAmountStr(String(d.send_amount));
+        if (d.receive_amount != null) setReceiveAmountStr(String(d.receive_amount));
+        if (d.fee_percent != null) setFeeInput(String(d.fee_percent));
+        if (d.purpose) setPurpose(d.purpose);
+        if (d.source_of_funds) setSource(d.source_of_funds);
+        if (d.beneficiary) setSelectedBen(d.beneficiary);
       }
       // Rafraîchit la liste au retour de /beneficiaries/add ; si on revenait
       // d'un scan SBTag (auto-enregistrement), présélectionne le plus récent.
-      api.get("/beneficiaries").then((rb) => {
+      api.get("/beneficiaries").then(async (rb) => {
         const bens = rb.data || [];
         setBeneficiaries(bens);
         if (pendingScanBen.current) {
           pendingScanBen.current = false;
-          const newest = [...bens].sort((a: any, b: any) =>
-            String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
+          // Sélection par ID exact (créé OU déjà existant — l'endpoint
+          // renvoie la fiche existante en cas de doublon téléphone).
+          const lastId = await AsyncStorage.getItem("last_ben_id");
+          await AsyncStorage.removeItem("last_ben_id");
+          const newest = (lastId ? bens.find((b: any) => b.id === lastId) : null) ||
+            [...bens].sort((a: any, b: any) =>
+              String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
           if (newest) {
             setSelectedBen(newest);
             const c = corridors.find((x) => x.country_code === newest.country);
@@ -433,7 +451,30 @@ export default function TransferStep1() {
               automatiquement le bénéficiaire et le sélectionne au retour. */}
           <TouchableOpacity
             testID="ben-scan-sbtag"
-            onPress={() => { pendingScanBen.current = true; router.push("/contact-scan?mode=beneficiary&auto=1" as any); }}
+            onPress={() => {
+              // Sauvegarde l'état du formulaire avant le scan — sinon le
+              // retour effaçait les champs déjà saisis (pays, montants…).
+              const sendAmt = parseFloat((sendAmountStr || "0").replace(",", ".")) || 0;
+              const receiveAmt = parseFloat((receiveAmountStr || "0").replace(",", ".")) || 0;
+              setDraft({
+                destination_country: country?.country_code,
+                destination_country_name: country?.country_name,
+                destination_currency: country?.currency,
+                send_amount: sendAmt,
+                receive_amount: receiveAmt,
+                fx_rate: fxRate,
+                fx_fixed: country?.fx_fixed,
+                send_currency: walletCcy,
+                delivery_mode: mode,
+                beneficiary: selectedBen,
+                fee_percent: parseFloat(feeInput) || 1,
+                purpose,
+                source_of_funds: source,
+                delivery_details: {},
+              });
+              pendingScanBen.current = true;
+              router.push("/contact-scan?mode=beneficiary&auto=1" as any);
+            }}
             style={styles.scanBenBtn}
           >
             <Ionicons name="qr-code-outline" size={16} color={colors.primary.base} />

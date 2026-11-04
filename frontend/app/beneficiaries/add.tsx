@@ -14,6 +14,7 @@ import { flagEmoji } from "../../src/utils/dialCodes";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useToast } from "../../src/components/Toast";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 // v6.4 — Bénéficiaire enrichi : Country/City autocomplete (pas de texte libre),
 // IBAN/RIB pour Bank, Opérateur+Téléphone pour MoMo, boutons Relation compacts.
 const RELATIONS = ["Famille", "Ami", "Conjoint", "Enfant", "Parent", "Collègue", "Autre"];
@@ -200,8 +201,18 @@ export default function AddBeneficiary() {
       };
       if (editId) {
         await api.put(`/beneficiaries/${editId}`, body);
+        await AsyncStorage.setItem("last_ben_id", String(editId));
       } else {
-        await api.post("/beneficiaries", body);
+        const r = await api.post("/beneficiaries", body);
+        // L'endpoint renvoie la fiche existante (already_exists) si le
+        // téléphone est déjà enregistré → on garde SON id pour que le
+        // transfert sélectionne le bon bénéficiaire, pas un doublon.
+        if (r?.data?.id) await AsyncStorage.setItem("last_ben_id", String(r.data.id));
+        if (r?.data?.already_exists) {
+          toast(`« ${firstName} ${lastName} » est déjà dans vos bénéficiaires — sélectionné à la place du doublon.`, "info");
+          router.back();
+          return;
+        }
       }
       toast(editId ? `Bénéficiaire « ${firstName} ${lastName} » mis à jour.` : `Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
       router.back();
