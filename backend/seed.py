@@ -534,6 +534,13 @@ async def seed_demo_data():
                     "has_cash_payout": True,
                     "bank_partner": None,
                     "momo_partner": None,
+                    # momo_available : pays avec opérateur mobile money réel.
+                    # Sans ce flag, corridors.py masque « Portefeuille mobile »
+                    # même là où Orange Money/MTN existent (dont la France).
+                    "momo_available": (c.get("country_code") or c.get("code")) in {
+                        "FR", "CI", "SN", "ML", "BF", "CM", "MA", "NG", "GH",
+                        "BJ", "TG", "GN", "CD", "CG", "RW", "MG", "NE", "TD",
+                    },
                 }, "$setOnInsert": {"agents_count": 0}},
                 upsert=True,
             )

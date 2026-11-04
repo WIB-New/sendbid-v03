@@ -99,6 +99,14 @@ async def create_beneficiary(payload: BeneficiaryIn, user: dict = Depends(get_cu
         existing = await db.beneficiaries.find_one(
             {"user_id": user["id"], "phone_digits": data["phone_digits"]}, {"_id": 0})
         if existing:
+            # Le match téléphone peut pointer vers une fiche d'un NOM différent
+            # (numéro re-partagé, fiche renommée…) — l'utilisateur ne la
+            # reconnaît pas dans sa liste. Dans ce cas on autorise la création.
+            ename = (existing.get("name") or existing.get("full_name") or "").strip().lower()
+            nname = (data.get("name") or data.get("full_name") or "").strip().lower()
+            if ename and nname and ename != nname:
+                existing = None
+        if existing:
             existing["already_exists"] = True
             return clean_doc(existing)
     doc = {"id": gen_id(), "user_id": user["id"], **data, "favorite": False, "created_at": iso(now_utc())}
