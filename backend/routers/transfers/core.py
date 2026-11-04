@@ -245,12 +245,12 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
             transfer["beneficiary_user_id"] = ben_user["id"]
             mode_txt = {"cash": "en espèces", "bank": "par virement bancaire",
                         "momo": "sur votre portefeuille mobile"}.get(draft["delivery_mode"], "")
-            await create_notification(
+            asyncio.create_task(create_notification(
                 ben_user["id"], "Vous avez reçu un transfert",
                 f"{(draft.get('sender_snapshot') or {}).get('full_name') or 'Un expéditeur'} vous envoie "
                 f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} {mode_txt}. "
                 f"Retirez-le avec votre code dans l'onglet Transferts reçus.",
-            )
+            ))
     try:
         await db.transfers.insert_one(transfer)
     except Exception:
@@ -269,11 +269,15 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
 
     from .auction import start_auction
     if draft["delivery_mode"] == "cash":
-        await start_auction(transfer_id)
+        # Fire-and-forget — start_auction notifie chaque agent éligible (push
+        # HTTP ~1-4 s/agent). L'attendre ici faisait tourner le spinner ~20 s
+        # et le client timeoutait avant la réponse (crash/pessimiste). Le
+        # transfert existe déjà en base : réponse immédiate, l'enchère vit.
+        asyncio.create_task(start_auction(transfer_id))
     # Non-cash (bank/momo) : reste PROCESSING jusqu'au règlement réel par
     # les ops — aucune livraison simulée, même en dev.
 
-    await create_notification(user["id"], "Transfert créé", f"Code retrait: {withdrawal_code}")
+    asyncio.create_task(create_notification(user["id"], "Transfert créé", f"Code retrait: {withdrawal_code}"))
     return clean_doc(dict(transfer))
 
 
