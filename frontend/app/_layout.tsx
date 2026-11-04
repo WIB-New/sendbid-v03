@@ -54,6 +54,7 @@ import VerificationReminder from "../src/components/VerificationReminder";
 import { ToastProvider } from "../src/components/Toast";
 import AppLockGate from "../src/components/AppLockGate";
 import NotifWatcher from "../src/components/NotifWatcher";
+import { showToast } from "../src/toastBus";
 
 export default function RootLayout() {
   const colors = useThemedColors();
@@ -95,7 +96,12 @@ export default function RootLayout() {
     const inAuth = segments[0] === "(auth)";
     const inTabs = segments[0] === "(tabs)";
     const inPaybid = segments[0] === "paybid";
-    const isAgent = (user as any)?.role === "agent";
+    // Agent = rôle "agent" explicite OU profil agent (guichet, agence,
+    // super-agent, mobile-agent…). Sans agent_type/roles étendus, un agent
+    // au rôle exotique rebouclait : login → tabs → !isAgent → login.
+    const isAgent = (user as any)?.role === "agent" || !!(user as any)?.agent_type
+      || ["agent_admin", "super_agent", "mobile_agent", "cashier", "guichet",
+          "responsible", "controller"].includes((user as any)?.role);
 
     // === v10 — PIN-GATE STRICTE POST-INSCRIPTION ===
     // Spec utilisateur item 1 : "La création du code PIN ne peut se déclencher que si
@@ -227,11 +233,13 @@ export default function RootLayout() {
       const role = (user as any).role;
       if (isAgent) {
         // Sur le build web (preview/admin) : permettre aux agents de tester PAYBID.
-        // Sur le build natif SENDBID : un compte agent n'a pas sa place ici → /welcome
+        // Sur le build natif SENDBID : un compte agent bouclait welcome→login→welcome.
+        // On le déconnecte proprement — il installe l'APK PAYBID ou utilise le web.
         if (Platform.OS === "web") {
           router.replace("/paybid/(tabs)" as any);
         } else {
-          router.replace("/welcome");
+          showToast("Ce compte est un compte agent — utilisez l'application PAYBID.", "info");
+          void useAuth.getState().logout();
         }
       } else if (role === "admin" || role === "super_admin") {
         router.replace("/admin" as any);
@@ -247,7 +255,9 @@ export default function RootLayout() {
       if (Platform.OS === "web") {
         router.replace("/paybid/(tabs)" as any);
       } else {
-        router.replace("/welcome");
+        showToast("Ce compte est un compte agent — utilisez l'application PAYBID.", "info");
+        void useAuth.getState().logout();
+        return;
       }
     }
   }, [user, hydrated, segments, router, appVariant]);
