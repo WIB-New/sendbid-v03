@@ -141,7 +141,7 @@ export default function PaybidDashboard() {
           </View>
           <View style={styles.balanceRow}>
             <TText weight="extraBold" color="white" style={styles.balanceHuge} numberOfLines={1} adjustsFontSizeToFit>
-              {showBalance ? (float ? float.balance.toLocaleString("fr-FR") : "—") : "••••••"}
+              {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
             </TText>
             <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 6 }}>
               {float?.currency || "XOF"}

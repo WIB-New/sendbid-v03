@@ -331,7 +331,7 @@ export default function PaybidAccount() {
         {movements.length === 0 ? <EmptyRow text="Aucun mouvement récent" /> : movements.slice(0, 5).map((m: any) => {
           const sign = Number(m.amount_signed || m.amount || 0);
           return (
-            <TouchableOpacity key={m.id || Math.random()} onPress={() => setDetail(m)} style={styles.histRow} activeOpacity={0.7}>
+            <TouchableOpacity key={m.id || `${m.created_at}-${m.amount}`} onPress={() => setDetail(m)} style={styles.histRow} activeOpacity={0.7}>
               <View style={[styles.histIcon, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
                 <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
               </View>
@@ -364,7 +364,7 @@ export default function PaybidAccount() {
         {/* Mes opérations (transferts) */}
         <SectionHeader label="Mes opérations" onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />
         {operations.length === 0 ? <EmptyRow text="Aucune opération récente" /> : operations.slice(0, 5).map((op: any) => (
-          <TouchableOpacity key={op.id || op._id || Math.random()} onPress={() => router.push(`/paybid/transfer/${op.id}` as any)} style={styles.histRow} activeOpacity={0.7}>
+          <TouchableOpacity key={op.id || op._id || `${op.created_at}-${op.amount}`} onPress={() => router.push(`/paybid/transfer/${op.id}` as any)} style={styles.histRow} activeOpacity={0.7}>
             <View style={[styles.histIcon, { backgroundColor: paybidColors.overlays.primarySoft }]}>
               <Ionicons name="paper-plane" size={16} color={paybidColors.primary.base} />
             </View>

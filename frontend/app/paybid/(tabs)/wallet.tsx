@@ -371,7 +371,7 @@ export default function PaybidWalletTab() {
                   </View>
                   <TText variant="body" weight="extraBold" color={tint(tx.type)}>
                     {amt > 0 ? "+" : ""}
-                    {amt.toFixed(2)} {wallet?.currency || "EUR"}
+                    {Number(amt || 0).toFixed(2)} {wallet?.currency || "EUR"}
                   </TText>
                 </TouchableOpacity>
               );

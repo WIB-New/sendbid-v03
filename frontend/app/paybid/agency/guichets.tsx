@@ -208,7 +208,7 @@ export default function AgencyGuichets() {
             operations.slice(0, 15).map((m: any) => {
               const sign = Number(m.amount_signed || 0);
               return (
-                <View key={m.id || Math.random()} style={styles.opRow}>
+                <View key={m.id || `${m.created_at}-${m.type}`} style={styles.opRow}>
                   <View style={[styles.opIcon, { backgroundColor: sign >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
                     <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={14} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
                   </View>
