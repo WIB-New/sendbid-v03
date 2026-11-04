@@ -25,6 +25,12 @@ const MOBILE_PROVIDERS = [
   { id: "wave", name: "Wave", colors: ["#1DCDFE", "#0EA5E9"], shortName: "Wave" },
   { id: "mtn_momo", name: "MTN MoMo", colors: ["#FFCC00", "#F59E0B"], shortName: "MTN" },
   { id: "moov_money", name: "Moov Money", colors: ["#0066CC", "#003D80"], shortName: "Moov" },
+  { id: "free_money", name: "Free Money", colors: ["#E2001A", "#B91C1C"], shortName: "Free" },
+  { id: "airtel_money", name: "Airtel Money", colors: ["#ED1C24", "#DC2626"], shortName: "Airtel" },
+  { id: "mpesa", name: "M-Pesa", colors: ["#4BB543", "#16A34A"], shortName: "M-Pesa" },
+  { id: "tigo_pesa", name: "Tigo Pesa", colors: ["#0033A0", "#1D4ED8"], shortName: "Tigo" },
+  { id: "vodafone_cash", name: "Vodafone Cash", colors: ["#E60000", "#B91C1C"], shortName: "Vodafone" },
+  { id: "express_union", name: "Express Union", colors: ["#0072CE", "#0369A1"], shortName: "Express U" },
 ];
 
 const PREVIEW_COUNT = 2;
@@ -339,16 +345,18 @@ export default function PaymentMethods() {
               {MOBILE_PROVIDERS.map((p) => {
                 const already = momos.find((m) => m.provider === p.id);
                 const active = pickedProvider?.id === p.id;
+                // Un utilisateur peut avoir plusieurs numéros chez le même
+                // opérateur (ex. 2 comptes Orange Money) — on ne bloque plus.
                 return (
                   <TouchableOpacity
                     key={p.id}
-                    disabled={!!already}
+                    disabled={false}
                     onPress={() => setPickedProvider(p)}
                     style={[
                       styles.providerOpt,
                       { backgroundColor: themed.neutrals.background, borderColor: themed.neutrals.border },
                       active && { borderColor: p.colors[0], borderWidth: 2, backgroundColor: p.colors[0] + "12" },
-                      already && { opacity: 0.4 },
+                      already && { opacity: 0.85 },
                     ]}
                     testID={`pick-momo-${p.id}`}
                     activeOpacity={0.8}
@@ -360,7 +368,7 @@ export default function PaymentMethods() {
                       {p.shortName}
                     </TText>
                     {already ? (
-                      <TText variant="label" color={themed.neutrals.textTertiary} style={{ fontSize: 9, marginTop: 2 }}>déjà ajouté</TText>
+                      <TText variant="label" color={themed.neutrals.textTertiary} style={{ fontSize: 9, marginTop: 2 }}>+1 autre compte</TText>
                     ) : null}
                   </TouchableOpacity>
                 );
@@ -406,9 +414,10 @@ export default function PaymentMethods() {
 
       {/* === Modal d'ajout PayPal === */}
       <Modal visible={pplModalOpen} transparent animationType="slide" onRequestClose={() => setPplModalOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setPplModalOpen(false)}>
-          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={styles.modalSheet}>
+          <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation && e.stopPropagation()} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]}>
+            <View style={styles.modalHandle} />
             <Ionicons name="logo-paypal" size={30} color="#003087" style={{ alignSelf: "center" }} />
             <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>
               Ajouter un compte PayPal
@@ -517,9 +526,9 @@ const styles = StyleSheet.create({
     maxHeight: "82%",
   },
   modalHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, marginBottom: 12 },
-  providersRow: { flexDirection: "row", gap: 8 },
+  providersRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   providerOpt: {
-    flex: 1,
+    width: "23%",
     alignItems: "center",
     paddingVertical: 10, paddingHorizontal: 4,
     borderRadius: radii.lg,

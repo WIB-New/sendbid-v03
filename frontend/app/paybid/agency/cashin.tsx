@@ -11,6 +11,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { PinGate } from "../../../src/components/PinGate";
+import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
@@ -38,6 +39,7 @@ export default function PaybidAgencyCashin() {
         pin: pin || undefined, transaction_token: transactionToken,
       });
       setPinModal(false);
+      paymentFeedback(); // bip + vibration : encaissement validé
       showToast(`${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, "success");
       router.back();
     } catch (e: any) {

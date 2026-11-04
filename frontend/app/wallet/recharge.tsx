@@ -10,6 +10,7 @@ import QRCode from "react-native-qrcode-svg";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
+import { paymentFeedback } from "../../src/scanFeedback";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
@@ -133,7 +134,7 @@ export default function Recharge() {
     if (attempts > 30) { setPolling(false); setErr("Vérification expirée"); return; }
     try {
       const { data } = await api.get(`/payments/checkout/status/${sid}`);
-      if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); await refreshMe(); return; }
+      if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); paymentFeedback(); await refreshMe(); return; }
       if (data.status === "expired") { setPolling(false); setErr("Session expirée"); return; }
     } catch {}
     pollTimer.current = setTimeout(() => pollStatus(sid, attempts + 1), 2000);
@@ -154,6 +155,7 @@ export default function Recharge() {
       // Stub: utilise recharge-qr pour simuler côté demo (le routing back-office connecte le vrai agrégateur)
       const { data } = await api.post("/wallet/recharge-qr", { amount: parseFloat(amount) });
       await refreshMe();
+      paymentFeedback(); // bip + vibration : recharge validée
       setPaid({ amount: parseFloat(amount), currency: walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -194,6 +196,7 @@ export default function Recharge() {
       });
       await refreshMe();
       setPplPinModal(false); setPplApproved(false); setPplOrderId(null);
+      paymentFeedback(); // bip + vibration : paiement PayPal capturé
       setPaid({ amount: data.amount, currency: data.currency || walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };

@@ -26,6 +26,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { PinGate } from "../../../src/components/PinGate";
+import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -174,6 +175,7 @@ export default function PaybidTransferDetail() {
         code, pin: pin || undefined, transaction_token: transactionToken,
       });
       setPinModal(false);
+      paymentFeedback(); // bip + vibration : remise confirmée
       showToast(
         `Transfert terminé — +${Number(data?.earned_eur ?? 0).toFixed(2)} ${data.currency || "EUR"} gagnés`,
         "success"

@@ -14,7 +14,7 @@ import { api, apiError } from "../../src/api";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
-import { scanFeedback } from "../../src/scanFeedback";
+import { scanFeedback, paymentFeedback } from "../../src/scanFeedback";
 
 /**
  * PAYBID Scanner — agent-side QR/code validator + complete payout.
@@ -77,6 +77,7 @@ export default function PaybidScan() {
       if (result.kind === "withdraw" || result.kind === "recharge") {
         // Dépôt / retrait wallet — exécution immédiate après PIN
         await api.post("/agent/wallet-qr/complete", { qr_token: result.code });
+        paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
             ? `Retrait remis — ${Number(result.amount).toFixed(2)} ${result.currency || "EUR"} débités du wallet client`
@@ -85,6 +86,7 @@ export default function PaybidScan() {
         );
       } else {
         const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code });
+        paymentFeedback(); // bip + vibration : remise confirmée
         showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
       }
       reset();

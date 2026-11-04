@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
+import { paymentFeedback } from "../../src/scanFeedback";
 import { fmtAmount } from "../../src/txLabels";
 import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
@@ -61,6 +62,7 @@ export default function TransferSuccess() {
     let alive = true;
     const load = () => api.get(`/transfers/${transfer_id}`).then((r) => { if (alive) setT(r.data); }).catch(() => {});
     load();
+    paymentFeedback(); // bip + vibration : le transfert vient d'être validé
     const iv = setInterval(load, 3000);
     return () => { alive = false; clearInterval(iv); };
   }, [transfer_id]);

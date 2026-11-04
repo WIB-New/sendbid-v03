@@ -6,6 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
+import { paymentFeedback } from "../../../src/scanFeedback";
 import { Button } from "../../../src/components/Button";
 import { api, apiError, wsUrl } from "../../../src/api";
 import { PinGate } from "../../../src/components/PinGate";
@@ -61,6 +62,7 @@ export default function PaybidAuctions() {
     setErr(null);
     try {
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`);
+      paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
       setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
       load();

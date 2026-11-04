@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
+import { scanFeedback } from "../src/scanFeedback";
 import CenteredModal from "../src/components/CenteredModal";
 import { showToast } from "../src/toastBus";
 import { spacing, radii } from "../src/theme";
@@ -54,6 +55,7 @@ export default function ContactScan() {
     if (busy.current || scanned) return;
     busy.current = true;
     setScanned(true);
+    scanFeedback(); // bip + vibration de confirmation — même feedback que le scan agent
     go(data);
   };
 
