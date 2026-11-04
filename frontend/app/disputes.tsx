@@ -24,9 +24,12 @@ export default function Disputes() {
   const router = useRouter();
   const [list, setList] = useState<any[]>([]);
   const [open, setOpen] = useState<string | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    try { const r = await api.get("/disputes"); setList(r.data || []); } catch {}
+    setLoadErr(null);
+    try { const r = await api.get("/disputes"); setList(r.data || []); }
+    catch (e: any) { setLoadErr(e?.response?.data?.detail || "Impossible de charger vos litiges. Réessayez."); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -71,11 +74,16 @@ export default function Disputes() {
 
         {list.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="shield-checkmark-outline" size={36} color="#10B981" />
-            <TText variant="body" weight="extraBold" style={{ marginTop: 10 }}>Tout est en ordre</TText>
+            <Ionicons name={loadErr ? "alert-circle-outline" : "shield-checkmark-outline"} size={36} color={loadErr ? "#EF4444" : "#10B981"} />
+            <TText variant="body" weight="extraBold" style={{ marginTop: 10 }}>{loadErr ? "Chargement impossible" : "Tout est en ordre"}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-              Vos transferts sont sécurisés. Contactez-nous si nécessaire.
+              {loadErr || "Vos transferts sont sécurisés. Contactez-nous si nécessaire."}
             </TText>
+            {loadErr ? (
+              <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
+                <TText variant="caption" weight="bold" color={colors.primary.base}>Réessayer</TText>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
 

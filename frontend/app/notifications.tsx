@@ -29,9 +29,11 @@ export default function Notifications() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadErr(null);
     try {
       const { data } = await api.get("/notifications", { params: { page: 1 } });
       if (data && typeof data === "object" && Array.isArray(data.items)) {
@@ -42,7 +44,9 @@ export default function Notifications() {
         setList(Array.isArray(data) ? data : []);
         setHasMore(false);
       }
-    } catch {}
+    } catch (e: any) {
+      setLoadErr(e?.response?.data?.detail || "Impossible de charger les notifications. Réessayez.");
+    }
     setRefreshing(false);
   }, []);
 
@@ -129,8 +133,13 @@ export default function Notifications() {
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginLeft: 52 }} />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
-            <Ionicons name="notifications-off-outline" size={40} color={colors.neutrals.textTertiary} />
-            <TText color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune notification</TText>
+            <Ionicons name={loadErr ? "alert-circle-outline" : "notifications-off-outline"} size={40} color={loadErr ? "#EF4444" : colors.neutrals.textTertiary} />
+            <TText color={loadErr ? "#EF4444" : colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{loadErr || "Aucune notification"}</TText>
+            {loadErr ? (
+              <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
+                <TText weight="bold" color={colors.primary.base}>Réessayer</TText>
+              </TouchableOpacity>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => {

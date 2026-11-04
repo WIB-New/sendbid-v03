@@ -22,15 +22,19 @@ export default function Beneficiaries() {
   const colors = useThemedColors();
   const router = useRouter();
   const [list, setList] = useState<any[]>([]);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [country, setCountry] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     try {
+      setLoadErr(null);
       const r = await api.get("/beneficiaries");
       setList(r.data || []);
-    } catch {}
+    } catch (e: any) {
+      setLoadErr(e?.response?.data?.detail || "Impossible de charger vos bénéficiaires. Réessayez.");
+    }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -152,9 +156,13 @@ export default function Beneficiaries() {
             <View style={[styles.listBox, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
               {others.length === 0 ? (
                 <View style={{ padding: spacing.xl, alignItems: "center" }}>
-                  <Ionicons name="people-outline" size={32} color={colors.neutrals.textTertiary} />
-                  <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("screens.noBeneficiaries")}</TText>
-                  <Button title={t("screens.addBeneficiary")} icon="add" variant="outline" onPress={() => router.push("/beneficiaries/add" as any)} style={{ marginTop: 12 }} />
+                  <Ionicons name={loadErr ? "alert-circle-outline" : "people-outline"} size={32} color={loadErr ? "#EF4444" : colors.neutrals.textTertiary} />
+                  <TText variant="caption" color={loadErr ? "#EF4444" : colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>{loadErr || t("screens.noBeneficiaries")}</TText>
+                  {loadErr ? (
+                    <Button title="Réessayer" icon="refresh" variant="outline" onPress={load} style={{ marginTop: 12 }} />
+                  ) : (
+                    <Button title={t("screens.addBeneficiary")} icon="add" variant="outline" onPress={() => router.push("/beneficiaries/add" as any)} style={{ marginTop: 12 }} />
+                  )}
                 </View>
               ) : others.map((b, i) => (
                 <BenRow key={b.id} b={b} last={i === others.length - 1} colors={colors}
