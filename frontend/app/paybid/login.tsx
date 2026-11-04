@@ -153,12 +153,16 @@ export default function PaybidLogin() {
             onChangeText={setPassword}
             icon="lock-closed-outline"
             secureTextEntry
+            passwordToggle
             labelColor={paybidColors.accent.base}
             boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
             style={{ color: paybidColors.neutrals.textPrimary }}
             placeholderTextColor={paybidColors.neutrals.textTertiary}
           />
           {err ? <TText variant="caption" color={paybidColors.status.error}>{err}</TText> : null}
+          <TouchableOpacity testID="paybid-forgot" onPress={() => router.push("/(auth)/forgot-password" as any)} style={{ alignSelf: "flex-end", marginBottom: 8 }}>
+            <TText variant="caption" weight="semiBold" color={paybidColors.primary.base}>Mot de passe oublié ?</TText>
+          </TouchableOpacity>
           <View style={{ height: 8 }} />
           <Button testID="paybid-submit" title="Se connecter" loading={loading} onPress={submit} icon="arrow-forward" style={{ backgroundColor: paybidColors.primary.base }} />
           {bioToken ? (
