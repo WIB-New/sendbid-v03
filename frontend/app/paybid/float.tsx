@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
 import CenteredModal from "../../src/components/CenteredModal";
@@ -60,18 +61,19 @@ export default function AgentFloat() {
       setLoadError(apiError(e) || "Impossible de charger la caisse. Tirez pour réessayer.");
     } finally { setRefreshing(false); }
   };
-  useEffect(() => { load(); }, []);
+  useFocusEffect(useCallback(() => { load(); }, []));
 
   const currency = floats[0]?.currency || "XOF";
   const balance = floats[0]?.balance ?? 0;
 
-  const submit = async (mode: "declare" | "settle") => {
+  const submit = async (mode: "declare" | "settle", pin?: string, transactionToken?: string) => {
     const v = parseFloat(amount.replace(",", "."));
-    if (!v || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
+    if (!isFinite(v) || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
+    if (mode === "settle" && v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currency}).`, "error"); return; }
     setBusy(true);
     try {
       const path = mode === "declare" ? "/agent/float/declare" : "/agent/float/settle";
-      await api.post(path, { amount: v, currency, reason });
+      await api.post(path, { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken });
       setAmount(""); setReason("");
       setShowDeclare(false); setShowSettle(false);
       await load();
@@ -156,10 +158,10 @@ export default function AgentFloat() {
                 <TText variant="label" color="#A89078">{new Date(m.created_at).toLocaleString("fr-FR")}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText weight="bold" color={m.amount_signed >= 0 ? paybidColors.primary.base : paybidColors.status.error}>
-                  {m.amount_signed >= 0 ? "+" : ""}{m.amount_signed.toLocaleString("fr-FR")}
+                <TText weight="bold" color={Number(m.amount_signed ?? 0) >= 0 ? paybidColors.primary.base : paybidColors.status.error}>
+                  {Number(m.amount_signed ?? 0) >= 0 ? "+" : ""}{Number(m.amount_signed ?? 0).toLocaleString("fr-FR")}
                 </TText>
-                <TText variant="label" color="#A89078">{m.balance_after?.toLocaleString("fr-FR")} {m.currency}</TText>
+                <TText variant="label" color="#A89078">{m.balance_after != null ? Number(m.balance_after).toLocaleString("fr-FR") : "—"} {m.currency}</TText>
               </View>
             </View>
           ))}
@@ -192,7 +194,8 @@ export default function AgentFloat() {
         visible={pinMode !== null}
         title={pinMode === "declare" ? "Confirmer la déclaration" : "Confirmer le versement"}
         subtitle="Confirmez avec votre empreinte ou votre code PIN"
-        onSuccess={() => { const m = pinMode; setPinMode(null); if (m) submit(m); }}
+        returnPinToCaller={async (pin, transactionToken) => { const m = pinMode; setPinMode(null); if (m) await submit(m, pin, transactionToken); }}
+        onSuccess={() => {}}
         onCancel={() => setPinMode(null)}
         allowBiometric
       />

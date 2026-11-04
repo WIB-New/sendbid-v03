@@ -78,7 +78,7 @@ export default function DeclareCashScreen() {
       setHist(movs.map((m: any) => ({
         id: m.id || m._id || String(Math.random()),
         type: m.type || m.movement_type || "operation",
-        amount: m.amount_signed ?? m.amount ?? 0,
+        amount: Number(m.amount_signed ?? m.amount ?? 0) || 0,
         currency: m.currency || main.currency,
         created_at: m.created_at,
         note: m.reason || m.note,
@@ -101,7 +101,7 @@ export default function DeclareCashScreen() {
 
   const submitDeclaration = () => {
     const v = parseFloat((amount || "").replace(",", "."));
-    if (!v || v <= 0) { showToast("Montant invalide", "error"); return; }
+    if (!isFinite(v) || v <= 0) { showToast("Montant invalide", "error"); return; }
     setPinModal(true); // PIN obligatoire — déclaration de caisse
   };
 
@@ -213,7 +213,7 @@ export default function DeclareCashScreen() {
                 {t.note ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} numberOfLines={2} style={{ marginTop: 2 }}>{t.note}</TText> : null}
               </View>
               <TText weight="extraBold" color={t.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-                {t.amount >= 0 ? "+" : ""}{t.amount.toFixed(2)} {t.currency}
+                {t.amount >= 0 ? "+" : ""}{Number(t.amount || 0).toFixed(2)} {t.currency}
               </TText>
               <Ionicons name="chevron-forward" size={16} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 6 }} />
             </TouchableOpacity>
@@ -235,7 +235,7 @@ export default function DeclareCashScreen() {
               <Ionicons name={detail.amount >= 0 ? "arrow-down" : "arrow-up"} size={28} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
             <TText weight="extraBold" align="center" style={{ fontSize: 28 }} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-              {detail.amount >= 0 ? "+" : ""}{detail.amount.toFixed(2)} {detail.currency}
+              {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(2)} {detail.currency}
             </TText>
             <View style={{ marginTop: 18 }}>
               <DetailLine label="Type" value={(detail.type || "—").replace(/_/g, " ")} />

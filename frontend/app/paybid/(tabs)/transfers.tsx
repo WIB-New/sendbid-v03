@@ -58,8 +58,8 @@ export default function PaybidTransfers() {
 
   const filtered = list.filter((t) => {
     if (cat === "all") return true;
-    if (cat === "active") return ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
-    return ["COMPLETED", "CANCELLED_USER", "FAILED", "EXPIRED"].includes(t.status);
+    if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
+    return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
   });
 
   return (

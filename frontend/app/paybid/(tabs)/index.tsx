@@ -152,7 +152,7 @@ export default function PaybidDashboard() {
           <View style={styles.kpiRow}>
             <View style={styles.kpiCol}>
               <TText variant="caption" color="rgba(255,255,255,0.75)">Gains 7j</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{(stats.week_earnings_eur || 0).toFixed(2)} €</TText>
+              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{Number(stats.week_earnings_eur || 0).toFixed(2)} €</TText>
             </View>
             <View style={styles.kpiSep} />
             <View style={styles.kpiCol}>
@@ -226,7 +226,7 @@ export default function PaybidDashboard() {
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t.destination_currency}</TText>
-                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain ~ {(t.fee_amount || 0).toFixed(2)} €</TText>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain ~ {Number(t.fee_amount || 0).toFixed(2)} €</TText>
                 </View>
               </TouchableOpacity>
             ))

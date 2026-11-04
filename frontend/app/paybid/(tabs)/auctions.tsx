@@ -55,14 +55,15 @@ export default function PaybidAuctions() {
 
   // Appelé après validation PIN — acceptation directe de l'offre
   const doAccept = async () => {
-    if (!bidOpen || busyAct) return;
     setPendingAccept(false);
+    if (!bidOpen || busyAct) return;
     setBusyAct("accept");
     setErr(null);
     try {
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`);
       setBidOpen(null);
       setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
+      load();
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
@@ -82,13 +83,14 @@ export default function PaybidAuctions() {
         const { data: all } = await api.get("/agent/auctions");
         setList(all || []);
         setFilter("all");
-        return;
+      } else {
+        setList(items);
       }
-      setList(items);
     } catch (e: any) {
       setErr(e?.response?.data?.detail || "Impossible de charger les offres. Tirez pour réessayer.");
+    } finally {
+      setRefreshing(false);
     }
-    setRefreshing(false);
   }, [filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -132,28 +134,36 @@ export default function PaybidAuctions() {
   const submitBid = async () => {
     if (busyAct) return;
     setErr(null);
+    // === CAP DUR CÔTÉ CLIENT ===
+    // Spec : aucune offre supérieure au taux client (fee_percent du transfert).
+    const clientMax = parseFloat(String(bidOpen?.fee_percent ?? 99));
+    const proposed = parseFloat(feePct);
+    if (isNaN(proposed) || proposed <= 0) {
+      setErr("Saisissez un pourcentage valide (> 0).");
+      return;
+    }
+    if (isNaN(clientMax) || proposed >= clientMax) {
+      setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) doit être strictement inférieure au maximum client${isNaN(clientMax) ? "" : ` (${clientMax.toFixed(2)}%)`}.`);
+      return;
+    }
+    const etaNum = parseInt(eta, 10);
+    const etaSafe = isNaN(etaNum) || etaNum < 1 ? 30 : Math.min(etaNum, 1440);
+    if (!bidOpen?.id) {
+      setErr("Offre expirée — fermez et rouvrez la carte.");
+      return;
+    }
+    setBusyAct("bid");
     try {
-      // === CAP DUR CÔTÉ CLIENT ===
-      // Spec : aucune offre supérieure au taux client (fee_percent du transfert).
-      const clientMax = parseFloat(String(bidOpen?.fee_percent ?? 99));
-      const proposed = parseFloat(feePct);
-      if (isNaN(proposed) || proposed <= 0) {
-        setErr("Saisissez un pourcentage valide (> 0).");
-        return;
-      }
-      if (proposed >= clientMax) {
-        setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) doit être strictement inférieure au maximum client (${clientMax.toFixed(2)}%).`);
-        return;
-      }
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: parseInt(eta) || 30 });
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe });
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       const msg = c
-        ? `Offre envoyée\nFrais client : ${c.client_fee_amount.toFixed(2)} ${cur} (${c.client_fee_pct}%)\nCommission entreprise (20%) : ${c.company_share.toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${c.agent_net.toFixed(2)} ${cur}`
-        : `Frais ${feePct}% · ETA ${eta} min`;
+        ? `Offre envoyée\nFrais client : ${Number(c.client_fee_amount).toFixed(2)} ${cur} (${c.client_fee_pct}%)\nCommission entreprise (20%) : ${Number(c.company_share).toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${Number(c.agent_net).toFixed(2)} ${cur}`
+        : `Frais ${feePct}% · ETA ${etaSafe} min`;
       setCommissionMsg(msg);
       setBidOpen(null); load();
     } catch (e: any) { setErr(apiError(e)); }
+    finally { setBusyAct(null); }
   };
 
   return (
@@ -189,7 +199,7 @@ export default function PaybidAuctions() {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct(((item.fee_percent || 2) - 0.5).toFixed(2)); }}>
+          <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct((Math.max(0.05, Number(item.fee_percent || 2) - 0.5)).toFixed(2)); }}>
             <View style={styles.cardTop}>
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
@@ -209,7 +219,7 @@ export default function PaybidAuctions() {
               </View>
             </View>
             <View style={styles.cardFoot}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Round {item.auction_round || 1}/5 · Frais max {(item.fee_percent || 2).toFixed(2)}%</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Round {item.auction_round || 1}/5 · Frais max {Number(item.fee_percent || 2).toFixed(2)}%</TText>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Enchérir →</TText>
             </View>
           </TouchableOpacity>

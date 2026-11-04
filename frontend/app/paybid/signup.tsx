@@ -66,6 +66,8 @@ export default function PaybidSignup() {
   const submit = async () => {
     setErr(null);
     if (!isValidEmail(email)) { setErr("Saisissez une adresse email valide (ex. nom@domaine.com)."); return; }
+    if (password.length < 8) { setErr("Mot de passe trop court — 8 caractères minimum."); return; }
+    if (!fullName.trim() || !phone.trim() || !city.trim()) { setErr("Nom, téléphone et ville sont obligatoires."); return; }
     if (needsCompany && !legalName.trim()) { setErr("Le nom de la société est requis."); return; }
     if (needsParent && !parentAgentId) { setErr("Veuillez sélectionner votre Super-Agent parent."); return; }
     setLoading(true);
@@ -109,8 +111,8 @@ export default function PaybidSignup() {
     }
   };
 
-  const disabled = !fullName || !email || !phone || !city || !password
-    || (needsCompany && !legalName)
+  const disabled = !fullName.trim() || !email.trim() || !phone.trim() || !city.trim() || password.length < 8
+    || (needsCompany && !legalName.trim())
     || (needsParent && !parentAgentId);
 
   return (

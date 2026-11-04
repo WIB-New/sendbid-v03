@@ -72,7 +72,7 @@ export default function PaybidLoanRequest() {
             ENCOURS EN COURS
           </TText>
           <TText weight="extraBold" color="white" style={{ fontSize: 22, marginTop: 2 }}>
-            {formatMoney(current, "XOF")}
+            {formatMoney(current, requests[0]?.currency || "XOF")}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
             Avances de la plateforme à l&apos;agence — ex. avance du matin remboursée en fin de journée.
@@ -90,7 +90,10 @@ export default function PaybidLoanRequest() {
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Mes demandes</TText>
         {requests.length === 0 ? (
           <View style={styles.empty}>
-            <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucune demande pour le moment</TText>
+            <Ionicons name={loadError ? "alert-circle-outline" : "receipt-outline"} size={26} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />
+            <TText variant="caption" color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
+              {loadError || "Aucune demande pour le moment"}
+            </TText>
           </View>
         ) : requests.map((r: any) => (
           <View key={r.id} style={styles.reqRow}>

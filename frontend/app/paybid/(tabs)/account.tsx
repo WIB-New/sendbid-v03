@@ -101,7 +101,7 @@ export default function PaybidAccount() {
       const balance = Number(main.balance || 0);
       const dayNet = movs
         .filter((m: any) => isToday(m.created_at))
-        .reduce((acc: number, m: any) => acc + Number(m.amount_signed ?? m.amount ?? 0), 0);
+        .reduce((acc: number, m: any) => acc + (Number(m.amount_signed ?? m.amount ?? 0) || 0), 0);
       const morningFloat = balance - dayNet;
       if (canManage && morningFloat > 0 && balance <= morningFloat * LOW_CASH_RATIO) {
         const needed = Math.max(0, morningFloat - balance);
@@ -130,7 +130,7 @@ export default function PaybidAccount() {
     } catch (e: any) {
       setLoadError(e?.response?.data?.detail || "Impossible de charger les données de l'agence. Tirez pour réessayer.");
     } finally { setRefreshing(false); }
-  }, [user, isSuperAgent]);
+  }, [user, isSuperAgent, canManage]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
 

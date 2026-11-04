@@ -70,6 +70,14 @@ export default function AgencyGuichets() {
       showToast("Libellé, nom du collaborateur, email et mot de passe sont obligatoires.", "error");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+      showToast("Adresse email invalide — vérifiez le format.", "error");
+      return;
+    }
+    if (form.password.length < 8) {
+      showToast("Mot de passe trop court — 8 caractères minimum pour un compte financier.", "error");
+      return;
+    }
     setSubmitting(true);
     try {
       await api.post("/agent/guichets", {

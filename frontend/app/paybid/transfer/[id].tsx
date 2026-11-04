@@ -97,12 +97,18 @@ const STATUS_META: Record<
   string,
   { label: string; icon: any; color: string }
 > = {
+  BIDDING: { label: "Enchères en cours", icon: "flash", color: paybidColors.status.pending },
+  NOTIFIED: { label: "Bénéficiaire notifié", icon: "notifications", color: paybidColors.status.info },
+  PENDING_PAYMENT: { label: "En attente de paiement", icon: "time", color: paybidColors.status.pending },
   AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: paybidColors.status.pending },
   PROCESSING: { label: "En cours", icon: "sync", color: paybidColors.status.info },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: paybidColors.primary.base },
   VIP_DELIVERY: { label: "Livraison VIP", icon: "rocket", color: "#7C3AED" },
   COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: paybidColors.status.success },
+  CANCELLED_USER: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
   CANCELED: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
+  EXPIRED: { label: "Expiré", icon: "time-outline", color: paybidColors.neutrals.textTertiary },
+  FAILED: { label: "Échoué", icon: "alert-circle", color: paybidColors.status.error },
 };
 
 export default function PaybidTransferDetail() {
@@ -200,7 +206,18 @@ export default function PaybidTransferDetail() {
     ];
   }, [t]);
 
-  if (!t) return null;
+  if (!t) {
+    if (err) {
+      return (
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.background, justifyContent: "center", alignItems: "center", padding: 24 }}>
+          <Ionicons name="alert-circle-outline" size={40} color={colors.status.error} />
+          <TText variant="body" weight="semiBold" color={colors.status.error} align="center" style={{ marginTop: 12 }}>{err}</TText>
+          <Button title="Réessayer" icon="refresh" onPress={() => { setErr(null); load(); }} style={{ marginTop: 20 }} />
+        </View>
+      );
+    }
+    return null;
+  }
   const canStart = ["AGENT_ASSIGNED"].includes(t.status);
   const canComplete = ["PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
   const status = STATUS_META[t.status] || { label: t.status, icon: "ellipse", color: colors.neutrals.textSecondary };

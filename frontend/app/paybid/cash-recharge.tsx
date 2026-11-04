@@ -107,7 +107,10 @@ export default function PaybidCashRecharge() {
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Suivi des demandes</TText>
         {mine.length === 0 ? (
           <View style={styles.empty}>
-            <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Aucune demande pour le moment</TText>
+            <Ionicons name={loadError ? "alert-circle-outline" : "receipt-outline"} size={26} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />
+            <TText variant="caption" color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
+              {loadError || "Aucune demande pour le moment"}
+            </TText>
           </View>
         ) : mine.map((r: any) => (
           <View key={r.id} style={styles.reqRow}>

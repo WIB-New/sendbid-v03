@@ -109,6 +109,7 @@ export default function PaybidWalletTab() {
   const refreshMe = useAuth((s) => s.refreshMe);
   const [txs, setTxs] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [period, setPeriod] = useState<"day" | "week" | "month" | "quarter">(
     "month"
@@ -123,7 +124,9 @@ export default function PaybidWalletTab() {
         params: { limit: 50 },
       });
       setTxs(r.data || []);
-    } catch {}
+    } catch (e: any) {
+      setLoadError(e?.response?.data?.detail || "Impossible de charger les opérations. Tirez pour réessayer.");
+    }
     setBusy(false);
   }, [refreshMe]);
   useFocusEffect(
@@ -310,16 +313,16 @@ export default function PaybidWalletTab() {
           {visible.length === 0 ? (
             <View style={{ padding: spacing.xl, alignItems: "center" }}>
               <Ionicons
-                name="receipt-outline"
+                name={loadError ? "alert-circle-outline" : "receipt-outline"}
                 size={28}
-                color={colors.neutrals.textTertiary}
+                color={loadError ? colors.status.error : colors.neutrals.textTertiary}
               />
               <TText
                 variant="caption"
-                color={colors.neutrals.textSecondary}
+                color={loadError ? colors.status.error : colors.neutrals.textSecondary}
                 style={{ marginTop: 6 }}
               >
-                {t("wallet.noOpsPeriod")}
+                {loadError || t("wallet.noOpsPeriod")}
               </TText>
             </View>
           ) : (

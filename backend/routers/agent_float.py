@@ -137,6 +137,8 @@ class DeclareIn(BaseModel):
     amount: float = Field(..., gt=0)
     currency: str = "XOF"
     reason: Optional[str] = "Déclaration d'approvisionnement"
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
 
 
 @router.get("")
@@ -154,8 +156,12 @@ async def get_float(user: dict = Depends(get_current_user)):
 async def declare_float(payload: DeclareIn, user: dict = Depends(get_current_user)):
     """Agent déclare un nouvel approvisionnement physique d'espèces.
     Remet à jour `balance += amount` et crée un mouvement traçable.
+    PIN/biométrie obligatoire — déclarer de la caisse est une opération
+    financière (une session compromise ne doit pas pouvoir gonfler le float).
     """
     agent = await _require_agent(user)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     await _get_or_create_float(agent["id"], payload.currency)
     upd = await db.agent_floats.find_one_and_update(
         {"agent_id": agent["id"], "currency": payload.currency},
@@ -176,12 +182,17 @@ class SettlementIn(BaseModel):
     amount: float = Field(..., gt=0)
     currency: str = "XOF"
     reason: Optional[str] = "Versement au siège"
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
 
 
 @router.post("/settle")
 async def settle_float(payload: SettlementIn, user: dict = Depends(get_current_user)):
-    """Agent déclare un versement physique au siège (réduction du float)."""
+    """Agent déclare un versement physique au siège (réduction du float).
+    PIN/biométrie obligatoire — sortie d'espèces déclarée."""
     agent = await _require_agent(user)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     upd = await db.agent_floats.find_one_and_update(
         {"agent_id": agent["id"], "currency": payload.currency, "balance": {"$gte": payload.amount}},
         {"$inc": {"balance": -payload.amount}, "$set": {"updated_at": iso(now_utc())}},
