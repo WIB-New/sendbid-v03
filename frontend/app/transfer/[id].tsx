@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { showToast } from "../../src/toastBus";
+import { Alert } from "react-native";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -211,6 +212,31 @@ export default function TransferDetail() {
   const me = useAuth((s) => s.user);
   const [tx, setTx] = useState<any>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  // Statuts où l'expéditeur peut encore annuler (aucun agent assigné)
+  const CANCELLABLE = ["BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING"];
+  const cancelTx = () => {
+    Alert.alert(
+      "Annuler le transfert ?",
+      "Le montant et les frais seront intégralement remboursés sur votre wallet.",
+      [
+        { text: "Non, garder", style: "cancel" },
+        {
+          text: "Oui, annuler", style: "destructive",
+          onPress: async () => {
+            setCancelling(true);
+            try {
+              const r = await api.post(`/transfers/${id}/cancel`);
+              showToast(`Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés`, "success");
+              load();
+            } catch (e: any) {
+              showToast(e?.response?.data?.detail || "Annulation impossible pour le moment.", "error");
+            } finally { setCancelling(false); }
+          },
+        },
+      ]
+    );
+  };
   const load = () => {
     if (!id) {
       setLoadErr("Identifiant de transfert manquant.");
@@ -521,6 +547,18 @@ export default function TransferDetail() {
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
             <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
           </View>
+        ) : null}
+        {CANCELLABLE.includes(tx.status) ? (
+          <Button
+            testID="detail-cancel"
+            title="Annuler le transfert"
+            icon="close-circle-outline"
+            variant="outline"
+            loading={cancelling}
+            onPress={cancelTx}
+            style={{ marginTop: 12, borderColor: colors.status.error }}
+            textColor={colors.status.error}
+          />
         ) : null}
       </ScrollView>
     </View>

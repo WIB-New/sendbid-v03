@@ -479,3 +479,60 @@ async def extend_pickup(transfer_id: str, payload: ExtendPickupIn, user: dict = 
     )
     await create_notification(user["id"], "Délai prolongé", f"Délai de retrait prolongé de {payload.days} jour(s). Frais : {fee:.2f} {t.get('destination_currency') or 'EUR'} déduits du paiement bénéficiaire.", "transfer", transfer_id)
     return {"ok": True, "extension_days": new_ext, "fee_added": fee}
+
+
+CANCELLABLE_BY_SENDER = {"BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING"}
+
+
+@router.post("/{transfer_id}/cancel")
+async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_current_user)):
+    """Annulation par l'expéditeur — possible tant qu'aucun agent n'a pris
+    le transfert en charge. Remboursement automatique du montant + frais
+    sur le wallet. Refusé dès qu'un agent est assigné (il a déjà travaillé)."""
+    t = await db.transfers.find_one({"id": transfer_id, "user_id": user["id"]}, {"_id": 0})
+    if not t:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    st = t.get("status")
+    if st in ("COMPLETED", "CANCELLED_USER", "CANCELLED_ADMIN", "EXPIRED", "FAILED"):
+        raise HTTPException(status_code=400, detail="Ce transfert est déjà en état final")
+    if t.get("picked_up_at") or t.get("pickup_confirmed"):
+        raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
+    if t.get("agent_id") or st in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"):
+        raise HTTPException(
+            status_code=409,
+            detail="Un agent a déjà pris ce transfert en charge — l'annulation n'est plus possible depuis l'app. Contactez le support.",
+        )
+    if st not in CANCELLABLE_BY_SENDER:
+        raise HTTPException(status_code=409, detail=f"Annulation impossible à cette étape (statut : {st}). Contactez le support.")
+
+    amount = float(t.get("send_amount") or 0) + float(t.get("fee_amount") or 0)
+    # Remboursement atomique wallet + transaction traçable
+    upd = await db.transfers.find_one_and_update(
+        {"id": transfer_id, "user_id": user["id"], "status": st},
+        {"$set": {"status": "CANCELLED_USER", "cancelled_by": "sender",
+                  "cancelled_at": iso(now_utc()), "refunded": True, "refunded_at": iso(now_utc())}},
+    )
+    if not upd:
+        raise HTTPException(status_code=409, detail="Le statut du transfert vient de changer — rechargez et réessayez.")
+    if amount > 0:
+        await db.wallets.update_one(
+            {"user_id": user["id"]},
+            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+        )
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"], "type": "refund",
+            "amount": amount, "currency": t.get("send_currency") or "EUR",
+            "status": "completed", "source": "sender_cancel",
+            "transfer_id": transfer_id,
+            "note": f"Remboursement transfert {t.get('reference') or transfer_id[:8]} — annulé par vous",
+            "created_at": iso(now_utc()),
+        })
+    await db.bids.delete_many({"transfer_id": transfer_id})
+    try:
+        await create_notification(
+            user["id"], "Transfert annulé",
+            f"Votre transfert de {amount:.2f} {t.get('send_currency') or 'EUR'} a été annulé et remboursé sur votre wallet.",
+            "transfer")
+    except Exception:
+        pass
+    return {"ok": True, "status": "CANCELLED_USER", "refunded": amount}
