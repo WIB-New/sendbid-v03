@@ -89,7 +89,9 @@ export default function PaybidSignup() {
         if (data?.access_token && u) {
           markFreshLogin();
           await useAuth.getState().setSession(data.access_token, u);
-          if (u.has_pin === false) {
+          // !== true : couvre has_pin=false ET has_pin absent (undefined)
+          // — un agent sans PIN doit TOUJOURS passer par la création du PIN.
+          if (u.has_pin !== true) {
             router.replace({ pathname: "/(auth)/create-pin", params: { user_id: u.id, skip_otp: "1" } } as any);
           } else {
             router.replace("/paybid/(tabs)" as any);

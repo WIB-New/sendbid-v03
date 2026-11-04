@@ -58,7 +58,7 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
     Retourne {kind, ...} — kind ∈ transfer | withdraw | recharge.
     Le frontend route ensuite vers le bon flux de confirmation.
     """
-    await _get_agent(user)
+    agent = await _get_agent(user)
     code = (payload.get("code") or "").strip()
     if len(code) < 6:
         raise HTTPException(status_code=400, detail="Code invalide")
@@ -68,8 +68,17 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
     if not t:
         t = await db.transfers.find_one({"qr_token": code}, {"_id": 0})
     if t:
-        if t.get("status") not in TRANSFER_PICKABLE:
-            raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut : {t.get('status')})")
+        st = t.get("status")
+        if st == "BIDDING":
+            raise HTTPException(status_code=409, detail="Ce transfert est encore en cours d'enchères — acceptez d'abord l'offre correspondante dans votre écran « Offres » avant de procéder à la remise.")
+        if st in {"COMPLETED", "READY_FOR_PICKUP_DONE"}:
+            raise HTTPException(status_code=409, detail="Ce transfert a déjà été remis au bénéficiaire.")
+        if st in {"EXPIRED", "CANCELLED_USER", "FAILED"}:
+            raise HTTPException(status_code=409, detail="Ce transfert est clos (expiré, annulé ou échoué) — aucune remise possible.")
+        if st not in TRANSFER_PICKABLE:
+            raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas disponible au retrait pour le moment (statut : {st}).")
+        if t.get("agent_id") and t["agent_id"] != agent["id"]:
+            raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent — vous ne pouvez pas effectuer la remise.")
         return {
             "kind": "transfer",
             "id": t.get("id"),
@@ -132,7 +141,18 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
         }
     if qtype == "transfer_pickup" and decoded.get("transfer_id"):
         t = await db.transfers.find_one({"id": decoded["transfer_id"]}, {"_id": 0})
-        if t and t.get("status") in TRANSFER_PICKABLE:
+        if t:
+            st = t.get("status")
+            if st == "BIDDING":
+                raise HTTPException(status_code=409, detail="Ce transfert est encore en cours d'enchères — acceptez d'abord l'offre correspondante dans votre écran « Offres » avant de procéder à la remise.")
+            if st in {"COMPLETED", "READY_FOR_PICKUP_DONE"}:
+                raise HTTPException(status_code=409, detail="Ce transfert a déjà été remis au bénéficiaire.")
+            if st in {"EXPIRED", "CANCELLED_USER", "FAILED"}:
+                raise HTTPException(status_code=409, detail="Ce transfert est clos (expiré, annulé ou échoué) — aucune remise possible.")
+            if st not in TRANSFER_PICKABLE:
+                raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas disponible au retrait pour le moment (statut : {st}).")
+            if t.get("agent_id") and t["agent_id"] != agent["id"]:
+                raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent — vous ne pouvez pas effectuer la remise.")
             return {
                 "kind": "transfer", "id": t.get("id"), "beneficiary": t.get("beneficiary"),
                 "destination_country": t.get("destination_country"), "destination_currency": t.get("destination_currency"),
