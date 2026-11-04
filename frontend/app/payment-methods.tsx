@@ -333,6 +333,7 @@ export default function PaymentMethods() {
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setMomoModalOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
             <View style={[styles.modalHandle, { backgroundColor: themed.neutrals.border }]} />
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }} color={themed.neutrals.textPrimary}>Ajouter un portefeuille mobile</TText>
             <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
               Choisissez votre opérateur et saisissez votre numéro associé.
@@ -407,6 +408,7 @@ export default function PaymentMethods() {
             <TouchableOpacity onPress={() => setMomoModalOpen(false)} style={{ alignSelf: "center", marginTop: 8, padding: 8 }}>
               <TText variant="caption" color={themed.neutrals.textSecondary}>Annuler</TText>
             </TouchableOpacity>
+            </ScrollView>
           </TouchableOpacity>
         </TouchableOpacity>
         </KeyboardAvoidingView>

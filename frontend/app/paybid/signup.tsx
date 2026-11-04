@@ -293,7 +293,8 @@ export default function PaybidSignup() {
       </KeyboardAvoidingView>
 
       {/* Modal de sélection du Super-Agent parent */}
-      <Modal visible={parentModalOpen} animationType="slide" onRequestClose={() => setParentModalOpen(false)}>
+      {parentModalOpen ? (
+      <View style={StyleSheet.absoluteFillObject as any}>
         <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 14, borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border }}>
             <TouchableOpacity onPress={() => setParentModalOpen(false)} style={{ padding: 6 }}>
@@ -334,7 +335,8 @@ export default function PaybidSignup() {
             />
           )}
         </SafeAreaView>
-      </Modal>
+      </View>
+      ) : null}
     </View>
   );
 }

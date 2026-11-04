@@ -214,7 +214,34 @@ export default function TransferDetail() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   // Statuts où l'expéditeur peut encore annuler (aucun agent assigné)
-  const CANCELLABLE = ["BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING"];
+  const CANCELLABLE = ["BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT"];
+  const [relaunching, setRelaunching] = useState(false);
+  // Relance après épuisement des rounds : on propose +1% de frais par défaut
+  // pour rendre l'offre plus attractive — jamais de remboursement automatique.
+  const relaunchTx = () => {
+    const current = Number(tx?.fee_percent || 2);
+    const suggested = Math.min(15, current + 1);
+    Alert.alert(
+      "Relancer votre offre",
+      `Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — suggéré : ${suggested.toFixed(1)} %.\n\nVos fonds restent réservés, aucun débit supplémentaire.`,
+      [
+        { text: "Retour", style: "cancel" },
+        {
+          text: `Relancer à ${suggested.toFixed(1)} %`,
+          onPress: async () => {
+            setRelaunching(true);
+            try {
+              const r = await api.post(`/transfers/${id}/relaunch`, { fee_percent: suggested });
+              showToast(`Offre relancée — recherche d'agents en cours`, "success");
+              load();
+            } catch (e: any) {
+              showToast(e?.response?.data?.detail || "Relance impossible pour le moment.", "error");
+            } finally { setRelaunching(false); }
+          },
+        },
+      ]
+    );
+  };
   const cancelTx = () => {
     Alert.alert(
       "Annuler le transfert ?",
@@ -546,6 +573,22 @@ export default function TransferDetail() {
         {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status) ? (
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
             <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
+          </View>
+        ) : null}
+        {tx.status === "AWAITING_ADJUSTMENT" ? (
+          <View style={{ marginTop: 12, backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.pending }}>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Aucun agent disponible</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
+              Vos fonds restent réservés. Augmentez vos frais pour relancer la recherche, ou annulez pour être remboursé.
+            </TText>
+            <Button
+              testID="detail-relaunch"
+              title="Relancer l'offre en ajustant les frais"
+              icon="refresh-outline"
+              loading={relaunching}
+              onPress={relaunchTx}
+              style={{ marginTop: 10 }}
+            />
           </View>
         ) : null}
         {CANCELLABLE.includes(tx.status) ? (

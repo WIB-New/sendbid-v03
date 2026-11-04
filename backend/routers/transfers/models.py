@@ -38,3 +38,7 @@ class ValidateCodeIn(BaseModel):
 
 class ExtendPickupIn(BaseModel):
     days: int
+
+
+class RelaunchIn(BaseModel):
+    fee_percent: float  # nouveau pourcentage de frais pour attirer les agents

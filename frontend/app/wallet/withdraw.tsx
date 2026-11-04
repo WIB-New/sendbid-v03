@@ -259,8 +259,17 @@ export default function Withdraw() {
                     }}
                     style={[styles.opChip, sel && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}
                   >
-                    <Ionicons name="phone-portrait" size={12} color={sel ? "white" : colors.neutrals.textSecondary} style={{ marginRight: 4 }} />
-                    <TText variant="caption" weight="bold" color={sel ? "white" : colors.neutrals.textPrimary}>{`${m.operator || "Compte"}${m.phone ? ` ••••${String(m.phone).slice(-4)}` : ""}`}</TText>
+                    <Ionicons name="phone-portrait" size={13} color={sel ? "white" : colors.neutrals.textSecondary} style={{ marginRight: 5 }} />
+                    <View>
+                      <TText variant="caption" weight="extraBold" color={sel ? "white" : colors.neutrals.textPrimary} numberOfLines={1}>
+                        {m.operator || m.label || "Compte mobile"}
+                      </TText>
+                      {m.phone ? (
+                        <TText variant="label" color={sel ? "white" : colors.neutrals.textTertiary} style={{ fontSize: 10 }} numberOfLines={1}>
+                          •••• {String(m.phone).slice(-4)}
+                        </TText>
+                      ) : null}
+                    </View>
                   </TouchableOpacity>
                 );
               })}

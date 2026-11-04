@@ -405,12 +405,8 @@ export default function PaybidWalletTab() {
       </ScrollView>
 
       {/* ===== Wallet menu (top-right) ===== */}
-      <Modal
-        visible={showMenu}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowMenu(false)}
-      >
+      {showMenu ? (
+      <View style={[StyleSheet.absoluteFillObject as any, { zIndex: 9999, elevation: 10 }]}>
         <TouchableOpacity
           activeOpacity={1}
           style={styles.menuOverlay}
@@ -460,7 +456,8 @@ export default function PaybidWalletTab() {
             />
           </View>
         </TouchableOpacity>
-      </Modal>
+      </View>
+      ) : null}
     </View>
   );
 }

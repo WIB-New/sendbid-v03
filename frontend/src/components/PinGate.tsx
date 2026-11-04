@@ -20,7 +20,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Platform,
 } from "react-native";
@@ -207,13 +206,13 @@ export function PinGate({
     }
   };
 
+  // La Modal native RN sur Android crashait l'app quand on naviguait pendant
+  // son ouverture/sa fermeture (teardown natif pendant router.replace).
+  // On la remplace par un overlay absolu DANS l'écran : mêmes effets visuels,
+  // mais c'est une simple View — elle meurt proprement avec l'écran parent.
+  if (!visible) return null;
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onCancel}
-    >
+    <View style={styles.overlayRoot} pointerEvents="auto">
       <View style={styles.bg}>
         <View style={[styles.sheet, { paddingBottom: spacing.xxl + insets.bottom }]}>
           <View style={styles.handle} />
@@ -309,11 +308,16 @@ export function PinGate({
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  overlayRoot: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 10,
+  },
   bg: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: {
     backgroundColor: "white",

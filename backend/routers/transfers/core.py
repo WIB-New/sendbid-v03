@@ -485,7 +485,7 @@ async def extend_pickup(transfer_id: str, payload: ExtendPickupIn, user: dict = 
     return {"ok": True, "extension_days": new_ext, "fee_added": fee}
 
 
-CANCELLABLE_BY_SENDER = {"BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING"}
+CANCELLABLE_BY_SENDER = {"BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT"}
 
 
 @router.post("/{transfer_id}/cancel")

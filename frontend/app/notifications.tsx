@@ -9,6 +9,7 @@ import { TText } from "../src/components/TText";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   info: "information-circle-outline",
   success: "checkmark-circle-outline",
@@ -23,6 +24,7 @@ export default function Notifications() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState<any>(null);
@@ -178,7 +180,7 @@ export default function Notifications() {
       {/* Modal détail */}
       <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             {selected ? (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>

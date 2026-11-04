@@ -170,7 +170,8 @@ export default function PaybidScan() {
       </View>
 
       {/* Result */}
-      <Modal visible={!!result} transparent animationType="fade" onRequestClose={reset}>
+      {!!result ? (
+      <View style={[styles.modalBg, styles.overlayRoot]}>
         <View style={styles.modalBg}>
           <View style={[styles.resultCard, !result?.ok && { borderColor: paybidColors.status.error }]}>
             <View style={[styles.resultIcon, { backgroundColor: result?.ok ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
@@ -225,7 +226,8 @@ export default function PaybidScan() {
             </View>
           </View>
         </View>
-      </Modal>
+      </View>
+      ) : null}
 
       {/* Manual input — centrée */}
       <CenteredModal visible={manualOpen} onClose={() => setManualOpen(false)} colors={paybidColors}>
@@ -278,6 +280,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   cornerBL: { bottom: 24, left: 24, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
   cornerBR: { bottom: 24, right: 24, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
   scanLine: { position: "absolute", left: 32, right: 32, height: 2, backgroundColor: c.primary.light, top: 32, opacity: 0.85 },
+  overlayRoot: { ...StyleSheet.absoluteFillObject, zIndex: 9999, elevation: 10 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", alignItems: "center", padding: spacing.lg },
   resultCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xxl, alignItems: "center", width: "100%", maxWidth: 360, borderWidth: 2, borderColor: c.status.success },
   resultIcon: { width: 72, height: 72, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },

@@ -187,7 +187,11 @@ export default function RootLayout() {
       const isAllowedShared = top && PAYBID_ALLOWED_SHARED_PREFIXES.some(
         (p) => top === p || top.startsWith(p)
       );
-      if (!inPaybid && !isAllowedShared) {
+      // Agent PAYBID → "Créer mon PIN" (PinGate / cashin) : (auth)/create-pin
+      // doit rester accessible — avant, il rebouclait vers /paybid/(tabs)
+      // et l'app semblait se réinitialiser brutalement.
+      const onCreatePinRoute = inAuth && segments[1] === "create-pin";
+      if (!inPaybid && !isAllowedShared && !onCreatePinRoute) {
         router.replace("/paybid/(tabs)" as any);
       }
       return;
@@ -226,18 +230,21 @@ export default function RootLayout() {
       // Un utilisateur SANS PIN (typiquement un agent fraîchement inscrit) doit
       // pouvoir rester sur create-pin — sinon le reroutage par rôle le reboucle
       // vers /paybid/(tabs) et il ne peut jamais créer son code.
-      if (inAuth && segments[1] === "create-pin" && (user as any).has_pin === false) {
+      if (inAuth && segments[1] === "create-pin") {
+        // On laisse toujours un utilisateur CONNECTÉ rejoindre create-pin :
+        // le store peut avoir un has_pin périmé (ex. PIN réinitialisé par
+        // l'admin → pin_hash supprimé côté serveur mais has_pin=true en
+        // local) — vérifier has_pin ici rebouclait l'utilisateur vers
+        // l'accueil au lieu de le laisser recréer son code.
         return;
       }
       // Post-login routing basé sur le rôle
       const role = (user as any).role;
       if (isAgent) {
-        // Sur le build web (preview/admin) : permettre aux agents de tester PAYBID.
-        // Sur le build natif SENDBID : un compte agent bouclait welcome→login→welcome.
-        // On le déconnecte proprement — il installe l'APK PAYBID ou utilise le web.
         if (Platform.OS === "web") {
           router.replace("/paybid/(tabs)" as any);
         } else {
+          // Build SENDBID natif : compte agent → il installe l'APK PAYBID.
           showToast("Ce compte est un compte agent — utilisez l'application PAYBID.", "info");
           void useAuth.getState().logout();
         }
@@ -251,7 +258,6 @@ export default function RootLayout() {
         router.replace("/(tabs)");
       }
     } else if (user && isAgent && inTabs) {
-      // Agent on client build: shouldn't be here
       if (Platform.OS === "web") {
         router.replace("/paybid/(tabs)" as any);
       } else {
