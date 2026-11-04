@@ -166,11 +166,60 @@ app.include_router(api)
 transfers.register_websocket(app)
 
 
+async def _ensure_indexes():
+    """Crée les indexes MongoDB critiques — idempotent (no-op si existants).
+    Sans eux, chaque requête = scan complet de la collection : c'est LE
+    goulot de performance en production quand les volumes grandissent."""
+    specs = [
+        # auth / identité — lu à CHAQUE requête via get_current_user
+        ("users", [("id", 1)], {"unique": True}),
+        ("users", [("email", 1)], {}),
+        ("users", [("phone", 1)], {}),
+        # wallet + ledger
+        ("wallets", [("user_id", 1)], {"unique": True}),
+        ("wallet_tx", [("user_id", 1), ("created_at", -1)], {}),
+        # transferts — listes client, file agent, enchères, codes retrait
+        ("transfers", [("user_id", 1), ("created_at", -1)], {}),
+        ("transfers", [("agent_id", 1), ("status", 1)], {}),
+        ("transfers", [("status", 1), ("destination_city", 1)], {}),
+        ("transfers", [("withdrawal_code", 1)], {}),
+        ("transfers", [("qr_token", 1)], {}),
+        ("transfers", [("beneficiary_user_id", 1), ("created_at", -1)], {}),
+        # notifications — liste paginée par user
+        ("notifications", [("user_id", 1), ("created_at", -1)], {}),
+        # OTP / vérifications — lookups par user
+        ("otp_codes", [("user_id", 1)], {"unique": True}),
+        # bénéficiaires — dédup téléphone + liste par user
+        ("beneficiaries", [("user_id", 1), ("phone_digits", 1)], {}),
+        # enchères — offres par transfert et par agent
+        ("bids", [("transfer_id", 1), ("created_at", -1)], {}),
+        ("bids", [("agent_id", 1)], {}),
+        # agents — zone géographique pour le ciblage des enchères
+        ("agents", [("user_id", 1)], {"unique": True}),
+        ("agents", [("city", 1), ("country", 1)], {}),
+        # anti-rejeu QR — lookup par token
+        ("used_qr_tokens", [("token", 1)], {"unique": True}),
+        # moyens de paiement / payouts / dépôts
+        ("payment_methods", [("user_id", 1)], {}),
+        ("payout_requests", [("status", 1), ("created_at", -1)], {}),
+        ("cash_deposits", [("user_id", 1), ("status", 1)], {}),
+    ]
+    for coll, keys, opts in specs:
+        try:
+            await db[coll].create_index(keys, background=True, **opts)
+        except Exception as e:
+            logger.warning(f"[indexes] {coll} {keys}: {e}")
+
+
 @app.on_event("startup")
 async def on_startup():
     # uvicorn --workers N => startup runs in N processes. A MongoDB lock doc
     # ensures only one worker seeds, avoiding duplicate-key races.
     from pymongo import ReturnDocument
+    try:
+        await _ensure_indexes()
+    except Exception:
+        logger.exception("[indexes] création au démarrage impossible")
     try:
         lock = await db.seed_state.find_one_and_update(
             {"_id": "seed_lock"},

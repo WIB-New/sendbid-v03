@@ -248,6 +248,7 @@
               <td>
                 <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ t.id }}/chat">💬 Chat</a>
                 <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')">🔄 Forcer statut</button>
+                <button class="btn btn-sm" onclick="transferAction('cancel-refund', '{{ t.id }}')" style="color:#b45309">💸 Annul.+remb.</button>
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')">🗑️ Supp.</button>
                 {% endif %}
@@ -605,6 +606,9 @@
     </div>
   {% endif %}
 
+  {# Pagination — affichée sur toutes les sections liste qui passent `pager`. #}
+  {% include "panels/_pager.html" %}
+
   {# === MODALS + JS ACTIONS (Message 676 Point 5) === #}
   {% if user %}
   <div id="admin-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; align-items:center; justify-content:center; padding:20px;">
@@ -850,6 +854,18 @@
               const reason = document.getElementById('f-reason').value.trim() || 'admin override';
               await apiCall('POST', '/admin-ops/transfer/override-status', {transfer_id: transferId, new_status, reason});
               setStatus('OK — statut mis à jour', false);
+              setTimeout(() => location.reload(), 1200);
+            } catch (e) { setStatus(e.message, true); }
+          });
+      } else if (action === 'cancel-refund') {
+        openModal("Annuler + rembourser le transfert", "ID: " + transferId.slice(0,8),
+          `<p style="margin:6px 0">Annulation + remboursement automatique du wallet expéditeur. <b>Impossible</b> si le bénéficiaire a déjà retiré les fonds.</p>
+           <label>Raison</label><input type="text" id="f-reason" placeholder="Motif de l'annulation" />`,
+          async () => {
+            try {
+              const reason = document.getElementById('f-reason').value.trim() || 'annulation admin';
+              const res = await apiCall('POST', '/admin-ops/transfer/cancel-refund', {transfer_id: transferId, reason});
+              setStatus(`OK — annulé, ${res.refunded ?? ''} remboursés`, false);
               setTimeout(() => location.reload(), 1200);
             } catch (e) { setStatus(e.message, true); }
           });

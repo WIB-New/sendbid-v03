@@ -90,6 +90,11 @@ class TransferStatusOverrideIn(BaseModel):
     reason: str
 
 
+class TransferCancelRefundIn(BaseModel):
+    transfer_id: str
+    reason: str
+
+
 class UserUpdateIn(BaseModel):
     user_id: str
     full_name: Optional[str] = None
@@ -296,6 +301,54 @@ async def admin_transfer_override(payload: TransferStatusOverrideIn, user: dict 
     await db.transfers.update_one({"id": payload.transfer_id}, {"$set": {"status": payload.new_status, "admin_override_at": iso(now_utc()), "admin_override_reason": payload.reason}})
     await _log_action(user, "transfer.override", "transfer", payload.transfer_id, before={"status": tr.get("status")}, after={"status": payload.new_status}, reason=payload.reason)
     return {"ok": True, "old_status": tr.get("status"), "new_status": payload.new_status}
+
+
+@router.post("/transfer/cancel-refund")
+async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: dict = Depends(get_current_user)):
+    """Annule un transfert et rembourse l'expéditeur sur son wallet.
+    Refusé si déjà retiré par le bénéficiaire (COMPLETED/pickup confirmé)."""
+    await _require_admin(user)
+    tr = await db.transfers.find_one({"id": payload.transfer_id}, {"_id": 0})
+    if not tr:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if tr.get("status") in ("COMPLETED", "CANCELLED_USER", "CANCELLED_ADMIN", "EXPIRED"):
+        raise HTTPException(status_code=400, detail=f"Transfert déjà en état final ({tr.get('status')})")
+    if tr.get("picked_up_at") or tr.get("pickup_confirmed"):
+        raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
+
+    amount = float(tr.get("send_amount") or 0)
+    user_id = tr.get("user_id")
+    # Remboursement atomique du wallet expéditeur + transaction traçable
+    if amount > 0 and user_id:
+        await db.wallets.update_one(
+            {"user_id": user_id},
+            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+        )
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user_id, "type": "refund",
+            "amount": amount, "currency": tr.get("send_currency") or "EUR",
+            "status": "completed", "source": "admin_cancel_refund",
+            "transfer_id": tr["id"],
+            "note": f"Remboursement transfert {tr.get('reference') or tr['id'][:8]} — annulé par admin",
+            "created_at": iso(now_utc()),
+        })
+    await db.transfers.update_one({"id": tr["id"]}, {"$set": {
+        "status": "CANCELLED_ADMIN", "admin_override_at": iso(now_utc()),
+        "admin_override_reason": payload.reason, "refunded": True,
+        "refunded_at": iso(now_utc()),
+    }})
+    # Nettoie l'enchère en cours si elle existait
+    await db.bids.delete_many({"transfer_id": tr["id"]})
+    await _log_action(user, "transfer.cancel_refund", "transfer", tr["id"],
+                      before={"status": tr.get("status")}, after={"status": "CANCELLED_ADMIN", "refunded": amount},
+                      reason=payload.reason)
+    try:
+        await create_notification(
+            user_id, "Transfert annulé",
+            f"Votre transfert de {amount:.0f} {tr.get('send_currency') or 'EUR'} a été annulé et remboursé sur votre wallet.")
+    except Exception:
+        pass
+    return {"ok": True, "status": "CANCELLED_ADMIN", "refunded": amount}
 
 
 @router.post("/beneficiary/delete")

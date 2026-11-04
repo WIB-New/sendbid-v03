@@ -1,0 +1,33 @@
+{# Pagination générique — rendue uniquement si `pager` existe dans le contexte.
+   Usage : {% include "panels/_pager.html" %} dans n'importe quelle section liste. #}
+{# Barre de recherche — rendue si l'endpoint passe `search_q`. #}
+{% if search_q is defined and search_placeholder %}
+<div class="card" style="margin-bottom:12px">
+  <form method="get" style="display:flex; gap:8px; padding:10px 16px; align-items:center">
+    <input type="text" name="q" value="{{ search_q }}" placeholder="{{ search_placeholder }}"
+           style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px" />
+    <button class="btn btn-sm btn-primary" type="submit">Rechercher</button>
+    {% if search_q %}<a class="btn btn-sm" href="?">✕ Reset</a>{% endif %}
+  </form>
+</div>
+{% endif %}
+{% if pager and pager.pages > 1 %}
+<div class="card" style="margin-top:12px">
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 16px">
+    <div class="hint">{{ pager.total }} résultat(s) · page {{ pager.page }}/{{ pager.pages }}</div>
+    <div style="display:flex; gap:8px; align-items:center">
+      {% if pager.has_prev %}
+        <a class="btn btn-sm" href="?page={{ pager.page - 1 }}">← Précédent</a>
+      {% else %}
+        <span class="btn btn-sm" style="opacity:.35; pointer-events:none">← Précédent</span>
+      {% endif %}
+      <span style="font-weight:700; font-size:13px">{{ pager.page }}</span>
+      {% if pager.has_next %}
+        <a class="btn btn-sm" href="?page={{ pager.page + 1 }}">Suivant →</a>
+      {% else %}
+        <span class="btn btn-sm" style="opacity:.35; pointer-events:none">Suivant →</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}

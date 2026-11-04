@@ -223,3 +223,30 @@ async def _super_agent_ids(super_user: dict) -> list[str]:
 
 # Filter registration — placed at end so helper functions are defined
 templates.env.filters["safe_date"] = _safe_date
+
+
+PAGE_SIZE = 50
+
+async def _paginate(coll, query: dict, request: Request, projection: dict | None = None, sort_field: str = "created_at"):
+    """Pagination serveur partagée : ?page=N, 50/page, skip/limit + total."""
+    try:
+        page = max(1, int(request.query_params.get("page", 1)))
+    except ValueError:
+        page = 1
+    total = await coll.count_documents(query)
+    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    page = min(page, pages)
+    docs = await (coll.find(query, projection or {"_id": 0})
+                  .sort(sort_field, -1).skip((page - 1) * PAGE_SIZE).to_list(PAGE_SIZE))
+    return docs, {"page": page, "pages": pages, "total": total,
+                  "has_prev": page > 1, "has_next": page < pages}
+
+
+def _q_filter(request: Request, fields: list) -> dict:
+    """Filtre de recherche partagé : ?q= → regex insensible sur les champs."""
+    q = (request.query_params.get("q") or "").strip()
+    if not q:
+        return {}
+    import re as _re
+    safe = _re.escape(q)
+    return {"$or": [{f: {"$regex": safe, "$options": "i"}} for f in fields]}

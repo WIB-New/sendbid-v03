@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse
 from core.db import db
 
 from . import router, templates
-from .utils import _resolve_session, _panel_base_ctx, _login_page
+from .utils import _resolve_session, _panel_base_ctx, _login_page, _paginate
 
 logger = logging.getLogger("sendbid.web_panels.agency")
 
@@ -66,7 +66,8 @@ async def agency_operations(request: Request):
     # Récupère toutes les opérations récentes des guichets rattachés
     guichet_ids = [g["id"] for g in ctx["guichets"]]
     if guichet_ids:
-        operations = await db.agent_float_movements.find({"agent_id": {"$in": guichet_ids}}, {"_id": 0}).sort("created_at", -1).to_list(200)
+        operations, pager = await _paginate(db.agent_float_movements, {"agent_id": {"$in": guichet_ids}}, request)
+        ctx["pager"] = pager
     else:
         operations = []
     ctx["operations"] = operations
@@ -79,6 +80,10 @@ async def agency_transfers(request: Request):
     if redir:
         return redir
     guichet_ids = [g["id"] for g in ctx["guichets"]]
-    transfers = await db.transfers.find({"agent_id": {"$in": guichet_ids}}, {"_id": 0}).sort("created_at", -1).to_list(200) if guichet_ids else []
+    if guichet_ids:
+        transfers, pager = await _paginate(db.transfers, {"agent_id": {"$in": guichet_ids}}, request)
+        ctx["pager"] = pager
+    else:
+        transfers = []
     ctx["transfers"] = transfers
     return templates.TemplateResponse("panels/admin.html", ctx)

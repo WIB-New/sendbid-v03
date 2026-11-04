@@ -1,7 +1,7 @@
 """Notifications router (also exposes create_notification helper used by other routers)."""
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from core.db import db, now_utc, iso
@@ -34,8 +34,37 @@ async def create_notification(user_id: str, title: str, body: str, type_: str = 
 
 
 @router.get("")
-async def list_notifs(user: dict = Depends(get_current_user)):
-    return await db.notifications.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+async def list_notifs(request: Request, user: dict = Depends(get_current_user)):
+    """Notifications : sans ?page → liste brute 30 dernières (rétrocompatible
+    avec l'app qui attend un tableau). Avec ?page=N → payload paginé."""
+    SIZE = 30
+    if "page" in request.query_params:
+        try:
+            page = max(1, int(request.query_params.get("page", 1)))
+        except ValueError:
+            page = 1
+        total = await db.notifications.count_documents({"user_id": user["id"]})
+        items = await (db.notifications.find({"user_id": user["id"]}, {"_id": 0})
+                       .sort("created_at", -1).skip((page - 1) * SIZE).to_list(SIZE))
+        return {"items": items, "page": page, "total": total,
+                "has_more": page * SIZE < total}
+    return await (db.notifications.find({"user_id": user["id"]}, {"_id": 0})
+                  .sort("created_at", -1).to_list(SIZE))
+
+
+@router.delete("/{nid}")
+async def delete_notif(nid: str, user: dict = Depends(get_current_user)):
+    """Supprimer une notification de sa boîte (soft = suppression réelle côté
+    compte utilisateur uniquement)."""
+    await db.notifications.delete_one({"id": nid, "user_id": user["id"]})
+    return {"ok": True}
+
+
+@router.delete("")
+async def delete_all_notifs(user: dict = Depends(get_current_user)):
+    """Tout effacer — vidage complet de la boîte de l'utilisateur."""
+    r = await db.notifications.delete_many({"user_id": user["id"]})
+    return {"ok": True, "deleted": r.deleted_count}
 
 
 @router.post("/{nid}/read")

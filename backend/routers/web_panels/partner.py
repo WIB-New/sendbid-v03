@@ -16,7 +16,7 @@ from core.db import db, now_utc, iso
 from . import router, templates
 from .utils import (
     _safe_date, _current_year, _url_prefix, _u, _marketing_ctx,
-    _resolve_session, _panel_base_ctx, _login_page,
+    _resolve_session, _panel_base_ctx, _login_page, _paginate, _q_filter,
 )
 
 
@@ -114,11 +114,13 @@ async def partner_agents(request: Request, status: Optional[str] = None):
     q: dict = _agents_scope(user)
     if status:
         q["status"] = status
-    agents = await db.agents.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    q.update(_q_filter(request, ["full_name", "id", "city"]))
+    agents, pager = await _paginate(db.agents, q, request)
     ctx = _panel_base_ctx(
         request, "partner", user, section="agents",
         section_title=f"Agents ({', '.join(_partner_zones(user)) or 'toutes zones'})",
-        agents=agents, zones=_partner_zones(user), filter_status=status,
+        agents=agents, zones=_partner_zones(user), filter_status=status, pager=pager,
+        search_q=request.query_params.get("q", ""), search_placeholder="Nom, ID ou ville d'agent…",
     )
     return templates.TemplateResponse("panels/admin.html", ctx)
 
@@ -129,11 +131,11 @@ async def partner_agencies(request: Request):
     if not user:
         return _login_page(request, "partner")
     q = {**_agents_scope(user), "agent_type": {"$in": ["super_agent", "agency"]}}
-    agencies = await db.agents.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    agencies, pager = await _paginate(db.agents, q, request)
     ctx = _panel_base_ctx(
         request, "partner", user, section="agencies",
         section_title="Agences de ma zone",
-        agencies=agencies, zones=_partner_zones(user),
+        agencies=agencies, zones=_partner_zones(user), pager=pager,
     )
     return templates.TemplateResponse("panels/admin.html", ctx)
 
@@ -149,11 +151,13 @@ async def partner_transfers(request: Request, status: Optional[str] = None):
     q: dict = _transfers_scope(user) or {}
     if status:
         q["status"] = status
-    transfers = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    q.update(_q_filter(request, ["reference", "withdrawal_code", "beneficiary.full_name"]))
+    transfers, pager = await _paginate(db.transfers, q, request)
     ctx = _panel_base_ctx(
         request, "partner", user, section="transfers",
         section_title="Transferts de ma zone",
-        transfers=transfers, zones=_partner_zones(user), filter_status=status,
+        transfers=transfers, zones=_partner_zones(user), filter_status=status, pager=pager,
+        search_q=request.query_params.get("q", ""), search_placeholder="Référence ou bénéficiaire…",
     )
     return templates.TemplateResponse("panels/admin.html", ctx)
 
@@ -175,11 +179,11 @@ async def partner_disputes(request: Request):
             {"id": 1},
         ).limit(500)]
         q["transfer_id"] = {"$in": transfer_ids} if transfer_ids else {"$in": []}
-    disputes = await db.disputes.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    disputes, pager = await _paginate(db.disputes, q, request)
     ctx = _panel_base_ctx(
         request, "partner", user, section="disputes",
         section_title="Litiges de ma zone",
-        disputes=disputes, zones=zones,
+        disputes=disputes, zones=zones, pager=pager,
     )
     return templates.TemplateResponse("panels/admin.html", ctx)
 
@@ -235,11 +239,11 @@ async def partner_notifications(request: Request):
         {"country": {"$in": zones}} if zones else {}, {"id": 1}
     ).limit(2000)]
     q = {"user_id": {"$in": user_ids}} if user_ids else ({} if not zones else {"user_id": {"$in": []}})
-    items = await db.notifications.find(q, {"_id": 0}).sort("created_at", -1).to_list(150)
+    items, pager = await _paginate(db.notifications, q, request)
     ctx = _panel_base_ctx(
         request, "partner", user, section="notifications",
         section_title="Notifications de ma zone",
-        notifications=items, zones=zones,
+        notifications=items, zones=zones, pager=pager,
     )
     return templates.TemplateResponse("panels/admin.html", ctx)
 

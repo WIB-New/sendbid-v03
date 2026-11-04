@@ -164,6 +164,18 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
 
             pool = [a for a in ranked if a["id"] not in used_ids][:PER_ROUND]
             if not pool:
+                # Pool vide (aucun agent éligible connecté) : on broadcast quand
+                # même le début du tour et on attend sa durée réelle — sinon les
+                # 5 tours passaient en une milliseconde → transfert EXPIRED +
+                # remboursement immédiat, sans laisser le temps à un vrai agent
+                # de se connecter entre-temps.
+                await manager.broadcast(transfer_id, {
+                    "event": "round_started",
+                    "round": round_idx + 1, "total_rounds": ROUNDS,
+                    "duration_sec": ROUND_SECONDS, "transfer_id": transfer_id,
+                    "agents_in_round": 0,
+                })
+                await asyncio.sleep(ROUND_SECONDS)
                 continue
             for a in pool:
                 used_ids.add(a["id"])

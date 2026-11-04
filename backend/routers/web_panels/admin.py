@@ -12,7 +12,7 @@ from . import router, templates
 import datetime as _dt
 from .utils import (
     _safe_date, _current_year, _url_prefix, _u, _marketing_ctx,
-    _resolve_session, _panel_base_ctx, _login_page, _admin_kpis,
+    _resolve_session, _panel_base_ctx, _login_page, _admin_kpis, _paginate, _q_filter,
 )
 
 
@@ -53,13 +53,15 @@ async def admin_users(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    users = await db.users.find({}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).to_list(200)
+    users, pager = await _paginate(db.users, _q_filter(request, ["full_name", "email", "phone", "profile_id"]), request,
+        {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
     # Coerce datetime fields to ISO string for the template
     for u in users:
         ca = u.get("created_at")
         if isinstance(ca, _dt.datetime):
             u["created_at"] = ca.isoformat()
-    ctx = _panel_base_ctx(request, "admin", user, section="users", section_title="Utilisateurs", users=users)
+    ctx = _panel_base_ctx(request, "admin", user, section="users", section_title="Utilisateurs", users=users, pager=pager,
+                          search_q=request.query_params.get("q", ""), search_placeholder="Nom, email, téléphone ou SBTag…")
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -95,8 +97,8 @@ async def admin_agents(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    agents = await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    ctx = _panel_base_ctx(request, "admin", user, section="agents", section_title="Agents", agents=agents)
+    agents, pager = await _paginate(db.agents, {}, request)
+    ctx = _panel_base_ctx(request, "admin", user, section="agents", section_title="Agents", agents=agents, pager=pager)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -105,8 +107,9 @@ async def admin_transfers(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    transfers = await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    ctx = _panel_base_ctx(request, "admin", user, section="transfers", section_title="Transferts", transfers=transfers)
+    transfers, pager = await _paginate(db.transfers, _q_filter(request, ["reference", "withdrawal_code", "beneficiary.full_name"]), request)
+    ctx = _panel_base_ctx(request, "admin", user, section="transfers", section_title="Transferts", transfers=transfers, pager=pager,
+                          search_q=request.query_params.get("q", ""), search_placeholder="Référence ou bénéficiaire…")
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -331,7 +334,7 @@ async def admin_notifications(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    items = await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(150)
+    items, pager = await _paginate(db.notifications, {}, request)
     # Noms des destinataires
     user_ids = {n.get("user_id") for n in items if n.get("user_id")}
     names: dict = {}
@@ -341,7 +344,7 @@ async def admin_notifications(request: Request):
     for n in items:
         n["recipient_name"] = names.get(n.get("user_id"), "—")
     ctx = _panel_base_ctx(request, "admin", user, section="notifications", section_title="Notifications",
-                        notifications=items)
+                        notifications=items, pager=pager)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -351,8 +354,8 @@ async def admin_bids(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    bids = await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    ctx = _panel_base_ctx(request, "admin", user, section="bids", section_title="Offres d'enchères", bids=bids)
+    bids, pager = await _paginate(db.bids, {}, request)
+    ctx = _panel_base_ctx(request, "admin", user, section="bids", section_title="Offres d'enchères", bids=bids, pager=pager)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
@@ -361,8 +364,8 @@ async def admin_auctions(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    auctions = await db.transfers.find({"status": "BIDDING"}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    ctx = _panel_base_ctx(request, "admin", user, section="auctions", section_title="Ench\u00e8res live", auctions=auctions)
+    auctions, pager = await _paginate(db.transfers, {"status": "BIDDING"}, request)
+    ctx = _panel_base_ctx(request, "admin", user, section="auctions", section_title="Ench\u00e8res live", auctions=auctions, pager=pager)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 

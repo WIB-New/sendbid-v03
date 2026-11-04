@@ -19,6 +19,10 @@ from .utils import (
 logger = logging.getLogger("sendbid.web_panels.superadmin")
 
 
+
+from .utils import _paginate  # pagination partagée (utils.py, PAGE_SIZE=50)
+
+
 @router.get("/web/superadmin", response_class=HTMLResponse)
 async def superadmin_dashboard(request: Request):
     user = await _resolve_session("superadmin", request)
@@ -77,12 +81,26 @@ async def _super_ctx(request: Request, section: str, **extra):
     return ctx
 
 
+def _q_filter(request: Request, fields: list[str]) -> dict:
+    """Filtre de recherche générique : ?q= → regex insensible à la casse
+    sur une liste de champs. Retourne {} si pas de q."""
+    q = (request.query_params.get("q") or "").strip()
+    if not q:
+        return {}
+    import re as _re
+    safe = _re.escape(q)
+    return {"$or": [{f: {"$regex": safe, "$options": "i"}} for f in fields]}
+
+
 @router.get("/web/superadmin/users", response_class=HTMLResponse)
 async def superadmin_users(request: Request):
-    users = _coerce_dates(
-        await db.users.find({}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0}).sort("created_at", -1).to_list(200),
-        "created_at")
-    ctx = await _super_ctx(request, "users", section_title="Utilisateurs", users=users)
+    query = _q_filter(request, ["full_name", "email", "phone", "profile_id"])
+    users, pager = await _paginate(
+        db.users, query, request,
+        {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
+    ctx = await _super_ctx(request, "users", section_title="Utilisateurs",
+                           users=_coerce_dates(users, "created_at"), pager=pager,
+                           search_q=request.query_params.get("q", ""), search_placeholder="Nom, email, téléphone ou SBTag…")
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -100,8 +118,9 @@ def _coerce_dates(docs: list, *fields: str):
 
 @router.get("/web/superadmin/agents", response_class=HTMLResponse)
 async def superadmin_agents(request: Request):
+    agents, pager = await _paginate(db.agents, {}, request)
     ctx = await _super_ctx(request, "agents", section_title="Agents",
-                           agents=_coerce_dates(await db.agents.find({}, {"_id": 0}).sort("created_at", -1).to_list(200), "created_at", "approved_at"))
+                           agents=_coerce_dates(agents, "created_at", "approved_at"), pager=pager)
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -109,8 +128,11 @@ async def superadmin_agents(request: Request):
 
 @router.get("/web/superadmin/transfers", response_class=HTMLResponse)
 async def superadmin_transfers(request: Request):
+    query = _q_filter(request, ["reference", "withdrawal_code", "beneficiary.full_name"])
+    transfers, pager = await _paginate(db.transfers, query, request)
     ctx = await _super_ctx(request, "transfers", section_title="Transferts",
-                           transfers=_coerce_dates(await db.transfers.find({}, {"_id": 0}).sort("created_at", -1).to_list(200), "created_at", "updated_at", "completed_at"))
+                           transfers=_coerce_dates(transfers, "created_at", "updated_at", "completed_at"), pager=pager,
+                           search_q=request.query_params.get("q", ""), search_placeholder="Référence ou bénéficiaire…")
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -118,8 +140,9 @@ async def superadmin_transfers(request: Request):
 
 @router.get("/web/superadmin/auctions", response_class=HTMLResponse)
 async def superadmin_auctions(request: Request):
+    auctions, pager = await _paginate(db.transfers, {"status": "BIDDING"}, request)
     ctx = await _super_ctx(request, "auctions", section_title="Enchères live",
-                           auctions=_coerce_dates(await db.transfers.find({"status": "BIDDING"}, {"_id": 0}).sort("created_at", -1).to_list(100), "created_at"))
+                           auctions=_coerce_dates(auctions, "created_at"), pager=pager)
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -127,8 +150,9 @@ async def superadmin_auctions(request: Request):
 
 @router.get("/web/superadmin/bids", response_class=HTMLResponse)
 async def superadmin_bids(request: Request):
+    bids, pager = await _paginate(db.bids, {}, request)
     ctx = await _super_ctx(request, "bids", section_title="Offres d'enchères",
-                           bids=_coerce_dates(await db.bids.find({}, {"_id": 0}).sort("created_at", -1).to_list(150), "created_at"))
+                           bids=_coerce_dates(bids, "created_at"), pager=pager)
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
@@ -150,8 +174,9 @@ async def superadmin_requests(request: Request):
 
 @router.get("/web/superadmin/notifications", response_class=HTMLResponse)
 async def superadmin_notifications(request: Request):
+    notifications, pager = await _paginate(db.notifications, {}, request)
     ctx = await _super_ctx(request, "notifications", section_title="Notifications",
-                           notifications=_coerce_dates(await db.notifications.find({}, {"_id": 0}).sort("created_at", -1).to_list(150), "created_at"))
+                           notifications=_coerce_dates(notifications, "created_at"), pager=pager)
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)
