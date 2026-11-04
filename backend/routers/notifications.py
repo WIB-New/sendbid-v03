@@ -4,6 +4,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
+from datetime import timedelta
+
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id
@@ -21,6 +23,17 @@ class RegisterTokenIn(BaseModel):
 
 async def create_notification(user_id: str, title: str, body: str, type_: str = "info", data: Optional[dict] = None):
     """Persist an in-app notification AND dispatch a push notification (best-effort)."""
+    # Dédup globale : le même événement appelé 2× (race accept/bid, retry
+    # client, double transition de statut) ne produit qu'une seule notif.
+    # Fenêtre 60 s sur (user_id, title, body) strictement identiques —
+    # les vrais événements distincts (montant/code différents) passent.
+    recent = await db.notifications.find_one(
+        {"user_id": user_id, "title": title, "body": body,
+         "created_at": {"$gte": iso(now_utc() - timedelta(seconds=60))}},
+        {"_id": 0, "id": 1},
+    )
+    if recent:
+        return recent["id"]
     await db.notifications.insert_one({
         "id": gen_id(), "user_id": user_id,
         "title": title, "body": body, "type": type_,
