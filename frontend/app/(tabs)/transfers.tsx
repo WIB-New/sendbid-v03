@@ -40,17 +40,42 @@ export default function Transfers() {
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/transfers");
-      setList(data || []);
+      const { data } = await api.get("/transfers", { params: { page: 1 } });
+      if (data?.items) {
+        setList(data.items);
+        setPage(1);
+        setHasMore(!!data.has_more);
+      } else {
+        setList(Array.isArray(data) ? data : []);
+        setHasMore(false);
+      }
     } catch {}
     setRefreshing(false);
   }, []);
+
+  // Scroll infini — page suivante des transferts en bas de liste.
+  const loadMore = async () => {
+    if (!hasMore || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const { data } = await api.get("/transfers", { params: { page: page + 1 } });
+      if (data?.items?.length) {
+        setList((prev) => [...prev, ...data.items]);
+        setPage(page + 1);
+        setHasMore(!!data.has_more);
+      } else setHasMore(false);
+    } catch {}
+    setLoadingMore(false);
+  };
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
 
@@ -130,9 +155,13 @@ export default function Transfers() {
           data={filtered.slice(0, showAll ? filtered.length : 5)}
           keyExtractor={(i) => i.id}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
+          onEndReached={() => { if (showAll) loadMore(); }}
+          onEndReachedThreshold={0.4}
           contentContainerStyle={{ paddingBottom: 30 }}
           ListFooterComponent={
-            filtered.length > 5 && !showAll ? (
+            loadingMore && showAll ? (
+              <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ padding: 12 }}>Chargement…</TText>
+            ) : filtered.length > 5 && !showAll ? (
               <TouchableOpacity testID="transfers-show-more" onPress={() => setShowAll(true)} style={styles.showMore}>
                 <TText variant="caption" weight="extraBold" color={colors.primary.base}>Voir plus ({filtered.length - 5} transferts)</TText>
                 <Ionicons name="chevron-down" size={14} color={colors.primary.base} style={{ marginLeft: 4 }} />

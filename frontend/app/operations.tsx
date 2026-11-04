@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
@@ -36,13 +36,34 @@ export default function Operations() {
   const [operations, setOperations] = useState<Op[]>([]);
   const [filter, setFilter] = useState<string>("all");
   const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Transferts chargés une fois (souvent peu nombreux) — le wallet, lui,
+  // est paginé en scroll infini : l'écran ne charge jamais tout d'un coup.
+  const transfersRef = useRef<Op[]>([]);
+
+  const mapWallet = (w: any): Op => ({
+    id: w.id || `${w.created_at}-${w.amount}`,
+    kind: "wallet" as const,
+    title: txLabel(w),
+    subtitle: w.description || w.note || w.method || w.status || "Portefeuille",
+    status: w.status,
+    amount: Number(w.amount || 0),
+    currency: w.currency || "EUR",
+    ts: w.created_at || Date.now(),
+    icon: w.amount >= 0 ? "arrow-down-circle-outline" : "arrow-up-circle-outline",
+    route: `/wallet/op/${w.id}`,
+  });
+  const mergeSort = (items: Op[]) => [...items].sort(
+    (a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime());
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
       const [tRes, wRes] = await Promise.all([
         api.get("/transfers").catch(() => ({ data: [] })),
-        api.get("/wallet/transactions").catch(() => ({ data: [] })),
+        api.get("/wallet/transactions", { params: { page: 1 } }).catch(() => ({ data: [] })),
       ]);
       const tx = (tRes.data || []).map((t: any) => ({
         id: t.id,
@@ -56,25 +77,32 @@ export default function Operations() {
         icon: "paper-plane-outline",
         route: `/transfer/${t.id}`,
       }));
-      const wh = (wRes.data || []).map((w: any) => ({
-        id: w.id || `${w.created_at}-${w.amount}`,
-        kind: "wallet" as const,
-        title: txLabel(w),
-        subtitle: w.description || w.note || w.method || w.status || "Portefeuille",
-        status: w.status,
-        amount: Number(w.amount || 0),
-        currency: w.currency || "EUR",
-        ts: w.created_at || Date.now(),
-        icon: w.amount >= 0 ? "arrow-down-circle-outline" : "arrow-up-circle-outline",
-        route: `/wallet/op/${w.id}`,
-      }));
-      const merged = [...tx, ...wh].sort(
-        (a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime()
-      );
-      setOperations(merged);
+      transfersRef.current = tx;
+      const walletItems = (wRes.data?.items || (Array.isArray(wRes.data) ? wRes.data : [])).map(mapWallet);
+      setHasMore(!!wRes.data?.has_more);
+      setPage(1);
+      setOperations(mergeSort([...tx, ...walletItems]));
     } catch {}
     setRefreshing(false);
   }, []);
+
+  // Scroll infini : la page suivante du wallet arrive quand on atteint le bas.
+  const loadMore = async () => {
+    if (!hasMore || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const { data } = await api.get("/wallet/transactions", { params: { page: page + 1 } });
+      if (data?.items?.length) {
+        const more = data.items.map(mapWallet);
+        setOperations((prev) => mergeSort([...prev, ...more]));
+        setPage(page + 1);
+        setHasMore(!!data.has_more);
+      } else {
+        setHasMore(false);
+      }
+    } catch {}
+    setLoadingMore(false);
+  };
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
@@ -103,6 +131,11 @@ export default function Operations() {
         data={filtered}
         keyExtractor={(o) => `${o.kind}-${o.id}`}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? (
+          <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ padding: 12 }}>Chargement…</TText>
+        ) : null}
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
         ListEmptyComponent={
           <View style={styles.empty}>

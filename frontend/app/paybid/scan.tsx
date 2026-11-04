@@ -14,6 +14,7 @@ import { api, apiError } from "../../src/api";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
+import { scanFeedback } from "../../src/scanFeedback";
 
 /**
  * PAYBID Scanner — agent-side QR/code validator + complete payout.
@@ -122,7 +123,7 @@ export default function PaybidScan() {
               facing="back"
               enableTorch={torch}
               barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={scanning ? ({ data }: { data: string }) => { if (data && !result) submit(data); } : undefined}
+              onBarcodeScanned={scanning ? ({ data }: { data: string }) => { if (data && !result) { scanFeedback(); submit(data); } } : undefined}
             />
           ) : null}
           <View style={styles.frameCorner} pointerEvents="none">

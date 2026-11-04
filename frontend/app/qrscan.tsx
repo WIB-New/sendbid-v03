@@ -21,6 +21,7 @@ import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { spacing, radii } from "../src/theme";
 import { t, useLocale } from "../src/i18n";
+import { scanFeedback } from "../src/scanFeedback";
 
 const PAY_LINK_RE = /https?:\/\/sendbid\.app\/pay\/([A-Z0-9]{4,12})/i;
 
@@ -39,6 +40,7 @@ export default function QRScanScreen() {
   const onScan = (event: { data: string }) => {
     if (scanned) return;
     setScanned(true);
+    scanFeedback();
     const m = event.data?.match?.(PAY_LINK_RE);
     if (m) {
       const sbtag = m[1].toUpperCase();

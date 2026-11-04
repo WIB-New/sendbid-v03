@@ -26,15 +26,49 @@ export default function Notifications() {
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [selected, setSelected] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/notifications");
-      setList(data || []);
+      const { data } = await api.get("/notifications", { params: { page: 1 } });
+      if (data && typeof data === "object" && Array.isArray(data.items)) {
+        setList(data.items);
+        setPage(1);
+        setHasMore(!!data.has_more);
+      } else {
+        setList(Array.isArray(data) ? data : []);
+        setHasMore(false);
+      }
     } catch {}
     setRefreshing(false);
   }, []);
+
+  const loadMore = async () => {
+    if (!hasMore || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const { data } = await api.get("/notifications", { params: { page: page + 1 } });
+      if (data?.items) {
+        setList((prev) => [...prev, ...data.items]);
+        setPage(page + 1);
+        setHasMore(!!data.has_more);
+      }
+    } catch {}
+    setLoadingMore(false);
+  };
+
+  const deleteNotif = async (id: string) => {
+    setList((prev) => prev.filter((n) => n.id !== id));
+    try { await api.delete(`/notifications/${id}`); } catch {}
+  };
+
+  const deleteAll = async () => {
+    setList([]);
+    try { await api.delete("/notifications"); } catch {}
+  };
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
@@ -77,9 +111,14 @@ export default function Notifications() {
       back
       scroll={false}
       right={
-        <TouchableOpacity testID="notif-read-all" onPress={readAll}>
-          <TText variant="caption" weight="semiBold" color={colors.primary.base}>Tout lire</TText>
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+          <TouchableOpacity testID="notif-read-all" onPress={readAll}>
+            <TText variant="caption" weight="semiBold" color={colors.primary.base}>Tout lire</TText>
+          </TouchableOpacity>
+          <TouchableOpacity testID="notif-delete-all" onPress={deleteAll}>
+            <Ionicons name="trash-outline" size={18} color={colors.status.error} />
+          </TouchableOpacity>
+        </View>
       }
     >
       <FlatList
@@ -114,10 +153,17 @@ export default function Notifications() {
                 </TText>
               </View>
               {!item.read ? <View style={[styles.unreadDot, { backgroundColor: tint }]} /> : null}
-              <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
+              <TouchableOpacity testID={`notif-del-${item.id}`} onPress={() => deleteNotif(item.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 4 }}>
+                <Ionicons name="close-circle-outline" size={19} color={colors.neutrals.textTertiary} />
+              </TouchableOpacity>
             </TouchableOpacity>
           );
         }}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? (
+          <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ padding: 12 }}>Chargement…</TText>
+        ) : null}
       />
 
       {/* Modal détail */}
