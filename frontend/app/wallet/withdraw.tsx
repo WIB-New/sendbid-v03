@@ -10,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
+import { paymentFeedback } from "../../src/scanFeedback";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -66,8 +67,11 @@ export default function Withdraw() {
           wave: "Wave", orangemoney: "Orange Money", orange: "Orange Money",
           mtnmomo: "MTN MoMo", mtn: "MTN MoMo",
           moovmoney: "Moov Money", moov: "Moov Money",
-          freemoney: "Free Money", airtelmoney: "Airtel Money",
-          tigopesa: "Tigo Pesa", mpesa: "M-Pesa",
+          freemoney: "Free Money", free: "Free Money",
+          airtelmoney: "Airtel Money", airtel: "Airtel Money",
+          mpesa: "M-Pesa", tigopesa: "Tigo Pesa", tigo: "Tigo Pesa",
+          vodafonecash: "Vodafone Cash", vodafone: "Vodafone Cash",
+          expressunion: "Express Union",
         };
         setMomoOp(OP_MAP[norm] || momo.operator || "Wave");
         if (momo.phone) setMomoNumber(momo.phone);
@@ -98,6 +102,7 @@ export default function Withdraw() {
           setCompleted(true);
           setQr(null);
           await refreshMe();
+          paymentFeedback(); // bip + vibration : retrait validé
           showToast(`${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} remis par l'agent`, "success");
           return;
         }
@@ -156,6 +161,7 @@ export default function Withdraw() {
         });
         await refreshMe();
         setPinModal(false);
+        paymentFeedback(); // bip + vibration : retrait validé
         showToast(method === "momo"
             ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`
             : `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1-3 minutes.`, "success");
@@ -169,6 +175,7 @@ export default function Withdraw() {
       });
       await refreshMe();
       setPinModal(false);
+      paymentFeedback(); // bip + vibration : virement programmé
       showToast(`Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`, "success");
       setQr({ ...data, _hideQr: true });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
@@ -227,7 +234,9 @@ export default function Withdraw() {
 
       {method === "momo" ? (
         <>
-          {momoMethods.length > 1 ? (
+          {momoMethods.length > 0 ? (
+            // Les opérateurs proposés = les portefeuilles ENREGISTRÉS par
+            // l'utilisateur dans Moyens de paiement — plus de liste générique.
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               {momoMethods.map((m) => {
                 const sel = momoMethod?.id === m.id;
@@ -240,7 +249,10 @@ export default function Withdraw() {
                       const OP_MAP: Record<string, string> = {
                         wave: "Wave", orangemoney: "Orange Money", orange: "Orange Money",
                         mtnmomo: "MTN MoMo", mtn: "MTN MoMo", moovmoney: "Moov Money", moov: "Moov Money",
-                        freemoney: "Free Money", airtelmoney: "Airtel Money", tigopesa: "Tigo Pesa", mpesa: "M-Pesa",
+                        freemoney: "Free Money", free: "Free Money", airtelmoney: "Airtel Money", airtel: "Airtel Money",
+                        mpesa: "M-Pesa", tigopesa: "Tigo Pesa", tigo: "Tigo Pesa",
+                        vodafonecash: "Vodafone Cash", vodafone: "Vodafone Cash",
+                        expressunion: "Express Union",
                       };
                       setMomoOp(OP_MAP[norm] || m.operator || "Wave");
                       if (m.phone) setMomoNumber(m.phone);
@@ -248,19 +260,22 @@ export default function Withdraw() {
                     style={[styles.opChip, sel && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}
                   >
                     <Ionicons name="phone-portrait" size={12} color={sel ? "white" : colors.neutrals.textSecondary} style={{ marginRight: 4 }} />
-                    <TText variant="caption" weight="bold" color={sel ? "white" : colors.neutrals.textPrimary}>{m.label || "Compte"}</TText>
+                    <TText variant="caption" weight="bold" color={sel ? "white" : colors.neutrals.textPrimary}>{`${m.operator || "Compte"}${m.phone ? ` ••••${String(m.phone).slice(-4)}` : ""}`}</TText>
                   </TouchableOpacity>
                 );
               })}
             </View>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-            {["Wave", "Orange Money", "MTN MoMo", "Moov Money", "Free Money"].map((op) => (
-              <TouchableOpacity key={op} testID={`mm-${op}`} onPress={() => setMomoOp(op)} style={[styles.opChip, momoOp === op && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
-                <TText variant="caption" weight="bold" color={momoOp === op ? "white" : colors.neutrals.textPrimary}>{op}</TText>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {momoMethods.length === 0 ? (
+            // Aucun portefeuille enregistré → saisie manuelle (opérateur + numéro)
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {["Wave", "Orange Money", "MTN MoMo", "Moov Money", "Free Money"].map((op) => (
+                <TouchableOpacity key={op} testID={`mm-${op}`} onPress={() => setMomoOp(op)} style={[styles.opChip, momoOp === op && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
+                  <TText variant="caption" weight="bold" color={momoOp === op ? "white" : colors.neutrals.textPrimary}>{op}</TText>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
           <Input testID="withdraw-momo-number" label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
         </>
       ) : null}
