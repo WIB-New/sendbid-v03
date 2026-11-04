@@ -97,11 +97,17 @@ export default function AddBeneficiary() {
         const parts = String(u.full_name || "").trim().split(/\s+/);
         setFirstName(parts[0] || "");
         setLastName(parts.slice(1).join(" ") || "");
-        if (u.phone) setPhone(u.phone);
         if (u.email) setEmail(u.email);
         if (u.address) setAddress(u.address);
         const c = corridors.find((x) => x.country_code === u.country);
         if (c) setCountry(c);
+        if (u.phone) {
+          // Le numéro SBTag est international (+237…). On retire l'indicatif
+          // du pays — le champ le préfixe déjà, sinon il s'affichait doublé.
+          const digits = String(u.phone).replace(/\D/g, "");
+          const dial = String((c as any)?.dial_code || (c as any)?.phone_prefix || "").replace(/\D/g, "");
+          setPhone(dial && digits.startsWith(dial) ? digits.slice(dial.length) : String(u.phone).replace(/^\+/, ""));
+        }
         if (u.city) setCity(u.city);
         showToast(`${u.full_name || "Utilisateur"} identifié via son SBTag`, "success");
         // auto=1 (scan depuis le flow de transfert) : si tous les champs requis
