@@ -236,7 +236,7 @@ export default function PaybidScan() {
           keyboardType={Platform.OS === "web" ? "default" : "number-pad"}
           maxLength={10} placeholder="XXXXXXXXXX" style={styles.codeInput}
         />
-        <Button testID="paybid-scan-submit" title="Vérifier" onPress={() => submit(code)} disabled={code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
+        <Button testID="paybid-scan-submit" title="Vérifier" onPress={() => submit(code)} loading={busy} disabled={busy || code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
         <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
           <TText color={paybidColors.neutrals.textSecondary}>Annuler</TText>
         </TouchableOpacity>

@@ -86,6 +86,7 @@ export default function PaybidLogin() {
   };
 
   const biometricLogin = async () => {
+    if (loading) return;
     if (!bioToken) {
       showToast("Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Sécurité.", "info");
       return;
