@@ -90,14 +90,15 @@ export default function Profile() {
   const onLogout = async () => {
     if (busy) return;
     setBusy(true);
-    // 1) On navigue IMMÉDIATEMENT vers /welcome — pas d'attente, pas de flash 401 sur l'écran profil.
+    // Ordre critique : vider le store AVANT de naviguer — sinon la garde
+    // _layout lance sa propre redirection pendant que le replace démonte
+    // l'écran profil → crash natif Android (fermeture brutale de l'app).
     if (Platform.OS === "web" && typeof window !== "undefined") {
       try { window.location.replace("/welcome"); } catch { router.replace("/welcome"); }
     } else {
+      try { await logout(); } catch (e) { console.warn("logout err", e); }
       router.replace("/welcome");
     }
-    // 2) Le nettoyage du token et du state arrive ENSUITE en arrière-plan.
-    try { await logout(); } catch (e) { console.warn("logout err", e); }
     setBusy(false);
   };
 

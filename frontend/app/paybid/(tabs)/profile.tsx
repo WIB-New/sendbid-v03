@@ -117,12 +117,15 @@ export default function PaybidProfile() {
         router.replace("/paybid/login" as any);
       }
     } else {
+      // Ordre critique : vider le store AVANT de naviguer. Naviguer d'abord
+      // lançait un replace + la garde _layout refaisait sa propre redirection
+      // pendant le démontage de l'écran → crash natif sur Android.
+      try {
+        await logoutStore();
+      } catch (e) {
+        console.warn("logout err", e);
+      }
       router.replace("/paybid/login" as any);
-    }
-    try {
-      await logoutStore();
-    } catch (e) {
-      console.warn("logout err", e);
     }
     setBusy(false);
   };
