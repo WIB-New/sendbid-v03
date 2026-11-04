@@ -26,6 +26,7 @@ export default function TransferStep3() {
   const [pinModal, setPinModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [confirmedTx, setConfirmedTx] = useState<any>(null);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
 
@@ -111,15 +112,11 @@ export default function TransferStep3() {
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
       // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
       useDraft.getState().clear();
-      // Navigation SANS fermer la modale d'abord : setPinModal(false) lançait
-      // un teardown animé de la Modal EN MÊME TEMPS que le replace démontait
-      // l'écran → crash natif Android (ni setTimeout ni InteractionManager ne
-      // l'éliminaient). En laissant la modale ouverte, elle meurt avec l'écran
-      // lors du replace — un seul unmount, zéro animation de fermeture.
-      const tid = confirmed.data.id;
-      router.replace({ pathname: "/transfer/success", params: { transfer_id: tid } });
-      // Fire-and-forget — la navigation ne doit plus attendre le refresh
-      // du wallet (c'était la cause du spinner PIN qui tournait après succès).
+      // PAS DE NAVIGATION : toute variante de router.replace pendant que la
+      // Modal PinGate est ouverte (ou en fermeture) crashe Android. On passe
+      // à une vue succès INLINE — zéro navigation = zéro crash possible.
+      setPinModal(false);
+      setConfirmedTx(confirmed.data);
       refreshMe();
     } catch (e: any) {
       setErr(apiError(e));
@@ -127,6 +124,40 @@ export default function TransferStep3() {
       setLoading(false);
     }
   };
+
+  // Vue succès INLINE — remplace l'écran après création sans navigation.
+  // La navigation vers /transfer/[id] est déclenchée par le TAP utilisateur
+  // (modale déjà démontée → aucun crash possible).
+  if (confirmedTx) {
+    return (
+      <Screen title={t("transferFlow.recap")} back={false} hero>
+        <View style={{ alignItems: "center", paddingVertical: spacing.xl }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.status.success, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="checkmark" size={40} color="white" />
+          </View>
+          <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md }}>Transfert créé !</TText>
+          <TText variant="body" weight="bold" color={colors.primary.base} style={{ marginTop: 6 }}>
+            {fmtAmount(confirmedTx.receive_amount, confirmedTx.destination_currency)} {confirmedTx.destination_currency}
+          </TText>
+          {confirmedTx.withdrawal_code ? (
+            <>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.lg }}>
+                Code de retrait du bénéficiaire
+              </TText>
+              <TText variant="title" weight="extraBold" style={{ letterSpacing: 3, marginTop: 4 }}>{confirmedTx.withdrawal_code}</TText>
+            </>
+          ) : null}
+          {confirmedTx.status === "BIDDING" ? (
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
+              Les agents PAYBID font leurs offres — vous serez notifié de la meilleure.
+            </TText>
+          ) : null}
+        </View>
+        <Button title="Suivre le transfert" icon="arrow-forward" onPress={() => router.replace(`/transfer/${confirmedTx.id}` as any)} />
+        <Button title="Retour à l'accueil" icon="home-outline" variant="outline" onPress={() => router.replace("/(tabs)" as any)} style={{ marginTop: 8 }} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen title={t("transferFlow.recap")} back hero>
