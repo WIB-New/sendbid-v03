@@ -22,6 +22,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   Platform,
+  Modal,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -223,6 +224,10 @@ export function PinGate({
   // mais c'est une simple View — elle meurt proprement avec l'écran parent.
   if (!visible) return null;
   return (
+    // Modal natif : absoluteFillObject dans un parent non positionné (ScrollView
+    // du Screen) plaçait la feuille en HAUT de page — points PIN coupés
+    // (bug écran retrait). Modal sort la vue du flux → toujours plein écran.
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
     <View style={styles.overlayRoot} pointerEvents="auto">
       <View style={styles.bg}>
         <View style={[styles.sheet, { paddingBottom: spacing.xxl + insets.bottom }]}>
@@ -320,6 +325,7 @@ export function PinGate({
         </View>
       </View>
     </View>
+    </Modal>
   );
 }
 
