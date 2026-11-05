@@ -208,6 +208,17 @@ export default function PaybidScan() {
                     <Row label="Débité du wallet client" value={`${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} />
                   ) : null}
                   <Row label="Opération" value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
+                  {result.kind === "withdraw" && result.caisse_sufficient === false ? (
+                    <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error }}>
+                      <View style={{ flexDirection: "row", alignItems: "center" }}>
+                        <Ionicons name="wallet-outline" size={16} color={paybidColors.status.error} />
+                        <TText variant="caption" weight="extraBold" color={paybidColors.status.error} style={{ marginLeft: 6 }}>Caisse insuffisante</TText>
+                      </View>
+                      <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 4, lineHeight: 16 }}>
+                        Votre caisse contient {Number(result.caisse_balance || 0).toLocaleString("fr-FR")} {result.cash_currency} — il faut {Number(result.cash_amount || 0).toLocaleString("fr-FR")} {result.cash_currency} pour cette remise. Rechargez auprès du partenaire avant de confirmer.
+                      </TText>
+                    </View>
+                  ) : null}
                 </View>
               ) : (
                 <View style={{ width: "100%", marginTop: spacing.md }}>
@@ -227,8 +238,12 @@ export default function PaybidScan() {
               <Button title="Re-scanner" variant="outline" onPress={reset} style={{ flex: 1, borderColor: paybidColors.primary.base }} textStyle={{ color: paybidColors.primary.base } as any} />
               {result?.ok ? (
                 <Button
-                  title={result.kind === "withdraw" ? "Remettre les espèces" : result.kind === "recharge" ? "Encaisser les espèces" : "Confirmer remise"}
-                  icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy} style={{ flex: 1, backgroundColor: paybidColors.status.success }}
+                  title={result.kind === "withdraw" && result.caisse_sufficient === false
+                    ? "Caisse insuffisante"
+                    : result.kind === "withdraw" ? "Remettre les espèces" : result.kind === "recharge" ? "Encaisser les espèces" : "Confirmer remise"}
+                  icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy}
+                  disabled={result.kind === "withdraw" && result.caisse_sufficient === false}
+                  style={{ flex: 1, backgroundColor: paybidColors.status.success }}
                 />
               ) : null}
             </View>

@@ -116,12 +116,20 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
         if float_ccy != src_ccy:
             from services import fx as _fx
             cash_amount = round(amount * await _fx.cross_rate(src_ccy, float_ccy), 2)
+        # Caisse suffisante ? Contrôlé DÈS LE SCAN — l'agent sait immédiatement
+        # s'il ne peut pas remettre les espèces (caisse vide), au lieu de le
+        # découvrir à la confirmation après le PIN.
+        float_doc = await _get_or_create_float(agent["id"], float_ccy)
+        caisse_balance = float((float_doc or {}).get("balance") or 0)
+        caisse_ok = caisse_balance >= cash_amount
         return {
             "kind": "withdraw",
             "amount": amount,
             "currency": src_ccy,
             "cash_amount": cash_amount,
             "cash_currency": float_ccy,
+            "caisse_balance": caisse_balance,
+            "caisse_sufficient": caisse_ok,
             "client_name": (client or {}).get("full_name"),
             "client_profile_id": (client or {}).get("profile_id") or decoded.get("profile_id"),
         }
