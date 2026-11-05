@@ -48,7 +48,7 @@ type Pkg = { id: string; amount: number; label: string };
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
   { key: "cash", label: "Espèces", icon: "cash-outline", desc: "Présentez le QR Code à un agent pour déposer instantanément de l'argent sur votre compte. Code PIN requis", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
-  { key: "momo", label: "Portefeuille mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — Bientôt disponible. Veuillez utiliser Carte ou Espèces.", available: false },
+  { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — Bientôt disponible. Veuillez utiliser Carte ou Espèces.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
 ];
 

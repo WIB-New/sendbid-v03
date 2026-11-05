@@ -224,8 +224,10 @@ export default function Withdraw() {
       {/* Method selector */}
       <View style={styles.methodsRow}>
         <MethodChip active={method === "cash"} onPress={() => setMethod("cash")} icon="qr-code-outline" label="Espèces" />
-        <MethodChip active={false} soon onPress={() => {}} icon="business-outline" label="Banque" />
-        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Portefeuille mobile" />
+        {/* Banque réactivée : le backend /wallet/withdraw supporte les
+            virements (bank/sepa) — payout_request traitée par les ops. */}
+        <MethodChip active={method === "bank"} onPress={() => setMethod("bank")} icon="business-outline" label="Banque" />
+        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Mobile" />
         <MethodChip active={method === "paypal"} onPress={() => setMethod("paypal")} icon="logo-paypal" label="PayPal" />
       </View>
       {methodsLoaded && !momoMethod ? (
