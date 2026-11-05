@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect } from "expo-router"; // même source que les autres écrans — le hook @react-navigation/native plantait l'écran en build release
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
 import CenteredModal from "../../src/components/CenteredModal";
