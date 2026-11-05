@@ -118,7 +118,7 @@ export default function Recharge() {
   const startCard = async () => {
     setErr(null); setPaid(null);
     if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
-    if (cardEnabled === false) { setErr("Le paiement par carte est temporairement indisponible. Utilisez Espèces ou PayPal."); return; }
+    if (cardEnabled === false) { setErr("Le paiement par carte n'est pas encore activé sur ce compte. Veuillez utiliser une autre méthode disponible ou réessayer plus tard."); return; }
     setLoading(true);
     try {
       const body: any = { origin_url: ORIGIN };

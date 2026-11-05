@@ -643,14 +643,22 @@ export default function TransferStep1() {
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowBenSelect(false)}>
           <View style={styles.modalSheet}>
             <TText variant="subtitle" weight="bold" style={{ marginBottom: 12 }}>{t("screens.beneficiaries")}</TText>
-            {beneficiaries.length === 0 ? (
+            {(() => {
+              // Filtre par pays de destination : impossible de choisir un
+              // bénéficiaire d'un autre pays (ex. bénéficiaire CM envoyé vers BJ).
+              const filteredBens = country
+                ? beneficiaries.filter((b) => String(b.country || "").toUpperCase() === String(country.country_code).toUpperCase())
+                : beneficiaries;
+              return filteredBens.length === 0 ? (
               <View style={{ padding: spacing.lg, alignItems: "center" }}>
-                <TText color={colors.neutrals.textSecondary}>Aucun bénéficiaire enregistré</TText>
+                <TText color={colors.neutrals.textSecondary} align="center">
+                  {country ? `Aucun bénéficiaire enregistré en ${country.country_name}` : "Aucun bénéficiaire enregistré"}
+                </TText>
                 <Button title="Ajouter" variant="outline" style={{ marginTop: 12 }} onPress={() => { setShowBenSelect(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries")); }} />
               </View>
             ) : (
               <FlatList
-                data={beneficiaries}
+                data={filteredBens}
                 keyExtractor={(i) => i.id}
                 renderItem={({ item }) => (
                   <TouchableOpacity testID={`ben-${item.id}`} style={styles.modalRow} onPress={() => { setSelectedBen(item); setShowBenSelect(false); }}>
@@ -662,7 +670,8 @@ export default function TransferStep1() {
                   </TouchableOpacity>
                 )}
               />
-            )}
+            );
+            })()}
           </View>
         </TouchableOpacity>
       </Modal>

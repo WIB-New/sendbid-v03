@@ -21,16 +21,16 @@ import { useThemedColors } from "../src/themeContext";
 //  • Ajout inline conservé (modal MoMo + PIN)
 
 const MOBILE_PROVIDERS = [
-  { id: "orange_money", name: "Orange Money", colors: ["#FF7900", "#F59E0B"], shortName: "Orange" },
-  { id: "wave", name: "Wave", colors: ["#1DCDFE", "#0EA5E9"], shortName: "Wave" },
-  { id: "mtn_momo", name: "MTN MoMo", colors: ["#FFCC00", "#F59E0B"], shortName: "MTN" },
-  { id: "moov_money", name: "Moov Money", colors: ["#0066CC", "#003D80"], shortName: "Moov" },
-  { id: "free_money", name: "Free Money", colors: ["#E2001A", "#B91C1C"], shortName: "Free" },
-  { id: "airtel_money", name: "Airtel Money", colors: ["#ED1C24", "#DC2626"], shortName: "Airtel" },
-  { id: "mpesa", name: "M-Pesa", colors: ["#4BB543", "#16A34A"], shortName: "M-Pesa" },
-  { id: "tigo_pesa", name: "Tigo Pesa", colors: ["#0033A0", "#1D4ED8"], shortName: "Tigo" },
-  { id: "vodafone_cash", name: "Vodafone Cash", colors: ["#E60000", "#B91C1C"], shortName: "Vodafone" },
-  { id: "express_union", name: "Express Union", colors: ["#0072CE", "#0369A1"], shortName: "Express U" },
+  { id: "orange_money", name: "Orange Money", colors: ["#FF7900", "#F59E0B"], shortName: "Orange", icon: "flash" },
+  { id: "wave", name: "Wave", colors: ["#1DCDFE", "#0EA5E9"], shortName: "Wave", icon: "water" },
+  { id: "mtn_momo", name: "MTN MoMo", colors: ["#FFCC00", "#F59E0B"], shortName: "MTN", icon: "phone-portrait" },
+  { id: "moov_money", name: "Moov Money", colors: ["#0066CC", "#003D80"], shortName: "Moov", icon: "planet" },
+  { id: "free_money", name: "Free Money", colors: ["#E2001A", "#B91C1C"], shortName: "Free", icon: "gift" },
+  { id: "airtel_money", name: "Airtel Money", colors: ["#ED1C24", "#DC2626"], shortName: "Airtel", icon: "radio" },
+  { id: "mpesa", name: "M-Pesa", colors: ["#4BB543", "#16A34A"], shortName: "M-Pesa", icon: "leaf" },
+  { id: "tigo_pesa", name: "Tigo Pesa", colors: ["#0033A0", "#1D4ED8"], shortName: "Tigo", icon: "cash" },
+  { id: "vodafone_cash", name: "Vodafone Cash", colors: ["#E60000", "#B91C1C"], shortName: "Vodafone", icon: "wallet" },
+  { id: "express_union", name: "Express Union", colors: ["#0072CE", "#0369A1"], shortName: "Express U", icon: "send" },
 ];
 
 const PREVIEW_COUNT = 2;
@@ -371,7 +371,7 @@ export default function PaymentMethods() {
                     activeOpacity={0.8}
                   >
                     <LinearGradient colors={p.colors as any} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.providerIcon}>
-                      <Ionicons name="phone-portrait" size={18} color="white" />
+                      <Ionicons name={p.icon as any} size={18} color="white" />
                     </LinearGradient>
                     <TText variant="label" weight="extraBold" style={{ marginTop: 6, fontSize: 11 }} numberOfLines={1} color={themed.neutrals.textPrimary}>
                       {p.shortName}
