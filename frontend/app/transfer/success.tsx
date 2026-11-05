@@ -119,11 +119,12 @@ export default function TransferSuccess() {
     }
   };
 
-  // Intro verticale simple : la carte glisse de bas en haut (opacity+translateY),
-  // jamais de translateX — les décalages horizontaux produisaient un scroll
-  // horizontal parasite sur l'écran de succès.
+  // Intro : globe GRAND centré (~2,2 s) puis la carte monte et le globe se
+  // réduit pour se poser juste au-dessus du bloc blanc — il continue de
+  // tourner tant que la recherche d'agent est en cours (offre live).
   const cardY = intro.interpolate({ inputRange: [0, 1], outputRange: [60, 0] });
   const cardOpacity = intro.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.9, 1] });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
@@ -151,17 +152,20 @@ export default function TransferSuccess() {
                   : "Votre transfert a été pris en charge par un agent PAYBID."}
             </TText>
           </View>
-          {/* Zone centrale du hero : le globe occupe tout l'espace disponible et
-              est centré horizontalement + verticalement au milieu de la page. */}
-          <View style={styles.heroCenter}>
-            {searching ? <AnimatedGlobe /> : (
-              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-                <Ionicons name="checkmark" size={30} color="white" />
-              </LinearGradient>
-            )}
-          </View>
         </SafeAreaView>
       </LinearGradient>
+
+      {/* Globe : commence GRAND au centre de la page, puis se réduit et se
+          positionne juste au-dessus du bloc blanc. Il tourne en continu tant
+          que la recherche d'agent est en cours (l'offre est live). */}
+      {searching ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.globeStage, { transform: [{ scale: globeScale }] }]}
+        >
+          <AnimatedGlobe />
+        </Animated.View>
+      ) : null}
 
       <Animated.View style={{ flex: 1, transform: [{ translateY: cardY }], opacity: cardOpacity }}>
       <View style={styles.card}>
@@ -333,8 +337,9 @@ function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: stri
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, minHeight: "46%" },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.sm },
-  // Le globe prend TOUT l'espace central du hero → réellement centré à l'écran.
-  heroCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
+  // Le globe est centré dans la zone entre les textes du hero et le haut de la
+  // carte blanche — scale animé (grand → petit) pendant l'intro.
+  globeStage: { position: "absolute", top: "34%", left: 0, right: 0, alignItems: "center", justifyContent: "center", zIndex: 10 },
   heroBody: { alignItems: "center", paddingBottom: spacing.sm },
   globeWrap: { width: 88, height: 88, borderRadius: 44, marginTop: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
   globeOrbit: { position: "absolute", width: 74, height: 30, borderRadius: 37, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
