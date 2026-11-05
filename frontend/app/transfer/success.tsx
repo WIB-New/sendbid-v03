@@ -72,6 +72,11 @@ export default function TransferSuccess() {
     const s = String(t.status || "").toUpperCase();
     if (["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
       goTrack();
+    } else if (s === "AWAITING_ADJUSTMENT") {
+      // Recherche épuisée : on redirige automatiquement vers la page de
+      // relance (ajustement des frais) — le globe ne reste pas à tourner
+      // sur un échec.
+      router.replace(`/transfer/${t.id}` as any);
     }
   }, [t]);
 
