@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { showToast } from "../src/toastBus";
+import { validatePhone } from "../src/phoneValidation";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Modal, KeyboardAvoidingView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -97,11 +98,11 @@ export default function PaymentMethods() {
       showAlert("Champ requis", "Renseignez votre nom & prénom, votre numéro et sélectionnez un opérateur.");
       return;
     }
-    // Validation format numéro : chiffres uniquement, longueur 8-15 (couvre
-    // tous les opérateurs mobile money d'Afrique et leurs formats nationaux).
-    const phoneDigits = momoPhone.replace(/[\s+\-()]/g, "");
-    if (!/^\d{8,15}$/.test(phoneDigits)) {
-      showAlert("Numéro invalide", "Saisissez un numéro valide (8 à 15 chiffres, ex. 771234567 ou +221771234567).");
+    // Validation stricte du numéro : format + longueur selon le pays — on ne
+    // fait pas confiance à la saisie libre (fraude + erreurs de saisie).
+    const momoErr = validatePhone(momoPhone);
+    if (momoErr) {
+      showAlert("Numéro invalide", momoErr);
       return;
     }
     setMomoPinErr(null);

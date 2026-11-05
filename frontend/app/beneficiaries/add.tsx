@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
+import { validatePhone, normalizePhone } from "../../src/phoneValidation";
 import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -188,6 +189,20 @@ export default function AddBeneficiary() {
     if (defaultMode === "momo" && (!momoOperator || !momoPhone)) {
       showToast("Mobile Money — Opérateur et numéro de téléphone sont requis.", "error");
       return;
+    }
+    // Validation stricte du numéro : format + longueur par pays de
+    // destination — on ne fait pas confiance à la saisie libre.
+    const phoneErr = validatePhone(phone, country.country_code);
+    if (phoneErr) {
+      showToast(`Téléphone invalide — ${phoneErr}`, "error");
+      return;
+    }
+    if (defaultMode === "momo") {
+      const momoErr = validatePhone(momoPhone, country.country_code);
+      if (momoErr) {
+        showToast(`Numéro mobile money invalide — ${momoErr}`, "error");
+        return;
+      }
     }
     setBusy(true);
     try {
