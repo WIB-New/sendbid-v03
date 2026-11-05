@@ -18,6 +18,29 @@ import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 type Method = "cash" | "bank" | "momo" | "paypal";
 
+// Branding par opérateur (même source que payment-methods) : couleur + icône
+// pour différencier immédiatement les comptes enregistrés.
+const OP_BRANDS: Record<string, { color: string; icon: string }> = {
+  wave: { color: "#1DCDFE", icon: "water" },
+  orangemoney: { color: "#FF7900", icon: "flash" },
+  orange: { color: "#FF7900", icon: "flash" },
+  mtnmomo: { color: "#FFCC00", icon: "phone-portrait" },
+  mtn: { color: "#FFCC00", icon: "phone-portrait" },
+  moovmoney: { color: "#0066CC", icon: "planet" },
+  moov: { color: "#0066CC", icon: "planet" },
+  freemoney: { color: "#E2001A", icon: "gift" },
+  free: { color: "#E2001A", icon: "gift" },
+  airtelmoney: { color: "#ED1C24", icon: "radio" },
+  airtel: { color: "#ED1C24", icon: "radio" },
+  mpesa: { color: "#4BB543", icon: "leaf" },
+  tigopesa: { color: "#0033A0", icon: "cash" },
+  tigo: { color: "#0033A0", icon: "cash" },
+  vodafonecash: { color: "#E60000", icon: "wallet" },
+  vodafone: { color: "#E60000", icon: "wallet" },
+  expressunion: { color: "#0072CE", icon: "send" },
+  default: { color: "#5B6B7C", icon: "phone-portrait" },
+};
+
 export default function Withdraw() {
   useLocale((st) => st.locale);
   const router = useRouter();
@@ -236,10 +259,13 @@ export default function Withdraw() {
         <>
           {momoMethods.length > 0 ? (
             // Les opérateurs proposés = les portefeuilles ENREGISTRÉS par
-            // l'utilisateur dans Moyens de paiement — plus de liste générique.
+            // l'utilisateur dans Moyens de paiement — chaque chip reprend les
+            // couleurs + l'icône propre de l'opérateur (même source que
+            // payment-methods) pour reconnaissance immédiate.
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               {momoMethods.map((m) => {
                 const sel = momoMethod?.id === m.id;
+                const brand = OP_BRANDS[String(m.operator || "").toLowerCase().replace(/[\s_-]+/g, "")] || OP_BRANDS.default;
                 return (
                   <TouchableOpacity
                     key={m.id}
@@ -257,19 +283,22 @@ export default function Withdraw() {
                       setMomoOp(OP_MAP[norm] || m.operator || "Wave");
                       if (m.phone) setMomoNumber(m.phone);
                     }}
-                    style={[styles.opChip, sel && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}
+                    style={[styles.opChipBrand, sel && { borderColor: brand.color, backgroundColor: brand.color + "14" }]}
                   >
-                    <Ionicons name="phone-portrait" size={13} color={sel ? "white" : colors.neutrals.textSecondary} style={{ marginRight: 5 }} />
-                    <View>
-                      <TText variant="caption" weight="extraBold" color={sel ? "white" : colors.neutrals.textPrimary} numberOfLines={1}>
+                    <View style={[styles.opIconWrap, { backgroundColor: brand.color }]}>
+                      <Ionicons name={brand.icon as any} size={14} color="white" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1}>
                         {m.operator || m.label || "Compte mobile"}
                       </TText>
                       {m.phone ? (
-                        <TText variant="label" color={sel ? "white" : colors.neutrals.textTertiary} style={{ fontSize: 10 }} numberOfLines={1}>
-                          •••• {String(m.phone).slice(-4)}
+                        <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }} numberOfLines={1}>
+                          {m.phone.slice(0, 2) !== "••" ? `•••• ${String(m.phone).slice(-4)}` : m.phone}
                         </TText>
                       ) : null}
                     </View>
+                    {sel ? <Ionicons name="checkmark-circle" size={16} color={brand.color} /> : null}
                   </TouchableOpacity>
                 );
               })}
@@ -413,6 +442,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   methodChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   info: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.lg },
   opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  // Chip de marque opérateur : icône colorée + nom + numéro masqué — pro,
+  // reconnaissance immédiate de l'opérateur et du compte.
+  opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   recapBox: { backgroundColor: c.neutrals.surface, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginVertical: spacing.md },
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
   successBox: { alignItems: "center", padding: spacing.xl, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, marginTop: spacing.lg },
