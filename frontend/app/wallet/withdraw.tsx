@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
@@ -262,7 +262,7 @@ export default function Withdraw() {
             // l'utilisateur dans Moyens de paiement — chaque chip reprend les
             // couleurs + l'icône propre de l'opérateur (même source que
             // payment-methods) pour reconnaissance immédiate.
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8, paddingBottom: 10 }}>
               {momoMethods.map((m) => {
                 const sel = momoMethod?.id === m.id;
                 const brand = OP_BRANDS[String(m.operator || "").toLowerCase().replace(/[\s_-]+/g, "")] || OP_BRANDS.default;
@@ -302,7 +302,7 @@ export default function Withdraw() {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           ) : null}
           {momoMethods.length === 0 ? (
             // Aucun portefeuille enregistré → saisie manuelle (opérateur + numéro)
@@ -444,7 +444,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   // Chip de marque opérateur : icône colorée + nom + numéro masqué — pro,
   // reconnaissance immédiate de l'opérateur et du compte.
-  opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, minWidth: 150 },
   opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   recapBox: { backgroundColor: c.neutrals.surface, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginVertical: spacing.md },
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
