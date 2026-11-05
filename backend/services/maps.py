@@ -55,7 +55,13 @@ async def get_directions(
     g_mode = normalize_mode(mode)
 
     if not _enabled():
-        return _stub_directions(origin, destination, g_mode, reason="GOOGLE_MAPS_API_KEY missing")
+        # Pas de clé Google → OSRM (Open Source Routing Machine) : gratuit,
+        # pas de clé, vraies distances/durées/polyline. Serveur public
+        # router.project-osrm.org — volume léger acceptable pour une app.
+        osrm = await _osrm_directions(origin, destination, g_mode)
+        if osrm:
+            return osrm
+        return _stub_directions(origin, destination, g_mode, reason="OSRM unreachable")
 
     params = {
         "origin": origin,
@@ -92,6 +98,50 @@ async def get_directions(
         "polyline": route["overview_polyline"]["points"],
         "summary": route.get("summary"),
         "warnings": route.get("warnings", []),
+        "stub": False,
+    }
+
+
+OSRM_PROFILES = {"driving": "driving", "walking": "walking", "bicycling": "cycling", "transit": "driving"}
+
+
+async def _osrm_directions(origin: str, destination: str, mode: str) -> Optional[dict]:
+    """Directions via OSRM (router.project-osrm.org) — gratuit, sans clé.
+    Retourne le même format normalisé que Google Directions."""
+    o, d = _parse_latlng(origin), _parse_latlng(destination)
+    if not o or not d:
+        return None
+    profile = OSRM_PROFILES.get(mode, "driving")
+    url = (
+        f"https://router.project-osrm.org/route/v1/{profile}/"
+        f"{o['lng']},{o['lat']};{d['lng']},{d['lat']}"
+        "?overview=full&geometries=polyline&steps=false"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url)
+            data = resp.json()
+    except Exception:
+        return None
+    if data.get("code") != "Ok" or not data.get("routes"):
+        return None
+    r = data["routes"][0]
+    dist_m = int(r["distance"])
+    dur_s = int(r["duration"])
+    return {
+        "ok": True,
+        "mode": mode,
+        "origin": origin,
+        "destination": destination,
+        "distance_meters": dist_m,
+        "distance_text": f"{dist_m / 1000:.1f} km",
+        "duration_seconds": dur_s,
+        "duration_text": f"{max(1, round(dur_s / 60))} min",
+        "start_location": o,
+        "end_location": d,
+        "polyline": r.get("geometry", ""),
+        "summary": "Itinéraire OSRM",
+        "warnings": [],
         "stub": False,
     }
 
@@ -145,16 +195,26 @@ def _haversine_km(a: str, b: str) -> Optional[float]:
 
 
 def build_embed_url(origin: str, destination: str, mode: str = "driving") -> str:
-    """Return a Google Maps Embed API URL suitable for a WebView.
+    """Return a map embed URL suitable for a WebView.
 
-    The key is included in the URL — protect with HTTP referrer restrictions
-    in the Google Cloud Console for production. Always returns a URL, even if
-    the API key is missing (the WebView will display Google's error UI).
+    Sans clé Google → OpenStreetMap (iframe embed officiel, gratuit, aucune
+    clé). Avec clé → Google Maps Embed directions (plus riche).
     """
+    if not GOOGLE_MAPS_API_KEY:
+        o, d = _parse_latlng(origin), _parse_latlng(destination)
+        if not o or not d:
+            return ""
+        west, east = min(o["lng"], d["lng"]) - 0.02, max(o["lng"], d["lng"]) + 0.02
+        south, north = min(o["lat"], d["lat"]) - 0.02, max(o["lat"], d["lat"]) + 0.02
+        return (
+            "https://www.openstreetmap.org/export/embed.html?"
+            f"bbox={west}%2C{south}%2C{east}%2C{north}&layer=mapnik"
+            f"&marker={d['lat']}%2C{d['lng']}"
+        )
     g_mode = normalize_mode(mode)
     base = "https://www.google.com/maps/embed/v1/directions"
     params = {
-        "key": GOOGLE_MAPS_API_KEY or "MISSING_KEY",
+        "key": GOOGLE_MAPS_API_KEY,
         "origin": origin,
         "destination": destination,
         "mode": g_mode,
