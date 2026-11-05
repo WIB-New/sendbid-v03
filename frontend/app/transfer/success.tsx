@@ -137,7 +137,7 @@ export default function TransferSuccess() {
             <TText variant="body" weight="extraBold" color="white">Transfert initié</TText>
             <View style={{ width: 22 }} />
           </View>
-          <View style={styles.heroBody}>
+          <View style={[styles.heroBody, { marginTop: spacing.xl }]}>
             {failed || needsAdjust ? (
               <View style={[styles.checkCircle, { backgroundColor: "rgba(255,255,255,0.15)", shadowOpacity: 0, elevation: 0, borderWidth: 2, borderColor: "rgba(255,255,255,0.6)" }]}>
                 <Ionicons name={needsAdjust ? "time-outline" : "alert-circle-outline"} size={30} color="white" />
@@ -160,20 +160,21 @@ export default function TransferSuccess() {
                   : "Votre transfert a été pris en charge par un agent PAYBID."}
             </TText>
           </View>
+          {/* Globe : commence GRAND (intro ×1.9) puis se réduit — centré dans
+              l'espace libre du hero, il tourne en continu tant que la
+              recherche d'agent est en cours (offre live). */}
+          <View style={styles.heroCenter}>
+            {searching ? (
+              <Animated.View
+                pointerEvents="none"
+                style={{ transform: [{ scale: globeScale }] }}
+              >
+                <AnimatedGlobe />
+              </Animated.View>
+            ) : null}
+          </View>
         </SafeAreaView>
       </LinearGradient>
-
-      {/* Globe : commence GRAND au centre de la page, puis se réduit et se
-          positionne juste au-dessus du bloc blanc. Il tourne en continu tant
-          que la recherche d'agent est en cours (l'offre est live). */}
-      {searching ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.globeStage, { transform: [{ scale: globeScale }] }]}
-        >
-          <AnimatedGlobe />
-        </Animated.View>
-      ) : null}
 
       <Animated.View style={{ flex: 1, transform: [{ translateY: cardY }], opacity: cardOpacity }}>
       <View style={styles.card}>
@@ -302,13 +303,17 @@ function AnimatedGlobe() {
         toValue: 1,
         duration: 5000,
         easing: Easing.linear,
-        useNativeDriver: true,
+        // JS driver : useNativeDriver n'est pas fiable sur web — la rotation
+        // pouvait s'arrêter après l'intro.
+        useNativeDriver: false,
       }),
     );
     animation.start();
     return () => animation.stop();
   }, [rotation]);
   const rotate = rotation.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  // Le globe tourne en continu (Animated.loop) — la recherche est live,
+  // pas juste pendant l'intro.
   return (
     <View style={styles.globeWrap}>
       <Ionicons name="earth" size={40} color="white" />
@@ -345,9 +350,9 @@ function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: stri
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, minHeight: "46%" },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.sm },
-  // Le globe est centré dans la zone entre les textes du hero et le haut de la
-  // carte blanche — scale animé (grand → petit) pendant l'intro.
-  globeStage: { position: "absolute", top: "34%", left: 0, right: 0, alignItems: "center", justifyContent: "center", zIndex: 10 },
+  // Le globe occupe l'espace libre du hero entre les textes et la carte —
+  // centré horizontalement + verticalement, aucune bande vide.
+  heroCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
   heroBody: { alignItems: "center", paddingBottom: spacing.sm },
   globeWrap: { width: 88, height: 88, borderRadius: 44, marginTop: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
   globeOrbit: { position: "absolute", width: 74, height: 30, borderRadius: 37, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
