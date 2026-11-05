@@ -2,28 +2,12 @@
  *  un carillon + toast à chaque événement (argent reçu, transfert, alerte).
  *  Monté globalement dans _layout (les 2 variantes). */
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
-import { Audio } from "expo-av";
-import * as Haptics from "expo-haptics";
 import { api } from "../api";
 import { useAuth } from "../store";
 import { showToast } from "../toastBus";
+import { paymentFeedback } from "../scanFeedback";
 
 const POLL_MS = 15000;
-let _sound: Audio.Sound | null = null;
-
-async function playNotify() {
-  try { await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); } catch {}
-  if (Platform.OS === "web") return;
-  try {
-    if (!_sound) {
-      const { sound } = await Audio.Sound.createAsync(
-        require("../../assets/sounds/notify.wav"), { shouldPlay: false });
-      _sound = sound;
-    }
-    await _sound.replayAsync();
-  } catch {}
-}
 
 export default function NotifWatcher() {
   const token = useAuth((s) => s.token);
@@ -46,7 +30,7 @@ export default function NotifWatcher() {
           const nid = String(n.id || "");
           if (!nid || seenRef.current.has(nid)) continue;
           seenRef.current.add(nid);
-          playNotify();
+          paymentFeedback(); // notify.wav + vibration — partagé avec l'audio mode iOS corrigé
           showToast(`${n.title || "Notification"}${n.body ? " — " + n.body : ""}`, "info");
         }
       } catch {}
