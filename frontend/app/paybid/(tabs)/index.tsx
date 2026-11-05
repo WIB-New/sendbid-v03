@@ -13,14 +13,18 @@ import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
 
+// SERVICES — une destination unique par bouton (v10 : les doublons "Mon agence"
+// / "Verser au siège" → float, "Mes gains" / "Statistiques" → earnings et
+// "Scanner QR" / "Scanner" rendaient la navigation confuse et peu pro).
 const SERVICES = [
-  { key: "sbtag",  label: "Mon PBTag",            icon: "qr-code-outline"      as const, route: "/sbtag" },
-  { key: "tr",     label: "Mes transferts",       icon: "paper-plane-outline"  as const, route: "/paybid/(tabs)/transfers" },
-  { key: "gains",  label: "Mes gains",            icon: "trophy-outline"       as const, route: "/paybid/(tabs)/earnings" },
-  { key: "ag",     label: "Mon agence",           icon: "business-outline"     as const, route: "/paybid/float" },
-  { key: "scan",   label: "Scanner QR",           icon: "qr-code-outline"      as const, route: "/paybid/scan" },
-  { key: "auct",   label: "Offres live",          icon: "flash-outline"        as const, route: "/paybid/(tabs)/auctions" },
-  { key: "stats",  label: "Statistiques",         icon: "stats-chart-outline"  as const, route: "/paybid/(tabs)/earnings" },
+  { key: "sbtag",   label: "Mon PBTag",      icon: "qr-code-outline"     as const, route: "/sbtag" },
+  { key: "auct",    label: "Offres live",    icon: "flash-outline"       as const, route: "/paybid/(tabs)/auctions" },
+  { key: "tr",      label: "Mes transferts", icon: "paper-plane-outline" as const, route: "/paybid/(tabs)/transfers" },
+  { key: "scan",    label: "Scanner QR",     icon: "scan-outline"        as const, route: "/paybid/scan" },
+  { key: "cash",    label: "Déclarer espèces", icon: "cash-outline"      as const, route: "/paybid/cash" },
+  { key: "caisse",  label: "Ma caisse",      icon: "business-outline"    as const, route: "/paybid/float" },
+  { key: "gains",   label: "Mes gains",      icon: "trophy-outline"      as const, route: "/paybid/(tabs)/earnings" },
+  { key: "profile", label: "Mon profil",     icon: "person-outline"      as const, route: "/paybid/(tabs)/profile" },
 ];
 
 export default function PaybidDashboard() {
@@ -254,13 +258,9 @@ export default function PaybidDashboard() {
           </View>
         </View>
 
-        {/* ===== 4 quick actions — palette HARMONISÉE (item 9) ===== */}
-        <View style={styles.quickRow}>
-          <QuickAction icon="qr-code" color="#6366F1" label="Scanner" onPress={() => router.push("/paybid/scan" as any)} />
-          <QuickAction icon="cash" color={paybidColors.status.success} label="Déclarer les espèces" onPress={() => router.push("/paybid/cash" as any)} />
-          <QuickAction icon="arrow-up-circle" color={paybidColors.status.pending} label="Verser au siège" onPress={() => router.push("/paybid/float" as any)} />
-          <QuickAction icon="trophy" color="#EC4899" label="Gains" onPress={() => router.push("/paybid/(tabs)/earnings" as any)} />
-        </View>
+        {/* Quick actions SUPPRIMÉES — chaque bouton dupliquait un raccourci
+            SERVICES ou une opération guichet déjà présente (Scanner ×2,
+            Déclarer ×2, Verser au siège ×2, Gains ×3). */}
 
         {/* ===== Services — raccourcis compacts (parité SendBID) ===== */}
         <View style={{ marginTop: spacing.xl }}>
@@ -287,19 +287,6 @@ export default function PaybidDashboard() {
   );
 }
 
-function QuickAction({ icon, color, label, onPress }: any) {
-  const paybidColors = useThemedPaybidColors();
-  const styles = makeStyles(paybidColors);
-  return (
-
-    <TouchableOpacity style={styles.quickBtn} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.quickIcon, { backgroundColor: color }]}>
-        <Ionicons name={icon} size={20} color="white" />
-      </View>
-      <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{label}</TText>
-    </TouchableOpacity>
-  );
-}
 
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", marginBottom: spacing.md, gap: 8 },
@@ -328,9 +315,8 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   guichetOpIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 
   // Quick actions transparentes
-  quickRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: spacing.md },
-  quickBtn: { flex: 1, alignItems: "center", backgroundColor: "transparent", paddingVertical: 8 },
-  quickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  // quickRow/quickBtn/quickIcon supprimés — la rangée d'actions dupliquait
+  // les raccourcis SERVICES et les opérations guichet (item ergonomie).
 
   // Live CTA
   liveCta: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.xl, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
