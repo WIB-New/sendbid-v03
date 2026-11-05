@@ -10,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
+import ResultModal from "../../src/components/ResultModal";
 import { paymentFeedback } from "../../src/scanFeedback";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
@@ -394,33 +395,28 @@ export default function Withdraw() {
         </View>
       ) : null}
 
-      {result === "success" ? (
-        <View style={styles.successBox}>
-          <Ionicons name="checkmark-circle" size={44} color={colors.status.success} />
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
-            Espèces remises par l'agent
-          </TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-            Le montant a été débité de votre wallet.
-          </TText>
-          <Button title="Voir mes opérations" variant="outline" style={{ marginTop: spacing.lg }}
-            onPress={() => router.replace("/wallet/transactions" as any)} />
-        </View>
-      ) : null}
-
-      {result === "failed" ? (
-        <View style={[styles.successBox, { borderColor: colors.status.error }]}>
-          <Ionicons name="close-circle" size={44} color={colors.status.error} />
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
-            Retrait non effectué
-          </TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-            Le QR a expiré ou l'agent n'a pas pu remettre les espèces. Aucun débit — régénérez un nouveau code.
-          </TText>
-          <Button title="Régénérer un QR" icon="refresh" style={{ marginTop: spacing.lg, backgroundColor: colors.primary.base }}
-            onPress={() => { setResult(null); setPinModal(true); }} />
-        </View>
-      ) : null}
+      {/* Résultat retrait — ResultModal réutilisable : icône + titre + détails
+          + actions. Couvre succès (espèces remises) et échec (expiré, refusé). */}
+      <ResultModal
+        visible={result === "success"}
+        onClose={() => router.replace("/wallet/transactions" as any)}
+        type="success"
+        title="Espèces remises"
+        message={`${Number(qr?.amount || amount || 0).toFixed(2)} ${walletCcy} remis par l'agent et débités de votre wallet.`}
+        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/wallet/transactions" as any) }}
+        secondaryAction={{ label: "Nouveau retrait", icon: "add", onPress: () => { setResult(null); setQr(null); } }}
+        colors={colors}
+      />
+      <ResultModal
+        visible={result === "failed"}
+        onClose={() => setResult(null)}
+        type="error"
+        title="Retrait non effectué"
+        message="Le QR a expiré ou l'agent n'a pas pu remettre les espèces. Aucun débit — régénérez un nouveau code."
+        primaryAction={{ label: "Régénérer un QR", icon: "refresh", onPress: () => { setResult(null); setPinModal(true); } }}
+        secondaryAction={{ label: "Fermer", onPress: () => setResult(null) }}
+        colors={colors}
+      />
 
       {(qr && qr._hideQr) ? (
         <View style={styles.successBox}>
