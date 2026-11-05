@@ -36,6 +36,16 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     ccy = wallet["currency"].upper()
     if payload.method == "momo":
         # Retrait vers portefeuille mobile enregistré (MTN, Orange, Wave, Moov).
+        # HONNÊTETÉ SERVICE : sans agrégateur momo configuré (MOMO_PAYOUTS_ENABLED
+        # ou clés provider), on refuse clairement au lieu de débiter le wallet
+        # pour un payout qui ne sera jamais exécuté — "succès" mensonger signalé.
+        import os as _os
+        if _os.getenv("MOMO_PAYOUTS_ENABLED", "").lower() not in ("1", "true", "yes") \
+                and not (_os.getenv("WAVE_API_KEY") or _os.getenv("OM_API_KEY") or _os.getenv("MOMO_AGGREGATOR_KEY")):
+            raise HTTPException(
+                status_code=503,
+                detail="Le retrait vers un portefeuille mobile est en cours d'activation — utilisez Espèces (chez un agent) ou Banque pour le moment.",
+            )
         # Minimum : 50 XAF/XOF (≈5 dans les autres devises) ; frais 1 % min 0,5.
         if not details.get("phone") or not details.get("operator"):
             raise HTTPException(status_code=400, detail="Opérateur et numéro mobile requis")
