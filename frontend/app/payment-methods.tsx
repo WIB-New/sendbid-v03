@@ -97,6 +97,13 @@ export default function PaymentMethods() {
       showAlert("Champ requis", "Renseignez votre nom & prénom, votre numéro et sélectionnez un opérateur.");
       return;
     }
+    // Validation format numéro : chiffres uniquement, longueur 8-15 (couvre
+    // tous les opérateurs mobile money d'Afrique et leurs formats nationaux).
+    const phoneDigits = momoPhone.replace(/[\s+\-()]/g, "");
+    if (!/^\d{8,15}$/.test(phoneDigits)) {
+      showAlert("Numéro invalide", "Saisissez un numéro valide (8 à 15 chiffres, ex. 771234567 ou +221771234567).");
+      return;
+    }
     setMomoPinErr(null);
     // Fermer la modale momo AVANT d'ouvrir PinGate : PinGate est un overlay
     // absoluteFill qui s'affiche DERRIÈRE une Modal native encore ouverte
