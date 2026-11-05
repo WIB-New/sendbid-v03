@@ -136,15 +136,6 @@ export default function TransferSuccess() {
             <TText variant="body" weight="extraBold" color="white">Transfert initié</TText>
             <View style={{ width: 22 }} />
           </View>
-          {/* Zone centrale du hero : le globe occupe tout l'espace disponible et
-              est centré horizontalement + verticalement au milieu de la page. */}
-          <View style={styles.heroCenter}>
-            {searching ? <AnimatedGlobe /> : (
-              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-                <Ionicons name="checkmark" size={30} color="white" />
-              </LinearGradient>
-            )}
-          </View>
           <View style={styles.heroBody}>
             <TText variant="subtitle" weight="extraBold" color="white" align="center">
               {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
@@ -156,6 +147,15 @@ export default function TransferSuccess() {
                   ? "Aucun agent n'a répondu à votre offre. Vos fonds restent réservés — ajustez vos frais pour relancer la recherche."
                   : "Votre transfert a été pris en charge par un agent PAYBID."}
             </TText>
+          </View>
+          {/* Zone centrale du hero : le globe occupe tout l'espace disponible et
+              est centré horizontalement + verticalement au milieu de la page. */}
+          <View style={styles.heroCenter}>
+            {searching ? <AnimatedGlobe /> : (
+              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+                <Ionicons name="checkmark" size={30} color="white" />
+              </LinearGradient>
+            )}
           </View>
         </SafeAreaView>
       </LinearGradient>
