@@ -31,8 +31,7 @@ export default function TransferSuccess() {
   const router = useRouter();
   const [t, setT] = useState<any>(null);
   // Pager horizontal — Détails ↔ Code de retrait
-  const { width: winW, height: winH } = useWindowDimensions();
-  const pageWidth = winW;
+  useWindowDimensions();
   const pagerRef = useRef<ScrollView>(null);
 
   // Intro UX : globe centré qui tourne ~2,2 s, puis remonte en haut
@@ -115,17 +114,16 @@ export default function TransferSuccess() {
     }
   };
 
-  // Globe : overlay centré à l'ouverture, puis glisse vers la gauche (sortie
-  // écran) en rétrécissant — la carte blanche entre par la droite en parallèle.
-  const globeExitX = intro.interpolate({ inputRange: [0, 1], outputRange: [0, -winW * 1.2] });
-  const globeScale = intro.interpolate({ inputRange: [0, 1], outputRange: [1.5, 0.9] });
-  const globeOpacity = intro.interpolate({ inputRange: [0, 0.75, 1], outputRange: [1, 1, 0] });
-  const cardX = intro.interpolate({ inputRange: [0, 1], outputRange: [pageWidth, 0] });
+  // Intro verticale simple : la carte glisse de bas en haut (opacity+translateY),
+  // jamais de translateX — les décalages horizontaux produisaient un scroll
+  // horizontal parasite sur l'écran de succès.
+  const cardY = intro.interpolate({ inputRange: [0, 1], outputRange: [60, 0] });
+  const cardOpacity = intro.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.primary.base }}>
       <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.hero}>
-        <SafeAreaView edges={["top"]}>
+        <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.replace("/(tabs)")}>
               <Ionicons name="close" size={22} color="white" />
@@ -133,41 +131,31 @@ export default function TransferSuccess() {
             <TText variant="body" weight="extraBold" color="white">Transfert initié</TText>
             <View style={{ width: 22 }} />
           </View>
+          {/* Zone centrale du hero : le globe occupe tout l'espace disponible et
+              est centré horizontalement + verticalement au milieu de la page. */}
+          <View style={styles.heroCenter}>
+            {searching ? <AnimatedGlobe /> : (
+              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+                <Ionicons name="checkmark" size={30} color="white" />
+              </LinearGradient>
+            )}
+          </View>
           <View style={styles.heroBody}>
-            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={30} color="white" />
-            </LinearGradient>
-            {/* Titre dynamique : reflète l'état courant (recherche / agent
-                trouvé / erreur) — fini le doublon statique « Transfert
-                enregistré » + statut « confirmed ». */}
-            <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
+            <TText variant="subtitle" weight="extraBold" color="white" align="center">
               {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
             </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
-              {needsAdjust
-                ? "Aucun agent n'a répondu à votre offre. Vos fonds restent réservés — ajustez vos frais pour relancer la recherche."
-                : "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l'agent disponible le plus proche de vous."}
+            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 6, lineHeight: 17, paddingHorizontal: spacing.xl }}>
+              {searching
+                ? "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l'agent disponible le plus proche de vous."
+                : needsAdjust
+                  ? "Aucun agent n'a répondu à votre offre. Vos fonds restent réservés — ajustez vos frais pour relancer la recherche."
+                  : "Votre transfert a été pris en charge par un agent PAYBID."}
             </TText>
           </View>
         </SafeAreaView>
       </LinearGradient>
 
-      {/* Globe : tourne au centre de l'écran tant qu'aucun agent n'est
-          assigné. L'écran se redirige automatiquement vers le suivi dès
-          l'assignation — pas de bouton "Poursuivre". */}
-      {searching ? (
-        <View
-          pointerEvents="none"
-          style={{ position: "absolute", top: winH * 0.30, left: 0, right: 0, alignItems: "center", zIndex: 10 }}
-        >
-          <AnimatedGlobe />
-          <TText variant="caption" color="rgba(255,255,255,0.9)" align="center" style={{ marginTop: 8 }}>
-            Recherche d&apos;un agent PAYBID…
-          </TText>
-        </View>
-      ) : null}
-
-      <Animated.View style={{ flex: 1, transform: [{ translateX: cardX }] }}>
+      <Animated.View style={{ flex: 1, transform: [{ translateY: cardY }], opacity: cardOpacity }}>
       <View style={styles.card}>
         <ScrollView contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
           <View style={styles.detailsBox}>
@@ -335,9 +323,11 @@ function Row({ label, value, sub, tint, last, mono, statusBadge }: { label: stri
 }
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
-  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, minHeight: "46%" },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.sm },
-  heroBody: { alignItems: "center", marginTop: spacing.md },
+  // Le globe prend TOUT l'espace central du hero → réellement centré à l'écran.
+  heroCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
+  heroBody: { alignItems: "center", paddingBottom: spacing.sm },
   globeWrap: { width: 88, height: 88, borderRadius: 44, marginTop: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.1)" },
   globeOrbit: { position: "absolute", width: 74, height: 30, borderRadius: 37, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", transform: [{ rotate: "-18deg" }] },
   participantsOrbit: { position: "absolute", width: 80, height: 80 },
