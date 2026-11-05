@@ -6,7 +6,10 @@ import { i18n } from "./i18n";
 
 const configuredBase = process.env.EXPO_PUBLIC_BACKEND_URL || "";
 const isLocalWeb = Platform.OS === "web" && typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
-export const BASE = isLocalWeb ? "http://localhost:8001" : configuredBase;
+// En web local, on n'écrase l'URL vers localhost:8001 QUE si aucun backend
+// n'est configuré — sinon l'app devait utiliser le serveur en ligne
+// (EXPO_PUBLIC_BACKEND_URL), pas un backend local inexistant.
+export const BASE = isLocalWeb && !configuredBase ? "http://localhost:8001" : configuredBase;
 
 export const api: AxiosInstance = axios.create({
   baseURL: `${BASE}/api`,

@@ -175,7 +175,8 @@ export function PinGate({
         clearTimeout(t);
         // Le prompt biométrique natif reste ouvert si l'écran se démonte
         // pendant son affichage → conflit de teardown = crash natif Android.
-        try { LocalAuthentication.cancelAuthenticate?.(); } catch {}
+        // (natif uniquement — cancelAuthenticate n'existe pas sur web)
+        if (Platform.OS !== "web") { try { LocalAuthentication.cancelAuthenticate?.(); } catch {} }
       };
     }
     // returnPinToCaller exclu des deps : c'est une nouvelle référence à chaque
@@ -187,8 +188,9 @@ export function PinGate({
     if (pin.length !== 6) return;
     // Tue tout prompt biométrique en cours : si l'utilisateur soumet le PIN
     // pendant que le dialog natif biométrique est encore ouvert/en fermeture,
-    // le double teardown native crashait l'app sur Android.
-    try { LocalAuthentication.cancelAuthenticate?.(); } catch {}
+    // le double teardown native crashait l'app sur Android. (natif uniquement —
+    // cancelAuthenticate n'existe pas sur web)
+    if (Platform.OS !== "web") { try { LocalAuthentication.cancelAuthenticate?.(); } catch {} }
     setLoading(true);
     setErr(null);
     try {
