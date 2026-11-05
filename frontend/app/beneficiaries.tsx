@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { confirmAction } from "../src/confirm";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert } from "react-native";
@@ -65,10 +66,8 @@ export default function Beneficiaries() {
     } catch (e: any) { showToast(apiError(e), "error"); }
   };
   const remove = (b: any) => {
-    Alert.alert(b.full_name, "Supprimer ce bénéficiaire ?", [
-      { text: "Annuler" },
-      { text: "Supprimer", style: "destructive", onPress: async () => { await api.delete(`/beneficiaries/${b.id}`); load(); } },
-    ]);
+    // confirmAction fonctionne sur web ET natif (Alert.alert est muet sur web).
+    confirmAction(b.full_name, "Supprimer ce bénéficiaire ?", async () => { await api.delete(`/beneficiaries/${b.id}`); load(); }, "Supprimer");
   };
 
   return (

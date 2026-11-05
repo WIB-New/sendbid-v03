@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { confirmAction } from "../../src/confirm";
 import { showToast } from "../../src/toastBus";
 import { Alert } from "react-native";
 import { t, useLocale } from "../../src/i18n";
@@ -243,26 +244,24 @@ export default function TransferDetail() {
     );
   };
   const cancelTx = () => {
-    Alert.alert(
+    // confirmAction : fonctionne sur web + natif (Alert.alert muet sur web).
+    confirmAction(
       "Annuler le transfert ?",
       "Le montant et les frais seront intégralement remboursés sur votre wallet.",
-      [
-        { text: "Non, garder", style: "cancel" },
-        {
-          text: "Oui, annuler", style: "destructive",
-          onPress: async () => {
-            setCancelling(true);
-            try {
-              const r = await api.post(`/transfers/${id}/cancel`);
-              showToast(`Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés`, "success");
-              load();
-            } catch (e: any) {
-              showToast(e?.response?.data?.detail || "Annulation impossible pour le moment.", "error");
-            } finally { setCancelling(false); }
-          },
-        },
-      ]
+      async () => {
+        setCancelling(true);
+        try {
+          const r = await api.post(`/transfers/${id}/cancel`);
+          showToast(`Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés`, "success");
+          load();
+        } catch (e: any) {
+          showToast(e?.response?.data?.detail || "Annulation impossible pour le moment.", "error");
+        } finally { setCancelling(false); }
+      },
+      "Oui, annuler",
+      "Non, garder"
     );
+    
   };
   const load = () => {
     if (!id) {
