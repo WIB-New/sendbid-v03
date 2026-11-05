@@ -141,7 +141,14 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         )
     if r.status_code not in (200, 201):
         logger.error(f"[paypal] capture error {r.status_code}: {r.text[:300]}")
-        raise HTTPException(status_code=402, detail="Capture PayPal échouée — paiement non finalisé")
+        # On expose le code d'erreur PayPal exact (ORDER_NOT_APPROVED,
+        # INSTRUMENT_DECLINED, INSUFFICIENT_FUNDS…) — indispensable pour
+        # diagnostiquer les échecs en mode live.
+        try:
+            issue = r.json().get("details", [{}])[0].get("issue") or r.json().get("name") or "unknown"
+        except Exception:
+            issue = "unknown"
+        raise HTTPException(status_code=402, detail=f"Capture PayPal échouée ({issue}) — paiement non finalisé")
     data = r.json()
     if data.get("status") != "COMPLETED":
         raise HTTPException(status_code=402, detail=f"Statut PayPal: {data.get('status', 'unknown')}")
