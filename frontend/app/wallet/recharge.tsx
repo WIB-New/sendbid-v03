@@ -20,6 +20,29 @@ import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/veri
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 type Method = "cash" | "card" | "momo" | "paypal";
+
+// Branding par opérateur (même source que withdraw/payment-methods) :
+// couleur + icône pour reconnaissance immédiate des comptes enregistrés.
+const OP_BRANDS: Record<string, { color: string; icon: string }> = {
+  wave: { color: "#1DCDFE", icon: "water" },
+  orangemoney: { color: "#FF7900", icon: "flash" },
+  orange: { color: "#FF7900", icon: "flash" },
+  mtnmomo: { color: "#FFCC00", icon: "phone-portrait" },
+  mtn: { color: "#FFCC00", icon: "phone-portrait" },
+  moovmoney: { color: "#0066CC", icon: "planet" },
+  moov: { color: "#0066CC", icon: "planet" },
+  freemoney: { color: "#E2001A", icon: "gift" },
+  free: { color: "#E2001A", icon: "gift" },
+  airtelmoney: { color: "#ED1C24", icon: "radio" },
+  airtel: { color: "#ED1C24", icon: "radio" },
+  mpesa: { color: "#4BB543", icon: "leaf" },
+  tigopesa: { color: "#0033A0", icon: "cash" },
+  tigo: { color: "#0033A0", icon: "cash" },
+  vodafonecash: { color: "#E60000", icon: "wallet" },
+  vodafone: { color: "#E60000", icon: "wallet" },
+  expressunion: { color: "#0072CE", icon: "send" },
+  default: { color: "#5B6B7C", icon: "phone-portrait" },
+};
 type Pkg = { id: string; amount: number; label: string };
 
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
@@ -55,6 +78,8 @@ export default function Recharge() {
   const [selectedCard, setSelectedCard] = useState<any | null>(null);
   // Comptes PayPal enregistrés — même logique que les cartes.
   const [savedPaypals, setSavedPaypals] = useState<any[]>([]);
+  const [savedMomos, setSavedMomos] = useState<any[]>([]);
+  const [selectedMomo, setSelectedMomo] = useState<any | null>(null);
   const [selectedPaypal, setSelectedPaypal] = useState<any | null>(null);
   useEffect(() => {
     api.get("/payments/packages").then((r) => {
@@ -69,6 +94,9 @@ export default function Recharge() {
       const ppls = (r.data || []).filter((m: any) => m.type === "paypal");
       setSavedPaypals(ppls);
       if (ppls.length) setSelectedPaypal(ppls[0]);
+      const mm = (r.data || []).filter((m: any) => m.type === "momo");
+      setSavedMomos(mm);
+      if (mm.length) setSelectedMomo(mm[0]);
     }).catch(() => {});
   }, []);
   const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
@@ -367,16 +395,41 @@ export default function Recharge() {
                 </>
               ) : method === "momo" ? (
                 <>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                    {["Wave", "Orange Money", "MTN MoMo", "Moov", "Free Money"].map((op) => (
-                      <TouchableOpacity key={op} onPress={() => setMomoOp(op)} style={[styles.opChip, momoOp === op && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
-                        <TText variant="caption" weight="bold" color={momoOp === op ? "white" : colors.neutrals.textPrimary}>{op}</TText>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                  {/* Comptes momo enregistrés — chips de marque comme RETRAIT,
+                      reconnaissance immédiate (icône + couleur + ••••numéro). */}
+                  {savedMomos.length > 0 ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8, paddingBottom: 10 }}>
+                      {savedMomos.map((m: any) => {
+                        const brand = OP_BRANDS[String(m.operator || m.provider || "").toLowerCase().replace(/[\s_-]+/g, "")] || OP_BRANDS.default;
+                        const sel = selectedMomo?.id === m.id;
+                        return (
+                          <TouchableOpacity key={m.id} onPress={() => { setSelectedMomo(m); setMomoOp(m.operator || "Wave"); if (m.phone) setMomoNumber(m.phone); }}
+                            style={[styles.opChipBrand, sel && { borderColor: brand.color, backgroundColor: brand.color + "14" }]}>
+                            <View style={[styles.opIconWrap, { backgroundColor: brand.color }]}>
+                              <Ionicons name={brand.icon as any} size={14} color="white" />
+                            </View>
+                            <View>
+                              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} numberOfLines={1}>{m.operator || m.label || "Compte"}</TText>
+                              {m.phone ? <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }} numberOfLines={1}>•••• {String(m.phone).slice(-4)}</TText> : null}
+                            </View>
+                            {sel ? <Ionicons name="checkmark-circle" size={16} color={brand.color} /> : null}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
                   <Input label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
                   <Input label={`Montant (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
-                  <Button title={`Recharger via ${momoOp}`} onPress={submitMomo} loading={loading} disabled={!momoNumber || parseFloat(amount) <= 0} icon="phone-portrait-outline" />
+                  {/* État honnête : le collecte momo n'est pas encore configurée
+                      sur le backend — on le signale proprement, le bouton reste
+                      inactif tant que le service n'est pas activé côté env. */}
+                  <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Ionicons name="time-outline" size={16} color={colors.status.info} />
+                    <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
+                      La recharge mobile money sera activée prochainement — vos comptes sont prêts et seront utilisables dès l'activation.
+                    </TText>
+                  </View>
+                  <Button title={`Recharger via ${momoOp}`} onPress={submitMomo} loading={loading} disabled icon="phone-portrait-outline" />
                 </>
               ) : method === "paypal" ? (
                 <>
@@ -614,6 +667,8 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
   successBox: { backgroundColor: c.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
   opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
+  opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, minWidth: 150 },
+  opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   savedCardChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
   limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
