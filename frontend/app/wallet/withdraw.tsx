@@ -70,7 +70,8 @@ export default function Withdraw() {
   const [qr, setQr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [completed, setCompleted] = useState(false);
+  // Résultat du retrait espèces : succès (agent a remis) / échec (expiré, refusé)
+  const [result, setResult] = useState<"success" | "failed" | null>(null);
   const pollTimer = useRef<any>(null);
 
   // Prérequis Mobile : un compte momo enregistré dans "Moyens de paiement".
@@ -111,10 +112,10 @@ export default function Withdraw() {
     }).catch(() => setMethodsLoaded(true));
   }, []);
 
-  // Polling : tant que le QR de retrait est affiché, on vérifie si l'agent
-  // a remis les espèces → bascule automatique vers l'écran succès.
+  // Polling : tant que le QR de retrait est affiché, on suit son statut —
+  // COMPLETED → écran succès ; EXPIRED/FAILED → écran échec + régénérer.
   useEffect(() => {
-    if (!qr?.withdraw_id || qr._hideQr || completed) return;
+    if (!qr?.withdraw_id || qr._hideQr || result) return;
     let stopped = false;
     const tick = async () => {
       if (stopped) return;
@@ -122,11 +123,17 @@ export default function Withdraw() {
         const { data } = await api.get(`/wallet/cash-withdrawal/${qr.withdraw_id}`);
         if (data?.status === "COMPLETED") {
           stopped = true;
-          setCompleted(true);
+          setResult("success");
           setQr(null);
           await refreshMe();
-          paymentFeedback(); // bip + vibration : retrait validé
-          showToast(`${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} remis par l'agent`, "success");
+          paymentFeedback();
+          return;
+        }
+        if (["EXPIRED", "FAILED", "CANCELLED"].includes(data?.status)) {
+          stopped = true;
+          setResult("failed");
+          setQr(null);
+          setErr(null);
           return;
         }
       } catch {}
@@ -134,7 +141,7 @@ export default function Withdraw() {
     };
     const t = setTimeout(tick, 3000);
     return () => { stopped = true; clearTimeout(t); if (pollTimer.current) clearTimeout(pollTimer.current); };
-  }, [qr?.withdraw_id, qr?._hideQr, completed]);
+  }, [qr?.withdraw_id, qr?._hideQr, result]);
 
   // === FORMULE DE FRAIS ===
   // - Cash    : 1% du montant (min 0,10 €)
@@ -387,11 +394,39 @@ export default function Withdraw() {
         </View>
       ) : null}
 
-      {completed || (qr && qr._hideQr) ? (
+      {result === "success" ? (
+        <View style={styles.successBox}>
+          <Ionicons name="checkmark-circle" size={44} color={colors.status.success} />
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
+            Espèces remises par l'agent
+          </TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+            Le montant a été débité de votre wallet.
+          </TText>
+          <Button title="Voir mes opérations" variant="outline" style={{ marginTop: spacing.lg }}
+            onPress={() => router.replace("/wallet/transactions" as any)} />
+        </View>
+      ) : null}
+
+      {result === "failed" ? (
+        <View style={[styles.successBox, { borderColor: colors.status.error }]}>
+          <Ionicons name="close-circle" size={44} color={colors.status.error} />
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
+            Retrait non effectué
+          </TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+            Le QR a expiré ou l'agent n'a pas pu remettre les espèces. Aucun débit — régénérez un nouveau code.
+          </TText>
+          <Button title="Régénérer un QR" icon="refresh" style={{ marginTop: spacing.lg, backgroundColor: colors.primary.base }}
+            onPress={() => { setResult(null); setPinModal(true); }} />
+        </View>
+      ) : null}
+
+      {(qr && qr._hideQr) ? (
         <View style={styles.successBox}>
           <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
           <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
-            {completed ? "Espèces remises par l'agent" : "Demande validée"}
+            Demande validée
           </TText>
         </View>
       ) : null}

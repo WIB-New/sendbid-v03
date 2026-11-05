@@ -154,6 +154,17 @@ async def cash_withdrawal_status(withdraw_id: str, user: dict = Depends(get_curr
     )
     if not w:
         raise HTTPException(status_code=404, detail="Retrait introuvable")
-    return {"status": w.get("status"), "amount": w.get("amount"), "currency": w.get("currency")}
+    # Statut calculé : si la fenêtre de 15 min est dépassée et que le retrait
+    # n'a jamais été complété → EXPIRED (le client bascule vers l'écran échec
+    # et propose de régénérer un QR — sinon sa page restait figée à jamais).
+    status = w.get("status")
+    if status == "PENDING":
+        try:
+            exp = w.get("expires_at")
+            if exp and iso(now_utc()) > str(exp):
+                status = "EXPIRED"
+        except Exception:
+            pass
+    return {"status": status, "amount": w.get("amount"), "currency": w.get("currency"), "expires_at": w.get("expires_at")}
 
 

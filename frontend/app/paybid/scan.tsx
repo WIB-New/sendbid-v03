@@ -32,6 +32,7 @@ export default function PaybidScan() {
   const [scanning, setScanning] = useState(true);
   const [result, setResult] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [fundsError, setFundsError] = useState<string | null>(null);
   const [pinConfirm, setPinConfirm] = useState(false);
   const [torch, setTorch] = useState(false);
   const [camPermission, requestCamPermission] = useCameraPermissions();
@@ -92,7 +93,14 @@ export default function PaybidScan() {
       reset();
       router.replace("/paybid/(tabs)" as any);
     } catch (e: any) {
-      showToast(apiError(e), "error");
+      const msg = apiError(e);
+      // Caisse vide → popup dédiée (l'agent doit recharger avant de pouvoir
+      // remettre les espèces au client), toast pour les autres erreurs.
+      if (/caisse insuffisante|solde wallet insuffisant|insuffisant/i.test(msg)) {
+        setFundsError(msg);
+      } else {
+        showToast(msg, "error");
+      }
     } finally {
       setBusy(false);
     }
@@ -244,6 +252,34 @@ export default function PaybidScan() {
         <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
           <TText color={paybidColors.neutrals.textSecondary}>Annuler</TText>
         </TouchableOpacity>
+      </CenteredModal>
+
+      {/* Caisse insuffisante — popup dédiée : l'agent n'a pas les espèces
+          pour remettre au client. Action directe vers la gestion de caisse. */}
+      <CenteredModal visible={!!fundsError} onClose={() => setFundsError(null)} colors={paybidColors}>
+        <View style={{ alignItems: "center" }}>
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: paybidColors.overlays.errorSoft, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="wallet-outline" size={28} color={paybidColors.status.error} />
+          </View>
+          <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: spacing.sm }}>
+            Caisse insuffisante
+          </TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6, lineHeight: 17 }}>
+            {fundsError}
+          </TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+            Rechargez votre caisse auprès du partenaire pour pouvoir remettre les espèces.
+          </TText>
+          <Button
+            title="Gérer ma caisse"
+            icon="business-outline"
+            onPress={() => { setFundsError(null); router.push("/paybid/float" as any); }}
+            style={{ marginTop: spacing.lg, width: "100%", backgroundColor: paybidColors.primary.base }}
+          />
+          <TouchableOpacity onPress={() => setFundsError(null)} style={{ marginTop: 10, padding: 6 }}>
+            <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Fermer</TText>
+          </TouchableOpacity>
+        </View>
       </CenteredModal>
 
       <PinGate
