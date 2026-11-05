@@ -74,20 +74,31 @@ async def send_to_token(
 
 
 async def _send_expo(token: str, title: str, body: str, data: dict) -> dict:
-    payload = {
+    # Expo push API exige un TABLEAU de messages — un objet seul renvoie 400.
+    # `data` doit être un dict (record), jamais une string sérialisée.
+    if isinstance(data, str):
+        try:
+            import json as _j
+            data = _j.loads(data)
+        except Exception:
+            data = {"raw": data}
+    payload = [{
         "to": token,
         "title": title,
         "body": body,
         "sound": "default",
-        "data": data,
+        "data": data if isinstance(data, dict) else {},
         "priority": "high",
-    }
+    }]
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             r = await client.post(EXPO_PUSH_URL, json=payload, headers={"Accept": "application/json"})
             j = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
-        if r.status_code == 200 and (j.get("data", {}).get("status") in {"ok", None}):
-            return {"ok": True, "provider": "expo", "ticket": j.get("data")}
+        # Avec un tableau, Expo renvoie data = [ticket]. On vérifie le premier.
+        tickets = j.get("data")
+        first = tickets[0] if isinstance(tickets, list) and tickets else (tickets or {})
+        if r.status_code == 200 and first.get("status") in {"ok", None}:
+            return {"ok": True, "provider": "expo", "ticket": first}
         logger.warning("[push] expo send failed status=%s body=%s", r.status_code, j)
         return {"ok": False, "provider": "expo", "detail": j or r.text}
     except Exception as exc:  # noqa: BLE001
