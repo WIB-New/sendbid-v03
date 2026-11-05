@@ -171,7 +171,12 @@ export function PinGate({
       bioAttemptedRef.current = true;
       // Délai léger pour laisser le modal s'animer
       const t = setTimeout(tryBiometric, 250);
-      return () => clearTimeout(t);
+      return () => {
+        clearTimeout(t);
+        // Le prompt biométrique natif reste ouvert si l'écran se démonte
+        // pendant son affichage → conflit de teardown = crash natif Android.
+        try { LocalAuthentication.cancelAuthenticate?.(); } catch {}
+      };
     }
     // returnPinToCaller exclu des deps : c'est une nouvelle référence à chaque
     // render du parent, ce qui relançait la biométrie à chaque re-render.
@@ -180,6 +185,10 @@ export function PinGate({
 
   const submitPin = async () => {
     if (pin.length !== 6) return;
+    // Tue tout prompt biométrique en cours : si l'utilisateur soumet le PIN
+    // pendant que le dialog natif biométrique est encore ouvert/en fermeture,
+    // le double teardown native crashait l'app sur Android.
+    try { LocalAuthentication.cancelAuthenticate?.(); } catch {}
     setLoading(true);
     setErr(null);
     try {

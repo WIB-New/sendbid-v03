@@ -8,6 +8,7 @@ import * as Clipboard from "expo-clipboard";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
+import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
 import { paymentFeedback } from "../../src/scanFeedback";
 import { fmtAmount } from "../../src/txLabels";
@@ -77,8 +78,9 @@ export default function TransferSuccess() {
 
   if (!t) return null;
   const status = String(t.status || "").toUpperCase();
-  const searching = !["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT", "EXPIRED", "ABSORBED", "CANCELLED"].includes(status);
+  const searching = !["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT", "EXPIRED", "ABSORBED", "CANCELLED", "AWAITING_ADJUSTMENT"].includes(status);
   const failed = ["EXPIRED", "ABSORBED", "CANCELLED"].includes(status);
+  const needsAdjust = status === "AWAITING_ADJUSTMENT";
 
   const copyCode = async () => {
     try {
@@ -139,10 +141,12 @@ export default function TransferSuccess() {
                 trouvé / erreur) — fini le doublon statique « Transfert
                 enregistré » + statut « confirmed ». */}
             <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
-              {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : "Agent trouvé"}
+              {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 4, lineHeight: 17 }}>
-              Votre transfert doit être confié à l&apos;agent le plus proche de vous. Nous recherchons actuellement les agents disponibles.
+              {needsAdjust
+                ? "Aucun agent n'a répondu à votre offre. Vos fonds restent réservés — ajustez vos frais pour relancer la recherche."
+                : "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l'agent disponible le plus proche de vous."}
             </TText>
           </View>
         </SafeAreaView>
@@ -187,6 +191,16 @@ export default function TransferSuccess() {
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
                 {status === "EXPIRED" ? "Vos fonds ont été remboursés automatiquement sur votre wallet." : "Vous pouvez suivre ce transfert depuis l'historique."}
               </TText>
+            </View>
+          ) : needsAdjust ? (
+            <View style={[styles.detailsBox, { marginTop: spacing.md, padding: spacing.md, borderColor: colors.status.pending }]}>
+              <TText variant="body" weight="extraBold" color={colors.status.pending} align="center">
+                Offre à ajuster — fonds réservés
+              </TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+                Augmentez vos frais pour attirer plus d'agents, ou annulez pour être remboursé.
+              </TText>
+              <Button title="Ajuster mes frais" icon="create-outline" onPress={() => router.replace(`/transfer/${t.id}` as any)} style={{ marginTop: spacing.md }} />
             </View>
           ) : null}
 

@@ -48,6 +48,7 @@ import {
 import { useAuth } from "../src/store";
 import { useLocale } from "../src/i18n";
 import { registerForPushAndSync } from "../src/push";
+import { installCrashHandler } from "../src/crashHandler";
 import { useThemedColors, useThemeTokens } from "../src/themeContext";
 import { ThemeProvider } from "../src/themeContext";
 import VerificationReminder from "../src/components/VerificationReminder";
@@ -87,6 +88,7 @@ export default function RootLayout() {
       "sendbid");
 
   useEffect(() => {
+    installCrashHandler(); // capture les erreurs JS non gérées (montre l'erreur au lieu de fermer l'app)
     hydrate();
     initLocale().then(() => setI18nReady(true)).catch(() => setI18nReady(true));
   }, [hydrate]);

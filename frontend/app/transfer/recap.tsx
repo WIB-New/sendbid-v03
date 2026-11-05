@@ -112,16 +112,16 @@ export default function TransferStep3() {
       // Vider le brouillon : le transfert est créé, le formulaire ne doit
       // pas réapparaître pré-rempli si l'utilisateur en lance un nouveau.
       useDraft.getState().clear();
-      // PAS DE NAVIGATION : toute variante de router.replace pendant que la
-      // Modal PinGate est ouverte (ou en fermeture) crashe Android. On passe
-      // à une vue succès INLINE — zéro navigation = zéro crash possible.
+      const tid = confirmed.data.id;
       setPinModal(false);
-      setConfirmedTx(confirmed.data);
-      // refreshMe() met à jour le store auth → la garde _layout peut re-router
-      // pendant que le composant démonte le PinGate + monte la vue succès dans
-      // le MÊME frame. On décale le refresh après la fin du cycle de rendu
-      // pour éviter une redirection pendant le teardown (crash natif).
-      InteractionManager.runAfterInteractions(() => { refreshMe(); });
+      // PinGate est un OVERLAY (plus de Modal native) → la navigation vers la
+      // page succès (globe animé) est sûre. InteractionManager attend la fin
+      // du cycle de rendu pour démonter proprement l'overlay avant de pousser
+      // la nouvelle route — refreshMe ensuite, en arrière-plan.
+      InteractionManager.runAfterInteractions(() => {
+        router.replace({ pathname: "/transfer/success", params: { transfer_id: tid } });
+        refreshMe();
+      });
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
@@ -129,9 +129,8 @@ export default function TransferStep3() {
     }
   };
 
-  // Vue succès INLINE — remplace l'écran après création sans navigation.
-  // La navigation vers /transfer/[id] est déclenchée par le TAP utilisateur
-  // (modale déjà démontée → aucun crash possible).
+  // Fallback inline : si la navigation vers /transfer/success n'a pas pu se
+  // faire (routeur indisponible), l'utilisateur a quand même un écran succès.
   if (confirmedTx) {
     return (
       <Screen title={t("transferFlow.recap")} back={false} hero>
