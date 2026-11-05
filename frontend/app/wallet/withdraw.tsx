@@ -225,7 +225,7 @@ export default function Withdraw() {
       <View style={styles.methodsRow}>
         <MethodChip active={method === "cash"} onPress={() => setMethod("cash")} icon="qr-code-outline" label="Espèces" />
         <MethodChip active={false} soon onPress={() => {}} icon="business-outline" label="Banque" />
-        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Mobile" />
+        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Portefeuille mobile" />
         <MethodChip active={method === "paypal"} onPress={() => setMethod("paypal")} icon="logo-paypal" label="PayPal" />
       </View>
       {methodsLoaded && !momoMethod ? (
