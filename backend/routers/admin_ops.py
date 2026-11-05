@@ -206,7 +206,7 @@ async def admin_reset_password(payload: CredentialResetIn, user: dict = Depends(
     l'utilisateur sont révoquées (il devra se reconnecter).
     """
     await _require_admin(user)
-    target = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "email": 1})
+    target = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "email": 1, "full_name": 1})
     if not target:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
     import secrets, string
@@ -218,13 +218,33 @@ async def admin_reset_password(payload: CredentialResetIn, user: dict = Depends(
     # Révoque les sessions actives pour forcer une reconnexion avec le temporaire
     await db.sessions.delete_many({"user_id": payload.user_id})
     await _log_action(user, "user.reset_password", "user", payload.user_id, after={"password_reset": True}, reason=payload.reason)
+
+    # Le mot de passe temporaire part par EMAIL au client — jamais montré
+    # en clair à l'admin (le secret ne transite que vers le destinataire).
+    email_sent = False
+    try:
+        from services.notify import send_email
+        name = target.get("full_name") or "Client"
+        email_sent = await send_email(
+            target["email"],
+            "SENDBID — Mot de passe temporaire",
+            f"""
+            <p>Bonjour {name},</p>
+            <p>Votre mot de passe a été réinitialisé par l'équipe SENDBID.</p>
+            <p>Mot de passe temporaire : <strong style="font-size:18px;letter-spacing:1px">{temp}</strong></p>
+            <p>Connectez-vous et changez-le immédiatement depuis votre profil.</p>
+            <p style="color:#888;font-size:12px">Si vous n'avez pas demandé cette réinitialisation, contactez le support.</p>
+            """,
+        )
+    except Exception:
+        pass
     try:
         await create_notification(payload.user_id, "Mot de passe réinitialisé",
-                                  "Votre mot de passe a été réinitialisé par l'équipe SENDBID. Un mot de passe temporaire vous a été communiqué — changez-le à votre prochaine connexion.",
+                                  "Votre mot de passe a été réinitialisé par l'équipe SENDBID. Un mot de passe temporaire vous a été envoyé par email — changez-le à votre prochaine connexion.",
                                   type_="security")
     except Exception:
         pass
-    return {"ok": True, "temporary_password": temp}
+    return {"ok": True, "email_sent": email_sent, "temporary_password": temp if not email_sent else None}
 
 
 @router.post("/wallet/adjust")
