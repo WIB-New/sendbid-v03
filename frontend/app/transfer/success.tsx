@@ -138,15 +138,23 @@ export default function TransferSuccess() {
             <View style={{ width: 22 }} />
           </View>
           <View style={styles.heroBody}>
-            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
-              <Ionicons name="checkmark" size={30} color="white" />
-            </LinearGradient>
+            {failed || needsAdjust ? (
+              <View style={[styles.checkCircle, { backgroundColor: "rgba(255,255,255,0.15)", shadowOpacity: 0, elevation: 0, borderWidth: 2, borderColor: "rgba(255,255,255,0.6)" }]}>
+                <Ionicons name={needsAdjust ? "time-outline" : "alert-circle-outline"} size={30} color="white" />
+              </View>
+            ) : (
+              <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+                <Ionicons name="checkmark" size={30} color="white" />
+              </LinearGradient>
+            )}
             <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
               {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 6, lineHeight: 17, paddingHorizontal: spacing.xl }}>
               {searching
                 ? "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l'agent disponible le plus proche de vous."
+                : failed
+                  ? "Aucun agent n'a répondu à votre offre dans le délai imparti. Consultez le détail du transfert pour vos options."
                 : needsAdjust
                   ? "Aucun agent n'a répondu à votre offre. Vos fonds restent réservés — ajustez vos frais pour relancer la recherche."
                   : "Votre transfert a été pris en charge par un agent PAYBID."}
