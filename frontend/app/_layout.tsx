@@ -125,7 +125,10 @@ export default function RootLayout() {
     if (appVariant === "paybid") {
       // PAYBID-only APK — every SENDBID route must redirect into /paybid/*
       if (!user) {
-        if (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup")) {
+        // forgot/reset-password sont des écrans AUTH PARTAGÉS — sans eux,
+        // "Mot de passe oublié ?" rebouclait en boucle vers /paybid/login.
+        const onSharedAuth = inAuth && (segments[1] === "forgot-password" || segments[1] === "reset-password");
+        if (!onSharedAuth && (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup"))) {
           router.replace("/paybid/login" as any);
         }
         return;
@@ -229,6 +232,12 @@ export default function RootLayout() {
     if (!user && !isPublic) {
       router.replace("/welcome");
     } else if (user && (inAuth || segments[0] === "welcome" || segments[0] === "onboarding")) {
+      // "Mot de passe oublié" doit rester accessible même CONNECTÉ — sinon un
+      // utilisateur avec une session active qui tape "oublié ?" rebouclait
+      // vers l'accueil (boucle perçue).
+      if (inAuth && (segments[1] === "forgot-password" || segments[1] === "reset-password")) {
+        return;
+      }
       // Un utilisateur SANS PIN (typiquement un agent fraîchement inscrit) doit
       // pouvoir rester sur create-pin — sinon le reroutage par rôle le reboucle
       // vers /paybid/(tabs) et il ne peut jamais créer son code.

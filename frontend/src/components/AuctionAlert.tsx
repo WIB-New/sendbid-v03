@@ -111,14 +111,17 @@ export default function AuctionAlert() {
     }
   }, [invite, remaining]);
 
+  // TOUS les hooks AVANT tout return conditionnel — un useState après
+  // `if (!isAgent) return null` faisait crasher l'app au login
+  // ("Rendered more hooks than during the previous render").
+  const [busy, setBusy] = useState<string | null>(null);
+
   if (!isAgent) return null;
 
   const goAuctions = () => {
     setInvite(null);
     router.push("/paybid/(tabs)/auctions" as any);
   };
-
-  const [busy, setBusy] = useState<string | null>(null);
 
   const decline = async () => {
     if (!invite || busy) return;
