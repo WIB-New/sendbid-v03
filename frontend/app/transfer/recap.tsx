@@ -32,6 +32,12 @@ export default function TransferStep3() {
 
   // Sentinel: redirect ONLY on truly cold mount (deep-link / refresh) without a draft.
   const hadDraftRef = useRef(false);
+  // Le draft serveur n'est créé QU'UNE FOIS par session de validation.
+  // IMPORTANT : ce useRef DOIT être avant le early-return ci-dessous —
+  // quand useDraft.clear() vide le draft après succès, le composant re-render
+  // → draft=null → return null → si un hook est après, React crash
+  // ("Rendered fewer hooks than expected" = l'app qui se ferme).
+  const draftIdRef = useRef<string | null>(null);
   useEffect(() => { if (draft) hadDraftRef.current = true; }, [draft]);
   useEffect(() => {
     if (!draft && !hadDraftRef.current) router.replace("/transfer/new");
@@ -49,12 +55,9 @@ export default function TransferStep3() {
   const total = draft.send_amount + fee + otherFees;
   const insufficient = !!wallet && wallet.balance < total;
 
-  // Le draft serveur n'est créé QU'UNE FOIS par session de validation.
   // Chaque retry PIN/biométrie réutilise le MÊME draft_id — l'idempotence
   // du endpoint /confirm (lookup par draft_id) garantit un seul transfert
   // même si le client retente après un timeout ou une coupure réseau.
-  const draftIdRef = useRef<string | null>(null);
-
   const confirm = async (pin: string, transactionToken?: string) => {
     if (loading) return; // anti double-soumission (double-tap sur Valider)
     if (!isFullyVerified(user)) {
