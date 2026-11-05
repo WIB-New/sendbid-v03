@@ -88,23 +88,13 @@ async def transfer_route(
     (Expo Location), otherwise falls back to Paris (demo default).
     Destination is the assigned agent's city/coordinates.
 
-    BUSINESS RULE: the GPS map is only available when the transfer is in
-    VIP delivery mode (express home delivery to the recipient). For
-    classic cash pickup at the agent's branch, the map is not shown.
+    BUSINESS RULE: la carte est disponible pour TOUS les transferts dès qu'un
+    agent est assigné — il n'y a plus de notion de livraison VIP. Le
+    bénéficiaire voit l'itinéraire vers l'agence pour retirer ses fonds.
     """
     transfer = await db.transfers.find_one({"id": transfer_id, "user_id": user["id"]}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
-
-    if not transfer.get("vip_delivery"):
-        return {
-            "ok": False,
-            "stub": True,
-            "stub_reason": "non_vip_transfer",
-            "vip_delivery": False,
-            "mode": maps_service.normalize_mode(mode),
-            "message": "La carte n'est disponible que pour les transferts en mode VIP (livraison express).",
-        }
 
     agent = transfer.get("agent_snapshot") or {}
     destination = _agent_coords(agent)
