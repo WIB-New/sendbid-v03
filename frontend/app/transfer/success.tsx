@@ -137,7 +137,10 @@ export default function TransferSuccess() {
             <View style={{ width: 22 }} />
           </View>
           <View style={styles.heroBody}>
-            <TText variant="subtitle" weight="extraBold" color="white" align="center">
+            <LinearGradient colors={colors.gradients.success} style={styles.checkCircle}>
+              <Ionicons name="checkmark" size={30} color="white" />
+            </LinearGradient>
+            <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
               {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 6, lineHeight: 17, paddingHorizontal: spacing.xl }}>
