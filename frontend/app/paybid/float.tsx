@@ -113,10 +113,6 @@ export default function AgentFloat() {
             {floats[0]?.declared_at ? `Déclaré le ${new Date(floats[0].declared_at).toLocaleDateString("fr-FR")}` : "Aucune déclaration enregistrée"}
           </TText>
           <View style={styles.btnRow}>
-            <TouchableOpacity testID="float-declare-btn" style={[styles.action, { backgroundColor: "rgba(255,255,255,0.22)" }]} onPress={() => setShowDeclare(true)}>
-              <Ionicons name="cash" size={18} color="white" />
-              <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>Déclarer espèces</TText>
-            </TouchableOpacity>
             <TouchableOpacity testID="float-settle-btn" style={[styles.action, { backgroundColor: "rgba(255,255,255,0.12)" }]} onPress={() => setShowSettle(true)}>
               <Ionicons name="arrow-up-circle-outline" size={18} color="white" />
               <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>Remise d&apos;excédent</TText>

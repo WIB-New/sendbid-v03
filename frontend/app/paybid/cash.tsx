@@ -27,6 +27,7 @@ import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
 import { txLabel } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
+import CenteredModal from "../../src/components/CenteredModal";
 
 // Item 9 — Types de mouvements considérés comme "gestion des espèces".
 // Tous les autres (commissions, transferts, gains) sont exclus de cette vue.
@@ -158,38 +159,13 @@ export default function DeclareCashScreen() {
           <TText weight="extraBold">{formatMoney(totalCredits, data.currency)}</TText>
         </View>
 
-        {/* CTA déclaration */}
-        {!showDeclareForm ? (
-          <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
-            <LinearGradient colors={[paybidColors.status.success, paybidColors.status.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
-              <Ionicons name="add-circle" size={26} color="white" />
-              <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
-            </LinearGradient>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.formCard}>
-            <TText variant="body" weight="extraBold" style={{ marginBottom: 8 }}>Nouvelle déclaration</TText>
-            <Input
-              testID="cash-amount"
-              placeholder={`Montant (${data.currency || "XOF"})`}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              icon="cash-outline"
-            />
-            <Input
-              testID="cash-note"
-              placeholder="Note (origine des fonds, optionnel)"
-              value={note}
-              onChangeText={setNote}
-              icon="document-text-outline"
-            />
-            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-              <Button testID="cash-cancel" title="Annuler" variant="outline" onPress={() => { setShowDeclareForm(false); setAmount(""); setNote(""); }} style={{ flex: 1 }} />
-              <Button testID="cash-submit" title="Valider" onPress={submitDeclaration} loading={busy} style={{ flex: 1 }} />
-            </View>
-          </View>
-        )}
+        {/* CTA déclaration — ouvre le formulaire en modale centrée (pro) */}
+        <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
+          <LinearGradient colors={[paybidColors.status.success, paybidColors.status.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
+            <Ionicons name="add-circle" size={26} color="white" />
+            <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
+          </LinearGradient>
+        </TouchableOpacity>
 
         {/* Historique */}
         <View style={{ marginTop: spacing.xl }}>
@@ -221,33 +197,38 @@ export default function DeclareCashScreen() {
         </View>
       </ScrollView>
 
-      {/* Modale détail mouvement — v9 (item 8) */}
-      {detail ? (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <TText variant="body" weight="extraBold">Détail du mouvement</TText>
-              <TouchableOpacity onPress={() => setDetail(null)} style={{ padding: 4 }}>
-                <Ionicons name="close" size={22} color={paybidColors.neutrals.textPrimary} />
-              </TouchableOpacity>
-            </View>
-            <View style={[styles.detailIcon, { backgroundColor: detail.amount >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft, alignSelf: "center", marginBottom: 12 }]}>
+      {/* Modale détail mouvement — centrée + sûre (z-index garanti) */}
+      <CenteredModal visible={!!detail} onClose={() => setDetail(null)} colors={paybidColors}>
+        {detail ? (
+          <View style={{ alignItems: "center" }}>
+            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>Détail du mouvement</TText>
+            <View style={[styles.detailIcon, { backgroundColor: detail.amount >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
               <Ionicons name={detail.amount >= 0 ? "arrow-down" : "arrow-up"} size={28} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
-            <TText weight="extraBold" align="center" style={{ fontSize: 28 }} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
+            <TText weight="extraBold" align="center" style={{ fontSize: 28, marginTop: 8 }} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
               {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(2)} {detail.currency}
             </TText>
-            <View style={{ marginTop: 18 }}>
+            <View style={{ marginTop: 14, width: "100%" }}>
               <DetailLine label="Type" value={(detail.type || "—").replace(/_/g, " ")} />
               <DetailLine label="Date" value={new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })} />
               <DetailLine label="Devise" value={detail.currency || "—"} />
               {detail.note ? <DetailLine label="Note" value={detail.note} /> : null}
               <DetailLine label="ID" value={detail.id} mono />
             </View>
-            <Button testID="cash-detail-close" title="Fermer" onPress={() => setDetail(null)} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </CenteredModal>
+
+      {/* Formulaire déclaration — modale centrée pro (plus de carte inline) */}
+      <CenteredModal visible={showDeclareForm} onClose={() => { setShowDeclareForm(false); setAmount(""); setNote(""); }} colors={paybidColors}>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Nouvelle déclaration</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
+          Montant reçu en espèces — crédité sur la caisse commune.
+        </TText>
+        <Input testID="cash-amount" label={`Montant (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+        <Input testID="cash-note" label="Note (origine des fonds, optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" />
+        <Button testID="cash-submit" title="Valider la déclaration" icon="checkmark-circle" onPress={submitDeclaration} loading={busy} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
+      </CenteredModal>
       <PinGate
         visible={pinModal}
         title="Déclarer la caisse"
