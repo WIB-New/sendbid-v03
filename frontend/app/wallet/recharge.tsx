@@ -121,9 +121,16 @@ export default function Recharge() {
   const [polling, setPolling] = useState(false);
   const [paid, setPaid] = useState<{ amount: number; currency?: string } | null>(null);
   const pollTimer = useRef<any>(null);
-  // Momo
+  // Momo — momoOp/momoNumber suivent le compte sélectionné (selectedMomo) ;
+  // le default "Wave" affichait un mauvais opérateur dans le récap/bouton
+  // quand le compte enregistré utilisait provider/label au lieu d'operator.
   const [momoOp, setMomoOp] = useState("Wave");
   const [momoNumber, setMomoNumber] = useState("");
+  useEffect(() => {
+    if (!selectedMomo) return;
+    setMomoOp(selectedMomo.operator || selectedMomo.provider || selectedMomo.label || "Mobile Money");
+    if (selectedMomo.phone) setMomoNumber(selectedMomo.phone);
+  }, [selectedMomo]);
   // PayPal — vrai flow Sandbox
   const [pplOrderId, setPplOrderId] = useState<string | null>(null);
   const [pplApproveUrl, setPplApproveUrl] = useState<string | null>(null);
@@ -403,7 +410,7 @@ export default function Recharge() {
                         const brand = OP_BRANDS[String(m.operator || m.provider || "").toLowerCase().replace(/[\s_-]+/g, "")] || OP_BRANDS.default;
                         const sel = selectedMomo?.id === m.id;
                         return (
-                          <TouchableOpacity key={m.id} onPress={() => { setSelectedMomo(m); setMomoOp(m.operator || "Wave"); if (m.phone) setMomoNumber(m.phone); }}
+                          <TouchableOpacity key={m.id} onPress={() => { setSelectedMomo(m); setMomoOp(m.operator || m.provider || m.label || "Mobile Money"); if (m.phone) setMomoNumber(m.phone); }}
                             style={[styles.opChipBrand, sel && { borderColor: brand.color, backgroundColor: brand.color + "14" }]}>
                             <View style={[styles.opIconWrap, { backgroundColor: brand.color }]}>
                               <Ionicons name={brand.icon as any} size={14} color="white" />
