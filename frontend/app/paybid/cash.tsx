@@ -126,7 +126,10 @@ export default function DeclareCashScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold">Déclarer les espèces</TText>
+        <View>
+          <TText variant="title" weight="extraBold">Déclarer les espèces</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Gestion de la caisse agence</TText>
+        </View>
       </View>
 
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -151,7 +154,16 @@ export default function DeclareCashScreen() {
           <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 2 }}>Espèces disponibles — solde partagé par tous les guichets</TText>
         </LinearGradient>
 
-        {/* 4 KPIs analytiques — vraies cartes */}
+        {/* CTA principal — action n°1 de l'écran, juste sous le solde */}
+        <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
+          <LinearGradient colors={[paybidColors.status.success, paybidColors.status.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
+            <Ionicons name="add-circle" size={26} color="white" />
+            <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Section analyse — titre + KPIs groupés proprement */}
+        <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8 }}>ANALYSE DU JOUR</TText>
         <View style={styles.kpiGrid}>
           <KpiBox icon="arrow-down-circle" color={paybidColors.status.success} label="Entrées (jour)" value={formatMoney(entriesToday, data.currency, { withCurrency: false })} />
           <KpiBox icon="arrow-up-circle" color={paybidColors.status.error} label="Sorties (jour)" value={formatMoney(exitsToday, data.currency, { withCurrency: false })} />
@@ -165,17 +177,9 @@ export default function DeclareCashScreen() {
           <TText weight="extraBold">{formatMoney(totalCredits, data.currency)}</TText>
         </View>
 
-        {/* CTA déclaration — ouvre le formulaire en modale centrée (pro) */}
-        <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
-          <LinearGradient colors={[paybidColors.status.success, paybidColors.status.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
-            <Ionicons name="add-circle" size={26} color="white" />
-            <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
-          </LinearGradient>
-        </TouchableOpacity>
-
         {/* Historique */}
-        <View style={{ marginTop: spacing.xl }}>
-          <TText variant="body" weight="extraBold" style={{ marginBottom: 8 }}>Historique des mouvements espèces</TText>
+        <View style={{ marginTop: spacing.lg }}>
+          <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginBottom: 8 }}>HISTORIQUE DES MOUVEMENTS</TText>
           {hist.length === 0 ? (
             <View style={styles.empty}>
               <Ionicons name="document-outline" size={48} color={paybidColors.neutrals.textTertiary} />
