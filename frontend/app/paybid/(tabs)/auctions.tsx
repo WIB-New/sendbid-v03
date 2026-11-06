@@ -145,7 +145,8 @@ export default function PaybidAuctions() {
       return;
     }
     if (isNaN(clientMax) || proposed >= clientMax) {
-      setErr(`Offre invalide : votre proposition (${proposed.toFixed(2)}%) doit être strictement inférieure au maximum client${isNaN(clientMax) ? "" : ` (${clientMax.toFixed(2)}%)`}.`);
+      // Plafond MASQUÉ — l'agent ne doit jamais voir le % fixé par l'expéditeur.
+      setErr("Offre refusée : votre proposition dépasse le plafond fixé pour ce transfert. Proposez moins.");
       return;
     }
     const etaNum = parseInt(eta, 10);
@@ -201,7 +202,7 @@ export default function PaybidAuctions() {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct((Math.max(0.05, Number(item.fee_percent || 2) - 0.5)).toFixed(2)); }}>
+          <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct(""); }}>
             <View style={styles.cardTop}>
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
@@ -221,7 +222,7 @@ export default function PaybidAuctions() {
               </View>
             </View>
             <View style={styles.cardFoot}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Round {item.auction_round || 1}/5 · Frais max {Number(item.fee_percent || 2).toFixed(2)}%</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Round {item.auction_round || 1}/5 · Enchère descendante</TText>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Enchérir →</TText>
             </View>
           </TouchableOpacity>
@@ -241,7 +242,7 @@ export default function PaybidAuctions() {
             {bidOpen ? (
               <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
                 <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
-                  Plafond client : {Number(bidOpen.fee_percent || 0).toFixed(2)}%
+                  Enchère descendante — proposez votre taux le plus compétitif.
                 </TText>
                 {bidOpen.best_bid_fee != null ? (
                   <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 4 }}>
@@ -255,17 +256,12 @@ export default function PaybidAuctions() {
               </View>
             ) : null}
             <Input
-              label={`Frais (%) — max ${Number(bidOpen?.fee_percent || 0).toFixed(2)}%`}
+              label="Frais (%) — votre proposition"
               value={feePct}
               onChangeText={(v) => {
-                const cleaned = v.replace(",", ".").replace(/[^0-9.]/g, "");
-                const num = parseFloat(cleaned);
-                const maxClient = parseFloat(String(bidOpen?.fee_percent ?? 99));
-                if (!isNaN(num) && num >= maxClient) {
-                  setFeePct(Math.max(0.1, maxClient - 0.05).toFixed(2));
-                  return;
-                }
-                setFeePct(cleaned);
+                // Pas d'auto-clamp vers le plafond client — ça révélait sa
+                // valeur. Le plafond reste interne : on valide à l'envoi.
+                setFeePct(v.replace(",", ".").replace(/[^0-9.]/g, ""));
               }}
               keyboardType="decimal-pad"
               icon="trending-down-outline"
@@ -275,7 +271,7 @@ export default function PaybidAuctions() {
             {/* 3 actions : enchérir / accepter direct / décliner */}
             <Button title="Envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
             <Button
-              title={`Accepter l'offre à ${Number(bidOpen?.fee_percent || 0).toFixed(2)}%`}
+              title="Accepter au taux plafond"
               icon="checkmark-circle-outline"
               variant="outline"
               loading={busyAct === "accept"}
