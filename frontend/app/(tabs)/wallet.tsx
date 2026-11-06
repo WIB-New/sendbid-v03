@@ -49,16 +49,39 @@ export default function WalletTab() {
   const [showMenu, setShowMenu] = useState(false);
   const [period, setPeriod] = useState<"day" | "week" | "month" | "quarter">("month");
   const [showAll, setShowAll] = useState(false);
+  // Pagination serveur : page courante + has_more (backend /transactions?page=N)
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
     await refreshMe().catch(() => {});
     try {
-      const r = await api.get("/wallet/transactions", { params: { limit: 50 } });
-      setTxs(r.data || []);
+      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: 1 } });
+      setTxs(r.data?.items || r.data || []);
+      setHasMore(!!r.data?.has_more);
+      setPage(1);
     } catch {}
     setBusy(false);
   }, [refreshMe]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const next = page + 1;
+      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: next } });
+      const items = r.data?.items || [];
+      setTxs((prev) => {
+        const ids = new Set(prev.map((t: any) => t.id));
+        return [...prev, ...items.filter((t: any) => !ids.has(t.id))];
+      });
+      setHasMore(!!r.data?.has_more);
+      setPage(next);
+    } catch {}
+    setLoadingMore(false);
+  }, [page, hasMore, loadingMore]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
   useLocale((st) => st.locale);
@@ -173,6 +196,15 @@ export default function WalletTab() {
             </TText>
             <Ionicons name={showAll ? "chevron-up" : "chevron-down"} size={16} color={colors.primary.base} />
           </TouchableOpacity>
+          {/* Charger plus — pagination serveur quand l'historique dépasse 50 */}
+          {hasMore && showAll ? (
+            <TouchableOpacity testID="wallet-loadmore" style={[styles.seeAll, { marginTop: 2 }]} onPress={loadMore} disabled={loadingMore}>
+              <Ionicons name="refresh" size={14} color={colors.primary.base} />
+              <TText variant="caption" weight="bold" color={colors.primary.base}>
+                {loadingMore ? "Chargement…" : "Charger plus"}
+              </TText>
+            </TouchableOpacity>
+          ) : null}
         ) : null}
       </ScrollView>
 
