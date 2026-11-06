@@ -136,20 +136,26 @@ export default function DeclareCashScreen() {
             <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
           </View>
         ) : null}
-        {/* Solde caisse commune — fond MARRON UNI #54280f (item 9 — was orange in older builds) */}
-        <View style={[styles.balanceCard, { backgroundColor: "#54280f" }]}>
-          <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>CAISSE AGENCE — COMPTE COMMUN</TText>
-          <TText weight="extraBold" color="white" style={{ fontSize: 26, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
+        {/* Solde caisse — dégradé pro cohérent avec le hero PAYBID */}
+        <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.balanceCard}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>CAISSE AGENCE</TText>
+            <View style={{ backgroundColor: "rgba(255,255,255,0.15)", borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4, flexDirection: "row", alignItems: "center" }}>
+              <Ionicons name="people" size={11} color="rgba(255,255,255,0.9)" />
+              <TText variant="label" weight="bold" color="rgba(255,255,255,0.9)" style={{ marginLeft: 4, fontSize: 10 }}>COMPTE COMMUN</TText>
+            </View>
+          </View>
+          <TText weight="extraBold" color="white" style={{ fontSize: 34, marginTop: 10 }} adjustsFontSizeToFit numberOfLines={1}>
             {formatMoney(data.balance || 0, data.currency || "EUR")}
           </TText>
-          <TText variant="caption" color="rgba(255,255,255,0.78)">Espèces disponibles — solde partagé par tous les guichets</TText>
-        </View>
+          <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 2 }}>Espèces disponibles — solde partagé par tous les guichets</TText>
+        </LinearGradient>
 
-        {/* 4 KPIs analytiques — taille icône & police réduites (item 9) */}
+        {/* 4 KPIs analytiques — vraies cartes */}
         <View style={styles.kpiGrid}>
           <KpiBox icon="arrow-down-circle" color={paybidColors.status.success} label="Entrées (jour)" value={formatMoney(entriesToday, data.currency, { withCurrency: false })} />
           <KpiBox icon="arrow-up-circle" color={paybidColors.status.error} label="Sorties (jour)" value={formatMoney(exitsToday, data.currency, { withCurrency: false })} />
-          <KpiBox icon="trending-up" color={paybidColors.status.pending} label="Net du jour" value={`${netToday >= 0 ? "+" : "-"}${formatMoney(Math.abs(netToday), data.currency, { withCurrency: false })}`} />
+          <KpiBox icon="trending-up" color={netToday >= 0 ? paybidColors.status.success : paybidColors.status.error} label="Net du jour" value={`${netToday >= 0 ? "+" : "-"}${formatMoney(Math.abs(netToday), data.currency, { withCurrency: false })}`} />
           <KpiBox icon="card" color={paybidColors.accent.base} label="Encours" value={formatMoney(totalEncours, data.currency, { withCurrency: false })} />
         </View>
 
@@ -246,11 +252,12 @@ function KpiBox({ icon, color, label, value }: any) {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   return (
-
     <View style={styles.kpiBox}>
-      <Ionicons name={icon} size={20} color={color} />
-      <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 4 }}>{label}</TText>
-      <TText weight="extraBold" style={{ marginTop: 2 }}>{value}</TText>
+      <View style={[styles.kpiIconWrap, { backgroundColor: color + "1A" }]}>
+        <Ionicons name={icon} size={18} color={color} />
+      </View>
+      <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>{label}</TText>
+      <TText weight="extraBold" style={{ marginTop: 2, fontSize: 16 }} adjustsFontSizeToFit numberOfLines={1}>{value}</TText>
     </View>
   );
 }
@@ -267,9 +274,10 @@ function DetailLine({ label, value, mono }: { label: string; value: string; mono
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6, marginRight: 8 },
-  balanceCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md },
+  balanceCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   kpiGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginBottom: spacing.md },
-  kpiBox: { width: "50%", paddingHorizontal: 4, marginBottom: 8 },
+  kpiBox: { width: "48%", padding: 12, borderRadius: radii.lg, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8, minHeight: 88, marginHorizontal: "1%" },
+  kpiIconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: c.neutrals.surface, padding: 14, borderRadius: radii.lg, marginBottom: spacing.md, borderWidth: 1, borderColor: c.neutrals.border },
   declareCta: { flexDirection: "row", alignItems: "center", padding: 16, borderRadius: radii.xl },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: spacing.md },
