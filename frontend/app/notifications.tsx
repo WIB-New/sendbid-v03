@@ -9,7 +9,7 @@ import { TText } from "../src/components/TText";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
 const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   info: "information-circle-outline",
   success: "checkmark-circle-outline",
@@ -181,10 +181,13 @@ export default function Notifications() {
         ) : null}
       />
 
-      {/* Modal détail */}
-      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
+      {/* Modal détail — statusBarTranslucent + SafeAreaView bottom : la feuille
+          laisse l'espace de la barre de navigation (geste ET boutons Android)
+          au lieu de chevaucher les contrôles système en edge-to-edge. */}
+      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)} statusBarTranslucent>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
-          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
+          <SafeAreaView edges={["bottom"]} style={{ width: "100%" }}>
+          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
             {selected ? (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
@@ -223,6 +226,7 @@ export default function Notifications() {
               </ScrollView>
             ) : null}
           </TouchableOpacity>
+          </SafeAreaView>
         </TouchableOpacity>
       </Modal>
     </Screen>
