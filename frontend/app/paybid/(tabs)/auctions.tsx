@@ -248,27 +248,39 @@ export default function PaybidAuctions() {
 
       <CenteredModal visible={!!bidOpen && !pinBidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
-            {/* En-tête : icône + bénéficiaire + badge round — design pro */}
-            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name="flash" size={24} color={paybidColors.primary.base} />
+            {/* Titre modale + badge round — identifié en un coup d'œil */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm }}>
+              <TText variant="subtitle" weight="extraBold">Offre de transfert</TText>
+              <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>Round {bidOpen?.auction_round || 1}/5</TText>
+              </View>
+            </View>
+            {/* Bénéficiaire — avatar initiale + localisation */}
+            <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: paybidColors.neutrals.background, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: paybidColors.primary.base, alignItems: "center", justifyContent: "center" }}>
+                <TText weight="extraBold" color="white" style={{ fontSize: 18 }}>{(bidOpen?.beneficiary?.full_name || "?")[0]}</TText>
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="subtitle" weight="extraBold" numberOfLines={1}>{bidOpen?.beneficiary?.full_name || "Bénéficiaire"}</TText>
+                <TText weight="extraBold" numberOfLines={1}>{bidOpen?.beneficiary?.full_name || "Bénéficiaire"}</TText>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
                   {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country} · {modeLabel(bidOpen?.delivery_mode)}
                 </TText>
               </View>
-              <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>R{bidOpen?.auction_round || 1}/5</TText>
-              </View>
             </View>
-            {/* Montant à remettre — mis en avant */}
-            <View style={{ backgroundColor: paybidColors.overlays.successSoft, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md, alignItems: "center" }}>
-              <TText variant="label" color={paybidColors.status.success}>Vous remettez au bénéficiaire</TText>
-              <TText weight="extraBold" color={paybidColors.status.success} style={{ fontSize: 24, marginTop: 2 }}>
-                {fmtRecv(bidOpen?.receive_amount, bidOpen?.destination_currency)}
-              </TText>
+            {/* Montants — 2 colonnes : envoi | remise */}
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: spacing.md }}>
+              <View style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, borderRadius: radii.lg, padding: 12, alignItems: "center" }}>
+                <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le client envoie</TText>
+                <TText weight="extraBold" color={paybidColors.primary.base} style={{ fontSize: 16, marginTop: 3 }} adjustsFontSizeToFit numberOfLines={1}>
+                  {fmtAmount(Number(bidOpen?.send_amount), bidOpen?.send_currency)} {bidOpen?.send_currency || "EUR"}
+                </TText>
+              </View>
+              <View style={{ flex: 1, backgroundColor: paybidColors.overlays.successSoft, borderRadius: radii.lg, padding: 12, alignItems: "center" }}>
+                <TText variant="label" color={paybidColors.status.success}>Vous remettez</TText>
+                <TText weight="extraBold" color={paybidColors.status.success} style={{ fontSize: 16, marginTop: 3 }} adjustsFontSizeToFit numberOfLines={1}>
+                  {fmtRecv(bidOpen?.receive_amount, bidOpen?.destination_currency)}
+                </TText>
+              </View>
             </View>
             {/* Concurrence — dynamique : meilleure offre en direct */}
             <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
@@ -285,18 +297,25 @@ export default function PaybidAuctions() {
                 </TText>
               )}
             </View>
-            <Input
-              label="Frais (%) — votre proposition"
-              value={feePct}
-              onChangeText={(v) => {
-                // Pas d'auto-clamp vers le plafond client — ça révélait sa
-                // valeur. Le plafond reste interne : on valide à l'envoi.
-                setFeePct(v.replace(",", ".").replace(/[^0-9.]/g, ""));
-              }}
-              keyboardType="decimal-pad"
-              icon="trending-down-outline"
-            />
-            <Input label="ETA (minutes)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
+            {/* Champs compacts côte à côte — pro */}
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Input
+                  label="Votre taux (%)"
+                  value={feePct}
+                  onChangeText={(v) => {
+                    // Pas d'auto-clamp vers le plafond client — ça révélait sa
+                    // valeur. Le plafond reste interne : on valide à l'envoi.
+                    setFeePct(v.replace(",", ".").replace(/[^0-9.]/g, ""));
+                  }}
+                  keyboardType="decimal-pad"
+                  icon="trending-down-outline"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Input label="ETA (min)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
+              </View>
+            </View>
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
             <Button title="Enchérir — envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
