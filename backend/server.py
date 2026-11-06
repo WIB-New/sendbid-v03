@@ -203,6 +203,44 @@ body{{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#
 </body></html>"""
     return HTMLResponse(html)
 
+
+# ── Page publique de réinitialisation mot de passe ────────────────────────────
+# L'email contient {BASE}/reset?token=… — servie par le backend (pas de domaine
+# fictif), redirige vers l'app si installée ou affiche le formulaire web.
+@app.get("/reset", include_in_schema=False)
+async def reset_password_page(token: str = ""):
+    from fastapi.responses import HTMLResponse
+    html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENDBID — Réinitialisation</title>
+<style>
+body{{font-family:-apple-system,Segoe UI,sans-serif;background:#0a1a3a;color:#e8ecf8;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px}}
+.card{{background:#122456;border-radius:20px;padding:32px 24px;max-width:420px;width:100%;text-align:center}}
+h1{{font-size:20px;margin:0 0 4px}}p{{color:#9aa8d0;font-size:14px;line-height:1.5}}
+.btn{{display:block;background:#22c55e;color:#062c12;font-weight:700;padding:14px;border-radius:12px;text-decoration:none;margin:16px 0 8px;border:0;width:100%;font-size:15px;cursor:pointer}}
+input{{width:100%;padding:13px;border-radius:10px;border:1px solid #2a3a6e;background:#0d1d45;color:#fff;font-size:15px;margin:6px 0;box-sizing:border-box}}
+.msg{{margin-top:12px;font-size:14px}} .err{{color:#f87171}} .ok{{color:#4ade80}}
+</style></head><body><div class="card">
+<h1>SENDBID</h1><p>Réinitialisation du mot de passe</p>
+<a class="btn" id="applink" href="sendbid://reset-password?token={token}">Ouvrir dans l'application</a>
+<div id="form"><input type="password" id="pw" placeholder="Nouveau mot de passe (8 caractères min)">
+<input type="password" id="pw2" placeholder="Confirmer le mot de passe">
+<button class="btn" onclick="go()">Réinitialiser</button></div>
+<div class="msg" id="m"></div>
+<script>
+const token={token!r};
+async function go(){{
+ const m=document.getElementById('m'),a=document.getElementById('pw').value,b=document.getElementById('pw2').value;
+ if(a!==b){{m.className='msg err';m.textContent='Les mots de passe ne correspondent pas';return}}
+ try{{
+  const r=await fetch('/api/auth/reset-password',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{token,new_password:a}})}});
+  if(r.ok){{m.className='msg ok';m.textContent='Mot de passe mis à jour — vous pouvez vous connecter.';document.getElementById('form').style.display='none'}}
+  else{{const d=await r.json();m.className='msg err';m.textContent=d.detail||'Lien expiré ou invalide'}}
+ }}catch(e){{m.className='msg err';m.textContent='Erreur réseau — réessayez'}}
+}}
+</script></div></body></html>"""
+    return HTMLResponse(html)
+
 # WebSocket: registered on the app (not the /api APIRouter, since k8s ingress already
 # forwards /api/* to this service). The path stays /api/ws/auction/{transfer_id}.
 transfers.register_websocket(app)

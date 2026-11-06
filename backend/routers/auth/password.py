@@ -27,14 +27,15 @@ logger = logging.getLogger("sendbid.auth.password")
 
 
 @router.post("/forgot-password", dependencies=[Depends(rate_limit("auth:password:forgot-password", 10, 60))])
-async def forgot_password(payload: ForgotPasswordIn):
+async def forgot_password(payload: ForgotPasswordIn, request: Request):
     user = await db.users.find_one({"email": payload.email.lower().strip()})
     if not user:
         return {"ok": True}
     token = create_reset_token(user["id"])
-    # Reset URL: deep link or web fallback
-    base_url = "https://sendbid.app/reset"  # client-managed reset page in prod
-    reset_url = f"{base_url}?token={token}"
+    # Lien reset : page /reset servie par CE backend (comme /pay/{tag}) —
+    # l'ancien "https://sendbid.app/reset" pointait vers un domaine fictif.
+    base_url = str(request.base_url).rstrip("/")
+    reset_url = f"{base_url}/reset?token={token}"
     logger.info(f"[RESET] email={user['email']} token issued (10 min validity)")
     delivered = await notify_password_reset(user["email"], reset_url, user.get("full_name", ""))
     response = {"ok": True, "delivered": delivered}
