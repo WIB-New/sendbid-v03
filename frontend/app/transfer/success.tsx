@@ -70,7 +70,7 @@ export default function TransferSuccess() {
   useEffect(() => {
     if (!t) return;
     const s = String(t.status || "").toUpperCase();
-    if (["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
+    if (["ASSIGNED", "AGENT_ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
       goTrack();
     } else if (s === "AWAITING_ADJUSTMENT") {
       // Recherche épuisée : on redirige automatiquement vers la page de
@@ -82,7 +82,7 @@ export default function TransferSuccess() {
 
   if (!t) return null;
   const status = String(t.status || "").toUpperCase();
-  const searching = !["ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT", "EXPIRED", "ABSORBED", "CANCELLED", "AWAITING_ADJUSTMENT"].includes(status);
+  const searching = !["ASSIGNED", "AGENT_ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT", "EXPIRED", "ABSORBED", "CANCELLED", "AWAITING_ADJUSTMENT"].includes(status);
   const failed = ["EXPIRED", "ABSORBED", "CANCELLED"].includes(status);
   const needsAdjust = status === "AWAITING_ADJUSTMENT";
 
