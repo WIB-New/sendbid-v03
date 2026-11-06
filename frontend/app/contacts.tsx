@@ -2,7 +2,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useCallback, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, TouchableOpacity, FlatList, TextInput, Modal, Alert, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, FlatList, TextInput, Modal, Platform } from "react-native";
+import { confirmAction } from "../src/confirm";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -19,14 +20,6 @@ const showAlert = (title: string, msg?: string) => {
   if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
   else showToast(msg ? `${title} — ${msg}` : title, "info");
 };
-const confirmAsync = (title: string, msg: string): Promise<boolean> =>
-  new Promise((resolve) => {
-    if (Platform.OS === "web") resolve((window as any).confirm(`${title}\n\n${msg}`));
-    else Alert.alert(title, msg, [
-      { text: "Annuler", style: "cancel", onPress: () => resolve(false) },
-      { text: "Confirmer", style: "destructive", onPress: () => resolve(true) },
-    ]);
-  });
 const promptAsync = (title: string, defaultValue?: string): Promise<string | null> =>
   new Promise((resolve) => {
     if (Platform.OS === "web") resolve((window as any).prompt(title, defaultValue || ""));
@@ -131,18 +124,20 @@ export default function Contacts() {
     if (!selected) return;
     const target = selected;
     closeMenu();
-    const ok = await confirmAsync(
+    confirmAction(
       "Signaler ce contact ?",
-      `Vous allez signaler ${target.full_name} pour comportement indélicat. Notre équipe de modération examinera votre signalement sous 24h.`
+      `Vous allez signaler ${target.full_name} pour comportement indélicat. Notre équipe de modération examinera votre signalement sous 24h.`,
+      async () => {
+        try {
+          const { data } = await api.post(`/contacts/${target.id}/report`, { reason: "Comportement indélicat" }).catch((e) => ({ data: { error: apiError(e) } } as any));
+          if (data?.error) showAlert("Signalement", "Signalement enregistré localement. Notre équipe sera notifiée.");
+          else showAlert("Signalement envoyé", `Référence ticket : ${(data?.ticket_id || "").slice(0, 8).toUpperCase()}\nNous vous tiendrons informé sous 24h par messagerie interne.`);
+        } catch (e: any) {
+          showAlert("Erreur", apiError(e));
+        }
+      },
+      "Signaler",
     );
-    if (!ok) return;
-    try {
-      const { data } = await api.post(`/contacts/${target.id}/report`, { reason: "Comportement indélicat" }).catch((e) => ({ data: { error: apiError(e) } } as any));
-      if (data?.error) showAlert("Signalement", "Signalement enregistré localement. Notre équipe sera notifiée.");
-      else showAlert("Signalement envoyé", `Référence ticket : ${(data?.ticket_id || "").slice(0, 8).toUpperCase()}\nNous vous tiendrons informé sous 24h par messagerie interne.`);
-    } catch (e: any) {
-      showAlert("Erreur", apiError(e));
-    }
   };
 
   // SUPPRIMER ce contact
@@ -150,18 +145,20 @@ export default function Contacts() {
     if (!selected) return;
     const target = selected;
     closeMenu();
-    const ok = await confirmAsync(
+    confirmAction(
       "Supprimer ce contact ?",
-      `${target.full_name} sera retiré de votre réseau. Vous pourrez le rajouter plus tard via son ID SENDBID.`
+      `${target.full_name} sera retiré de votre réseau. Vous pourrez le rajouter plus tard via son ID SENDBID.`,
+      async () => {
+        try {
+          await api.delete(`/contacts/${target.id}`);
+          setItems((prev) => prev.filter((x) => x.id !== target.id));
+          showAlert("Contact supprimé", `${target.full_name} a été retiré de vos contacts.`);
+        } catch (e: any) {
+          showAlert("Erreur", apiError(e));
+        }
+      },
+      "Supprimer",
     );
-    if (!ok) return;
-    try {
-      await api.delete(`/contacts/${target.id}`);
-      setItems((prev) => prev.filter((x) => x.id !== target.id));
-      showAlert("Contact supprimé", `${target.full_name} a été retiré de vos contacts.`);
-    } catch (e: any) {
-      showAlert("Erreur", apiError(e));
-    }
   };
 
   // Ajout d'un contact

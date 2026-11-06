@@ -13,6 +13,7 @@ import { spacing, radii, lightPaletteRef } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
 import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
+import { confirmAction } from "../../src/confirm";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
 const APP_VARIANT = Constants.expoConfig?.extra?.appVariant || "sendbid";
@@ -228,7 +229,7 @@ export default function Profile() {
               <TouchableOpacity
                 testID="logout-all-devices"
                 style={styles.disconnectAllRow}
-                onPress={() => Alert.alert(t("profile.confirmLogoutTitle"), t("profile.confirmLogoutMsg"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.confirm"), style: "destructive", onPress: onLogout }])}
+                onPress={() => confirmAction(t("profile.confirmLogoutTitle"), t("profile.confirmLogoutMsg"), onLogout, t("common.confirm"), t("common.cancel"))}
               >
                 <View style={[styles.rowIcon, { backgroundColor: colors.overlays.errorSoft }]}>
                   <Ionicons name="log-out-outline" size={20} color={colors.status.error} />

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, Platform, Alert, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { confirmAction } from "../src/confirm";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -60,14 +61,7 @@ export default function Limits() {
         showToast("Impossible d'envoyer la demande — réessayez.", "error");
       }
     };
-    if (Platform.OS === "web") {
-      if ((window as any).confirm(confirmMsg)) await submit();
-    } else {
-      Alert.alert("Demande d'augmentation", confirmMsg, [
-        { text: "Annuler", style: "cancel" },
-        { text: "Confirmer", onPress: submit },
-      ]);
-    }
+    confirmAction("Demande d'augmentation", confirmMsg, submit, "Confirmer");
   };
 
   return (

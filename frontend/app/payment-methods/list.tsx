@@ -5,7 +5,8 @@
  * `type` ∈ { "cards", "momo", "paypal" }.
  */
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { confirmAction } from "../../src/confirm";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,17 +47,13 @@ export default function PaymentMethodsList() {
   }, [meta.filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const remove = async (m: any) => {
-    const ok = Platform.OS === "web"
-      ? (window as any).confirm(`Supprimer ${m.label || m.provider || m.type} ?`)
-      : await new Promise<boolean>((resolve) =>
-          Alert.alert("Supprimer ce moyen de paiement ?", "Cette action est irréversible.", [
-            { text: "Annuler", style: "cancel", onPress: () => resolve(false) },
-            { text: "Supprimer", style: "destructive", onPress: () => resolve(true) },
-          ])
-        );
-    if (!ok) return;
-    try { await api.delete(`/payment-methods/${m.id}`); load(); } catch {}
+  const remove = (m: any) => {
+    confirmAction(
+      "Supprimer ce moyen de paiement ?",
+      `${m.label || m.provider || m.type} — cette action est irréversible.`,
+      async () => { try { await api.delete(`/payment-methods/${m.id}`); load(); } catch {} },
+      "Supprimer",
+    );
   };
 
   const renderItem = (m: any) => {
