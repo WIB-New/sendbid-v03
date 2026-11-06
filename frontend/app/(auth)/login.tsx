@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
-import { View, StyleSheet, TouchableOpacity, Alert, Platform, ScrollView, KeyboardAvoidingView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, ScrollView, KeyboardAvoidingView } from "react-native";
+import { confirmAction } from "../../src/confirm";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -123,16 +124,12 @@ export default function Login() {
         if (!seen) {
           await AsyncStorage.setItem("bio_prompt_seen", "1");
           setTimeout(() => {
-            Alert.alert(
+            confirmAction(
               "Déverrouillage rapide",
               "Activer Face ID / Empreinte digitale pour vous connecter d'un simple regard/toucher à chaque prochaine ouverture ?",
-              [
-                { text: "Plus tard", style: "cancel" },
-                {
-                  text: "Activer",
-                  onPress: () => router.push("/security" as any),
-                },
-              ],
+              () => router.push("/security" as any),
+              "Activer",
+              "Plus tard",
             );
           }, 800);
         }

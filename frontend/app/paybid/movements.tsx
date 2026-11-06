@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
+import CenteredModal from "../../src/components/CenteredModal";
 import { api } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
@@ -115,22 +116,17 @@ export default function PaybidMovements() {
         )}
       </ScrollView>
 
-      {detail ? (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <TText weight="extraBold">Détail du mouvement</TText>
-              <TouchableOpacity onPress={() => setDetail(null)}>
-                <Ionicons name="close" size={22} color={paybidColors.neutrals.textPrimary} />
-              </TouchableOpacity>
-            </View>
+      <CenteredModal visible={!!detail} onClose={() => setDetail(null)} colors={paybidColors}>
+        {detail ? (
+          <View style={{ alignItems: "center" }}>
+            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>Détail du mouvement</TText>
             <View style={[styles.iconWrap, { width: 56, height: 56, borderRadius: 28, alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
               <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
             <TText weight="extraBold" align="center" style={{ fontSize: 24 }} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error}>
               {Number(detail.amount_signed ?? 0) >= 0 ? "+" : ""}{formatMoney(Math.abs(Number(detail.amount_signed ?? detail.amount ?? 0)), detail.currency || "XOF")}
             </TText>
-            <View style={{ marginTop: 16 }}>
+            <View style={{ marginTop: 16, width: "100%" }}>
               <DetailLine label="Type" value={(detail.type || detail.movement_type || "—").replace(/_/g, " ")} />
               <DetailLine label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : "—"} />
               <DetailLine label="Devise" value={detail.currency || "—"} />
@@ -138,10 +134,9 @@ export default function PaybidMovements() {
               {detail.note ? <DetailLine label="Note" value={detail.note} /> : null}
               <DetailLine label="ID" value={detail.id} mono />
             </View>
-            <Button title="Fermer" onPress={() => setDetail(null)} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </CenteredModal>
     </SafeAreaView>
   );
 }
