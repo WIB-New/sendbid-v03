@@ -299,7 +299,7 @@ export default function PaybidAuctions() {
             <Input label="ETA (minutes)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
-            <Button title="Envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+            <Button title="Enchérir — envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
             <Button
               title="Accepter au taux plafond"
               icon="checkmark-circle-outline"
