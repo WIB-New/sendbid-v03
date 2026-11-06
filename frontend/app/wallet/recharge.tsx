@@ -48,7 +48,7 @@ type Pkg = { id: string; amount: number; label: string };
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
   { key: "cash", label: "Espèces", icon: "cash-outline", desc: "Présentez le QR Code à un agent pour déposer instantanément de l'argent sur votre compte. Code PIN requis", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
-  { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — Bientôt disponible. Veuillez utiliser Carte ou Espèces.", available: false },
+  { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
 ];
 
@@ -121,6 +121,36 @@ export default function Recharge() {
   const [polling, setPolling] = useState(false);
   const [paid, setPaid] = useState<{ amount: number; currency?: string } | null>(null);
   const pollTimer = useRef<any>(null);
+  // Canal momo — récupéré du backend : le bouton ne s'active que si
+  // la collecte est réellement configurée (provider + clés).
+  const [momoEnabled, setMomoEnabled] = useState(false);
+  const [momoCheckoutUrl, setMomoCheckoutUrl] = useState<string | null>(null);
+  const [momoPendingTx, setMomoPendingTx] = useState<string | null>(null);
+  const [momoPinModal, setMomoPinModal] = useState(false);
+  useEffect(() => {
+    api.get("/momo/status").then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
+  }, []);
+  // Poll statut collecte — COMPLETED → crédit + succès ; FAILED → échec honnête.
+  useEffect(() => {
+    if (!momoPendingTx) return;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const { data } = await api.get(`/momo/recharge/${momoPendingTx}`);
+        if (data?.status === "COMPLETED") {
+          stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
+          await refreshMe(); paymentFeedback();
+          setPaid({ amount: parseFloat(amount), currency: walletCcy });
+        } else if (data?.status === "FAILED") {
+          stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
+          setErr("La collecte mobile money a échoué — réessayez ou changez de moyen de paiement.");
+        }
+      } catch {}
+      if (!stopped) setTimeout(tick, 3000);
+    };
+    const t = setTimeout(tick, 3000);
+    return () => { stopped = true; clearTimeout(t); };
+  }, [momoPendingTx]);
   // Momo — momoOp/momoNumber suivent le compte sélectionné (selectedMomo) ;
   // le default "Wave" affichait un mauvais opérateur dans le récap/bouton
   // quand le compte enregistré utilisait provider/label au lieu d'operator.
@@ -182,16 +212,26 @@ export default function Recharge() {
     if (u.includes("session_id=")) { setCheckoutUrl(null); setPolling(true); pollStatus(sessionId); }
   };
 
-  const submitMomo = async () => {
+  const submitMomo = async (pin?: string, transactionToken?: string) => {
     setErr(null);
     if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
     setLoading(true);
     try {
-      // Stub: utilise recharge-qr pour simuler côté demo (le routing back-office connecte le vrai agrégateur)
-      const { data } = await api.post("/wallet/recharge-qr", { amount: parseFloat(amount) });
-      await refreshMe();
-      paymentFeedback(); // bip + vibration : recharge validée
-      setPaid({ amount: parseFloat(amount), currency: walletCcy });
+      // VRAIE collecte via l'agrégateur — /momo/recharge initie le paiement
+      // (checkout_url à ouvrir, ou push USSD sur le téléphone du client).
+      const { data } = await api.post("/momo/recharge", {
+        amount: parseFloat(amount), phone: momoNumber, operator: momoOp,
+        pin: pin || undefined, transaction_token: transactionToken,
+      });
+      if (data.checkout_url) {
+        // Le provider héberge la page de paiement — l'app l'ouvre puis poll le statut.
+        setMomoCheckoutUrl(data.checkout_url);
+      } else {
+        // USSD push (MTN requesttopay…) — on attend la confirmation webhook.
+        showToast("Confirmez le paiement sur votre téléphone.", "success");
+      }
+      setMomoPendingTx(data.tx_id);
+      setMomoPinModal(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -427,16 +467,29 @@ export default function Recharge() {
                   ) : null}
                   <Input label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
                   <Input label={`Montant (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
-                  {/* État honnête : le collecte momo n'est pas encore configurée
-                      sur le backend — on le signale proprement, le bouton reste
-                      inactif tant que le service n'est pas activé côté env. */}
-                  <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Ionicons name="time-outline" size={16} color={colors.status.info} />
-                    <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
-                      La recharge mobile money sera activée prochainement — vos comptes sont prêts et seront utilisables dès l'activation.
-                    </TText>
-                  </View>
-                  <Button title={`Recharger via ${momoOp}`} onPress={submitMomo} loading={loading} disabled icon="phone-portrait-outline" />
+                  {/* État canal : collecte configurée → bouton actif ; sinon
+                      bandeau honnête + bouton grisé (jamais de faux succès). */}
+                  {momoEnabled ? (
+                    momoPendingTx ? (
+                      <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <Ionicons name="time-outline" size={16} color={colors.status.info} />
+                        <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
+                          {momoCheckoutUrl ? "Paiement en cours — confirmez sur la page du provider." : "Confirmez le paiement sur votre téléphone (push USSD)."}
+                        </TText>
+                      </View>
+                    ) : null
+                  ) : (
+                    <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <Ionicons name="time-outline" size={16} color={colors.status.info} />
+                      <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
+                        La recharge mobile money sera activée prochainement — vos comptes sont prêts et seront utilisables dès l'activation.
+                      </TText>
+                    </View>
+                  )}
+                  {momoCheckoutUrl ? (
+                    <Button title="Ouvrir la page de paiement" icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => {}); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
+                  ) : null}
+                  <Button title={`Recharger via ${momoOp}`} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || !momoNumber || !!momoPendingTx || parseFloat(amount || "0") <= 0} icon="phone-portrait-outline" />
                 </>
               ) : method === "paypal" ? (
                 <>
@@ -637,6 +690,18 @@ export default function Recharge() {
         returnPinToCaller={confirmCashQr}
         submitError={err}
         onCancel={() => setCashPinModal(false)}
+        allowBiometric
+      />
+
+      {/* PIN modal for mobile money collection */}
+      <PinGate
+        visible={momoPinModal}
+        title="Confirmer la recharge mobile"
+        subtitle={`Confirmez la recharge de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber})`}
+        onSuccess={() => {}}
+        returnPinToCaller={submitMomo}
+        submitError={err}
+        onCancel={() => setMomoPinModal(false)}
         allowBiometric
       />
     </Screen>

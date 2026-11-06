@@ -13,7 +13,7 @@ from core.config import ALLOWED_ORIGINS, IS_PROD
 from core.csrf_middleware import CSRFMiddleware
 from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
-from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls
+from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo
 from seed import seed_demo_data
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -51,6 +51,7 @@ api.include_router(kyc.router)
 api.include_router(notifications.router)
 api.include_router(profile.router)
 api.include_router(misc.router)
+api.include_router(momo.router)  # mobile money — collect + callback
 api.include_router(maps.router)
 api.include_router(payments.router)
 api.include_router(corridors.router)

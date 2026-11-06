@@ -35,13 +35,10 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     details = payload.details or {}
     ccy = wallet["currency"].upper()
     if payload.method == "momo":
-        # Retrait vers portefeuille mobile enregistré (MTN, Orange, Wave, Moov).
-        # HONNÊTETÉ SERVICE : sans agrégateur momo configuré (MOMO_PAYOUTS_ENABLED
-        # ou clés provider), on refuse clairement au lieu de débiter le wallet
-        # pour un payout qui ne sera jamais exécuté — "succès" mensonger signalé.
-        import os as _os
-        if _os.getenv("MOMO_PAYOUTS_ENABLED", "").lower() not in ("1", "true", "yes") \
-                and not (_os.getenv("WAVE_API_KEY") or _os.getenv("OM_API_KEY") or _os.getenv("MOMO_AGGREGATOR_KEY")):
+        # Retrait vers portefeuille mobile — payout RÉEL via l'agrégateur
+        # configuré (services/momo.py). Sans provider → 503 honnête.
+        from services import momo as _momo
+        if not _momo.payouts_enabled():
             raise HTTPException(
                 status_code=503,
                 detail="Le retrait vers un portefeuille mobile est en cours d'activation — utilisez Espèces (chez un agent) ou Banque pour le moment.",
@@ -100,7 +97,9 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         "method": payload.method,
         "amount": payload.amount,
         "fee": fee,
+        "currency": wallet_ccy,
         "status": "PENDING",
+        "provider_ref": None,
         "eta_days": 0 if is_momo or is_paypal else 3,
         "created_at": iso(now_utc()),
         **({"operator": details.get("operator"), "phone": details.get("phone")} if is_momo else
@@ -108,6 +107,28 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
             {"iban": details.get("iban"), "holder": details.get("holder"), "bank": details.get("bank"), "bic": details.get("bic")})),
     }
     await db.payout_requests.insert_one(payout)
+
+    # Payout momo réel — appel immédiat à l'agrégateur. Refus → rollback du
+    # débit wallet (le client n'est jamais débité pour un payout impossible).
+    if is_momo:
+        from services import momo as _momo
+        res = await _momo.momo_payout(
+            phone=str(details.get("phone")), amount=payload.amount,
+            currency=wallet_ccy, tx_id=payout["id"])
+        if not res.get("ok"):
+            await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": total}})
+            await db.wallet_tx.delete_one({"id": tx_id})
+            await db.payout_requests.delete_one({"id": payout["id"]})
+            raise HTTPException(
+                status_code=502,
+                detail=f"Payout mobile money refusé par le provider : {res.get('error', 'erreur inconnue')}",
+            )
+        # Payout accepté → statut PROCESSING, la confirmation finale arrive par
+        # le webhook /api/momo/callback (marque COMPLETED + notif).
+        await db.payout_requests.update_one(
+            {"id": payout["id"]},
+            {"$set": {"status": "PROCESSING", "provider": res.get("provider"), "provider_ref": res.get("ref")}})
+
     await create_notification(
         user["id"],
         "Retrait mobile initié" if is_momo else ("Retrait PayPal initié" if is_paypal else "Virement bancaire initié"),
