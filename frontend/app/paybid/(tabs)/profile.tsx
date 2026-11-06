@@ -39,6 +39,7 @@ import { AgentLevelBadge } from "../../../src/components/AgentLevelBadge";
 // theme hook intentionally not imported here — `paybidColors` is used statically.
 import { paybidColors } from "../../../src/paybidTheme";
 import CenteredModal from "../../../src/components/CenteredModal";
+import { confirmAction } from "../../../src/confirm";
 import { showToast } from "../../../src/toastBus";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
@@ -579,17 +580,12 @@ export default function PaybidProfile() {
               testID="paybid-logout-all"
               style={styles.disconnectAllRow}
               onPress={() =>
-                Alert.alert(
+                confirmAction(
                   "Se déconnecter de PAYBID",
                   "Voulez-vous vraiment vous déconnecter ?",
-                  [
-                    { text: "Annuler", style: "cancel" },
-                    {
-                      text: "Se déconnecter",
-                      style: "destructive",
-                      onPress: onLogout,
-                    },
-                  ]
+                  onLogout,
+                  "Se déconnecter",
+                  "Annuler"
                 )
               }
             >
