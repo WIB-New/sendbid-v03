@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Alert, Platform, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { confirmAction } from "../../src/confirm";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -60,14 +61,7 @@ export default function BeneficiaryDetail() {
         showToast(e?.response?.data?.detail || "Échec de la suppression", "error");
       }
     };
-    if (Platform.OS === "web") {
-      if (typeof window !== "undefined" && (window as any).confirm("Supprimer ce bénéficiaire définitivement ?")) exec();
-      return;
-    }
-    Alert.alert("Supprimer", "Supprimer ce bénéficiaire ?", [
-      { text: "Annuler", style: "cancel" },
-      { text: "Supprimer", style: "destructive", onPress: exec },
-    ]);
+    confirmAction("Supprimer", `Supprimer ${b.full_name} de vos bénéficiaires ? Cette action est définitive.`, exec, "Supprimer");
   };
 
   if (!b) return <Screen title="Bénéficiaire" back><TText>Chargement…</TText></Screen>;

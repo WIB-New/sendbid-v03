@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { showToast } from "../../src/toastBus";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
