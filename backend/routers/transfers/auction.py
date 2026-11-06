@@ -116,13 +116,13 @@ def _composite_score(a: dict, target_city: str, target_country: str) -> float:
 
 def _commission_breakdown(send_amount: float, fee_pct: float) -> dict:
     """Computes the commission breakdown shown to agents.
-    company keeps 20% of the client's fee; agent gets 80% net."""
+    company keeps 20% of the client's fee; agent gets 80% net.
+    client_fee_pct jamais exposé à l'agent — seul le système connaît le
+    pourcentage offert par l'expéditeur (cap interne pour les enchères)."""
     client_fee_amount = round(send_amount * fee_pct / 100, 2)
     company_share = round(client_fee_amount * 0.20, 2)
     agent_net = round(client_fee_amount - company_share, 2)
     return {
-        "client_fee_pct": fee_pct,
-        "client_fee_amount": client_fee_amount,
         "company_share": company_share,
         "agent_net": agent_net,
     }
@@ -195,7 +195,6 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     "destination_country": transfer.get("destination_country"),
                     "destination_city": transfer.get("destination_city"),
                     "send_amount": send_amount,
-                    "client_fee_pct": client_fee_pct,
                     "commission": _commission_breakdown(send_amount, client_fee_pct),
                     "delivery_mode": transfer.get("delivery_mode"),
                     "vip_delivery": transfer.get("vip_delivery"),

@@ -160,7 +160,7 @@ export default function PaybidAuctions() {
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       const msg = c
-        ? `Offre envoyée\nFrais client : ${Number(c.client_fee_amount).toFixed(2)} ${cur} (${c.client_fee_pct}%)\nCommission entreprise (20%) : ${Number(c.company_share).toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${Number(c.agent_net).toFixed(2)} ${cur}`
+        ? `Offre envoyée\nCommission entreprise : ${Number(c.company_share).toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${Number(c.agent_net).toFixed(2)} ${cur}`
         : `Frais ${feePct}% · ETA ${etaSafe} min`;
       setCommissionMsg(msg);
       setBidOpen(null); load();

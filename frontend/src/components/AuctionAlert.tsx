@@ -180,8 +180,8 @@ export default function AuctionAlert() {
               value={`${invite.destination_city ? invite.destination_city + ", " : ""}${invite.destination_country || "—"}`} colors={paybidColors} />
             <InfoRow icon="cash" label="Montant à remettre"
               value={`${Number(invite.send_amount || 0).toLocaleString("fr-FR")}`} colors={paybidColors} />
-            <InfoRow icon="pricetag" label="Frais client (plafond)"
-              value={`${Number(invite.client_fee_pct || 0).toFixed(2)} %`} colors={paybidColors} />
+            {/* client_fee_pct jamais affiché à l'agent — seul le système connaît
+                le pourcentage de l'expéditeur ; l'agent ne voit que son gain net. */}
             {gainNet != null ? (
               <InfoRow icon="trophy" label="Gain net estimé (80 %)"
                 value={`~ ${gainNet.toFixed(2)} €`} colors={paybidColors} />
