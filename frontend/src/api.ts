@@ -54,6 +54,10 @@ export function apiError(e: any): string {
   if (!e?.response) return messages.network;
   const status = Number(e.response.status || 0);
   const detail = e.response.data?.detail;
+  // 503 : le backend renvoie des messages métier honnêtes ("Stripe non
+  // configuré", "service en cours d'activation") — on les affiche au lieu du
+  // générique "problème temporaire" qui masquait la vraie cause.
+  if (status === 503 && typeof detail === "string" && detail.trim()) return detail;
   if (status >= 500) return messages.server;
   if (status === 401) return typeof detail === "string" && !/not authenticated|invalid token|token expired/i.test(detail) ? detail : messages.unauthorized;
   if (status === 403) return typeof detail === "string" ? detail : messages.forbidden;
