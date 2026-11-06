@@ -71,8 +71,9 @@ export default function Withdraw() {
   const [qr, setQr] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  // Résultat du retrait espèces : succès (agent a remis) / échec (expiré, refusé)
-  const [result, setResult] = useState<"success" | "failed" | null>(null);
+  // Résultat du retrait : succès / échec / en cours (payout programmé)
+  const [result, setResult] = useState<"success" | "failed" | "pending" | null>(null);
+  const [pendingMsg, setPendingMsg] = useState("");
   const pollTimer = useRef<any>(null);
 
   // Prérequis Mobile : un compte momo enregistré dans "Moyens de paiement".
@@ -181,34 +182,30 @@ export default function Withdraw() {
   const submitOther = async (pin: string, transactionToken?: string) => {
     if (loading) return; setErr(null); setLoading(true);
     try {
-      if (method === "momo" || method === "paypal") {
-        // Vrai endpoint de payout — débit atomique + payout_request traitée par les ops.
-        const { data } = await api.post("/wallet/withdraw", {
-          amount: parseFloat(amount),
-          method,
-          details: method === "momo" ? { operator: momoOp, phone: momoNumber } : { email: paypalEmail },
-          pin: pin || undefined,
-          transaction_token: transactionToken,
-        });
-        await refreshMe();
-        setPinModal(false);
-        paymentFeedback(); // bip + vibration : retrait validé
-        showToast(method === "momo"
-            ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours…`
-            : `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1-3 minutes.`, "success");
-        setQr({ ...data, _hideQr: true });
-        return;
-      }
-      const { data } = await api.post("/wallet/withdraw-qr", {
+      // Tous les retraits non-espèces passent par /wallet/withdraw (vrai
+      // payout_request traité ops/provider) — plus de toast : le résultat
+      // s'affiche via ResultModal comme tous les autres états.
+      const details =
+        method === "momo" ? { operator: momoOp, phone: momoNumber }
+        : method === "paypal" ? { email: paypalEmail }
+        : { iban, holder: user?.full_name || "Titulaire", bank: bankName };
+      const { data } = await api.post("/wallet/withdraw", {
         amount: parseFloat(amount),
+        method: method === "bank" ? "bank" : method,
+        details,
         pin: pin || undefined,
         transaction_token: transactionToken,
       });
       await refreshMe();
       setPinModal(false);
-      paymentFeedback(); // bip + vibration : virement programmé
-      showToast(`Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`, "success");
-      setQr({ ...data, _hideQr: true });
+      paymentFeedback();
+      setPendingMsg(method === "momo"
+          ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours — la confirmation arrive par notification.`
+          : method === "paypal"
+          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1 à 3 minutes.`
+          : `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`);
+      setResult("pending");
+      setQr(null);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -418,14 +415,18 @@ export default function Withdraw() {
         colors={colors}
       />
 
-      {(qr && qr._hideQr) ? (
-        <View style={styles.successBox}>
-          <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>
-            Demande validée
-          </TText>
-        </View>
-      ) : null}
+      {/* Payout programmé (banque/momo/paypal) — même ResultModal que les
+          autres résultats : pro, centré, cohérent. */}
+      <ResultModal
+        visible={result === "pending"}
+        onClose={() => router.replace("/wallet/transactions" as any)}
+        type="info"
+        title="Demande enregistrée"
+        message={pendingMsg}
+        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/wallet/transactions" as any) }}
+        secondaryAction={{ label: "Fermer", onPress: () => setResult(null) }}
+        colors={colors}
+      />
 
       <PinGate
         visible={pinModal}
