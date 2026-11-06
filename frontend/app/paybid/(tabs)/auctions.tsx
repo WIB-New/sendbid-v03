@@ -33,7 +33,8 @@ export default function PaybidAuctions() {
   const [eta, setEta] = useState("30");
   const [err, setErr] = useState<string | null>(null);
   const [wsAlive, setWsAlive] = useState(false);
-  const [commissionMsg, setCommissionMsg] = useState<string | null>(null);
+  // Confirmation commission — données structurées (titre + lignes label/valeur)
+  const [commission, setCommission] = useState<{ title: string; rows: { label: string; value: string }[]; note?: string } | null>(null);
   const [pinBidOpen, setPinBidOpen] = useState(false);
   const [pendingAccept, setPendingAccept] = useState(false);
   const [busyAct, setBusyAct] = useState<string | null>(null);
@@ -65,7 +66,14 @@ export default function PaybidAuctions() {
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`);
       paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
-      setCommissionMsg(`Offre acceptée — vous êtes assigné à cette remise.\nFrais : ${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)}%`);
+      setCommission({
+        title: "Offre acceptée",
+        rows: [
+          { label: "Statut", value: "Vous êtes assigné à cette remise" },
+          { label: "Taux de frais", value: `${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)} %` },
+        ],
+        note: "Retrouvez ce transfert dans l'onglet Transferts pour coordonner la remise.",
+      });
       load();
     } catch (e: any) {
       setErr(apiError(e));
@@ -175,12 +183,21 @@ export default function PaybidAuctions() {
     setBusyAct("bid");
     try {
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe });
+      paymentFeedback(); // bip + vibration : enchère confirmée après PIN
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
-      const msg = c
-        ? `Offre envoyée\nCommission entreprise : ${Number(c.company_share).toFixed(2)} ${cur}\nVotre gain net si sélectionné : ${Number(c.agent_net).toFixed(2)} ${cur}`
-        : `Frais ${feePct}% · ETA ${etaSafe} min`;
-      setCommissionMsg(msg);
+      setCommission({
+        title: "Offre envoyée",
+        rows: [
+          { label: "Votre taux", value: `${proposed.toFixed(2)} %` },
+          { label: "Délai annoncé", value: `${etaSafe} min` },
+          ...(c ? [
+            { label: "Commission entreprise", value: `${Number(c.company_share).toFixed(2)} ${cur}` },
+            { label: "Votre gain net si sélectionné", value: `${Number(c.agent_net).toFixed(2)} ${cur}` },
+          ] : []),
+        ],
+        note: "L'attribution finale a lieu à la fin du round selon les autres offres.",
+      });
       setBidOpen(null); load();
     } catch (e: any) { setErr(apiError(e)); }
     finally { setBusyAct(null); }
@@ -337,31 +354,27 @@ export default function PaybidAuctions() {
           </View>
       </CenteredModal>
 
-      {/* Modal de confirmation de commission après dépôt d'offre */}
-      <CenteredModal visible={!!commissionMsg} onClose={() => setCommissionMsg(null)} colors={paybidColors}>
+      {/* Modal de confirmation — enchère envoyée ou offre acceptée, données structurées */}
+      <CenteredModal visible={!!commission} onClose={() => setCommission(null)} colors={paybidColors}>
           <View>
             <View style={{ alignItems: "center", marginBottom: spacing.md }}>
-              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: paybidColors.primary.base, alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name="checkmark-circle" size={40} color="white" />
+              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: paybidColors.overlays.successSoft, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="checkmark-circle" size={44} color={paybidColors.status.success} />
               </View>
-              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>Offre envoyée</TText>
+              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 10 }}>{commission?.title || "Confirmé"}</TText>
             </View>
-            <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.lg, padding: spacing.md }}>
-              <TText variant="caption" weight="bold" color={paybidColors.primary.base} style={{ marginBottom: 6 }}>DÉTAIL DE LA COMMISSION</TText>
-              {(commissionMsg || "").split("\n").filter(Boolean).map((line, i) => {
-                const [label, value] = line.split(/:\s*/).length > 1 ? [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()] : [line, null];
-                return (
-                  <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 4, borderBottomWidth: i === 0 ? 0 : 0.5, borderBottomColor: paybidColors.neutrals.border }}>
-                    <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ flex: 1 }}>{label}</TText>
-                    {value ? <TText variant="caption" weight="extraBold" color={paybidColors.neutrals.textPrimary}>{value}</TText> : null}
-                  </View>
-                );
-              })}
+            <View style={{ backgroundColor: paybidColors.neutrals.background, borderRadius: radii.lg, padding: spacing.md }}>
+              {(commission?.rows || []).map((r, i) => (
+                <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: paybidColors.neutrals.border }}>
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ flex: 1 }}>{r.label}</TText>
+                  <TText variant="caption" weight="extraBold" style={{ flexShrink: 1, textAlign: "right" }}>{r.value}</TText>
+                </View>
+              ))}
             </View>
-            <TText variant="label" color={paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 8 }}>
-              L&apos;attribution finale a lieu à la fin du round selon les autres offres.
-            </TText>
-            <Button title="J'ai compris" onPress={() => setCommissionMsg(null)} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
+            {commission?.note ? (
+              <TText variant="label" color={paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 10 }}>{commission.note}</TText>
+            ) : null}
+            <Button title="J'ai compris" onPress={() => setCommission(null)} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
           </View>
       </CenteredModal>
 
