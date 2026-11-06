@@ -290,6 +290,4 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   detailIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: 40 },
   // Modale détail mouvement (v9)
-  modalOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", alignItems: "center", padding: spacing.lg, zIndex: 99 },
-  modalCard: { width: "100%", maxWidth: 420, backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
 });
