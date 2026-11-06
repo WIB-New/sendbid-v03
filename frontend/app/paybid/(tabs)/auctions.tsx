@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { paymentFeedback } from "../../../src/scanFeedback";
+import { showToast } from "../../../src/toastBus";
 import { Button } from "../../../src/components/Button";
 import { api, apiError, wsUrl } from "../../../src/api";
 import { PinGate } from "../../../src/components/PinGate";
@@ -111,7 +112,7 @@ export default function PaybidAuctions() {
         ws.onmessage = (ev) => {
           try {
             const msg = JSON.parse(ev.data);
-            if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started") {
+            if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started" || msg.event === "auction_closed" || msg.event === "auction_expired") {
               load();
             }
           } catch {}
@@ -132,6 +133,22 @@ export default function PaybidAuctions() {
       try { wsRef.current?.close(); } catch {}
     };
   }, [token, load]);
+
+  // === Modale DYNAMIQUE ===
+  // bidOpen est un snapshot : on le re-synchronise sur `list` à chaque refresh
+  // WS (nouvelle enchère concurrente, round suivant…). Si l'offre disparaît
+  // (prise par un autre agent / expirée), la modale se ferme d'elle-même.
+  useEffect(() => {
+    if (!bidOpen?.id) return;
+    const live = list.find((x) => x.id === bidOpen.id);
+    if (live && live !== bidOpen) {
+      setBidOpen(live); // best_bid_fee à jour en direct
+    } else if (!live && list.length >= 0) {
+      setBidOpen(null);
+      showToast("Cette offre vient d'être prise par un autre agent ou a expiré.", "error");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
 
   const submitBid = async () => {
     if (busyAct) return;
@@ -231,30 +248,43 @@ export default function PaybidAuctions() {
 
       <CenteredModal visible={!!bidOpen && !pinBidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Offre de transfert</TText>
-            {/* Infos complètes : bénéficiaire, ville/pays, montants */}
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 4 }}>
-              {bidOpen?.beneficiary?.full_name} · {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country}
-            </TText>
-            <TText variant="caption" weight="semiBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-              Remise : {fmtRecv(bidOpen?.receive_amount, bidOpen?.destination_currency)}
-            </TText>
-            {bidOpen ? (
-              <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
-                <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
-                  Enchère descendante — proposez votre taux le plus compétitif.
-                </TText>
-                {bidOpen.best_bid_fee != null ? (
-                  <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 4 }}>
-                    ⚡ Meilleure offre actuelle : {Number(bidOpen.best_bid_fee).toFixed(2)}% — un autre agent propose moins. Votre offre doit être strictement inférieure.
-                  </TText>
-                ) : (
-                  <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
-                    Aucune offre pour l'instant — vous pouvez être le premier. Enchère descendante uniquement.
-                  </TText>
-                )}
+            {/* En-tête : icône + bénéficiaire + badge round — design pro */}
+            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="flash" size={24} color={paybidColors.primary.base} />
               </View>
-            ) : null}
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <TText variant="subtitle" weight="extraBold" numberOfLines={1}>{bidOpen?.beneficiary?.full_name || "Bénéficiaire"}</TText>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
+                  {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country} · {modeLabel(bidOpen?.delivery_mode)}
+                </TText>
+              </View>
+              <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>R{bidOpen?.auction_round || 1}/5</TText>
+              </View>
+            </View>
+            {/* Montant à remettre — mis en avant */}
+            <View style={{ backgroundColor: paybidColors.overlays.successSoft, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md, alignItems: "center" }}>
+              <TText variant="label" color={paybidColors.status.success}>Vous remettez au bénéficiaire</TText>
+              <TText weight="extraBold" color={paybidColors.status.success} style={{ fontSize: 24, marginTop: 2 }}>
+                {fmtRecv(bidOpen?.receive_amount, bidOpen?.destination_currency)}
+              </TText>
+            </View>
+            {/* Concurrence — dynamique : meilleure offre en direct */}
+            <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
+              <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
+                Enchère descendante — proposez votre taux le plus compétitif.
+              </TText>
+              {bidOpen?.best_bid_fee != null ? (
+                <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 4 }}>
+                  ⚡ Meilleure offre actuelle : {Number(bidOpen.best_bid_fee).toFixed(2)}% — un autre agent propose moins. Votre offre doit être strictement inférieure.
+                </TText>
+              ) : (
+                <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
+                  Aucune offre pour l'instant — vous pouvez être le premier.
+                </TText>
+              )}
+            </View>
             <Input
               label="Frais (%) — votre proposition"
               value={feePct}
