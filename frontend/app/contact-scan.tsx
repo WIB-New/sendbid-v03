@@ -3,7 +3,7 @@
  * (QR "https://{domain}/pay/{SBxxxxxx}") ou saisit le code à la main,
  * puis est redirigé vers l'envoi P2P pré-rempli avec ce destinataire.
  */
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Platform, TextInput } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -29,12 +29,23 @@ export default function ContactScan() {
   const router = useRouter();
   // mode=beneficiary → le SBTag scanné pré-remplit le formulaire de création
   // de bénéficiaire ; sinon (défaut) → envoi P2P rapide vers un client SENDBID.
-  const { mode, auto } = useLocalSearchParams<{ mode?: string; auto?: string }>();
+  // sbtag=SBxxxx → deep link depuis la page /pay/{tag} (lien partagé).
+  const { mode, auto, sbtag } = useLocalSearchParams<{ mode?: string; auto?: string; sbtag?: string }>();
   const [camPermission, requestCamPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [manual, setManual] = useState("");
   const busy = useRef(false);
+
+  // Deep link /pay/{tag} : sbtag passé en param → routage immédiat sans
+  // attendre un scan (l'utilisateur a cliqué le lien depuis WhatsApp/SMS).
+  useEffect(() => {
+    if (sbtag && !busy.current) {
+      busy.current = true;
+      go(String(sbtag));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sbtag]);
 
   const go = (raw: string) => {
     const pid = extractProfileId(raw);

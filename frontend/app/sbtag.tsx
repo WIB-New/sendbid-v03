@@ -14,17 +14,18 @@ import Constants from "expo-constants";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { useAuth } from "../src/store";
+import { BASE } from "../src/api";
 import { spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 
 // SBTag v3 — Phase 3 Message 676 :
 //  • Thème dynamique via useThemedColors() : bleu Sendbid ou marron Paybid
-//  • Pay link dynamique selon variant (sendbid.app vs paybid.app)
+//  • Pay link pointe vers le VRAI backend (page /pay/{tag} servie par
+//    le serveur — sendbid.app n'existe pas : le lien partagé était mort).
 //  • Nom d'app dynamique (SBTag / PBTag) selon variant
 const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
 const IS_PAYBID = APP_VARIANT === "paybid";
 const APP_NAME = IS_PAYBID ? "PAYBID" : "SENDBID";
-const APP_DOMAIN = IS_PAYBID ? "paybid.app" : "sendbid.app";
 const TAG_LABEL = IS_PAYBID ? "Mon PBTag" : "Mon SBTag";
 const TAG_SHORT = IS_PAYBID ? "PBTag" : "SBTag";
 
@@ -38,7 +39,9 @@ export default function SBTagPage() {
   if (!user) return null;
 
   const sbtag = user.profile_id || "SB000000";
-  const payLink = `https://${APP_DOMAIN}/pay/${sbtag}`;
+  // BASE = l'URL réelle du backend (EXPO_PUBLIC_BACKEND_URL) — la page
+  // /pay/{tag} est servie par le serveur (deep link + instructions).
+  const payLink = `${BASE}/pay/${sbtag}`;
   const initials = (user.full_name || "U")
     .split(" ")
     .filter(Boolean)

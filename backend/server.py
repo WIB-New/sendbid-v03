@@ -161,6 +161,47 @@ async def health():
 
 app.include_router(api)
 
+
+@app.get("/pay/{tag}", include_in_schema=False)
+async def pay_landing(tag: str):
+    """Page publique de paiement — cible des liens SBTag/PBTag partagés.
+
+    Le lien https://{domain}/pay/SBxxxxxx est envoyé via WhatsApp/SMS. Cette
+    page tente d'ouvrir l'app (deep link), sinon affiche les instructions :
+    le destinataire voit le tag à saisir dans l'app.
+    """
+    import re
+    tag = re.sub(r"[^A-Za-z0-9]", "", tag).upper()[:16]
+    is_pb = tag.startswith("PB")
+    app_name = "PAYBID" if is_pb else "SENDBID"
+    scheme = "paybid" if is_pb else "sendbid"
+    # Deep link → écran d'envoi P2P pré-rempli avec le destinataire du tag
+    # (contact-scan accepte profile_id et route vers /wallet/p2p).
+    deep = f"{scheme}://contact-scan?sbtag={tag}"
+    from fastapi.responses import HTMLResponse
+    html = f"""<!doctype html><html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payer {tag} — {app_name}</title>
+<style>
+body{{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#022a6b;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}}
+.card{{background:#fff;color:#0f172a;border-radius:20px;padding:32px 24px;max-width:380px;margin:16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}}
+.tag{{font-size:26px;font-weight:800;letter-spacing:1px;color:#022a6b;background:#eef3fb;border-radius:12px;padding:12px;margin:16px 0}}
+.btn{{display:block;background:#022a6b;color:#fff;text-decoration:none;padding:14px;border-radius:12px;font-weight:700;margin-top:16px}}
+.muted{{color:#64748b;font-size:13px;margin-top:16px;line-height:1.5}}
+</style></head><body>
+<div class="card">
+  <div style="font-size:15px;font-weight:800;color:#022a6b;letter-spacing:2px">{app_name}</div>
+  <h2 style="margin:8px 0 4px">Payer ce destinataire</h2>
+  <div class="muted" style="margin-top:0">{'PBTag' if is_pb else 'SBTag'}</div>
+  <div class="tag">{tag}</div>
+  <a class="btn" href="{deep}">Ouvrir dans l'app {app_name}</a>
+  <p class="muted">Vous n'avez pas l'app ? Installez {app_name}, ouvrez <b>Scanner un contact</b>
+  et saisissez le code <b>{tag}</b> — ou demandez à un agent {app_name} de vous assister.</p>
+</div>
+<script>setTimeout(function(){{ window.location.href = "{deep}"; }}, 300);</script>
+</body></html>"""
+    return HTMLResponse(html)
+
 # WebSocket: registered on the app (not the /api APIRouter, since k8s ingress already
 # forwards /api/* to this service). The path stays /api/ws/auction/{transfer_id}.
 transfers.register_websocket(app)
