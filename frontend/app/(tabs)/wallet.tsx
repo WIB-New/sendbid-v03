@@ -190,6 +190,7 @@ export default function WalletTab() {
 
         {/* Voir tout / Réduire */}
         {filtered.length > 10 ? (
+          <>
           <TouchableOpacity testID="wallet-viewall" style={styles.seeAll} onPress={() => setShowAll((v) => !v)}>
             <TText variant="caption" weight="bold" color={colors.primary.base}>
               {showAll ? t("wallet.reduce") : `${t("wallet.seeAll")} (${filtered.length})`}
@@ -205,6 +206,7 @@ export default function WalletTab() {
               </TText>
             </TouchableOpacity>
           ) : null}
+          </>
         ) : null}
       </ScrollView>
 
