@@ -71,7 +71,9 @@ export function PhoneFieldSplit({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countryHint]);
 
-  // Sync valeur globale -> 2 sous-champs (cas init / hydratation)
+  // Sync valeur globale -> 2 sous-champs. Deps [value] : le pré-remplissage
+  // SBTag arrive ASYNC après le mount — [] ne ré-exécutait jamais et le
+  // numéro pré-rempli restait invisible (champ vide alors qu'il était set).
   useEffect(() => {
     if (!value) return;
     if (value.startsWith("+")) {
@@ -84,9 +86,13 @@ export function PhoneFieldSplit({
         setDial(match);
         setLocal(value.slice(match.length));
       }
+    } else {
+      // Valeur déjà nationale (sans +) : le pré-fill SBTag retire l'indicatif
+      // car le champ le préfixe — on l'affiche dans le sous-champ local.
+      setLocal(value.replace(/^\+/, ""));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [value]);
 
   // Émission de la valeur globale + auto-fill pays quand l'utilisateur change l'indicatif
   const emit = (d: string, l: string) => onChange(`${d}${l}`);
