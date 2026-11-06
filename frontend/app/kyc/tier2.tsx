@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, Modal, Platform, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
@@ -20,6 +21,7 @@ type Session = {
 };
 
 export default function KycTier2() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);

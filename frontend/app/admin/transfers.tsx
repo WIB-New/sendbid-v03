@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } from "react-native";
@@ -21,6 +22,7 @@ const STATUSES = [
 ];
 
 export default function AdminTransfers() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const [items, setItems] = useState<any[]>([]);
   const [status, setStatus] = useState("all");
@@ -111,7 +113,7 @@ export default function AdminTransfers() {
 
       <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             {selected ? (
               <>
                 <TText variant="subtitle" weight="extraBold">Transfert {selected.id.slice(0, 8)}\u2026</TText>

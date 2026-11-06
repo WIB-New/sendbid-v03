@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { validatePhone, normalizePhone } from "../../src/phoneValidation";
@@ -45,6 +46,7 @@ type Corridor = {
 };
 
 export default function AddBeneficiary() {
+  const insets = useSafeAreaInsets();
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const { toast } = useToast();

@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal, Platform } from "react-native";
@@ -9,6 +10,7 @@ import { api, apiError } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function AdminAgents() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const [items, setItems] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,7 +83,7 @@ export default function AdminAgents() {
       {/* Detail modal */}
       <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             {selected ? (
               <>
                 <TText variant="subtitle" weight="extraBold">{selected.full_name}</TText>

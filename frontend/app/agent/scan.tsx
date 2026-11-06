@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform, InteractionManager } from "react-native";
@@ -19,6 +20,7 @@ import { useThemedColors } from "../../src/themeContext";
  * the SENDBID client preview build.
  */
 export default function AgentScan() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const router = useRouter();
   const [manualOpen, setManualOpen] = useState(false);
@@ -148,7 +150,7 @@ export default function AgentScan() {
       {/* Manual input */}
       <Modal visible={manualOpen} transparent animationType="slide" onRequestClose={() => setManualOpen(false)}>
         <View style={styles.modalBg}>
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold">Saisir le code de retrait</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
               Code à 10 chiffres fourni par le client

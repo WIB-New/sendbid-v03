@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useCallback, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
@@ -42,6 +43,7 @@ const promptAsync = (title: string, defaultValue?: string): Promise<string | nul
  * - Supprimer → DELETE /contacts/{id}
  */
 export default function Contacts() {
+  const insets = useSafeAreaInsets();
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
@@ -243,7 +245,7 @@ export default function Contacts() {
       {/* Modal actions sur contact */}
       <Modal visible={!!selected} transparent animationType="slide" onRequestClose={closeMenu}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={closeMenu}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             {selected ? (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
@@ -268,7 +270,7 @@ export default function Contacts() {
       {/* Modal ajout/invitation */}
       <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setAddOpen(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 10 }}>Ajouter un contact</TText>
             <Input label="Nom complet *" value={addName} onChangeText={setAddName} icon="person-outline" />
             <Input label="ID SENDBID (optionnel)" value={addProfileId} onChangeText={setAddProfileId} icon="finger-print-outline" autoCapitalize="characters" />
