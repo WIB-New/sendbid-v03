@@ -257,7 +257,7 @@ export function PinGate({
             </View>
           ) : (
             <View style={{ marginTop: spacing.lg }}>
-              <PINPad pin={pin} onChange={setPin} testIDPrefix="pingate" />
+              <PINPad pin={pin} onChange={setPin} testIDPrefix="pingate" onBioPress={bioAvailable ? tryBiometric : undefined} />
             </View>
           )}
 
@@ -279,27 +279,9 @@ export function PinGate({
             />
           ) : null}
 
-          {bioAvailable ? (
-            <TouchableOpacity
-              testID="pingate-biometric"
-              onPress={tryBiometric}
-              style={styles.bioButton}
-              activeOpacity={0.85}
-            >
-              <View style={styles.bioIconBig}>
-                <Ionicons name="finger-print" size={30} color="white" />
-              </View>
-              <View style={{ marginLeft: 14, flex: 1 }}>
-                <TText variant="body" weight="extraBold" color="#0F172A">
-                  Déverrouillage rapide
-                </TText>
-                <TText variant="caption" weight="semiBold" color="#475569" style={{ marginTop: 2 }}>
-                  Face ID / Empreinte digitale
-                </TText>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
-            </TouchableOpacity>
-          ) : null}
+          {/* La biométrie vit maintenant sur le pavé lui-même (touche 👆 à
+              droite du 0) — plus de gros bouton séparé : une seule façon
+              d'utiliser l'empreinte, comme sur les pavés natifs. */}
 
           {noPin ? null : (
             <Button

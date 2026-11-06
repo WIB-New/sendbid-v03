@@ -9,13 +9,19 @@ type Props = {
   onChange: (pin: string) => void;
   length?: number;
   testIDPrefix?: string;
+  /** Callback biométrie — affiche la touche empreinte à droite du 0
+   *  (sous le 9), comme sur les pavés natifs. Backspace passe à gauche. */
+  onBioPress?: () => void;
 };
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
-
-export function PINPad({ pin, onChange, length = 6, testIDPrefix = "pinpad" }: Props) {
+export function PINPad({ pin, onChange, length = 6, testIDPrefix = "pinpad", onBioPress }: Props) {
+  // Sans biométrie : [ , 0, ⌫] — Avec : [⌫, 0, 👆] (image de référence).
+  const KEYS = onBioPress
+    ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "bio"]
+    : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
   const press = (k: string) => {
     if (k === "back") onChange(pin.slice(0, -1));
+    else if (k === "bio") onBioPress?.();
     else if (k && pin.length < length) onChange(pin + k);
   };
   return (
@@ -41,6 +47,8 @@ export function PINPad({ pin, onChange, length = 6, testIDPrefix = "pinpad" }: P
           >
             {k === "back" ? (
               <Ionicons name="backspace-outline" size={28} color="#0F172A" />
+            ) : k === "bio" ? (
+              <Ionicons name="finger-print" size={34} color="#059669" />
             ) : (
               // v13 — Spec utilisateur : chiffres LISIBLES, contrastés.
               // On force la couleur en noir foncé pour éviter l'héritage d'un thème
