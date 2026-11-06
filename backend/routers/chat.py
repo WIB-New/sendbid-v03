@@ -14,6 +14,27 @@ class ChatMessageIn(BaseModel):
     content: str
 
 
+async def _resolve_peer_chat(transfer_id: str, user: dict) -> tuple[dict, str, dict]:
+    """Chat ami-à-ami — room_id = 'peer:{sorted_user_ids}' entre deux clients
+    SENDBID. Utilisé par 'Discuter avec un ami' dans les contacts."""
+    peer_profile = transfer_id[len("peer:"):]
+    peer = await db.users.find_one({"profile_id": peer_profile}, {"_id": 0, "id": 1, "full_name": 1, "email": 1, "phone": 1})
+    if not peer:
+        raise HTTPException(status_code=404, detail="Ce contact n'est pas un client SENDBID")
+    room_id = "peer:" + ":".join(sorted([user["id"], peer["id"]]))
+    room = await db.chat_rooms.find_one({"transfer_id": room_id}, {"_id": 0})
+    msgs = await db.chat_messages.find({"transfer_id": room_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    return (
+        {"transfer_id": room_id, "peer": peer, "room": room, "messages": msgs},
+        "sender",
+        {
+            "sender": {"name": user.get("full_name") or "Moi"},
+            "agent": {"name": "—"},
+            "beneficiary": {"name": peer.get("full_name") or peer.get("email") or "Ami", "phone": peer.get("phone")},
+        },
+    )
+
+
 async def _resolve_chat_access(transfer_id: str, user: dict) -> tuple[dict, str]:
     """Renvoie (transfer, role) si l'utilisateur a le droit d'accéder au chat.
     Role parmi : 'sender' (expéditeur), 'agent', 'admin', 'beneficiary'.
@@ -40,6 +61,9 @@ async def _resolve_chat_access(transfer_id: str, user: dict) -> tuple[dict, str]
 
 @router.get("/{transfer_id}/chat")
 async def get_chat(transfer_id: str, user: dict = Depends(get_current_user)):
+    if transfer_id.startswith("peer:"):
+        t, my_role, participants = await _resolve_peer_chat(transfer_id, user)
+        return {"room": t["room"], "messages": t["messages"], "my_role": my_role, "participants": participants}
     t, my_role = await _resolve_chat_access(transfer_id, user)
     room = await db.chat_rooms.find_one({"transfer_id": transfer_id}, {"_id": 0})
     msgs = await db.chat_messages.find({"transfer_id": transfer_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
@@ -62,16 +86,22 @@ async def get_chat(transfer_id: str, user: dict = Depends(get_current_user)):
 
 @router.post("/{transfer_id}/chat")
 async def post_chat(transfer_id: str, payload: ChatMessageIn, user: dict = Depends(get_current_user)):
-    t, my_role = await _resolve_chat_access(transfer_id, user)
+    if transfer_id.startswith("peer:"):
+        t, my_role, _ = await _resolve_peer_chat(transfer_id, user)
+        room_id = t["transfer_id"]
+        room = await db.chat_rooms.find_one({"transfer_id": room_id})
+    else:
+        t, my_role = await _resolve_chat_access(transfer_id, user)
+        room_id = transfer_id
+        room = await db.chat_rooms.find_one({"transfer_id": transfer_id})
     # Auto-créer la room si elle n'existe pas (cas où le transfert n'a pas encore généré une chat_room)
-    room = await db.chat_rooms.find_one({"transfer_id": transfer_id})
     if not room:
-        room = {"transfer_id": transfer_id, "open": True, "created_at": iso(now_utc())}
+        room = {"transfer_id": room_id, "open": True, "created_at": iso(now_utc())}
         await db.chat_rooms.insert_one(dict(room))
     elif not room.get("open"):
         raise HTTPException(status_code=400, detail="Chat fermé")
     msg = {
-        "id": gen_id(), "transfer_id": transfer_id, "role": my_role,
+        "id": gen_id(), "transfer_id": room_id, "role": my_role,
         "author_name": user.get("full_name") or user.get("email", "User"),
         "content": payload.content,
         "created_at": iso(now_utc()),

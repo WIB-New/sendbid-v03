@@ -115,7 +115,14 @@ export default function Contacts() {
     const name = selected.full_name;
     closeMenu();
     setTimeout(() => {
-      router.push({ pathname: "/support-chat", params: { context: "contact", contact_name: name } } as any);
+      // Le contact est un client SENDBID → chat ami-à-ami (room peer:…).
+      // Pas de profile_id → c'est un contact hors-app : seul le support reste
+      // joignable, on le signale honnêtement au lieu d'ouvrir le bot.
+      if (selected.profile_id) {
+        router.push({ pathname: "/chat/[transferId]", params: { transferId: `peer:${selected.profile_id}` } } as any);
+      } else {
+        showToast(`${name} n'est pas un client SENDBID — impossible de discuter dans l'app.`, "error");
+      }
     }, 50);
   };
 
