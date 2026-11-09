@@ -24,11 +24,13 @@ export default function KycHome() {
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
-  const [kyc, setKyc] = useState<any>({ tier: 0, status: "none" });
+  const refreshMe = useAuth((s) => s.refreshMe);
+  const [kyc, setKyc] = useState<any>(null);
   const walletCcy = wallet?.currency || "EUR";
   const [rate, setRate] = useState(1);
 
   useFocusEffect(useCallback(() => {
+    refreshMe();
     api.get("/kyc").then((r) => setKyc(r.data)).catch(() => {});
     if (walletCcy !== "EUR") {
       api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
@@ -41,14 +43,17 @@ export default function KycHome() {
       ? `${eur.toLocaleString("fr-FR")} €/mois`
       : `${Math.round(eur * rate).toLocaleString("fr-FR")} ${walletCcy}/mois (≈${eur.toLocaleString("fr-FR")} €)`;
 
-  const myTier = user?.kyc_tier ?? 0;
+  // Le fetch /kyc est la source de vérité (l'objet user peut être périmé) ;
+  // fallback sur le store en attendant la réponse.
+  const myTier = kyc?.tier ?? user?.kyc_tier ?? 0;
+  const kycStatus = kyc?.status ?? user?.kyc_status ?? "none";
   const cur = TIERS[myTier];
   const next = TIERS[Math.min(myTier + 1, TIERS.length - 1)];
   const progress = (myTier / 3) * 100;
 
   const checks = [
-    { label: "Email vérifié", verified: true, icon: "mail-outline" as const },
-    { label: "Téléphone vérifié", verified: true, icon: "call-outline" as const },
+    { label: "Email vérifié", verified: !!(user as any)?.email_verified, icon: "mail-outline" as const },
+    { label: "Téléphone vérifié", verified: !!(user as any)?.phone_verified, icon: "call-outline" as const },
     { label: "Informations personnelles", verified: myTier >= 1, icon: "person-outline" as const },
     { label: "Adresse", verified: myTier >= 1, icon: "home-outline" as const },
     { label: "Pièce d'identité", verified: myTier >= 2, icon: "card-outline" as const },
@@ -71,7 +76,7 @@ export default function KycHome() {
               <Ionicons name={cur.icon} size={52} color="#92400E" />
             </View>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-              {cur.name} {myTier > 0 ? "Validé" : ""}
+              {cur.name} {kycStatus === "verified" ? "Validé" : kycStatus === "pending" ? "— en cours" : ""}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.9)" align="center">
               Plafond {limitLabel(cur.monthlyEur)}
