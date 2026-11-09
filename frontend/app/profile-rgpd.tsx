@@ -2,7 +2,8 @@ import Constants from "expo-constants";
 import { showToast } from "../src/toastBus";
 import React from "react";
 import { t, useLocale } from "../src/i18n";
-import { Platform, Alert } from "react-native";
+import { Platform } from "react-native";
+import { confirmAction } from "../src/confirm";
 import { useRouter } from "expo-router";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
 
@@ -19,11 +20,7 @@ export default function ProfileRgpd() {
   };
   const confirmAsync = (msg: string): Promise<boolean> =>
     new Promise((resolve) => {
-      if (Platform.OS === "web") resolve((window as any).confirm(msg));
-      else Alert.alert("Supprimer", msg, [
-        { text: "Annuler", style: "cancel", onPress: () => resolve(false) },
-        { text: "Confirmer", style: "destructive", onPress: () => resolve(true) },
-      ]);
+      confirmAction("Supprimer", msg, () => resolve(true), "Confirmer", "Annuler", () => resolve(false));
     });
 
   const items: HubItem[] = [

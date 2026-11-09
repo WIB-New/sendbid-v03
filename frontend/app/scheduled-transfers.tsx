@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { showToast } from "../src/toastBus";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { confirmAction } from "../src/confirm";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,10 +26,9 @@ export default function Scheduled() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const cancel = (s: any) => {
-    Alert.alert("Arrêter", `Arrêter le transfert programmé vers ${s.beneficiary_name || "—"} ?`, [
-      { text: "Annuler" },
-      { text: "Arrêter", style: "destructive", onPress: async () => { try { await api.delete(`/scheduled-transfers/${s.id}`); load(); } catch {} } },
-    ]);
+    confirmAction("Arrêter", `Arrêter le transfert programmé vers ${s.beneficiary_name || "—"} ?`, async () => {
+      try { await api.delete(`/scheduled-transfers/${s.id}`); load(); } catch {}
+    }, "Arrêter");
   };
 
   return (

@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { Input } from "../src/components/Input";
+import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Nous contacter v4.0 — "41 Nous contacter" : grille 4 canaux + formulaire contact
@@ -35,14 +36,21 @@ export default function Contact() {
     }
   };
 
+  // VRAI envoi : POST /support/contact crée un ticket côté serveur +
+  // notification in-app. Jamais de faux succès — en cas d'erreur, le
+  // message réel du backend est affiché.
   const send = async () => {
     if (!subject.trim() || !message.trim()) return;
     setBusy(true);
-    setTimeout(() => {
-      setBusy(false);
+    try {
+      await api.post("/support/contact", { subject: subject.trim(), message: message.trim() });
       showToast("Message envoyé — Nous vous répondrons sous 24h par email.", "success");
       setSubject(""); setMessage("");
-    }, 800);
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

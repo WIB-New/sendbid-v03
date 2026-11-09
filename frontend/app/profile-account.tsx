@@ -1,7 +1,8 @@
 import Constants from "expo-constants";
 import React from "react";
 import { t, useLocale } from "../src/i18n";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
+import { confirmAction } from "../src/confirm";
 import { useRouter } from "expo-router";
 import { useAuth } from "../src/store";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
@@ -19,21 +20,17 @@ export default function ProfileAccount() {
   const isCorporate = (user as any)?.account_type === "corporate" || (user as any)?.is_corporate === true;
 
   const confirmDelete = () => {
-    const exec = async () => {
-      try {
-        await api.post("/auth/rgpd/delete-account").catch(() => null);
-        await logout();
-        router.replace("/welcome");
-      } catch {}
-    };
-    if (Platform.OS === "web") {
-      if (typeof window !== "undefined" && (window as any).confirm("Suppression définitive : tous vos transferts seront annulés et votre compte sera supprimé sous 7 jours. Confirmer ?")) exec();
-      return;
-    }
-    Alert.alert(
+    confirmAction(
       "Supprimer mon compte",
       "Suppression définitive : tous vos transferts seront annulés et votre compte sera supprimé sous 7 jours conformément au RGPD.",
-      [{ text: "Annuler", style: "cancel" }, { text: "Supprimer", style: "destructive", onPress: exec }],
+      async () => {
+        try {
+          await api.post("/auth/rgpd/delete-account").catch(() => null);
+          await logout();
+          router.replace("/welcome");
+        } catch {}
+      },
+      "Supprimer"
     );
   };
 

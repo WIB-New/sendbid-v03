@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { confirmAction } from "../src/confirm";
 import { showToast } from "../src/toastBus";
-import { View, StyleSheet, Alert, TouchableOpacity, RefreshControl, ScrollView, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -34,8 +35,7 @@ export default function Sessions() {
   };
 
   const logoutAll = () => {
-    // v2 — Alert.alert ne fonctionne pas correctement sur web → fallback window.confirm.
-    const exec = async () => {
+    confirmAction("Tout déconnecter", "Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici.", async () => {
       try {
         await api.post("/sessions/revoke-all");
       } catch {
@@ -48,17 +48,7 @@ export default function Sessions() {
       } else {
         router.replace("/welcome");
       }
-    };
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      if (window.confirm("Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici. Continuer ?")) {
-        exec();
-      }
-      return;
-    }
-    Alert.alert("Tout déconnecter", "Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici.", [
-      { text: "Annuler", style: "cancel" },
-      { text: "Confirmer", style: "destructive", onPress: exec },
-    ]);
+    });
   };
 
   const iconFor = (device?: string) => {

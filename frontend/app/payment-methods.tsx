@@ -1,8 +1,9 @@
 import React, { useCallback, useState } from "react";
+import { confirmAction } from "../src/confirm";
 import { showToast } from "../src/toastBus";
 import { validatePhone } from "../src/phoneValidation";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, Modal, KeyboardAvoidingView } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Modal, KeyboardAvoidingView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -49,11 +50,7 @@ const maskPhone = (phone?: string) => {
 
 const confirmAsync = (title: string, msg: string): Promise<boolean> =>
   new Promise((resolve) => {
-    if (Platform.OS === "web") resolve((window as any).confirm(`${title}\n\n${msg}`));
-    else Alert.alert(title, msg, [
-      { text: "Annuler", style: "cancel", onPress: () => resolve(false) },
-      { text: "Supprimer", style: "destructive", onPress: () => resolve(true) },
-    ]);
+    confirmAction(title, msg, () => resolve(true), "Supprimer", "Annuler", () => resolve(false));
   });
 const promptAsync = (msg: string): Promise<string | null> =>
   new Promise((resolve) => {

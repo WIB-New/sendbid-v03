@@ -9,7 +9,7 @@ import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 /**
  * Évaluations — liste des agents ayant servi le client + notes/commentaires.
- * Données mockées si l'endpoint n'est pas déployé (MOCKED fallback).
+ * Aucune donnée fictive : si l'endpoint ne répond pas, état vide honnête.
  */
 export default function Ratings() {
   useLocale((st) => st.locale);

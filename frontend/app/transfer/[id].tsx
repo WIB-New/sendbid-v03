@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { confirmAction } from "../../src/confirm";
 import { showToast } from "../../src/toastBus";
-import { Alert } from "react-native";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -222,25 +221,21 @@ export default function TransferDetail() {
   const relaunchTx = () => {
     const current = Number(tx?.fee_percent || 2);
     const suggested = Math.min(15, current + 1);
-    Alert.alert(
+    confirmAction(
       "Relancer votre offre",
       `Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — suggéré : ${suggested.toFixed(1)} %.\n\nVos fonds restent réservés, aucun débit supplémentaire.`,
-      [
-        { text: "Retour", style: "cancel" },
-        {
-          text: `Relancer à ${suggested.toFixed(1)} %`,
-          onPress: async () => {
-            setRelaunching(true);
-            try {
-              const r = await api.post(`/transfers/${id}/relaunch`, { fee_percent: suggested });
-              showToast(`Offre relancée — recherche d'agents en cours`, "success");
-              load();
-            } catch (e: any) {
-              showToast(e?.response?.data?.detail || "Relance impossible pour le moment.", "error");
-            } finally { setRelaunching(false); }
-          },
-        },
-      ]
+      async () => {
+        setRelaunching(true);
+        try {
+          const r = await api.post(`/transfers/${id}/relaunch`, { fee_percent: suggested });
+          showToast(`Offre relancée — recherche d'agents en cours`, "success");
+          load();
+        } catch (e: any) {
+          showToast(e?.response?.data?.detail || "Relance impossible pour le moment.", "error");
+        } finally { setRelaunching(false); }
+      },
+      `Relancer à ${suggested.toFixed(1)} %`,
+      "Retour"
     );
   };
   const cancelTx = () => {
