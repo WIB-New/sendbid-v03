@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
-import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, Modal, FlatList, TextInput, StatusBar } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import CenteredModal from "../src/components/CenteredModal";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -12,6 +13,8 @@ import { api, apiError } from "../src/api";
 import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+
+type Country = { country_code: string; country_name: string; flag?: string; currency?: string; cities?: string[]; capital?: string };
 // PROFIL.2 v6.4 — Email & téléphone modifiables avec procédure de vérification dédiée :
 // Le bouton "Changer d'adresse email" est supprimé. Une icône "Modifier" devant
 // l'email et le téléphone ouvre une procédure dédiée :
@@ -42,6 +45,37 @@ export default function PersonalInfo() {
   const [newPhone, setNewPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<1 | 2>(1); // 1 : saisie / 2 : OTP
+
+  // Sélecteurs pays/ville — même source que l'inscription (/corridors public).
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [showCountry, setShowCountry] = useState(false);
+  const [showCity, setShowCity] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [citySearch, setCitySearch] = useState("");
+
+  useEffect(() => {
+    api.get("/corridors", { params: { only_receivers: false } }).then((r) => {
+      const list: Country[] = Array.isArray(r.data) ? r.data : (r.data?.corridors || []);
+      setCountries(list);
+    }).catch(() => {});
+  }, []);
+
+  const selectedCountry = useMemo(
+    () => countries.find((c) => c.country_code === country.trim().toUpperCase()) || null,
+    [countries, country]
+  );
+
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.toLowerCase().trim();
+    if (!q) return countries;
+    return countries.filter((c) => c.country_name?.toLowerCase().includes(q) || c.country_code?.toLowerCase().includes(q));
+  }, [countries, countrySearch]);
+
+  const filteredCities = useMemo(() => {
+    const list = selectedCountry?.cities ?? [];
+    const q = citySearch.toLowerCase().trim();
+    return q ? list.filter((c) => c.toLowerCase().includes(q)) : list;
+  }, [selectedCountry, citySearch]);
 
   useEffect(() => {
     if (!user) return;
@@ -197,14 +231,38 @@ export default function PersonalInfo() {
       </View>
 
       <Input testID="pi-address" label="Adresse postale" value={address} onChangeText={setAddress} icon="location-outline" multiline />
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Input testID="pi-city" label="Ville" value={city} onChangeText={setCity} icon="business-outline" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input testID="pi-country" label="Pays (code ex: SN)" value={country} onChangeText={setCountry} icon="flag-outline" autoCapitalize="characters" maxLength={2} />
-        </View>
-      </View>
+
+      <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays</TText>
+      <TouchableOpacity
+        testID="pi-country"
+        onPress={() => { setCountrySearch(""); setShowCountry(true); }}
+        activeOpacity={0.7}
+        style={[styles.picker, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}
+      >
+        <Ionicons name="flag-outline" size={20} color={colors.neutrals.textSecondary} />
+        <TText style={{ marginLeft: 10, flex: 1 }} color={selectedCountry || country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+          {selectedCountry ? `${selectedCountry.flag || ""} ${selectedCountry.country_name}`.trim() : (country || "Sélectionner un pays")}
+        </TText>
+        <Ionicons name="chevron-down" size={18} color={colors.neutrals.textTertiary} />
+      </TouchableOpacity>
+
+      <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, marginTop: 4 }}>Ville</TText>
+      {selectedCountry && (selectedCountry.cities?.length ?? 0) > 0 ? (
+        <TouchableOpacity
+          testID="pi-city"
+          onPress={() => { setCitySearch(""); setShowCity(true); }}
+          activeOpacity={0.7}
+          style={[styles.picker, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}
+        >
+          <Ionicons name="business-outline" size={20} color={colors.neutrals.textSecondary} />
+          <TText style={{ marginLeft: 10, flex: 1 }} color={city ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+            {city || `Ville (${selectedCountry.country_name})`}
+          </TText>
+          <Ionicons name="chevron-down" size={18} color={colors.neutrals.textTertiary} />
+        </TouchableOpacity>
+      ) : (
+        <Input testID="pi-city" label="" value={city} onChangeText={setCity} icon="business-outline" placeholder={selectedCountry ? `Ville (${selectedCountry.country_name})` : "Ex: Paris"} />
+      )}
       {(user as any)?.role === "agent" ? (
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: -4, marginBottom: 8 }}>
           Agent PAYBID : votre ville/pays détermine les offres d'enchères qui vous sont proposées.
@@ -269,6 +327,128 @@ export default function PersonalInfo() {
           </>
         )}
       </CenteredModal>
+
+      {/* ===== Country picker — liste complète avec noms + drapeaux ===== */}
+      <Modal
+        visible={showCountry}
+        animationType="slide"
+        onRequestClose={() => setShowCountry(false)}
+        statusBarTranslucent={Platform.OS === "android"}
+        presentationStyle={Platform.OS === "ios" ? "fullScreen" : undefined}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: "white" }} edges={["top", "bottom", "left", "right"]}>
+          {Platform.OS === "android" ? <StatusBar barStyle="dark-content" backgroundColor="white" /> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+            <TouchableOpacity testID="pi-country-close" onPress={() => setShowCountry(false)} style={{ padding: 6 }}>
+              <Ionicons name="close" size={26} />
+            </TouchableOpacity>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>Sélectionner un pays</TText>
+          </View>
+          <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>
+              <Ionicons name="search" size={18} color={colors.neutrals.textSecondary} />
+              <TextInput
+                value={countrySearch}
+                onChangeText={setCountrySearch}
+                placeholder="Rechercher un pays..."
+                placeholderTextColor={colors.neutrals.textTertiary}
+                style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
+                autoCorrect={false}
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+          <FlatList
+            data={filteredCountries}
+            style={{ flex: 1 }}
+            contentContainerStyle={filteredCountries.length === 0 ? { flex: 1, justifyContent: "center", alignItems: "center", padding: 24 } : { paddingBottom: 24 }}
+            keyExtractor={(c) => c.country_code}
+            initialNumToRender={20}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <View style={{ alignItems: "center" }}>
+                <Ionicons name="search-outline" size={48} color={colors.neutrals.textTertiary} />
+                <TText variant="body" weight="bold" align="center" style={{ marginTop: 12 }}>Aucun pays trouvé</TText>
+              </View>
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                testID={`pi-country-item-${item.country_code}`}
+                onPress={() => { setCountry(item.country_code); setShowCountry(false); }}
+                style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
+              >
+                <TText style={{ fontSize: 22 }}>{item.flag}</TText>
+                <View style={{ marginLeft: 12, flex: 1 }}>
+                  <TText weight="bold">{item.country_name}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country_code} • {item.currency || ""}</TText>
+                </View>
+                {item.country_code === country ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
+
+      {/* ===== City picker — villes du pays sélectionné + saisie libre ===== */}
+      <Modal
+        visible={showCity}
+        animationType="slide"
+        onRequestClose={() => setShowCity(false)}
+        statusBarTranslucent={Platform.OS === "android"}
+        presentationStyle={Platform.OS === "ios" ? "fullScreen" : undefined}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: "white" }} edges={["top", "bottom", "left", "right"]}>
+          {Platform.OS === "android" ? <StatusBar barStyle="dark-content" backgroundColor="white" /> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+            <TouchableOpacity testID="pi-city-close" onPress={() => setShowCity(false)} style={{ padding: 6 }}>
+              <Ionicons name="close" size={26} />
+            </TouchableOpacity>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>Ville — {selectedCountry?.country_name || ""}</TText>
+          </View>
+          <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>
+              <Ionicons name="search" size={18} color={colors.neutrals.textSecondary} />
+              <TextInput
+                value={citySearch}
+                onChangeText={setCitySearch}
+                placeholder="Rechercher une ville..."
+                placeholderTextColor={colors.neutrals.textTertiary}
+                style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
+                autoCorrect={false}
+                autoCapitalize="words"
+              />
+            </View>
+          </View>
+          <FlatList
+            data={filteredCities}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            keyExtractor={(c) => c}
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              citySearch.trim() && !filteredCities.some((c) => c.toLowerCase() === citySearch.trim().toLowerCase()) ? (
+                <TouchableOpacity
+                  onPress={() => { setCity(citySearch.trim()); setShowCity(false); }}
+                  style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
+                >
+                  <Ionicons name="create-outline" size={20} color={colors.primary.base} />
+                  <TText weight="bold" color={colors.primary.base} style={{ marginLeft: 12 }}>Utiliser « {citySearch.trim()} »</TText>
+                </TouchableOpacity>
+              ) : null
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => { setCity(item); setShowCity(false); }}
+                style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
+              >
+                <Ionicons name="location-outline" size={20} color={colors.neutrals.textSecondary} />
+                <TText style={{ marginLeft: 12, flex: 1 }}>{item}</TText>
+                {item === city ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </Screen>
   );
 }
@@ -278,6 +458,5 @@ const styles = StyleSheet.create({
   inline: { padding: spacing.md, borderRadius: radii.lg, marginTop: spacing.md },
   fieldRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   editIconBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, marginBottom: 14 },
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  picker: { borderWidth: 1, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center" },
 });
