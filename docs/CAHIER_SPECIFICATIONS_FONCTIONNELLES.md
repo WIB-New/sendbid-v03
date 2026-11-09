@@ -24,17 +24,33 @@ SENDBID est une plateforme de **transfert d'argent international** dont le modè
 
 ## 2. Acteurs et rôles
 
-| Rôle (`user.role`) | App | Description |
+| Rôle | App | Description |
 |---|---|---|
 | `client` | SENDBID | Utilisateur final : recharge, envoie, retire |
-| `agent` | PAYBID | Agent de terrain : enchérit, remet les espèces, caisse propre |
-| `super_agent` | PAYBID | Agent superviseur : peut rattaché des sub-agents |
-| `agent_admin` / agence | PAYBID + panel web | Gère une agence : guichets, agents rattachés, caisse commune |
-| `partner_admin` | Panel web | **Partenaire commercial** : responsable de zone (pays/région), supervise agences+agents de sa zone, valide les KYC, touche des commissions sur le volume |
+| `agent` (`agent_type="own"`) | PAYBID | **Commerce indépendant** : commerçant seul, sa caisse, rattaché directement à la plateforme/zone |
+| `agent` (guichet / mobile) | PAYBID | Agent rattaché à une agence (`parent_agent_id`) : compte créé par le chef d'agence, caisse propre, ne voit que ses opérations |
+| `super_agent` = chef d'agence | PAYBID + panel | Dirige une **agence** : crée les comptes de ses guichets et agents mobiles (`POST /agent/guichets`), caisse commune, monitoring temps réel de tous ses guichets |
+| `controller` | PAYBID | Compte lecture seule créé par le chef d'agence : surveille tous les guichets, ne peut rien opérer (audit interne) |
+| `partner_admin` | Panel web | **Partenaire commercial** : responsable d'une zone — **crée des agences** (qui créent elles-mêmes leurs agents), supervise agences+agents de sa zone, valide les KYC, voit tout l'historique de sa zone, commissions sur le volume |
 | `admin` | Panel web + app admin | Opérations plateforme : transferts, utilisateurs, réconciliation |
 | `super_admin` | Panel web | Propriétaire : tout accès, configuration globale |
 
-Hiérarchie : `super_admin` → `partner_admin` (zone) → agences/super_agents → `agent` → `client`.
+### Hiérarchie confirmée (vision produit)
+
+```
+super_admin (plateforme)
+  └── partner_admin — zone géographique
+        └── super_agent — CHEF D'AGENCE (créée par le partenaire)
+              ├── guichets — agents au comptoir (compte créé par le chef)
+              ├── agents mobiles — terrain, rattachés à l'agence
+              └── controller — lecture seule (monitoring interne)
+  (en parallèle) commerces indépendants — agent_type "own", sans agence
+```
+
+**Règle de création** : le partenaire ne crée PAS d'agents directement — il crée des
+**agences**, et chaque chef d'agence crée ses propres agents (guichets + mobiles).
+Le guichet/agent mobile est un compte opérationnel : il enchérit et remet l'argent,
+mais ne peut rien créer ni voir au-delà de son propre périmètre.
 
 ---
 
