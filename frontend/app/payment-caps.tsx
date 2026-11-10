@@ -10,11 +10,21 @@ import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 type Cap = { method: string; label: string; icon: any; perTx: number; daily: number; currency: string; note?: string };
 
-// Plafonds de référence en EUR — affichés convertis dans la devise du wallet.
-const CAPS: Cap[] = [
-  { method: "card", label: "Carte bancaire (Stripe 3DS)", icon: "card-outline", perTx: 500, daily: 1500, currency: "EUR", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
-  { method: "paypal", label: "PayPal", icon: "logo-paypal", perTx: 500, daily: 1500, currency: "EUR" },  { method: "momo", label: "Portefeuille mobile (Wave, Orange Money…)", icon: "phone-portrait-outline", perTx: 1000, daily: 3000, currency: "EUR" },
-  { method: "cash", label: "Espèces auprès d'un agent (QR)", icon: "qr-code-outline", perTx: 2000, daily: 5000, currency: "EUR", note: "Soumis à la disponibilité de l'agent" },
+// Libellés/icônes par méthode — les montants EUR viennent du serveur
+// (/caps → platform_settings, configurables dans le panel admin).
+const META: Record<string, { label: string; icon: any; note?: string }> = {
+  card: { label: "Carte bancaire (Stripe 3DS)", icon: "card-outline", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
+  paypal: { label: "PayPal", icon: "logo-paypal" },
+  momo: { label: "Portefeuille mobile (Wave, Orange Money…)", icon: "phone-portrait-outline" },
+  cash: { label: "Espèces auprès d'un agent (QR)", icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
+};
+
+// Fallback si /caps indisponible — valeurs par défaut identiques au backend.
+const DEFAULT_CAPS: Cap[] = [
+  { method: "card", ...META.card, perTx: 500, daily: 1500, currency: "EUR" },
+  { method: "paypal", ...META.paypal, perTx: 500, daily: 1500, currency: "EUR" },
+  { method: "momo", ...META.momo, perTx: 1000, daily: 3000, currency: "EUR" },
+  { method: "cash", ...META.cash, perTx: 2000, daily: 5000, currency: "EUR" },
 ];
 
 export default function PaymentCaps() {
@@ -23,7 +33,15 @@ export default function PaymentCaps() {
   const wallet = useAuth((s) => s.wallet);
   const walletCcy = wallet?.currency || "EUR";
   const [rate, setRate] = useState(1);
+  const [caps, setCaps] = useState<Cap[]>(DEFAULT_CAPS);
   useEffect(() => {
+    // Plafonds depuis platform_settings — configurables dans /web/admin/settings
+    api.get("/caps").then((r) => {
+      const items = (r.data?.caps || []).filter((c: any) => META[c.method]);
+      if (items.length) {
+        setCaps(items.map((c: any) => ({ method: c.method, ...META[c.method], perTx: c.per_tx_eur, daily: c.daily_eur, currency: "EUR" })));
+      }
+    }).catch(() => {});
     if (walletCcy === "EUR") return;
     api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
       .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
@@ -39,7 +57,7 @@ export default function PaymentCaps() {
         </TText>
       </View>
 
-      {CAPS.map((c) => (
+      {caps.map((c) => (
         <View key={c.method} style={styles.row}>
           <View style={styles.icon}>
             <Ionicons name={c.icon} size={22} color={colors.primary.base} />

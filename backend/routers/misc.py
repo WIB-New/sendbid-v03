@@ -250,3 +250,18 @@ async def support_info(user: dict = Depends(get_current_user)):
         "email": _settings.get_str("support_email"),
         "whatsapp": _settings.get_str("support_whatsapp"),
     }
+
+
+@router.get("/caps")
+async def payment_caps(user: dict = Depends(get_current_user)):
+    """Plafonds par moyen de paiement (référence EUR) — configurés dans le
+    dashboard admin (platform_settings), convertis côté app selon la devise wallet."""
+    from services import settings as _settings
+    await _settings.refresh()
+    g = _settings.get
+    return {"caps": [
+        {"method": "card", "per_tx_eur": g("cap_card_per_tx_eur"), "daily_eur": g("cap_card_daily_eur")},
+        {"method": "paypal", "per_tx_eur": g("cap_paypal_per_tx_eur"), "daily_eur": g("cap_paypal_daily_eur")},
+        {"method": "momo", "per_tx_eur": g("cap_momo_per_tx_eur"), "daily_eur": g("cap_momo_daily_eur")},
+        {"method": "cash", "per_tx_eur": g("cap_cash_per_tx_eur"), "daily_eur": g("cap_cash_daily_eur")},
+    ]}

@@ -19,6 +19,11 @@ DEFAULTS: dict[str, float] = {
     "kyc_cap_tier0_eur": 100.0,
     "kyc_cap_tier1_eur": 1_000.0,
     "kyc_cap_tier2_eur": 10_000.0,
+    # Plafonds par moyen de paiement, en équivalent EUR (affichés convertis)
+    "cap_card_per_tx_eur": 500.0, "cap_card_daily_eur": 1_500.0,
+    "cap_paypal_per_tx_eur": 500.0, "cap_paypal_daily_eur": 1_500.0,
+    "cap_momo_per_tx_eur": 1_000.0, "cap_momo_daily_eur": 3_000.0,
+    "cap_cash_per_tx_eur": 2_000.0, "cap_cash_daily_eur": 5_000.0,
 }
 
 _cache: dict[str, float] = dict(DEFAULTS)

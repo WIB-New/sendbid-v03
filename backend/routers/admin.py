@@ -278,6 +278,14 @@ class PlatformSettingsIn(BaseModel):
     support_phone: str | None = None
     support_email: str | None = None
     support_whatsapp: str | None = None
+    cap_card_per_tx_eur: float | None = None
+    cap_card_daily_eur: float | None = None
+    cap_paypal_per_tx_eur: float | None = None
+    cap_paypal_daily_eur: float | None = None
+    cap_momo_per_tx_eur: float | None = None
+    cap_momo_daily_eur: float | None = None
+    cap_cash_per_tx_eur: float | None = None
+    cap_cash_daily_eur: float | None = None
 
 
 @router.get("/settings")

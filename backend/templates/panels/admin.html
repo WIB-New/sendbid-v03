@@ -734,7 +734,7 @@
       </form>
     </div>
     <div class="card" style="margin-top:16px">
-      <div class="card-header"><h2>⚙️ Limites recharge & KYC (EUR)</h2></div>
+      <div class="card-header"><h2>⚙️ Limites recharge, KYC & plafonds par moyen (EUR)</h2></div>
       <form method="post" action="{{ url_prefix }}/admin/settings" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; padding:4px 0">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div><label class="small">Recharge carte min (€)</label><input type="number" step="0.01" name="card_recharge_min_eur" value="{{ platform.card_recharge_min_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
@@ -742,6 +742,14 @@
         <div><label class="small">Plafond KYC Tier 0 (€)</label><input type="number" name="kyc_cap_tier0_eur" value="{{ platform.kyc_cap_tier0_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
         <div><label class="small">Plafond KYC Tier 1 (€)</label><input type="number" name="kyc_cap_tier1_eur" value="{{ platform.kyc_cap_tier1_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
         <div><label class="small">Plafond KYC Tier 2 (€)</label><input type="number" name="kyc_cap_tier2_eur" value="{{ platform.kyc_cap_tier2_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Carte / transaction (€)</label><input type="number" name="cap_card_per_tx_eur" value="{{ platform.cap_card_per_tx_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Carte / jour (€)</label><input type="number" name="cap_card_daily_eur" value="{{ platform.cap_card_daily_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">PayPal / transaction (€)</label><input type="number" name="cap_paypal_per_tx_eur" value="{{ platform.cap_paypal_per_tx_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">PayPal / jour (€)</label><input type="number" name="cap_paypal_daily_eur" value="{{ platform.cap_paypal_daily_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Mobile Money / transaction (€)</label><input type="number" name="cap_momo_per_tx_eur" value="{{ platform.cap_momo_per_tx_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Mobile Money / jour (€)</label><input type="number" name="cap_momo_daily_eur" value="{{ platform.cap_momo_daily_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Espèces / transaction (€)</label><input type="number" name="cap_cash_per_tx_eur" value="{{ platform.cap_cash_per_tx_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Espèces / jour (€)</label><input type="number" name="cap_cash_daily_eur" value="{{ platform.cap_cash_daily_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
         <button type="submit" class="btn" style="grid-column:1/-1">Enregistrer</button>
       </form>
     </div>
