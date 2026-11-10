@@ -209,7 +209,7 @@ export default function Transfers() {
               </div>
 
               <div className="modal-foot">
-                <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
+                <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noopener noreferrer"><FileText size={14} /> Reçu PDF</a>
                 <Link className="btn btn-ghost btn-sm" to="/receive">Suivre <ArrowRight size={13} /></Link>
                 {cancellable(selected) && (
                   <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>

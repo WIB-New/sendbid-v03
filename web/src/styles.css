@@ -455,3 +455,78 @@ input, select, textarea { font-family: inherit; }
   .modal { max-height: 92vh; }
   .modal-amount .v { font-size: 28px; }
 }
+
+/* ── Menu mobile : boutons d'action dans le burger ──────────────────── */
+.nav-links-actions { display: none; }
+
+/* ── Responsive mobile (≤640px) — passe complète ────────────────────── */
+@media (max-width: 640px) {
+  .container { padding: 0 16px; }
+
+  /* Nav */
+  .nav-hide-sm { display: none; }
+  .nav-user-name { display: none; }
+  .nav-inner { height: 58px; }
+  .nav-links { top: 58px; gap: 6px; }
+  .nav-links-actions { display: flex; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; }
+  .nav-links-actions .btn { width: 100%; }
+
+  /* Hero */
+  .hero { padding: 48px 0 56px; }
+  .hero h1 { font-size: 28px; letter-spacing: -0.6px; }
+  .hero p.lead { font-size: 15px; margin-top: 14px; }
+  .hero-cta { flex-direction: column; margin-top: 24px; }
+  .hero-cta .btn { width: 100%; }
+  .hero-stats { gap: 18px; margin-top: 30px; }
+  .hero-stat .v { font-size: 20px; }
+
+  /* Calculette */
+  .fx-card { padding: 18px 16px; }
+  .fx-line { gap: 8px; }
+  .fx-line input { font-size: 15px; padding: 11px 10px; }
+  .fx-ccy-tag { padding: 11px 12px; font-size: 13px; }
+
+  /* CountrySelect → bottom sheet sur mobile */
+  .cs-panel { position: fixed; left: 14px; right: 14px; bottom: 14px; top: auto; min-width: 0; max-width: none; }
+  .cs-list { max-height: 46vh; }
+
+  /* Sections */
+  .section { padding: 46px 0; }
+  .section-title { font-size: 22px; }
+  .section-sub { font-size: 14px; }
+  .card-pad { padding: 18px; }
+  .method-detail { gap: 20px; }
+  .features-grid { gap: 14px; margin-top: 30px; }
+  .how-steps { gap: 24px; margin-top: 34px; }
+
+  /* Tables / listes */
+  .rates-table td, .rates-table th { padding: 10px 8px; font-size: 12.5px; }
+  .rates-table .btn { padding: 6px 10px; font-size: 11.5px; }
+  .trow { padding: 13px 14px; gap: 10px; }
+  .trow .amt .v { font-size: 13.5px; }
+  .trow .pill { font-size: 10.5px; padding: 3px 8px; white-space: nowrap; }
+  .av { width: 36px; height: 36px; font-size: 12.5px; border-radius: 10px; }
+  .txi { width: 34px; height: 34px; border-radius: 10px; }
+
+  /* Filtres → scroll horizontal */
+  .filter-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .filter-tab { white-space: nowrap; flex-shrink: 0; }
+  .methods-tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .method-tab { white-space: nowrap; flex-shrink: 0; }
+
+  /* Modale */
+  .modal { max-height: 94vh; }
+  .modal-head { padding: 18px 18px 14px; }
+  .modal-body { padding: 14px 18px; }
+  .modal-foot { padding: 12px 18px 16px; }
+  .modal-foot .btn { flex: 1 1 auto; justify-content: center; }
+  .modal-amount .v { font-size: 26px; }
+  .code-box { font-size: 23px; letter-spacing: 4px; padding: 16px; }
+
+  /* Grids / divers */
+  .option-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .marquee-item { font-size: 12.5px; }
+  .footer { padding: 34px 0 22px; }
+  .footer-grid { grid-template-columns: 1fr; gap: 22px; }
+  .auth-card { padding: 26px 20px; }
+}

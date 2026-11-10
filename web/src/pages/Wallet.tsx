@@ -41,8 +41,9 @@ export default function Wallet() {
     try {
       const d = await api.post("/payments/checkout/session", { amount: amt, origin_url: window.location.origin });
       const url = d.url || d.checkout_url || d.session_url;
-      if (url) window.location.href = url;
-      else setRechargeErr("URL de paiement introuvable");
+      // Sécurité : n'accepter qu'une redirection HTTPS (Stripe/checkout légitime)
+      if (url && /^https:\/\//i.test(url)) window.location.href = url;
+      else setRechargeErr("URL de paiement invalide ou introuvable");
     } catch (e: any) {
       setRechargeErr(e.message);
     } finally {

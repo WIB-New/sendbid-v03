@@ -92,10 +92,12 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <h1>Le transfert d'argent <em>qui joue pour vous.</em></h1>
+            <h1>Votre famille compte sur vous. <em>Comptez sur nous.</em></h1>
             <p className="lead">
-              Envoyez vers {countries.length || "40"}+ pays : retrait en espèces chez un agent certifié,
-              Mobile Money instantané ou virement bancaire — au taux réel, sans frais cachés.
+              Chaque envoi arrive en quelques minutes, vers {countries.length || "250"}+ pays :
+              retrait en espèces chez un agent certifié, Mobile Money instantané ou virement
+              bancaire. Taux réel, frais transparents — et des agents qui se font concurrence
+              pour vous offrir le meilleur prix.
             </p>
             <div className="hero-cta">
               <Link to="/send" className="btn btn-primary btn-lg"><Send size={18} /> Envoyer de l'argent</Link>
