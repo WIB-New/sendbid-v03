@@ -52,7 +52,7 @@ export default function PaybidLogin() {
     setLoading(true);
     try {
       const { data } = await api.post("/auth/login", { identifier: email.trim(), password });
-      if (data.user?.role !== "agent") {
+      if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
       }
@@ -98,7 +98,7 @@ export default function PaybidLogin() {
         if (!r.success) return;
       }
       const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken });
-      if (data.user?.role !== "agent") {
+      if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
       }
