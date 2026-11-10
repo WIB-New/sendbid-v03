@@ -7,6 +7,7 @@ import {
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
 import CountrySelect from "../components/CountrySelect";
+import Flag from "../components/Flag";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
@@ -293,7 +294,7 @@ export default function Send() {
             {step === 1 && (
               <div className="card card-pad">
                 <h3 className="card-title">Bénéficiaire</h3>
-                <p className="card-sub">Qui reçoit l'argent en {country?.flag} {country?.country_name} ?</p>
+                <p className="card-sub" style={{ display: "flex", alignItems: "center", gap: 7 }}>Qui reçoit l'argent {country ? <>en <Flag code={country.country_code} size={14} /> {country.country_name}</> : ""} ?</p>
                 {!useNewBen && user && bens.length > 0 && (
                   <div style={{ display: "grid", gap: 10 }}>
                     {bens.map((b) => (
@@ -336,7 +337,7 @@ export default function Send() {
               <div className="card card-pad">
                 <h3 className="card-title">Vérification finale</h3>
                 <p className="card-sub">Relisez puis validez avec votre code PIN de transaction</p>
-                <div className="recap-row"><span className="k">Destination</span><span className="v">{country?.flag} {country?.country_name}</span></div>
+                <div className="recap-row"><span className="k">Destination</span><span className="v" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 7 }}>{country && <Flag code={country.country_code} size={15} />} {country?.country_name}</span></div>
                 <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{benForDraft?.full_name || "—"} • {benForDraft?.phone}</span></div>
                 <div className="recap-row"><span className="k">Mode</span><span className="v">{M.label}</span></div>
                 {mode === "momo" && <div className="recap-row"><span className="k">Wallet cible</span><span className="v">{momoOp || "—"} • {momoPhone || ben?.momo_phone || newBen.phone}</span></div>}
@@ -393,7 +394,7 @@ export default function Send() {
               <div className="summary-line"><span className="k"><SendIcon size={14} /> Vous envoyez</span><span className="v">{sendAmt > 0 ? fmtAmount(sendAmt, walletCcy) : "—"}</span></div>
               <div className="summary-line"><span className="k">Taux en direct</span><span className="v">1 {walletCcy} = {rate ? rate.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : "…"} {country?.currency || ""}</span></div>
               <div className="summary-line"><span className="k">Frais (max {feePct}%)</span><span className="v">{sendAmt > 0 ? fmtAmount(fee, walletCcy) : "—"}</span></div>
-              <div className="summary-line"><span className="k">Destination</span><span className="v">{country ? `${country.flag} ${country.country_name}` : "—"}</span></div>
+              <div className="summary-line"><span className="k">Destination</span><span className="v" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 7 }}>{country ? <><Flag code={country.country_code} size={15} /> {country.country_name}</> : "—"}</span></div>
               <div className="summary-line"><span className="k">Réception</span><span className="v">{country ? M.label : "—"}</span></div>
               <div className="summary-line"><span className="k">Délai estimé</span><span className="v">{country ? M.eta : "—"}</span></div>
               <div className="summary-line summary-total"><span className="k">Total à payer</span><span className="v">{sendAmt > 0 ? fmtAmount(total, walletCcy) : "—"}</span></div>

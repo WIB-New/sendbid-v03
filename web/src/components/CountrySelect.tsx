@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search, Check, Globe2 } from "lucide-react";
+import Flag from "./Flag";
 
 export type CountryOption = {
   country_code: string;
@@ -55,7 +56,7 @@ export default function CountrySelect({ value, options, featured = [], onChange,
       className={`cs-item ${value?.country_code === c.country_code ? "sel" : ""}`}
       onClick={() => { onChange(c); setOpen(false); }}
     >
-      <span className="cs-flag">{c.flag || <Globe2 size={16} />}</span>
+      <span className="cs-flag">{c.flag ? <Flag code={c.country_code} size={20} /> : <Globe2 size={16} />}</span>
       <span className="cs-name">{c.country_name}</span>
       <span className="cs-ccy">{c.currency}</span>
       {value?.country_code === c.country_code && <Check size={15} color="var(--green-dark)" />}
@@ -67,7 +68,7 @@ export default function CountrySelect({ value, options, featured = [], onChange,
       <button type="button" className={`cs-btn ${open ? "open" : ""}`} onClick={() => setOpen(!open)}>
         {value ? (
           <>
-            <span className="cs-flag">{value.flag}</span>
+            <span className="cs-flag"><Flag code={value.country_code} size={20} /></span>
             <span className="cs-name">{value.country_name}</span>
             <span className="cs-ccy">{value.currency}</span>
           </>

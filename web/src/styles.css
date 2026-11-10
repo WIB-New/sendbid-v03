@@ -530,3 +530,22 @@ input, select, textarea { font-family: inherit; }
   .footer-grid { grid-template-columns: 1fr; gap: 22px; }
   .auth-card { padding: 26px 20px; }
 }
+
+/* ── Anti-débordement horizontal + finition mobile ──────────────────── */
+html, body { overflow-x: hidden; }
+img { max-width: 100%; }
+
+@media (max-width: 640px) {
+  /* Sélecteur pays dans la calculette : drapeau + devise uniquement */
+  .fx-line .cs { width: auto; min-width: 96px; flex-shrink: 0; }
+  .fx-line .cs .cs-name { display: none; }
+  .fx-line .cs-btn { padding: 11px 10px; justify-content: center; }
+  /* Le texte hero ne doit jamais être coupé */
+  .hero-inner { min-width: 0; }
+  .hero-inner > div { min-width: 0; }
+  .hero h1, .hero p.lead { overflow-wrap: break-word; }
+  /* Ligne récap / montants compacte */
+  .recap-row { font-size: 13.5px; }
+  /* Card ombre plus douce sur mobile */
+  .card { border-radius: 16px; }
+}

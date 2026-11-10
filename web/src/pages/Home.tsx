@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { api, fmtAmount, API_BASE } from "../api";
 import CountrySelect from "../components/CountrySelect";
+import Flag from "../components/Flag";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
@@ -92,7 +93,7 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <h1>Votre famille compte sur vous. <em>Comptez sur nous.</em></h1>
+            <h1>Envoyez de l'argent à votre famille. <em>Comptez sur nous.</em></h1>
             <p className="lead">
               Chaque envoi arrive en quelques minutes, vers {countries.length || "250"}+ pays :
               retrait en espèces chez un agent certifié, Mobile Money instantané ou virement
@@ -142,7 +143,7 @@ export default function Home() {
         <div className="marquee-track">
           {[...corridors.slice(0, 20), ...corridors.slice(0, 20)].map((c, i) => (
             <span key={i} className="marquee-item">
-              {c.flag} {c.country_code} <span className="rate">1 EUR = {Number(c.fx_rate_eur).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {c.currency}</span>
+              <Flag code={c.country_code} size={15} /> {c.country_code} <span className="rate">1 EUR = {Number(c.fx_rate_eur).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {c.currency}</span>
             </span>
           ))}
         </div>
@@ -205,7 +206,7 @@ export default function Home() {
               <tbody>
                 {corridors.slice(0, 8).map((c) => (
                   <tr key={c.country_code}>
-                    <td className="dest">{c.flag} {c.country_name}</td>
+                    <td className="dest"><span className="flex" style={{ gap: 8 }}><Flag code={c.country_code} size={17} /> {c.country_name}</span></td>
                     <td className="muted">{c.currency}</td>
                     <td className="rate-val">{Number(c.fx_rate_eur).toLocaleString("fr-FR", { maximumFractionDigits: 4 })}</td>
                     <td><Link to="/send" className="btn btn-ghost btn-sm">Envoyer <ArrowRight size={13} /></Link></td>
@@ -301,8 +302,8 @@ export default function Home() {
           <div className="card card-pad" style={{ marginTop: 36 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
               {countries.slice(0, 36).map((c) => (
-                <span key={c.country_code} className="pill pill-gray" style={{ fontSize: 13, padding: "6px 12px" }}>
-                  {c.flag} {c.country_name}
+                <span key={c.country_code} className="pill pill-gray" style={{ fontSize: 13, padding: "6px 12px", gap: 7 }}>
+                  <Flag code={c.country_code} size={14} /> {c.country_name}
                 </span>
               ))}
               {countries.length > 36 && <span className="pill pill-green">+{countries.length - 36} autres pays</span>}
