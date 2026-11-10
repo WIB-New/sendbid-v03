@@ -89,6 +89,34 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
         raise HTTPException(status_code=400, detail="Code de retrait incorrect — vérifiez le code affiché par le bénéficiaire.")
+    # Retrait partiel : montant remis < montant à recevoir → statut PARTIALLY_PAID
+    total_due = float(t.get("receive_amount") or 0)
+    paid_before = float(t.get("paid_amount") or 0)
+    remaining = round(total_due - paid_before, 2)
+    partial_amt = payload.amount
+    if partial_amt is not None:
+        if partial_amt <= 0 or partial_amt > remaining:
+            raise HTTPException(status_code=400, detail=f"Montant invalide — reste à retirer : {remaining} {t.get('destination_currency')}")
+        if partial_amt < remaining:
+            # Paiement partiel : trace la remise, le transfert reste retirable
+            payouts = list(t.get("partial_payouts") or [])
+            payouts.append({"amount": partial_amt, "currency": t.get("destination_currency"),
+                            "agent_id": agent["id"], "at": iso(now_utc())})
+            upd = await db.transfers.update_one(
+                {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "PARTIALLY_PAID"]}},
+                {"$set": {"status": "PARTIALLY_PAID", "paid_amount": round(paid_before + partial_amt, 2),
+                          "remaining_amount": round(remaining - partial_amt, 2),
+                          "partial_payouts": payouts, "updated_at": iso(now_utc())}},
+            )
+            if not upd.modified_count:
+                raise HTTPException(status_code=409, detail="Transfert déjà complété")
+            from routers.agent_float import debit_agent_float_for_transfer
+            ok, msg = await debit_agent_float_for_transfer(agent["id"], {**t, "receive_amount": partial_amt})
+            if not ok:
+                raise HTTPException(status_code=409, detail=msg)
+            await create_notification(t["user_id"], "Retrait partiel effectué",
+                f"{partial_amt} {t.get('destination_currency')} remis — il reste {round(remaining - partial_amt, 2)} à retirer.")
+            return {"ok": True, "status": "PARTIALLY_PAID", "paid": partial_amt, "remaining": round(remaining - partial_amt, 2)}
     # Passage COMPLETED ATOMIQUE : la condition status empêche un double paiement
     # si deux appels concurrents arrivent (seul le premier passe).
     upd = await db.transfers.find_one_and_update(

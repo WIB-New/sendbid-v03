@@ -280,3 +280,29 @@ async def beneficiary_prefill(payload: BeneficiaryPrefillIn):
                 "country": b.get("country"),
             }
     return {"found": False}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SSO / social login — scaffold honnête.
+# Endpoints prêts mais renvoient 503 tant que les identifiants OAuth ne sont
+# pas configurés dans les variables d'environnement (pas de faux bouton actif).
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/oauth/status")
+async def oauth_status():
+    import os
+    return {
+        "google": bool(os.getenv("GOOGLE_CLIENT_ID")),
+        "apple": bool(os.getenv("APPLE_CLIENT_ID")),
+    }
+
+
+@router.post("/oauth/{provider}")
+async def oauth_login(provider: str, body: dict):
+    import os
+    if provider not in {"google", "apple"}:
+        raise HTTPException(400, "Provider inconnu")
+    env_key = "GOOGLE_CLIENT_ID" if provider == "google" else "APPLE_CLIENT_ID"
+    if not os.getenv(env_key):
+        raise HTTPException(503, f"Connexion {provider.capitalize()} non configurée côté serveur")
+    # Vérification du id_token côté provider — implémentée quand les clés sont posées.
+    raise HTTPException(501, "SSO en cours d'intégration — utilisez email + PIN pour l'instant")

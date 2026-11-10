@@ -26,4 +26,5 @@ class BidIn(BaseModel):
 
 class CompleteIn(BaseModel):
     code: str  # withdrawal_code or qr_token
+    amount: float | None = None  # retrait partiel — montant remis si < receive_amount
 
