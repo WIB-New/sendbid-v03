@@ -143,6 +143,17 @@ async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user))
     await require_transaction_auth(user["id"], payload.get("pin"), payload.get("transaction_token"))
 
     # Crédit du wallet client + log de transaction
+    # Agent d'agence : l'e-money vient du wallet CENTRAL partagé (atomic).
+    # Indépendant : il fournit depuis son propre wallet.
+    is_agency = bool(agent.get("parent_agent_id"))
+    if is_agency:
+        from routers.agency_wallet import agency_root_id, central_debit
+        ccy = agent.get("float_currency") or agent.get("currency") or wallet.get("currency", "XOF")
+        ok_c, bal_c = await central_debit(agency_root_id(agent), ccy, amount,
+            f"Encaissement client {profile_id}", actor_agent_id=agent["id"])
+        if not ok_c:
+            raise HTTPException(status_code=400,
+                detail=f"Wallet central agence insuffisant ({bal_c:.0f} {ccy}) — réapprovisionnement requis.")
     await db.wallets.update_one(
         {"id": wallet["id"]}, {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}}
     )
@@ -223,6 +234,10 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
         reason=f"Décaissement code {code}",
         ref_transfer_id=tx["id"], balance_after=fupd.get("balance"),
     )
+    if agent.get("parent_agent_id"):
+        from routers.agency_wallet import agency_root_id, central_credit
+        await central_credit(agency_root_id(agent), currency, amount,
+            f"Décaissement code {code}", actor_agent_id=agent["id"], ref_id=tx["id"])
     # Notifier l'expéditeur que la remise est faite (best-effort)
     try:
         await create_notification(
@@ -321,3 +336,36 @@ async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
         "floats": [clean_doc(f) for f in floats],
         "movements": [enrich_movement(clean_doc(m)) for m in movements],
     }
+
+
+# ────────────────────────────────────────────────────────────────────
+# Wallet Central Agence — monitoring + réapprovisionnement (responsable)
+# ────────────────────────────────────────────────────────────────────
+@router.get("/agency/central")
+async def agency_central(user=Depends(get_current_user)):
+    """Solde + mouvements du wallet central partagé (responsable + contrôleur)."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") not in MONITOR_TYPES:
+        raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
+    from routers.agency_wallet import agency_root_id, get_or_create_central
+    root = agency_root_id(agent)
+    wallets = await db.agency_wallets.find({"agency_id": root}, {"_id": 0}).to_list(20)
+    movements = await db.agency_wallet_movements.find({"agency_id": root}, {"_id": 0}).sort("created_at", -1).to_list(50)
+    return {"wallets": wallets, "movements": movements}
+
+
+@router.post("/agency/central/fund")
+async def agency_central_fund(payload: Dict[str, Any], user=Depends(get_current_user)):
+    """Réapprovisionnement du central — le responsable déclare les fonds reçus
+    (versement plateforme / apport espèces). Montant > 0."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") != "super_agent":
+        raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
+    amount = float(payload.get("amount") or 0)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    currency = (payload.get("currency") or agent.get("float_currency") or agent.get("currency") or "XOF").upper()
+    from routers.agency_wallet import agency_root_id, central_credit
+    bal = await central_credit(agency_root_id(agent), currency, amount,
+        payload.get("reason") or "Réapprovisionnement déclaré", actor_agent_id=agent["id"])
+    return {"ok": True, "balance": bal, "currency": currency}
