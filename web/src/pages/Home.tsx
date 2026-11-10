@@ -6,7 +6,7 @@ import {
   FileText, Store, TrendingDown, LockKeyhole, Headset, CheckCircle2,
   Download, Clock3, HandCoins,
 } from "lucide-react";
-import { api, fmtAmount, SITE_BASE } from "../api";
+import { api, fmtAmount, API_BASE } from "../api";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
@@ -297,7 +297,7 @@ export default function Home() {
                 scan QR, biométrie, notifications instantanées.
               </p>
               <div className="flex mt">
-                <a href={`${SITE_BASE}/web/download`} className="btn btn-primary">Télécharger l'app</a>
+                <a href={`${API_BASE}/web/download`} className="btn btn-primary">Télécharger l'app</a>
                 <Link to="/agent" className="btn btn-outline">Devenir agent</Link>
               </div>
             </div>

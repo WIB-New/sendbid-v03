@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Briefcase, Smartphone, Tag, HandCoins, Store, Footprints, Building2, Download, ArrowRight } from "lucide-react";
-import { SITE_BASE } from "../api";
+import { API_BASE } from "../api";
 
 export default function Agent() {
   return (
@@ -14,8 +14,8 @@ export default function Agent() {
               remettez l'argent aux bénéficiaires et gagnez des commissions sur chaque opération.
             </p>
             <div className="hero-cta">
-              <a href={`${SITE_BASE}/web/paybid`} className="btn btn-primary btn-lg">Découvrir PAYBID</a>
-              <a href={`${SITE_BASE}/web/download/paybid`} className="btn btn-outline btn-lg"><Smartphone size={16} /> Télécharger l'app agent</a>
+              <a href={`${API_BASE}/web/paybid`} className="btn btn-primary btn-lg">Découvrir PAYBID</a>
+              <a href={`${API_BASE}/web/download/paybid`} className="btn btn-outline btn-lg"><Smartphone size={16} /> Télécharger l'app agent</a>
             </div>
           </div>
           <div className="fx-card">
@@ -24,7 +24,7 @@ export default function Agent() {
             <div className="recap-row"><span className="k">Paiement</span><span className="v">Float crédité instantanément</span></div>
             <div className="recap-row"><span className="k">Guichet ou mobile</span><span className="v">Les deux possibles</span></div>
             <div className="recap-row"><span className="k">Supervision</span><span className="v">Dashboard temps réel</span></div>
-            <a href={`${SITE_BASE}/web/download/paybid`} className="btn btn-primary btn-block mt">Commencer <ArrowRight size={14} /></a>
+            <a href={`${API_BASE}/web/download/paybid`} className="btn btn-primary btn-block mt">Commencer <ArrowRight size={14} /></a>
           </div>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { SITE_BASE } from "../api";
+import { API_BASE } from "../api";
 
 export default function Footer() {
   return (
@@ -31,10 +31,10 @@ export default function Footer() {
           </div>
           <div>
             <h5>Support</h5>
-            <a href={`${SITE_BASE}/web/faq`}>FAQ</a>
-            <a href={`${SITE_BASE}/web/pricing`}>Tarifs</a>
-            <a href={`${SITE_BASE}/web/about`}>À propos</a>
-            <a href={`${SITE_BASE}/web/download`}>Télécharger l'app</a>
+            <a href={`${API_BASE}/web/faq`}>FAQ</a>
+            <a href={`${API_BASE}/web/pricing`}>Tarifs</a>
+            <a href={`${API_BASE}/web/about`}>À propos</a>
+            <a href={`${API_BASE}/web/download`}>Télécharger l'app</a>
           </div>
         </div>
         <div className="footer-bottom">
