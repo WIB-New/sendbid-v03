@@ -16,6 +16,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { PinGate } from "../../../src/components/PinGate";
+import ResultModal from "../../../src/components/ResultModal";
 import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -145,15 +146,20 @@ export default function PaybidAgencyCashin() {
         </View>
 
         {done ? (
-          <View style={[styles.formCard, { alignItems: "center" }]}>
-            <Ionicons name="checkmark-circle" size={56} color={paybidColors.status.success} />
-            <TText variant="subtitle" weight="extraBold" style={{ marginTop: 10 }}>Encaissement confirmé</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
-              {formatMoney(intent?.amount || 0)} {intent?.currency} — validé par {done}.{"\n"}Espèces ajoutées à votre caisse.
-            </TText>
-            <Button title="Nouvel encaissement" onPress={reset} style={{ marginTop: 16 }} />
-            <Button title="Retour" variant="ghost" onPress={() => router.back()} style={{ marginTop: 8 }} />
-          </View>
+          <ResultModal
+            visible
+            type="success"
+            title="Encaissement confirmé"
+            message={`Validé par ${done} — espèces ajoutées à votre caisse.`}
+            details={[
+              { label: "Montant", value: `${formatMoney(intent?.amount || 0)} ${intent?.currency}` },
+              { label: "Client", value: done },
+            ]}
+            primaryAction={{ label: "Nouvel encaissement", onPress: reset }}
+            secondaryAction={{ label: "Retour", onPress: () => router.back() }}
+            onClose={reset}
+            colors={paybidColors}
+          />
         ) : intent && validatedBy ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
             <Ionicons name="person-circle" size={52} color={paybidColors.primary.base} />

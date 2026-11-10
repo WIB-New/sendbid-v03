@@ -13,6 +13,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
+import ResultModal from "../../src/components/ResultModal";
 import { Input } from "../../src/components/Input";
 import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
@@ -83,14 +84,19 @@ export default function CashinAgentScreen() {
       </View>
 
       {sent ? (
-        <View style={styles.centerBox}>
-          <Ionicons name="checkmark-circle" size={64} color={colors.status.success} />
-          <TText variant="title" weight="extraBold" style={{ marginTop: 14 }}>Validation envoyée</TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8, maxWidth: 300 }}>
-            L'agent reçoit une notification pour finaliser — votre wallet sera crédité dès sa confirmation.
-          </TText>
-          <Button title="Terminer" onPress={() => router.back()} style={{ marginTop: 24 }} />
-        </View>
+        <ResultModal
+          visible
+          type="success"
+          title="Validation envoyée"
+          message="L'agent reçoit une notification pour finaliser — votre wallet sera crédité dès sa confirmation."
+          details={resolved ? [
+            { label: "Montant", value: `${formatMoney(resolved.amount)} ${resolved.currency}` },
+            { label: "Agent", value: resolved.agent_name || "—" },
+          ] : undefined}
+          primaryAction={{ label: "Terminer", onPress: () => router.back() }}
+          onClose={() => router.back()}
+          colors={colors}
+        />
       ) : resolved ? (
         <View style={[styles.centerBox, { justifyContent: "flex-start", paddingTop: 24 }]}>
           <View style={styles.recapCard}>
