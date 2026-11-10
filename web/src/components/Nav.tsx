@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { UserRound } from "lucide-react";
 
 export default function Nav() {
   const { user, logout } = useAuth();
@@ -34,7 +35,7 @@ export default function Nav() {
           {user ? (
             <>
               <NavLink to="/profile" className="btn btn-outline btn-sm" style={{ borderRadius: 999 }}>
-                👤 {user.full_name?.split(" ")[0]}
+                <UserRound size={14} /> {user.full_name?.split(" ")[0]}
               </NavLink>
               <button className="btn btn-primary btn-sm" onClick={() => { logout(); nav("/"); }}>
                 Déconnexion

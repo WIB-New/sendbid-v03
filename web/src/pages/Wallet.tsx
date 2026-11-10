@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, fmtAmount, fmtDate } from "../api";
+import { CreditCard, Receipt } from "lucide-react";
 
 const TX_LABEL: Record<string, string> = {
   credit: "Crédit", debit: "Débit", recharge: "Recharge", transfer: "Transfert",
@@ -61,7 +62,7 @@ export default function Wallet() {
               </div>
               {/* Recharge */}
               <div className="card card-pad">
-                <h3 className="card-title">💳 Recharger</h3>
+                <h3 className="card-title flex"><CreditCard size={18} style={{marginRight:8}} /> Recharger</h3>
                 <p className="card-sub">Par carte bancaire (Stripe sécurisé)</p>
                 {rechargeErr && <div className="alert alert-error">{rechargeErr}</div>}
                 <div className="field">
@@ -80,7 +81,7 @@ export default function Wallet() {
               <h3 className="card-title">Dernières opérations</h3>
               <p className="card-sub">30 derniers mouvements du wallet</p>
               {txs.length === 0 ? (
-                <div className="empty"><div className="ei">🧾</div>Aucune opération pour le moment.</div>
+                <div className="empty"><Receipt size={40} style={{margin:"0 auto 12px"}} />Aucune opération pour le moment.</div>
               ) : (
                 <table className="table">
                   <thead><tr><th>Opération</th><th>Montant</th><th>Date</th></tr></thead>

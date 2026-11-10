@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Search, Inbox, Banknote, Hash, Store, HandCoins, MailOpen } from "lucide-react";
 import { api, fmtAmount, fmtDate } from "../api";
 import { useAuth } from "../auth";
 
@@ -56,7 +57,7 @@ export default function Receive() {
 
         {/* Suivi par référence */}
         <div className="card card-pad mt-lg">
-          <h3 className="card-title">🔍 Suivre un transfert</h3>
+          <h3 className="card-title flex"><Search size={18} style={{marginRight:8}} /> Suivre un transfert</h3>
           <p className="card-sub">Saisissez la référence du transfert (communiquée par l'expéditeur)</p>
           <div className="flex">
             <input value={trackId} onChange={(e) => setTrackId(e.target.value)} placeholder="Référence du transfert" style={{ flex: 1, padding: 12, borderRadius: 12, border: "1.5px solid var(--border)", fontSize: 15 }} onKeyDown={(e) => e.key === "Enter" && track()} />
@@ -82,10 +83,10 @@ export default function Receive() {
         {/* Transferts pour moi */}
         {user && (
           <div className="card card-pad">
-            <h3 className="card-title">📥 Transferts qui me sont destinés</h3>
+            <h3 className="card-title flex"><Inbox size={18} style={{marginRight:8}} /> Transferts qui me sont destinés</h3>
             <p className="card-sub">Argent envoyé vers votre numéro</p>
             {forMe.length === 0 ? (
-              <div className="empty"><div className="ei">📭</div>Aucun transfert en attente pour vous.</div>
+              <div className="empty"><MailOpen size={40} style={{margin:"0 auto 12px"}} />Aucun transfert en attente pour vous.</div>
             ) : (
               <table className="table">
                 <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead>
@@ -97,20 +98,20 @@ export default function Receive() {
 
         {/* Comment retirer */}
         <div className="card card-pad">
-          <h3 className="card-title">💵 Comment retirer mon argent en espèces ?</h3>
+          <h3 className="card-title flex"><Banknote size={18} style={{marginRight:8}} /> Comment retirer mon argent en espèces ?</h3>
           <div className="features-grid" style={{ marginTop: 18 }}>
             <div className="feature" style={{ boxShadow: "none", border: "1.5px solid var(--border)" }}>
-              <div className="fi" style={{ background: "var(--blue-soft)" }}>🔢</div>
+              <div className="fi" style={{ background: "var(--blue-soft)" }}><Hash size={22} color="var(--blue)" /></div>
               <h4>1. Recevez le code</h4>
               <p>L'expéditeur ou l'app vous communique un code de retrait unique dès qu'un agent accepte.</p>
             </div>
             <div className="feature" style={{ boxShadow: "none", border: "1.5px solid var(--border)" }}>
-              <div className="fi" style={{ background: "var(--green-soft)" }}>🏪</div>
+              <div className="fi" style={{ background: "var(--green-soft)" }}><Store size={22} color="var(--green-dark)" /></div>
               <h4>2. Rendez-vous chez l'agent</h4>
               <p>Agence PAYBID la plus proche — présentez votre pièce d'identité et le code.</p>
             </div>
             <div className="feature" style={{ boxShadow: "none", border: "1.5px solid var(--border)" }}>
-              <div className="fi" style={{ background: "#fef3c7" }}>💰</div>
+              <div className="fi" style={{ background: "#fef3c7" }}><HandCoins size={22} color="var(--gold)" /></div>
               <h4>3. Recevez vos espèces</h4>
               <p>L'agent valide le code et vous remet le montant exact — reçu disponible dans l'app.</p>
             </div>

@@ -1,4 +1,5 @@
 import { useAuth } from "../auth";
+import { ShieldCheck, Trophy, Mail, Smartphone, Gem, Lock, Download } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const KYC: Record<number, { label: string; pill: string }> = {
@@ -30,8 +31,8 @@ export default function Profile() {
               <div style={{ fontSize: 22, fontWeight: 900 }}>{user.full_name}</div>
               <div className="mono" style={{ fontSize: 13, opacity: 0.9 }}>@{user.profile_id}</div>
               <div className="flex mt" style={{ gap: 8 }}>
-                <span className="pill" style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}>🛡️ KYC {kyc.label}</span>
-                <span className="pill" style={{ background: "rgba(0,0,0,0.22)", color: "#fff" }}>🏆 {user.loyalty_level || "Bronze"}</span>
+                <span className="pill" style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}><ShieldCheck size={12} style={{marginRight:4}} /> KYC {kyc.label}</span>
+                <span className="pill" style={{ background: "rgba(0,0,0,0.22)", color: "#fff" }}><Trophy size={12} style={{marginRight:4}} /> {user.loyalty_level || "Bronze"}</span>
               </div>
             </div>
           </div>
@@ -42,19 +43,19 @@ export default function Profile() {
           <h3 className="card-title">Coordonnées</h3>
           <p className="card-sub">Statut de vérification de vos contacts</p>
           <div className="recap-row">
-            <span className="k">✉️ Email</span>
+            <span className="k flex"><Mail size={14} style={{marginRight:6}} /> Email</span>
             <span className="v flex">{user.email} {user.email_verified ? <span className="pill pill-green">Vérifié</span> : <span className="pill pill-amber">À vérifier</span>}</span>
           </div>
           <div className="recap-row">
-            <span className="k">📱 Téléphone</span>
+            <span className="k flex"><Smartphone size={14} style={{marginRight:6}} /> Téléphone</span>
             <span className="v flex">{user.phone} {user.phone_verified ? <span className="pill pill-green">Vérifié</span> : <span className="pill pill-amber">À vérifier</span>}</span>
           </div>
           <div className="recap-row">
-            <span className="k">💎 Points fidélité</span>
+            <span className="k flex"><Gem size={14} style={{marginRight:6}} /> Points fidélité</span>
             <span className="v">{user.loyalty_points ?? 0} pts</span>
           </div>
           <div className="recap-row">
-            <span className="k">🔐 PIN transactionnel</span>
+            <span className="k flex"><Lock size={14} style={{marginRight:6}} /> PIN transactionnel</span>
             <span className="v">{user.has_pin ? <span className="pill pill-green">Configuré</span> : <span className="pill pill-amber">À créer dans l'app</span>}</span>
           </div>
         </div>
@@ -64,7 +65,7 @@ export default function Profile() {
           <h3 className="card-title">Application mobile</h3>
           <p className="card-sub">Gérez votre PIN, la biométrie, KYC et les notifications depuis l'app.</p>
           <div className="flex">
-            <a href="/web/download" className="btn btn-primary btn-sm">📱 Télécharger l'app</a>
+            <a href="/web/download" className="btn btn-primary btn-sm"><Download size={14} /> Télécharger l'app</a>
             <button className="btn btn-danger btn-sm" onClick={() => { logout(); nav("/"); }}>Déconnexion</button>
           </div>
         </div>

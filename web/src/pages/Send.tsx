@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { Banknote, Smartphone, Landmark, CheckCircle2, Lock } from "lucide-react";
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
 
@@ -9,10 +10,10 @@ type Corridor = {
 };
 type Ben = { id: string; full_name: string; phone: string; country?: string; city?: string; momo_operator?: string; momo_phone?: string };
 
-const MODES: Record<string, { label: string; icon: string; sub: string }> = {
-  cash: { label: "Remise en espèces", icon: "💵", sub: "Retrait chez un agent PAYBID" },
-  momo: { label: "Mobile Money", icon: "📱", sub: "Crédit instantané du wallet" },
-  bank: { label: "Virement bancaire", icon: "🏦", sub: "Sur le compte du bénéficiaire" },
+const MODES: Record<string, { label: string; icon: any; sub: string }> = {
+  cash: { label: "Remise en espèces", icon: Banknote, sub: "Retrait chez un agent PAYBID" },
+  momo: { label: "Mobile Money", icon: Smartphone, sub: "Crédit instantané du wallet" },
+  bank: { label: "Virement bancaire", icon: Landmark, sub: "Sur le compte du bénéficiaire" },
 };
 
 const STEPS = ["Destination", "Bénéficiaire", "Montant", "Validation"];
@@ -162,7 +163,7 @@ export default function Send() {
     return (
       <div className="page"><div className="container" style={{ maxWidth: 640 }}>
         <div className="card card-pad" style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 56 }}>✅</div>
+          <CheckCircle2 size={56} color="var(--green)" />
           <h2 style={{ fontSize: 24, fontWeight: 900, marginTop: 8 }}>Transfert créé !</h2>
           <p className="muted mt">
             {confirmed.delivery_mode === "cash"
@@ -269,13 +270,16 @@ export default function Send() {
             </div>
             <div className="field"><label>Mode de remise</label></div>
             <div className="option-grid">
-              {modes.map((m) => (
-                <div key={m} className={`option-tile ${mode === m ? "selected" : ""}`} onClick={() => setMode(m)}>
-                  <div className="flag">{MODES[m].icon}</div>
-                  <div className="ot-title">{MODES[m].label}</div>
-                  <div className="ot-sub">{MODES[m].sub}</div>
-                </div>
-              ))}
+              {modes.map((m) => {
+                const Icon = MODES[m].icon;
+                return (
+                  <div key={m} className={`option-tile ${mode === m ? "selected" : ""}`} onClick={() => setMode(m)}>
+                    <div className="flag"><Icon size={26} color={mode === m ? "var(--green-dark)" : "var(--muted)"} /></div>
+                    <div className="ot-title">{MODES[m].label}</div>
+                    <div className="ot-sub">{MODES[m].sub}</div>
+                  </div>
+                );
+              })}
             </div>
             {mode === "momo" && (
               <div className="form-row mt">
@@ -315,7 +319,7 @@ export default function Send() {
             {insufficient && <div className="alert alert-warn mt">Solde insuffisant — <a href="/wallet" style={{ fontWeight: 800 }}>rechargez votre wallet</a> puis revenez confirmer.</div>}
             {!user ? (
               <div className="mt" style={{ background: "var(--blue-soft)", borderRadius: "var(--radius)", padding: 22, textAlign: "center" }}>
-                <div style={{ fontSize: 30 }}>🔐</div>
+                <Lock size={30} color="#1e40af" />
                 <h4 style={{ fontWeight: 800, marginTop: 6 }}>Connectez-vous pour confirmer</h4>
                 <p className="small" style={{ color: "#1e40af", marginTop: 6, lineHeight: 1.6 }}>
                   Votre transfert est prêt et conservé — connectez-vous ou créez un compte

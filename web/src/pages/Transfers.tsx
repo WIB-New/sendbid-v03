@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AlertTriangle, MailOpen, FileText } from "lucide-react";
 import { api, fmtAmount, fmtDate } from "../api";
 
 const STATUS: Record<string, { label: string; pill: string }> = {
@@ -58,9 +59,9 @@ export default function Transfers() {
 
         <div className="card card-pad mt-lg">
           {loading ? <div className="spinner" /> : err ? (
-            <div className="empty"><div className="ei">⚠️</div>{err}<div className="mt"><button className="btn btn-primary btn-sm" onClick={load}>Réessayer</button></div></div>
+            <div className="empty"><AlertTriangle size={40} color="var(--gold)" style={{margin:"0 auto 12px"}} />{err}<div className="mt"><button className="btn btn-primary btn-sm" onClick={load}>Réessayer</button></div></div>
           ) : items.length === 0 ? (
-            <div className="empty"><div className="ei">📭</div>Aucun transfert pour le moment.<div className="mt"><a href="/send" className="btn btn-primary btn-sm">Faire un premier envoi</a></div></div>
+            <div className="empty"><MailOpen size={40} style={{margin:"0 auto 12px"}} />Aucun transfert pour le moment.<div className="mt"><a href="/send" className="btn btn-primary btn-sm">Faire un premier envoi</a></div></div>
           ) : (
             <table className="table">
               <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Statut</th><th>Date</th><th></th></tr></thead>
@@ -96,7 +97,7 @@ export default function Transfers() {
               <div className="mt"><p className="small muted" style={{ textAlign: "center" }}>Code de retrait à communiquer au bénéficiaire :</p><div className="code-box">{selected.withdrawal_code}</div></div>
             )}
             <div className="flex mt">
-              <a className="btn btn-ghost btn-sm" href={`/api/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer">📄 Reçu PDF</a>
+              <a className="btn btn-ghost btn-sm" href={`/api/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
               {cancellable(selected) && (
                 <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>
                   {cancelling ? "Annulation…" : "Annuler + remboursement"}
