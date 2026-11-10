@@ -84,6 +84,15 @@ export default function Transfers() {
   useEffect(() => setPage(1), [filter]);
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  // Fermer la modale avec Échap
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSelected(null); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [selected]);
+
   const cancel = async (t: any) => {
     if (!confirm("Annuler ce transfert ? Le montant sera remboursé sur votre wallet.")) return;
     setCancelling(true);
@@ -138,7 +147,7 @@ export default function Transfers() {
               const name = t.beneficiary?.full_name || "Bénéficiaire";
               const c = avColor(name);
               return (
-                <div key={t.id} className="trow" onClick={() => setSelected(selected?.id === t.id ? null : t)}>
+                <div key={t.id} className="trow" onClick={() => setSelected(t)}>
                   <div className="av" style={{ background: c.bg, color: c.fg }}>{initials(name)}</div>
                   <div className="meta">
                     <div className="n">{name}</div>
@@ -157,40 +166,57 @@ export default function Transfers() {
           <Pager page={page} total={filtered.length} onPage={setPage} />
         </div>
 
-        {/* Détail */}
+        {/* Détail — modale style Wise */}
         {selected && (
-          <div className="card card-pad">
-            <div className="flex-between">
-              <h3 className="card-title">Détail du transfert</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelected(null)}><X size={15} /></button>
-            </div>
-
-            {/* Timeline de progression */}
-            <div className="tline">
-              {TIMELINE.map((s) => (
-                <div key={s.key} className={`tstep ${s.match(selected) ? "done" : ""}`}>
-                  {s.label}
+          <div className="modal-backdrop" onClick={() => setSelected(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-head">
+                <div>
+                  <h3 style={{ fontSize: 18, fontWeight: 900 }}>Détail du transfert</h3>
+                  <div className="small muted mono" style={{ fontSize: 11.5, marginTop: 3 }}>{selected.id}</div>
                 </div>
-              ))}
-            </div>
+                <div className="flex" style={{ gap: 8 }}>
+                  <span className={`pill ${st(selected.status).pill}`}>{st(selected.status).label}</span>
+                  <button className="modal-close" onClick={() => setSelected(null)} aria-label="Fermer"><X size={17} /></button>
+                </div>
+              </div>
 
-            <div className="recap-row"><span className="k">Statut</span><span className="v"><span className={`pill ${st(selected.status).pill}`}>{st(selected.status).label}</span></span></div>
-            <div className="recap-row"><span className="k">Référence</span><span className="v mono" style={{ fontSize: 12 }}>{selected.id}</span></div>
-            <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{selected.beneficiary?.full_name} {selected.beneficiary?.phone ? `• ${selected.beneficiary.phone}` : ""}</span></div>
-            <div className="recap-row"><span className="k">Envoyé</span><span className="v">{fmtAmount(selected.send_amount, selected.send_currency)}</span></div>
-            <div className="recap-row"><span className="k">Reçu</span><span className="v">{fmtAmount(selected.receive_amount, selected.destination_currency)}</span></div>
-            <div className="recap-row"><span className="k">Mode</span><span className="v">{MODE_META[selected.delivery_mode]?.label || selected.delivery_mode || "—"}</span></div>
-            {selected.status === "READY_FOR_PICKUP" && selected.withdrawal_code && (
-              <div className="mt"><p className="small muted" style={{ textAlign: "center" }}>Code de retrait à communiquer au bénéficiaire :</p><div className="code-box">{selected.withdrawal_code}</div></div>
-            )}
-            <div className="flex mt">
-              <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
-              <Link className="btn btn-ghost btn-sm" to="/receive">Suivre <ArrowRight size={13} /></Link>
-              {cancellable(selected) && (
-                <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>
-                  {cancelling ? "Annulation…" : "Annuler + remboursement"}
-                </button>
-              )}
+              <div className="modal-body">
+                {/* Montant principal */}
+                <div className="modal-amount">
+                  <div className="small muted">Le bénéficiaire reçoit</div>
+                  <div className="v">{fmtAmount(selected.receive_amount, selected.destination_currency)}</div>
+                  <div className="small muted">envoyé {fmtAmount(selected.send_amount, selected.send_currency)}</div>
+                </div>
+
+                {/* Timeline de progression */}
+                <div className="tline">
+                  {TIMELINE.map((s) => (
+                    <div key={s.key} className={`tstep ${s.match(selected) ? "done" : ""}`}>
+                      {s.label}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{selected.beneficiary?.full_name} {selected.beneficiary?.phone ? `• ${selected.beneficiary.phone}` : ""}</span></div>
+                <div className="recap-row"><span className="k">Destination</span><span className="v">{selected.destination_country_name || selected.destination_country}</span></div>
+                <div className="recap-row"><span className="k">Mode</span><span className="v">{MODE_META[selected.delivery_mode]?.label || selected.delivery_mode || "—"}</span></div>
+                <div className="recap-row"><span className="k">Date</span><span className="v">{fmtDate(selected.created_at)}</span></div>
+
+                {selected.status === "READY_FOR_PICKUP" && selected.withdrawal_code && (
+                  <div className="mt"><p className="small muted" style={{ textAlign: "center" }}>Code de retrait à communiquer au bénéficiaire :</p><div className="code-box">{selected.withdrawal_code}</div></div>
+                )}
+              </div>
+
+              <div className="modal-foot">
+                <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
+                <Link className="btn btn-ghost btn-sm" to="/receive">Suivre <ArrowRight size={13} /></Link>
+                {cancellable(selected) && (
+                  <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>
+                    {cancelling ? "Annulation…" : "Annuler + remboursement"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -406,3 +406,52 @@ input, select, textarea { font-family: inherit; }
 .pg-dots { color: var(--muted-2); font-size: 13px; padding: 0 2px; }
 .cs-more { display: block; width: 100%; padding: 11px; border: none; border-top: 1px solid var(--border); background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--green-dark); }
 .cs-more:hover { background: var(--green-soft); }
+
+/* ── Modale détail (style Wise/Remitly) ─────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(10, 26, 51, 0.55);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; animation: fadeIn .18s ease;
+}
+.modal {
+  width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  animation: slideUp .22s cubic-bezier(.2,.9,.3,1.2);
+}
+.modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 22px 24px 16px; border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: #fff; border-radius: var(--radius-lg) var(--radius-lg) 0 0; z-index: 2;
+}
+.modal-body { padding: 18px 24px; }
+.modal-foot {
+  display: flex; gap: 10px; flex-wrap: wrap; padding: 14px 24px 20px;
+  border-top: 1px solid var(--border);
+  position: sticky; bottom: 0; background: #fff; border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.modal-close {
+  width: 34px; height: 34px; border-radius: 10px; border: none;
+  background: var(--bg); color: var(--muted); display: grid; place-items: center;
+}
+.modal-close:hover { background: var(--red-soft); color: var(--red); }
+.modal-amount { text-align: center; padding: 10px 0 18px; }
+.modal-amount .v { font-size: 34px; font-weight: 900; color: var(--navy); letter-spacing: -0.5px; margin: 4px 0; }
+
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+
+/* Micro-interactions modernes */
+.trow { animation: rowIn .25s ease backwards; }
+.trow:nth-child(1) { animation-delay: .02s; } .trow:nth-child(2) { animation-delay: .04s; }
+.trow:nth-child(3) { animation-delay: .06s; } .trow:nth-child(4) { animation-delay: .08s; }
+.trow:nth-child(5) { animation-delay: .1s; } .trow:nth-child(n+6) { animation-delay: .12s; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(6px); } }
+.card { transition: box-shadow .2s; }
+.filter-tab, .amt-chip, .pg-btn, .method-tab { transition: all .15s; }
+
+@media (max-width: 560px) {
+  .modal { max-height: 92vh; }
+  .modal-amount .v { font-size: 28px; }
+}
