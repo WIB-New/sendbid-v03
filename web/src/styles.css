@@ -71,7 +71,8 @@ input, select, textarea { font-family: inherit; }
   transition: background 0.15s;
 }
 .nav-burger:hover, .nav-burger.open { background: rgba(255, 255, 255, 0.1); }
-.nav-link-icon, .nav-link-chev, .nav-menu-cta { display: none; }
+.nav-link-icon, .nav-link-chev, .nav-app-link { display: none; }
+.nav .nav-menu-cta { display: none; }
 
 /* ── Boutons ────────────────────────────────────────────────────────── */
 .btn {
@@ -341,7 +342,8 @@ input, select, textarea { font-family: inherit; }
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
   .nav-links-actions .btn { flex: 1; min-width: 120px; }
-  .nav-menu-cta { display: inline-flex; margin-top: 10px; }
+  .nav .nav-menu-cta { display: inline-flex; margin-top: 10px; }
+  .nav-app-dl { display: none; }
   .form-row { grid-template-columns: 1fr; }
 }
 

@@ -3,8 +3,9 @@ import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import {
   UserRound, Menu, X, Send, ArrowDownToLine, History, Wallet,
-  Store, LogOut, LogIn, ChevronRight,
+  Store, ChevronRight, Smartphone,
 } from "lucide-react";
+import { API_BASE } from "../api";
 
 export default function Nav() {
   const { user, logout } = useAuth();
@@ -13,11 +14,11 @@ export default function Nav() {
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const links = [
-    { to: "/send", label: "Envoyer de l'argent", icon: Send },
-    { to: "/receive", label: "Suivre un transfert", icon: ArrowDownToLine },
-    { to: "/transfers", label: "Mes transferts", icon: History },
-    { to: "/wallet", label: "Mon wallet", icon: Wallet },
-    { to: "/agent", label: "Espace agent", icon: Store },
+    { to: "/send", label: "Envoyer", icon: Send },
+    { to: "/receive", label: "Suivre", icon: ArrowDownToLine },
+    { to: "/transfers", label: "Transferts", icon: History },
+    { to: "/wallet", label: "Wallet", icon: Wallet },
+    { to: "/agent", label: "Agent", icon: Store },
   ];
 
   // Fermer le menu : Échap, clic en dehors, changement de page
@@ -78,11 +79,20 @@ export default function Nav() {
               <ChevronRight size={15} className="nav-link-chev" />
             </NavLink>
           ))}
+          {/* Téléchargement app — dans le menu mobile */}
+          <a href={`${API_BASE}/web/download`} className="nav-link-item nav-app-link" onClick={() => setOpen(false)}>
+            <Smartphone size={18} className="nav-link-icon" />
+            <span>Télécharger l'application</span>
+            <ChevronRight size={15} className="nav-link-chev" />
+          </a>
           {/* CTA principal mobile */}
           <Link to="/send" className="btn btn-primary btn-block nav-menu-cta" onClick={() => setOpen(false)}>
             <Send size={16} /> Envoyer de l'argent
           </Link>
         </div>
+        <a href={`${API_BASE}/web/download`} className="btn btn-outline btn-sm nav-app-dl" title="Télécharger l'application">
+          <Smartphone size={14} /> <span>Application</span>
+        </a>
         <div className="nav-actions">
           {user ? (
             <>

@@ -343,14 +343,18 @@ export default function Home() {
         <div className="container">
           <div className="grid-2">
             <div className="card card-pad" style={{ background: "linear-gradient(135deg, var(--navy), var(--navy-3))", color: "#fff", padding: 40 }}>
-              <h3 style={{ fontSize: 22, fontWeight: 900 }} className="flex"><Download size={20} style={{ marginRight: 8 }} /> Emportez SENDBID partout</h3>
+              <h3 style={{ fontSize: 22, fontWeight: 900 }} className="flex"><Download size={20} style={{ marginRight: 8 }} /> Téléchargez l'application</h3>
               <p style={{ marginTop: 10, color: "rgba(255,255,255,0.75)", lineHeight: 1.7 }}>
-                Application mobile SENDBID pour les clients, PAYBID pour les agents —
-                scan QR, biométrie, notifications instantanées.
+                L'expérience complète sur mobile : scan QR, validation biométrique,
+                notifications instantanées à chaque étape de votre transfert.
               </p>
-              <div className="flex mt">
-                <a href={`${API_BASE}/web/download`} className="btn btn-primary">Télécharger l'app</a>
-                <Link to="/agent" className="btn btn-outline">Devenir agent</Link>
+              <ul style={{ marginTop: 12, paddingLeft: 18, lineHeight: 1.9, color: "rgba(255,255,255,0.75)", fontSize: 14 }}>
+                <li><b style={{ color: "#fff" }}>SENDBID</b> — envoyez et suivez vos transferts</li>
+                <li><b style={{ color: "#fff" }}>PAYBID</b> — l'app des agents certifiés</li>
+              </ul>
+              <div className="flex mt" style={{ flexWrap: "wrap" }}>
+                <a href={`${API_BASE}/web/download`} className="btn btn-primary"><Smartphone size={15} /> App SENDBID</a>
+                <a href={`${API_BASE}/web/download/paybid`} className="btn btn-outline"><Smartphone size={15} /> App PAYBID</a>
               </div>
             </div>
             <div className="card card-pad" style={{ padding: 40 }}>
