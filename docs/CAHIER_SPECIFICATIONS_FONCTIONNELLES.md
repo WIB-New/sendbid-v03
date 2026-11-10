@@ -186,6 +186,31 @@ Règles : montant min/max selon tier KYC ; erreur 503 explicite si provider non 
 - **Prêt de trésorerie** : demande d'avance.
 - **Compte/Gestion** : profil agent, mouvements détaillés.
 
+### 5.5 Guichet d'agence sur PC — panel `/web/agent` (opérationnel)
+
+Les guichetiers travaillent sur ordinateur, pas sur mobile. Le panel web agent
+expose **toutes** les actions métier (mêmes fonctions backend que l'app) :
+
+| Page | Actions |
+|---|---|
+| `/web/agent/auctions` | Enchérir (taux % + ETA), Accepter, Décliner — plafond client jamais affiché |
+| `/web/agent/remise/{id}` | Remise en 2 étapes : code → identité bénéficiaire affichée → confirmation (débit caisse + COMPLETED atomique) |
+| `/web/agent/operations` | **Comptoir** : soldes caisse, scan unifié de code client, encaissement cash-in (ID client + montant + PIN), décaissement cash-out (code + PIN) |
+| `/web/agent/transfers` | Historique + bouton « Remettre » sur les transferts actifs |
+| `/web/agent/float`, `/earnings` | Soldes par devise, détail des commissions |
+
+**3 méthodes de saisie du code client** : webcam PC (html5-qrcode, résolution
+auto), douchette USB (mode clavier, champ en focus), saisie manuelle.
+
+**Flux de création** : le chef d'agence (`super_agent`) crée le compte du
+guichetier via `POST /agent/guichets` → le guichetier se connecte au panel
+`/web/agent` avec ses identifiants → il ne voit et n'opère que SON périmètre
+(isolation par `agent_id`). Le chef conserve la vue consolidée
+(`/agent/agency/monitor`, panel `/web/agency`).
+
+Sécurité : session cookie + CSRF middleware, PIN agent requis sur cash-in/out,
+caisse atomique avec rollback, aucune fuite du plafond de frais client.
+
 ---
 
 ## 6. Règles métier clés
@@ -220,6 +245,7 @@ Règles : montant min/max selon tier KYC ; erreur 503 explicite si provider non 
 | `admin` | admin | Users, agents, transferts, réconciliation, KYC |
 | `agency` | agence | Guichets, agents, caisse, mouvements |
 | `partner` | partner_admin | Vue zone : agents, transferts, KYC à valider, commissions |
+| `agent` | agent/guichet | **Opérationnel** : enchères, remise, scan QR webcam, caisse (cf. §5.5) |
 | `marketing` | public | Landing pages produit |
 
 + Endpoints publics utiles : `GET /api/corridors`, `GET /api/countries/sending`, `GET /api/support/faq`, `GET /api/pay/{tag}` (page HTML), `GET /api/reset` (page reset MDP).
