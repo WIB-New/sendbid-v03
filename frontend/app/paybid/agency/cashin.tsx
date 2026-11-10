@@ -1,12 +1,17 @@
 /**
  * /paybid/agency/cashin.tsx — Encaissement client (recharger compte d'un client).
+ *
+ * Flux réciproque (logique métier) : l'agent saisit le montant reçu en espèces,
+ * génère un QR dynamique → le client le scanne sur SENDBID et valide par PIN.
+ * Fallback : saisie directe de l'ID client + PIN agent (client absent/éloigné).
  */
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import QRCode from "react-native-qrcode-svg";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
@@ -22,30 +27,65 @@ export default function PaybidAgencyCashin() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
+  const [mode, setMode] = useState<"qr" | "id">("qr");
   const [clientId, setClientId] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [pinModal, setPinModal] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Flux QR : intent généré + polling de validation client
+  const [intent, setIntent] = useState<{ id: string; qr_token: string; amount: number; currency: string } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const submit = async (pin: string, transactionToken?: string) => {
+  const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
+  useEffect(() => () => stopPoll(), []);
+
+  // Polling : attend que le client ait scanné et validé par PIN
+  useEffect(() => {
+    if (!intent) { stopPoll(); return; }
+    pollRef.current = setInterval(async () => {
+      try {
+        const r = await api.get(`/agent/cashin/${intent.id}`);
+        if (r.data?.status === "COMPLETED") {
+          stopPoll();
+          setDone(r.data?.client_name || "Client");
+          paymentFeedback();
+          showToast(`Encaissement validé par ${r.data?.client_name || "le client"}.`, "success");
+        }
+      } catch { /* réseau : on retentera au prochain tick */ }
+    }, 3000);
+    return stopPoll;
+  }, [intent]);
+
+  const genQr = async () => {
+    const n = parseFloat(amount.replace(",", "."));
+    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.post("/agent/cashin/init", { amount: n });
+      setIntent({ id: r.data.intent_id, qr_token: r.data.qr_token, amount: r.data.amount, currency: r.data.currency });
+    } catch (e: any) {
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
+    } finally { setBusy(false); }
+  };
+
+  // Mode direct (ID client) — le client ne scanne pas : PIN agent requis
+  const submitDirect = async (pin: string, transactionToken?: string) => {
     if (busy) return;
     const n = parseFloat(amount.replace(",", "."));
-    setBusy(true);
-    setErr(null);
+    setBusy(true); setErr(null);
     try {
       await api.post("/agent/agency/cashin", {
         profile_id: clientId.trim().toUpperCase(), amount: n,
         pin: pin || undefined, transaction_token: transactionToken,
       });
       setPinModal(false);
-      paymentFeedback(); // bip + vibration : encaissement validé
+      paymentFeedback();
       showToast(`${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, "success");
       router.back();
     } catch (e: any) {
-      const msg = apiError(e);
-      setErr(msg);
-      showToast(msg, "error");
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
     } finally { setBusy(false); }
   };
 
@@ -53,9 +93,10 @@ export default function PaybidAgencyCashin() {
     const n = parseFloat(amount.replace(",", "."));
     if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
-    setErr(null);
-    setPinModal(true);
+    setErr(null); setPinModal(true);
   };
+
+  const reset = () => { setIntent(null); setDone(null); setAmount(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -70,23 +111,73 @@ export default function PaybidAgencyCashin() {
           <Ionicons name="arrow-down-circle" size={36} color="white" />
           <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Recharger un compte client</TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-            Le client donne des espèces, vous créditez son portefeuille.
+            Le client donne des espèces et valide par son PIN — zéro erreur de saisie.
           </TText>
         </View>
-        <View style={styles.formCard}>
-          <Input label="ID profil client (ex: SB-ABC123)" value={clientId} onChangeText={setClientId} icon="finger-print" autoCapitalize="characters" />
-          <View style={{ marginTop: 10 }}>
-            <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
+
+        {done ? (
+          <View style={[styles.formCard, { alignItems: "center" }]}>
+            <Ionicons name="checkmark-circle" size={56} color={paybidColors.status.success} />
+            <TText variant="subtitle" weight="extraBold" style={{ marginTop: 10 }}>Encaissement confirmé</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
+              {formatMoney(intent?.amount || 0)} {intent?.currency} — validé par {done}.{"\n"}Espèces ajoutées à votre caisse.
+            </TText>
+            <Button title="Nouvel encaissement" onPress={reset} style={{ marginTop: 16 }} />
+            <Button title="Retour" variant="ghost" onPress={() => router.back()} style={{ marginTop: 8 }} />
           </View>
-          <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={openPin} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
-        </View>
+        ) : intent ? (
+          <View style={[styles.formCard, { alignItems: "center" }]}>
+            <TText variant="subtitle" weight="extraBold">{formatMoney(intent.amount)} {intent.currency}</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+              Présentez ce QR au client — il le scanne et valide par son PIN.
+            </TText>
+            <View style={styles.qrBox}>
+              <QRCode value={intent.qr_token} size={210} />
+            </View>
+            <View style={styles.waitRow}>
+              <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+                En attente de la validation client… (valide 5 min)
+              </TText>
+            </View>
+            <Button title="Annuler" variant="ghost" onPress={reset} style={{ marginTop: 10 }} />
+          </View>
+        ) : (
+          <View style={styles.formCard}>
+            <View style={styles.modeRow}>
+              <TouchableOpacity style={[styles.modeBtn, mode === "qr" && styles.modeBtnOn]} onPress={() => setMode("qr")}>
+                <Ionicons name="qr-code" size={18} color={mode === "qr" ? "white" : paybidColors.neutrals.textSecondary} />
+                <TText weight="bold" color={mode === "qr" ? "white" : paybidColors.neutrals.textSecondary} style={{ marginLeft: 6, fontSize: 13 }}>QR client</TText>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.modeBtn, mode === "id" && styles.modeBtnOn]} onPress={() => setMode("id")}>
+                <Ionicons name="finger-print" size={18} color={mode === "id" ? "white" : paybidColors.neutrals.textSecondary} />
+                <TText weight="bold" color={mode === "id" ? "white" : paybidColors.neutrals.textSecondary} style={{ marginLeft: 6, fontSize: 13 }}>ID client</TText>
+              </TouchableOpacity>
+            </View>
+            {mode === "id" ? (
+              <Input label="ID profil client (ex: SB-ABC123)" value={clientId} onChangeText={setClientId} icon="finger-print" autoCapitalize="characters" />
+            ) : (
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 10 }}>
+                Saisissez le montant reçu — le client s'identifie en scannant votre QR.
+              </TText>
+            )}
+            <View style={{ marginTop: mode === "id" ? 10 : 0 }}>
+              <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
+            </View>
+            {mode === "qr" ? (
+              <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
+            ) : (
+              <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={openPin} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
+            )}
+          </View>
+        )}
       </ScrollView>
       <PinGate
         visible={pinModal}
         title="Confirmer l'encaissement"
         subtitle={`Créditer le compte ${clientId.trim().toUpperCase()} — espèces reçues`}
         onSuccess={() => {}}
-        returnPinToCaller={submit}
+        returnPinToCaller={submitDirect}
         submitError={err}
         onCancel={() => setPinModal(false)}
         allowBiometric
@@ -100,4 +191,9 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  modeRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
+  modeBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, borderRadius: radii.lg, backgroundColor: c.neutrals.background },
+  modeBtnOn: { backgroundColor: c.primary.base },
+  qrBox: { backgroundColor: "white", padding: 16, borderRadius: radii.lg, marginTop: 14, alignSelf: "center" },
+  waitRow: { flexDirection: "row", alignItems: "center", marginTop: 14 },
 });
