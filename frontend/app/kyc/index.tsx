@@ -51,13 +51,14 @@ export default function KycHome() {
   const next = TIERS[Math.min(myTier + 1, TIERS.length - 1)];
   const progress = (myTier / 3) * 100;
 
+  // Checks basés sur les données réelles — pas déduits du tier
   const checks = [
     { label: "Email vérifié", verified: !!(user as any)?.email_verified, icon: "mail-outline" as const },
     { label: "Téléphone vérifié", verified: !!(user as any)?.phone_verified, icon: "call-outline" as const },
-    { label: "Informations personnelles", verified: myTier >= 1, icon: "person-outline" as const },
-    { label: "Adresse", verified: myTier >= 1, icon: "home-outline" as const },
-    { label: "Pièce d'identité", verified: myTier >= 2, icon: "card-outline" as const },
-    { label: "Selfie vidéo (biométrie)", verified: myTier >= 2, icon: "videocam-outline" as const },
+    { label: "Informations personnelles", verified: !!(kyc?.full_name || kyc?.dob || kyc?.submitted_at), icon: "person-outline" as const },
+    { label: "Adresse", verified: !!(kyc?.address && kyc?.country), icon: "home-outline" as const },
+    { label: "Pièce d'identité", verified: (kyc?.tier ?? 0) >= 2 && kyc?.status === "verified", icon: "card-outline" as const },
+    { label: "Selfie vidéo (biométrie)", verified: (kyc?.tier ?? 0) >= 2 && kyc?.status === "verified", icon: "videocam-outline" as const },
   ];
 
   return (
