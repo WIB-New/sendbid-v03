@@ -367,3 +367,43 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
         return {"ok": True, "kind": "recharge", "amount": amount, "currency": wallet.get("currency", "EUR")}
 
     raise HTTPException(status_code=400, detail="Type de QR non pris en charge.")
+
+
+# ────────────────────────────────────────────────────────────────────
+# Recharge initiée par l'AGENT (flux réciproque — nouvelle logique métier) :
+# l'agent génère un QR dynamique, le client le scanne et valide par PIN.
+# ────────────────────────────────────────────────────────────────────
+@router.post("/cashin/init")
+async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_user)):
+    """Étape 4 métier : l'agent génère le QR de recharge (montant saisi)."""
+    from core.security import sign_qr_payload
+    from datetime import timedelta
+    agent = await _get_agent(user)
+    amount = float(payload.get("amount") or 0)
+    if amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    currency = agent.get("float_currency") or agent.get("currency") or "XOF"
+    intent_id = gen_id()
+    exp = iso(now_utc() + timedelta(minutes=5))
+    await db.cashin_intents.insert_one({
+        "id": intent_id, "agent_id": agent["id"], "amount": amount,
+        "currency": currency, "status": "PENDING", "client_id": None,
+        "created_at": iso(now_utc()), "expires_at": exp,
+    })
+    token = sign_qr_payload({
+        "type": "agent_cashin", "intent_id": intent_id, "agent_id": agent["id"],
+        "amount": amount, "currency": currency, "exp": exp,
+    })
+    return {"ok": True, "intent_id": intent_id, "qr_token": token,
+            "amount": amount, "currency": currency, "expires_at": exp}
+
+
+@router.get("/cashin/{intent_id}")
+async def cashin_status(intent_id: str, user: dict = Depends(get_current_user)):
+    """Poll agent — le QR reste affiché jusqu'à validation du client."""
+    agent = await _get_agent(user)
+    it = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
+    if not it:
+        raise HTTPException(status_code=404, detail="Opération introuvable")
+    return {"status": it.get("status"), "amount": it.get("amount"),
+            "currency": it.get("currency"), "client_name": it.get("client_name")}
