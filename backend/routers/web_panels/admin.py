@@ -38,6 +38,7 @@ async def admin_dashboard(request: Request):
         "pending_agents": await db.agents.count_documents({"status": "pending_verification"}),
         "pending_kyc": await db.users.count_documents({"kyc_status": "pending"}),
         "limit_requests": await db.limit_upgrade_requests.count_documents({"status": "pending"}),
+        "support_tickets": await db.support_tickets.count_documents({"status": "open"}),
     }
     alerts["total"] = sum(v for k, v in alerts.items() if k != "total")
     latest_requests = await db.cash_recharge_requests.find(pending_q, {"_id": 0}).sort("created_at", -1).to_list(5)
@@ -508,3 +509,41 @@ async def admin_transfer_chat_send(
     return RedirectResponse(
         url=f"/admin/transfers/{transfer_id}/chat", status_code=303
     )
+
+
+@router.get("/web/admin/support", response_class=HTMLResponse)
+async def admin_support(request: Request):
+    """Tickets support clients (formulaire + chat) — visibles et traitables ici."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    tickets = await db.support_tickets.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    uids = {t.get("user_id") for t in tickets if t.get("user_id")}
+    us = await db.users.find({"id": {"$in": list(uids)}}, {"_id": 0, "id": 1, "full_name": 1, "email": 1, "profile_id": 1}).to_list(len(uids) or 1)
+    umap = {u["id"]: u for u in us}
+    for t in tickets:
+        u = umap.get(t.get("user_id"), {})
+        t["user_name"] = u.get("full_name", "—")
+        t["user_email"] = u.get("email", "")
+        t["user_tag"] = u.get("profile_id", "")
+    ctx = _panel_base_ctx(request, "admin", user, section="support", section_title="Tickets support",
+                          tickets=tickets)
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.post("/web/admin/support/{ticket_id}/status", response_class=HTMLResponse)
+async def admin_support_status(request: Request, ticket_id: str, status: str = Form("resolved")):
+    user = await _resolve_session("admin", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    if status not in {"open", "resolved", "closed"}:
+        status = "resolved"
+    await db.support_tickets.update_one(
+        {"id": ticket_id},
+        {"$set": {"status": status, "handled_by": user["id"], "handled_at": iso(now_utc())}},
+    )
+    t = await db.support_tickets.find_one({"id": ticket_id})
+    if t and t.get("user_id"):
+        from services.notifications import create_notification
+        await create_notification(t["user_id"], "Ticket support", f"Votre demande est passée en statut « {status} ».")
+    return RedirectResponse(url=_u(request, "/admin/support"), status_code=303)

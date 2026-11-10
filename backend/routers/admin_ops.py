@@ -685,3 +685,42 @@ async def superadmin_system_stats(user: dict = Depends(get_current_user)):
     for coll in ["users", "agents", "transfers", "wallets", "wallet_tx", "beneficiaries", "kyc", "disputes", "chat_messages", "admin_audit_log", "float_accounts"]:
         collections_stats[coll] = await db[coll].count_documents({})
     return {"collections": collections_stats, "total_docs": sum(collections_stats.values())}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Tickets support — les messages "Nous contacter" + chat live arrivent ici.
+# Sans ces routes les demandes clients étaient écrites mais jamais visibles.
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/support/tickets")
+async def admin_support_tickets(status: str = "", limit: int = 100, user: dict = Depends(get_current_user)):
+    await _require_admin(user)
+    q = {"status": status} if status else {}
+    items = await db.support_tickets.find(q, {"_id": 0}).sort("created_at", -1).to_list(min(limit, 300))
+    uids = {t.get("user_id") for t in items if t.get("user_id")}
+    us = await db.users.find({"id": {"$in": list(uids)}}, {"_id": 0, "id": 1, "full_name": 1, "email": 1, "profile_id": 1}).to_list(len(uids) or 1)
+    umap = {u["id"]: u for u in us}
+    for t in items:
+        u = umap.get(t.get("user_id"), {})
+        t["user_name"] = u.get("full_name", "—")
+        t["user_email"] = u.get("email", "")
+        t["user_tag"] = u.get("profile_id", "")
+    return {"items": items, "open": await db.support_tickets.count_documents({"status": "open"})}
+
+
+@router.post("/support/tickets/{ticket_id}/status")
+async def admin_support_ticket_status(ticket_id: str, body: dict, user: dict = Depends(get_current_user)):
+    await _require_admin(user)
+    new_status = body.get("status", "resolved")
+    if new_status not in {"open", "resolved", "closed"}:
+        raise HTTPException(400, "Statut invalide")
+    r = await db.support_tickets.update_one(
+        {"id": ticket_id},
+        {"$set": {"status": new_status, "handled_by": user["id"], "handled_at": iso(now_utc())}},
+    )
+    if not r.matched_count:
+        raise HTTPException(404, "Ticket introuvable")
+    t = await db.support_tickets.find_one({"id": ticket_id})
+    if t and t.get("user_id"):
+        from services.notifications import create_notification
+        await create_notification(t["user_id"], "Ticket support", f"Votre demande est passée en statut « {new_status} ».")
+    return {"ok": True, "status": new_status}

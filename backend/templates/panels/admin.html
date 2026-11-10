@@ -100,6 +100,7 @@
             {% if alerts.loan_requests %}<tr><td><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Demandes d'avance (encours)</td><td><b>{{ alerts.loan_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
             {% if alerts.open_disputes %}<tr><td><i data-lucide="scale" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Litiges ouverts</td><td><b>{{ alerts.open_disputes }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Arbitrer</a></td></tr>{% endif %}
             {% if alerts.limit_requests %}<tr><td><i data-lucide="trending-up" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Augmentations de limites</td><td><b>{{ alerts.limit_requests }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/requests">Traiter</a></td></tr>{% endif %}
+            {% if alerts.support_tickets %}<tr><td><i data-lucide="mail" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Tickets support clients</td><td><b>{{ alerts.support_tickets }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/support">Traiter</a></td></tr>{% endif %}
             {% if alerts.bidding_stuck %}<tr><td><i data-lucide="zap" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Enchères bloquées >15 min</td><td><b>{{ alerts.bidding_stuck }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/auctions">Voir</a></td></tr>{% endif %}
             {% if alerts.pending_agents %}<tr><td>👨‍💼 Agents en attente de validation</td><td><b>{{ alerts.pending_agents }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/agents">Valider</a></td></tr>{% endif %}
             {% if alerts.pending_kyc %}<tr><td>🛡️ KYC en attente</td><td><b>{{ alerts.pending_kyc }}</b></td><td><a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/users">Vérifier</a></td></tr>{% endif %}
@@ -682,6 +683,39 @@
           {% endfor %}
         </tbody>
       </table>
+    </div>
+  {% endif %}
+
+  {% if section == 'support' %}
+    <div class="card">
+      <div class="card-header"><h2>💬 Tickets support clients</h2></div>
+      {% if tickets %}
+      <table>
+        <thead><tr><th>Client</th><th>Sujet</th><th>Message</th><th>Statut</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for t in tickets %}
+            <tr>
+              <td><b>{{ t.user_name }}</b><br><small style="color:var(--text-muted)">{{ t.user_email or t.user_tag or '—' }}</small></td>
+              <td>{{ t.subject or '—' }}</td>
+              <td style="max-width:280px; font-size:13px; color:var(--text-muted)">{{ (t.message or '')[:120] }}</td>
+              <td><span class="pill pill-{{ t.status }}">{{ t.status }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:16] }}</td>
+              <td>
+                {% if t.status == 'open' %}
+                <form method="post" action="{{ url_prefix }}/admin/support/{{ t.id }}/status" style="display:inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="status" value="resolved">
+                  <button type="submit" class="btn btn-sm">Résoudre</button>
+                </form>
+                {% else %}<span style="color:var(--text-muted)">—</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="empty">Aucun ticket support.</div>
+      {% endif %}
     </div>
   {% endif %}
 
