@@ -337,7 +337,7 @@ export default function Recharge() {
                 key={m.key}
                 testID={`recharge-chip-${m.key}`}
                 disabled={!available}
-                onPress={() => setMethod(m.key)}
+                onPress={() => { setMethod(m.key); setErr(null); }}
                 style={[
                   styles.methodChip,
                   method === m.key && available && { backgroundColor: colors.primary.base, borderColor: colors.primary.base },

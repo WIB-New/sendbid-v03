@@ -120,7 +120,7 @@ export default function CashinAgentScreen() {
           <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12, maxWidth: 300 }}>
             {Platform.OS === "web" ? "Collez le code affiché par l'agent PAYBID" : "Autorisez la caméra ou collez le code de l'agent"}
           </TText>
-          {perm && !perm.granted && perm.canAskAgain ? (
+          {Platform.OS !== "web" && perm && !perm.granted && perm.canAskAgain ? (
             <Button title="Autoriser la caméra" icon="camera" onPress={requestPerm} style={{ marginTop: 16 }} />
           ) : null}
           <View style={{ width: "100%", maxWidth: 320, marginTop: 16 }}>
