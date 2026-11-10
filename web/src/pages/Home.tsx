@@ -3,15 +3,16 @@ import { Link } from "react-router-dom";
 import {
   Send, ArrowDown, ArrowRight, Banknote, Smartphone, Landmark, ShieldCheck,
   Fingerprint, BadgeCheck, Zap, Globe2, Trophy, Wallet, QrCode, BellRing,
-  FileText, Store, TrendingDown, LockKeyhole, Headset, CheckCircle2,
+  FileText, Store, LockKeyhole, Headset, CheckCircle2,
   Download, Clock3, HandCoins,
 } from "lucide-react";
 import { api, fmtAmount, API_BASE } from "../api";
+import CountrySelect from "../components/CountrySelect";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
   fx_rate_eur?: number; delivery_modes?: string[]; momo_available?: boolean;
-  momo_partner?: string | null; agents_count?: number;
+  momo_partner?: string | null; agents_count?: number; fee_percent_min?: number;
 };
 
 // Destinations mises en avant — corridors africains & européens les plus utilisés
@@ -73,6 +74,10 @@ export default function Home() {
     () => countries.filter((c) => !featured.some((f) => f.country_code === c.country_code)),
     [countries, featured]
   );
+  const minFee = useMemo(() => {
+    const fees = countries.map((c) => c.fee_percent_min).filter((v): v is number => typeof v === "number" && v > 0);
+    return fees.length ? Math.min(...fees).toLocaleString("fr-FR") : "1";
+  }, [countries]);
   const momoOps = useMemo(() => {
     const ops = new Set<string>();
     countries.forEach((c) => { if (c.momo_partner) ops.add(c.momo_partner); });
@@ -98,34 +103,31 @@ export default function Home() {
             </div>
             <div className="hero-stats">
               <div className="hero-stat"><div className="v">{countries.length || "40"}+</div><div className="l">Pays desservis</div></div>
-              <div className="hero-stat"><div className="v">24/7</div><div className="l">Agents disponibles</div></div>
-              <div className="hero-stat"><div className="v"><TrendingDown size={22} style={{ display: "inline" }} /></div><div className="l">Frais par enchère</div></div>
+              <div className="hero-stat"><div className="v">3</div><div className="l">Modes de réception</div></div>
+              <div className="hero-stat"><div className="v">Dès {minFee}%</div><div className="l">Frais de transfert</div></div>
             </div>
           </div>
 
-          {/* Calculette FX live */}
+          {/* Calculette FX live — style Wise */}
           <div className="fx-card">
             <h3 className="flex" style={{ gap: 8 }}><Zap size={17} color="var(--green)" /> Estimation instantanée</h3>
+            <label className="fx-label">Vous envoyez</label>
             <div className="fx-line">
               <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              <select value="EUR" disabled><option>EUR</option></select>
+              <span className="fx-ccy-tag">EUR</span>
             </div>
             <div className="fx-arrow"><ArrowDown size={20} color="var(--green)" /></div>
+            <label className="fx-label">Le bénéficiaire reçoit</label>
             <div className="fx-line">
               <input type="text" readOnly value={received ? fmtAmount(received, "") : "—"} />
-              <select value={dest?.country_code || ""} onChange={(e) => setDest(countries.find((c) => c.country_code === e.target.value) || null)}>
-                <optgroup label="Destinations populaires">
-                  {featured.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} ({c.currency})</option>)}
-                </optgroup>
-                <optgroup label="Tous les pays">
-                  {rest.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} ({c.currency})</option>)}
-                </optgroup>
-              </select>
+              <CountrySelect value={dest} options={rest} featured={featured} onChange={setDest} />
             </div>
             <div className="fx-result">
-              Vers <b style={{ display: "inline", fontSize: 14 }}>{dest ? `${dest.flag || ""} ${dest.country_name}` : "…"}</b>
-              <span> • Taux live : 1 EUR = {rate ? rate.toLocaleString("fr-FR", { maximumFractionDigits: 4 }) : "…"} {dest?.currency || ""}</span>
-              <b>{received ? `≈ ${fmtAmount(received, dest?.currency)}` : "…"}</b>
+              <div className="flex" style={{ gap: 6, flexWrap: "wrap" }}>
+                <span className="pill pill-green">1 EUR = {rate ? rate.toLocaleString("fr-FR", { maximumFractionDigits: 4 }) : "…"} {dest?.currency || ""}</span>
+                <span className="pill pill-blue"><Clock3 size={11} /> {dest?.delivery_modes?.includes("cash") ? "Quelques minutes" : "24-48h"}</span>
+              </div>
+              <b style={{ marginTop: 10 }}>{received ? `≈ ${fmtAmount(received, dest?.currency)}` : "…"}</b>
             </div>
             <Link to="/send" className="btn btn-primary btn-block mt">Envoyer maintenant <ArrowRight size={16} /></Link>
             <p className="small muted" style={{ textAlign: "center", marginTop: 10 }}>Sans compte pour estimer — connexion uniquement pour valider</p>

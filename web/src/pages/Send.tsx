@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
+import CountrySelect from "../components/CountrySelect";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
@@ -240,15 +241,7 @@ export default function Send() {
                 <p className="card-sub">Choisissez le pays et la somme à envoyer</p>
                 <div className="field">
                   <label>Pays de destination</label>
-                  <select value={country?.country_code || ""} onChange={(e) => setCountry(countries.find((c) => c.country_code === e.target.value) || null)}>
-                    <option value="" disabled>Sélectionner un pays…</option>
-                    <optgroup label="Destinations populaires">
-                      {featured.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
-                    </optgroup>
-                    <optgroup label="Tous les pays">
-                      {rest.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
-                    </optgroup>
-                  </select>
+                  <CountrySelect value={country} options={rest} featured={featured} onChange={setCountry} placeholder="Sélectionner un pays…" />
                 </div>
                 <div className="form-row">
                   <div className="field">

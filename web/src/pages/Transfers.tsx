@@ -5,6 +5,7 @@ import {
   ArrowRight, Banknote, Smartphone, Landmark, Send,
 } from "lucide-react";
 import { api, fmtAmount, fmtDate, API_BASE } from "../api";
+import Pager, { PAGE_SIZE } from "../components/Pager";
 
 const STATUS: Record<string, { label: string; pill: string }> = {
   BIDDING: { label: "Recherche d'agent", pill: "pill-amber" },
@@ -62,6 +63,7 @@ export default function Transfers() {
   const [selected, setSelected] = useState<any>(null);
   const [cancelling, setCancelling] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [page, setPage] = useState(1);
 
   const load = () => {
     setLoading(true); setErr("");
@@ -78,6 +80,9 @@ export default function Transfers() {
     if (filter === "closed") return !ACTIVE.includes(t.status) && !DONE.includes(t.status);
     return true;
   }), [items, filter]);
+
+  useEffect(() => setPage(1), [filter]);
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const cancel = async (t: any) => {
     if (!confirm("Annuler ce transfert ? Le montant sera remboursé sur votre wallet.")) return;
@@ -129,7 +134,7 @@ export default function Transfers() {
               <div className="mt"><Link to="/send" className="btn btn-primary btn-sm"><Send size={14} /> Faire un envoi</Link></div>
             </div>
           ) : (
-            filtered.map((t) => {
+            paged.map((t) => {
               const name = t.beneficiary?.full_name || "Bénéficiaire";
               const c = avColor(name);
               return (
@@ -149,6 +154,7 @@ export default function Transfers() {
               );
             })
           )}
+          <Pager page={page} total={filtered.length} onPage={setPage} />
         </div>
 
         {/* Détail */}

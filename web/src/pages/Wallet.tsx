@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, fmtAmount, fmtDate } from "../api";
+import Pager, { PAGE_SIZE } from "../components/Pager";
 import {
   CreditCard, Receipt, ArrowRight, ArrowDownLeft, ArrowUpRight,
   ShieldCheck, RefreshCw, Wallet as WalletIcon,
@@ -22,6 +23,7 @@ export default function Wallet() {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [rechargeErr, setRechargeErr] = useState("");
+  const [page, setPage] = useState(1);
 
   const load = () => {
     setLoading(true); setErr("");
@@ -114,7 +116,7 @@ export default function Wallet() {
               {txs.length === 0 ? (
                 <div className="empty"><Receipt size={40} color="var(--muted-2)" style={{ margin: "0 auto 12px" }} />Aucune opération pour le moment.</div>
               ) : (
-                txs.map((t, i) => {
+                txs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((t, i) => {
                   const credit = isCredit(t);
                   return (
                     <div key={t.id || i} className="trow" style={{ cursor: "default" }}>
@@ -135,6 +137,7 @@ export default function Wallet() {
                   );
                 })
               )}
+              <Pager page={page} total={txs.length} onPage={setPage} />
             </div>
           </>
         )}

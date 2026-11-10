@@ -365,3 +365,44 @@ input, select, textarea { font-family: inherit; }
   .trow .amt .s { display: none; }
   .hero h1 { font-size: 30px; }
 }
+
+/* ── CountrySelect — dropdown pays pro (style Wise) ─────────────────── */
+.cs { position: relative; }
+.cs-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 13px 12px; border: 1.5px solid var(--border); border-radius: 12px;
+  background: #fff; font-size: 14.5px; font-weight: 700; color: var(--text);
+  transition: border-color .15s; text-align: left;
+}
+.cs-btn:hover, .cs-btn.open { border-color: var(--green); }
+.cs-flag { font-size: 18px; line-height: 1; flex-shrink: 0; }
+.cs-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-ccy { color: var(--muted); font-size: 12.5px; font-weight: 700; flex-shrink: 0; }
+.cs-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 280px; max-width: 92vw;
+  background: #fff; border-radius: 14px; box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border); z-index: 70; overflow: hidden;
+}
+.cs-search { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+.cs-search input { flex: 1; border: none; outline: none; font-size: 14px; background: transparent; }
+.cs-list { max-height: 300px; overflow-y: auto; }
+.cs-label { padding: 10px 14px 5px; font-size: 11px; font-weight: 800; color: var(--muted-2); text-transform: uppercase; letter-spacing: .6px; }
+.cs-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--text); text-align: left; }
+.cs-item:hover { background: var(--bg); }
+.cs-item.sel { background: #f0fdf4; }
+.fx-line .cs { width: 175px; flex-shrink: 0; }
+.fx-line .cs-panel { min-width: 300px; }
+@media (max-width: 480px) { .fx-line .cs { width: 140px; } }
+.fx-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 10px 0 6px; }
+.fx-ccy-tag { padding: 13px 16px; border-radius: 12px; background: var(--bg); font-weight: 800; font-size: 14.5px; color: var(--muted); }
+
+/* ── Pagination ─────────────────────────────────────────────────────── */
+.pager { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.pager-info { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-right: 8px; }
+.pg-btn { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 9px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 700; color: var(--text); display: inline-grid; place-items: center; }
+.pg-btn:hover:not(:disabled) { border-color: var(--green); }
+.pg-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+.pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.pg-dots { color: var(--muted-2); font-size: 13px; padding: 0 2px; }
+.cs-more { display: block; width: 100%; padding: 11px; border: none; border-top: 1px solid var(--border); background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--green-dark); }
+.cs-more:hover { background: var(--green-soft); }
