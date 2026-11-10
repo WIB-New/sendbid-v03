@@ -118,7 +118,7 @@ export default function Profile() {
   const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string; badge?: string }[] = [
     { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: colors.primary.light, badge: `KYC ${kyc.l}` },
     { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings", tint: "#8B5CF6" },
-    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending, badge: `${user.loyalty_points ?? 0} pts` },
+    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending, badge: (user.loyalty_points ?? 0) > 0 ? `${user.loyalty_points} pts` : undefined },
     { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "help-circle", tint: colors.status.success },
   ];
 
@@ -134,8 +134,8 @@ export default function Profile() {
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>
-          {/* User Hero Card — fond vert unicolore (thème) */}
-          <View style={[styles.userHero, { backgroundColor: colors.accent.base }]}>
+          {/* User Hero Card — dégradé fintech */}
+          <LinearGradient colors={[colors.accent.base, colors.accent.dark || "#0B7A42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.userHero}>
             <View style={styles.heroCircle1} />
             <View style={styles.heroCircle2} />
             <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -196,7 +196,7 @@ export default function Profile() {
                 </View>
               ) : null}
             </View>
-          </View>
+          </LinearGradient>
 
           {/* Sections — Toutes les têtes regroupées dans un seul conteneur cliquable */}
           <View style={[styles.card, { marginTop: spacing.lg }]}>
