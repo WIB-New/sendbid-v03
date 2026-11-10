@@ -56,6 +56,10 @@ export default function PaybidAgencyCashin() {
           stopPoll();
           setDone(r.data?.client_name || "Client");
           paymentFeedback();
+        } else if (r.data?.status === "EXPIRED" || r.data?.status === "CANCELLED") {
+          stopPoll();
+          showToast("QR expiré — générez-en un nouveau.", "info");
+          setIntent(null); setValidatedBy(null);
         }
       } catch { /* réseau : on retentera au prochain tick */ }
     }, 3000);
@@ -114,6 +118,13 @@ export default function PaybidAgencyCashin() {
     } finally { setBusy(false); }
   };
 
+  const cancel = async () => {
+    if (!intent) { reset(); return; }
+    try { await api.post(`/agent/cashin/${intent.id}/cancel`, {}); } catch { /* déjà clôturé */ }
+    showToast("Opération annulée.", "info");
+    reset();
+  };
+
   const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setAmount(""); };
 
   return (
@@ -151,7 +162,7 @@ export default function PaybidAgencyCashin() {
               {formatMoney(intent.amount)} {intent.currency} — vérifiez les espèces reçues puis finalisez.
             </TText>
             <Button title="Finaliser la transaction" icon="checkmark-circle" loading={busy} onPress={finalize} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
-            <Button title="Annuler" variant="ghost" onPress={reset} style={{ marginTop: 8 }} />
+            <Button title="Annuler l'opération" variant="ghost" onPress={cancel} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
@@ -168,7 +179,7 @@ export default function PaybidAgencyCashin() {
                 En attente de la validation client… (valide 5 min)
               </TText>
             </View>
-            <Button title="Annuler" variant="ghost" onPress={reset} style={{ marginTop: 10 }} />
+            <Button title="Annuler" variant="ghost" onPress={cancel} style={{ marginTop: 10 }} />
           </View>
         ) : (
           <View style={styles.formCard}>

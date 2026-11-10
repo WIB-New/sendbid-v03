@@ -405,6 +405,14 @@ async def cashin_status(intent_id: str, user: dict = Depends(get_current_user)):
     it = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
     if not it:
         raise HTTPException(status_code=404, detail="Opération introuvable")
+    # Auto-expiration : QR périmé (PENDING) ou validation client échue (VALIDATED)
+    exp = it.get("expires_at")
+    if exp and exp < iso(now_utc()) and it.get("status") in {"PENDING", "VALIDATED"}:
+        await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
+        if it.get("client_id"):
+            await create_notification(it["client_id"], "Dépôt annulé",
+                "L'opération de dépôt a expiré avant finalisation par l'agent.", "wallet")
+        it["status"] = "EXPIRED"
     return {"status": it.get("status"), "amount": it.get("amount"),
             "currency": it.get("currency"), "client_name": it.get("client_name")}
 
@@ -414,6 +422,13 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     """Étape 7 métier : l'agent finalise après validation PIN du client —
     crédit wallet client + espèces en caisse agent + notifications."""
     agent = await _get_agent(user)
+    cur = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
+    if cur and cur.get("expires_at") and cur["expires_at"] < iso(now_utc()):
+        await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
+        if cur.get("client_id"):
+            await create_notification(cur["client_id"], "Dépôt annulé",
+                "L'opération a expiré avant finalisation par l'agent.", "wallet")
+        raise HTTPException(status_code=410, detail="Opération expirée — générez un nouveau QR.")
     it = await db.cashin_intents.find_one_and_update(
         {"id": intent_id, "agent_id": agent["id"], "status": "VALIDATED"},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}},
@@ -451,3 +466,20 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     await create_notification(client_id, "Dépôt confirmé",
         f"Votre dépôt de {credit:.2f} {wallet.get('currency', currency)} a été crédité.", "wallet")
     return {"ok": True, "amount": credit, "currency": wallet.get("currency", currency)}
+
+
+@router.post("/cashin/{intent_id}/cancel")
+async def cashin_cancel(intent_id: str, user: dict = Depends(get_current_user)):
+    """Annulation agent — refuse une validation client (espèces non reçues,
+    montant erroné, client parti) ou abandonne un QR encore en attente."""
+    agent = await _get_agent(user)
+    it = await db.cashin_intents.find_one_and_update(
+        {"id": intent_id, "agent_id": agent["id"], "status": {"$in": ["PENDING", "VALIDATED"]}},
+        {"$set": {"status": "CANCELLED", "cancelled_at": iso(now_utc()), "cancelled_by": "agent"}},
+    )
+    if not it:
+        raise HTTPException(status_code=409, detail="Opération introuvable ou déjà clôturée.")
+    if it.get("client_id"):
+        await create_notification(it["client_id"], "Dépôt annulé",
+            "L'agent a annulé l'opération de dépôt.", "wallet")
+    return {"ok": True, "status": "CANCELLED"}
