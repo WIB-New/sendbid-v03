@@ -160,6 +160,8 @@ def _panel_base_ctx(request: Request, role: str, user: Optional[dict] = None, **
         "current_year": _current_year(),
         "url_prefix": _url_prefix(request),
         "csrf_token": _get_csrf_token(request),
+        "ok": request.query_params.get("ok"),
+        "err": request.query_params.get("err"),
     }
     ctx.update(extra)
     return ctx

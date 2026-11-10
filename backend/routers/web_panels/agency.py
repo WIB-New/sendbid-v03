@@ -12,13 +12,13 @@ Path : `/api/web/agency` (protégé par session role=agent_admin ou super_agent)
 import logging
 from typing import Optional
 
-from fastapi import Request
-from fastapi.responses import HTMLResponse
+from fastapi import Request, Form, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db
 
 from . import router, templates
-from .utils import _resolve_session, _panel_base_ctx, _login_page, _paginate
+from .utils import _resolve_session, _panel_base_ctx, _login_page, _paginate, _agent_record, _u
 
 logger = logging.getLogger("sendbid.web_panels.agency")
 
@@ -87,3 +87,53 @@ async def agency_transfers(request: Request):
         transfers = []
     ctx["transfers"] = transfers
     return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Créer un poste : guichet (comptoir) ou agent mobile (terrain).
+# Vision métier : le CHEF D'AGENCE crée les accès de ses agents — chacun reçoit
+# un compte de connexion, sa caisse propre, et ne voit que son périmètre.
+# Réutilise la même logique que POST /agent/guichets (app PAYBID).
+# ─────────────────────────────────────────────────────────────────────────────
+@router.post("/web/agency/guichets", response_class=HTMLResponse)
+async def agency_create_guichet(
+    request: Request,
+    kind: str = Form("guichet"),  # guichet | mobile
+    label: str = Form(...),
+    full_name: str = Form(...),
+    email: str = Form(...),
+    phone: str = Form(""),
+    password: str = Form(...),
+):
+    user = await _resolve_session("agency", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    from urllib.parse import quote
+    err_url = _u(request, "/agency/guichets?err=")
+
+    agent = await _agent_record(user)
+    if not agent or agent.get("agent_type") != "super_agent":
+        return RedirectResponse(url=err_url + quote("Seul le chef d'agence crée des postes"), status_code=303)
+
+    from routers.agent.guichets import _create_agent_user
+    from routers.agent_float import _get_or_create_float
+
+    agent_type = "guichet" if kind == "guichet" else "partner"  # partner = agent mobile rattaché
+    try:
+        ids = await _create_agent_user(
+            email=email, phone=phone, password=password,
+            full_name=full_name, parent=agent,
+            agent_type=agent_type, guichet_label=label.strip(),
+        )
+    except HTTPException as e:
+        return RedirectResponse(url=err_url + quote(str(e.detail)), status_code=303)
+
+    # Agent mobile : caisse propre aussi (il remet des espèces sur le terrain)
+    if agent_type != "guichet":
+        await _get_or_create_float(ids["agent_id"], agent.get("float_currency") or agent.get("currency") or "XOF")
+
+    label_kind = "Guichet" if agent_type == "guichet" else "Agent mobile"
+    return RedirectResponse(
+        url=_u(request, f"/agency/guichets?ok={quote(label_kind + ' créé — identifiants : ' + email.lower().strip())}"),
+        status_code=303,
+    )

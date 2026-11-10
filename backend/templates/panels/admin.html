@@ -500,6 +500,24 @@
     </div>
 
   {% elif section == 'agencies' %}
+    {% if ok %}<div class="card" style="border-left:4px solid #10B981; padding:12px 16px; margin-bottom:16px; color:#065F46; background:#ECFDF5">{{ ok }}</div>{% endif %}
+    {% if err %}<div class="card" style="border-left:4px solid #EF4444; padding:12px 16px; margin-bottom:16px; color:#991B1B; background:#FEF2F2">{{ err }}</div>{% endif %}
+    <div class="card">
+      <div class="card-header"><h2>➕ Créer une agence</h2></div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Le compte créé est celui du <b>chef d'agence</b> — il créera lui-même ses guichets et agents mobiles depuis son panel agence.</p>
+      <form method="post" action="{{ url_prefix }}/partner/agencies" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="agency_name" placeholder="Nom de l'agence (raison sociale)" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="full_name" placeholder="Nom du responsable" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="email" name="email" placeholder="Email de connexion" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="phone" placeholder="Téléphone" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="password" name="password" placeholder="Mot de passe (min 8)" required minlength="8" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="city" placeholder="Ville" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="country" placeholder="Pays (ex: CM)" required maxlength="2" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="float_currency" placeholder="Devise caisse (XOF)" value="XOF" maxlength="3" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <button type="submit" class="btn" style="grid-column:1/-1">Créer l'agence + le compte responsable</button>
+      </form>
+    </div>
     <div class="card">
       <div class="card-header">
         <h2><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Agences de ma zone ({{ agencies|length }})</h2>
@@ -563,6 +581,25 @@
     </div>
 
   {% elif section == 'guichets' %}
+    {% if ok %}<div class="card" style="border-left:4px solid #10B981; padding:12px 16px; margin-bottom:16px; color:#065F46; background:#ECFDF5">{{ ok }}</div>{% endif %}
+    {% if err %}<div class="card" style="border-left:4px solid #EF4444; padding:12px 16px; margin-bottom:16px; color:#991B1B; background:#FEF2F2">{{ err }}</div>{% endif %}
+    <div class="card">
+      <div class="card-header"><h2>➕ Créer un poste (guichet ou agent mobile)</h2></div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Chaque poste reçoit son <b>propre compte de connexion</b> et sa <b>caisse propre</b> — il ne voit que ses opérations. Le guichetier se connecte au panel agent sur PC ; l'agent mobile utilise l'app PAYBID.</p>
+      <form method="post" action="{{ url_prefix }}/agency/guichets" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <select name="kind" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+          <option value="guichet">🪟 Guichet (comptoir PC)</option>
+          <option value="mobile">🚶 Agent mobile (terrain)</option>
+        </select>
+        <input type="text" name="label" placeholder="Libellé (ex: Guichet 1)" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="full_name" placeholder="Nom du collaborateur" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="email" name="email" placeholder="Email de connexion" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="phone" placeholder="Téléphone" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="password" name="password" placeholder="Mot de passe (min 8)" required minlength="8" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <button type="submit" class="btn" style="grid-column:1/-1">Créer le poste + le compte</button>
+      </form>
+    </div>
     <div class="card">
       <div class="card-header"><h2><i data-lucide="landmark" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Guichets rattachés à votre agence ({{ guichets|length }})</h2></div>
       <table>

@@ -249,6 +249,76 @@ async def partner_notifications(request: Request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Créer une agence dans la zone du partenaire (vision métier :
+# partenaire → agences → agents). Le compte créé est le CHEF D'AGENCE
+# (user.role=super_agent + agent_type=super_agent) — il pourra à son tour
+# créer ses guichets et agents mobiles depuis /web/agency.
+# ─────────────────────────────────────────────────────────────────────────────
+@router.post("/web/partner/agencies", response_class=HTMLResponse)
+async def partner_create_agency(
+    request: Request,
+    agency_name: str = Form(...),
+    full_name: str = Form(...),
+    email: str = Form(...),
+    phone: str = Form(""),
+    password: str = Form(...),
+    city: str = Form(...),
+    country: str = Form(...),
+    float_currency: str = Form("XOF"),
+):
+    user = await _resolve_session("partner", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    from core.security import gen_id, hash_password
+    import random
+
+    zones = _partner_zones(user)
+    cc = country.strip().upper()
+    if zones and cc not in zones:
+        return RedirectResponse(url=_u(request, "/partner/agencies?err=Hors%20de%20votre%20zone"), status_code=303)
+
+    email = email.lower().strip()
+    if await db.users.find_one({"email": email}):
+        return RedirectResponse(url=_u(request, "/partner/agencies?err=Email%20d%C3%A9j%C3%A0%20utilis%C3%A9"), status_code=303)
+    if len(password) < 8:
+        return RedirectResponse(url=_u(request, "/partner/agencies?err=Mot%20de%20passe%20trop%20court%20(min%208)"), status_code=303)
+
+    user_id, agent_id = gen_id(), gen_id()
+    profile_id = f"PB{random.randint(100000, 999999)}"
+    await db.users.insert_one({
+        "id": user_id, "profile_id": profile_id, "email": email, "phone": phone.strip(),
+        "full_name": full_name.strip(), "password_hash": hash_password(password),
+        "pin_hash": None, "pin_attempts": 0, "email_verified": True, "phone_verified": True,
+        "kyc_tier": 0, "kyc_status": "pending", "biometric_enabled": False,
+        "avatar_url": None, "language": "fr", "theme": "light",
+        "notif_prefs": {"push": True, "email": True, "sms": True},
+        "role": "super_agent", "agent_id": agent_id, "created_at": iso(now_utc()),
+    })
+    await db.agents.insert_one({
+        "id": agent_id, "user_id": user_id, "profile_id": profile_id,
+        "full_name": full_name.strip(), "legal_name": agency_name.strip(),
+        "agency_name": agency_name.strip(),
+        "city": city.strip(), "country": cc, "country_code": cc,
+        "available": True, "status": "approved", "approved_at": iso(now_utc()),
+        "approved_by": user["id"],
+        "agent_type": "super_agent", "parent_agent_id": None,
+        "float_currency": float_currency.strip().upper() or "XOF",
+        "rating": 0.0, "rating_count": 0, "total_transfers": 0, "total_earnings_eur": 0.0,
+        "created_at": iso(now_utc()),
+    })
+    await db.agent_floats.insert_one({
+        "id": gen_id(), "agent_id": agent_id, "currency": float_currency.strip().upper() or "XOF",
+        "balance": 0.0, "declared_at": None, "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
+    })
+    await db.wallets.insert_one({
+        "id": gen_id(), "user_id": user_id, "balance": 0.0,
+        "currency": float_currency.strip().upper() or "XOF", "created_at": iso(now_utc()),
+    })
+    await _log_partner_action(user, "agency.create", agent_id, {"agency_name": agency_name, "country": cc})
+    return RedirectResponse(url=_u(request, "/partner/agencies?ok=Agence%20cr%C3%A9%C3%A9e"), status_code=303)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Actions : approuver / suspendre / rejeter un agent de la zone
 # ─────────────────────────────────────────────────────────────────────────────
 @router.post("/web/partner/agents/{agent_id}/approve", response_class=HTMLResponse)
