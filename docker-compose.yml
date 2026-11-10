@@ -110,14 +110,62 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      # HTTPS — domaine principal + wildcard panels + hostname OVH du VPS
-      - traefik.http.routers.sendbid-api.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
+      # HTTPS — API + pages backend (/pay, /reset) sur les domaines apex ;
+      # les sous-domaines (admin., superadmin., agency.… panels) restent catch-all.
+      - traefik.http.routers.sendbid-api.rule=(Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)) && (PathPrefix(`/api`) || PathPrefix(`/pay`) || PathPrefix(`/reset`)) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
       - traefik.http.routers.sendbid-api.entrypoints=websecure
       - traefik.http.routers.sendbid-api.tls.certresolver=letsencrypt
       # HTTP — même règle, pour que le site réponde avant l'émission du certificat LE
-      - traefik.http.routers.sendbid-api-http.rule=Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
+      - traefik.http.routers.sendbid-api-http.rule=(Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)) && (PathPrefix(`/api`) || PathPrefix(`/pay`) || PathPrefix(`/reset`)) || HostRegexp(`{any:.+}.${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || HostRegexp(`{any:.+}.${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)
       - traefik.http.routers.sendbid-api-http.entrypoints=web
       - traefik.http.services.sendbid-api.loadbalancer.server.port=8000
+    networks:
+      - dokploy-network
+
+  # ─────────────────────────────────────────────────────────────────
+  # Web — portail client SENDBID (React/Vite buildé → nginx statique).
+  # Sur les domaines apex il sert TOUT sauf /api, /pay, /reset
+  # (routés vers le backend par Traefik).
+  # ─────────────────────────────────────────────────────────────────
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: always
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      # HTTPS — apex uniquement ; /api, /pay, /reset restent au backend.
+      # (le wildcard *.domaine reste au backend pour les panels admin/agence/…)
+      - traefik.http.routers.sendbid-web.rule=(Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)) && !PathPrefix(`/api`) && !PathPrefix(`/pay`) && !PathPrefix(`/reset`)
+      - traefik.http.routers.sendbid-web.entrypoints=websecure
+      - traefik.http.routers.sendbid-web.tls.certresolver=letsencrypt
+      - traefik.http.routers.sendbid-web-http.rule=(Host(`${PANEL_BARE_DOMAIN:-sendbid.ovh.net}`) || Host(`${ALT_DOMAIN:-vps-d4de5287.vps.ovh.net}`)) && !PathPrefix(`/api`) && !PathPrefix(`/pay`) && !PathPrefix(`/reset`)
+      - traefik.http.routers.sendbid-web-http.entrypoints=web
+      - traefik.http.services.sendbid-web.loadbalancer.server.port=80
+      # ── En-têtes de sécurité (équivalent de la config Vite dev) ──
+      - traefik.http.middlewares.web-sec.headers.stsSeconds=31536000
+      - traefik.http.middlewares.web-sec.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.web-sec.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.web-sec.headers.frameDeny=true
+      - traefik.http.middlewares.web-sec.headers.referrerPolicy=strict-origin-when-cross-origin
+      - "traefik.http.middlewares.web-sec.headers.permissionsPolicy=geolocation=(), microphone=(), camera=()"
+      - traefik.http.middlewares.web-sec.headers.customResponseHeaders.X-Content-Type-Options=nosniff
+      - traefik.http.middlewares.web-sec.headers.customResponseHeaders.X-Frame-Options=DENY
+      - traefik.http.middlewares.web-sec.headers.customResponseHeaders.Referrer-Policy=strict-origin-when-cross-origin
+      - "traefik.http.middlewares.web-sec.headers.customResponseHeaders.Permissions-Policy=geolocation=(), microphone=(), camera=()"
+      - traefik.http.middlewares.web-sec.headers.customResponseHeaders.Cross-Origin-Opener-Policy=same-origin
+      - "traefik.http.middlewares.web-sec.headers.customResponseHeaders.Content-Security-Policy=default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://flagcdn.com; font-src 'self' data:; connect-src 'self' https://api.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; upgrade-insecure-requests"
+      - traefik.http.routers.sendbid-web.middlewares=web-sec
+      - traefik.http.routers.sendbid-web-http.middlewares=web-sec
     networks:
       - dokploy-network
 
