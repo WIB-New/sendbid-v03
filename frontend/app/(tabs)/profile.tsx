@@ -115,10 +115,10 @@ export default function Profile() {
   const isCorporate = (user as any)?.account_type === "corporate" || (user as any)?.is_corporate === true;
 
   // Mes sections — RGPD retiré (l'action "Supprimer mon compte" est déplacée dans "Mon compte")
-  const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string }[] = [
-    { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: colors.primary.light },
+  const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string; badge?: string }[] = [
+    { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: colors.primary.light, badge: `KYC ${kyc.l}` },
     { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings", tint: "#8B5CF6" },
-    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending },
+    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending, badge: `${user.loyalty_points ?? 0} pts` },
     { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "help-circle", tint: colors.status.success },
   ];
 
@@ -128,12 +128,16 @@ export default function Profile() {
         {/* Header */}
         <View style={styles.header}>
           <TText variant="title" weight="extraBold" color="white">{t("profile.title")}</TText>
-          <View style={{ width: 36 }} />
+          <TouchableOpacity testID="profile-notifications" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/notifications" as any)}>
+            <Ionicons name="notifications-outline" size={20} color="white" />
+          </TouchableOpacity>
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>
           {/* User Hero Card — fond vert unicolore (thème) */}
           <View style={[styles.userHero, { backgroundColor: colors.accent.base }]}>
+            <View style={styles.heroCircle1} />
+            <View style={styles.heroCircle2} />
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <View style={styles.avatarWrapBig}>
                 {user.avatar_url ? (
@@ -141,6 +145,11 @@ export default function Profile() {
                 ) : (
                   <View style={[styles.avatarBig, styles.avatarFallbackBig]}>
                     <TText variant="display" weight="extraBold" color="white">{(user.full_name || "?").charAt(0).toUpperCase()}</TText>
+                  </View>
+                )}
+                {user.kyc_tier >= 2 && (
+                  <View style={styles.avatarVerified}>
+                    <Ionicons name="checkmark" size={10} color="white" />
                   </View>
                 )}
               </View>
@@ -168,6 +177,25 @@ export default function Profile() {
                 <Ionicons name="create-outline" size={20} color="white" />
               </TouchableOpacity>
             </View>
+
+            {/* Coordonnées du compte — badges vérifiés */}
+            <View style={styles.heroDivider} />
+            <View style={styles.heroContacts}>
+              {user.email ? (
+                <View style={styles.contactChip}>
+                  <Ionicons name="mail-outline" size={12} color="rgba(255,255,255,0.9)" />
+                  <TText variant="label" weight="semiBold" color="white" numberOfLines={1} style={{ marginLeft: 5, flexShrink: 1 }}>{user.email}</TText>
+                  {user.email_verified ? <Ionicons name="checkmark-circle" size={12} color="#BBF7D0" style={{ marginLeft: 4 }} /> : null}
+                </View>
+              ) : null}
+              {user.phone ? (
+                <View style={styles.contactChip}>
+                  <Ionicons name="call-outline" size={12} color="rgba(255,255,255,0.9)" />
+                  <TText variant="label" weight="semiBold" color="white" numberOfLines={1} style={{ marginLeft: 5 }}>{user.phone}</TText>
+                  {user.phone_verified ? <Ionicons name="checkmark-circle" size={12} color="#BBF7D0" style={{ marginLeft: 4 }} /> : null}
+                </View>
+              ) : null}
+            </View>
           </View>
 
           {/* Sections — Toutes les têtes regroupées dans un seul conteneur cliquable */}
@@ -187,6 +215,11 @@ export default function Profile() {
                   <TText variant="body" weight="extraBold">{sec.title}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{sec.subtitle}</TText>
                 </View>
+                {sec.badge ? (
+                  <View style={[styles.rowBadge, { backgroundColor: sec.tint + "14" }]}>
+                    <TText variant="label" weight="bold" color={sec.tint}>{sec.badge}</TText>
+                  </View>
+                ) : null}
                 <Ionicons name="chevron-forward" size={20} color={colors.neutrals.textTertiary} />
               </TouchableOpacity>
             ))}
@@ -268,6 +301,9 @@ export default function Profile() {
             <Ionicons name="log-out-outline" size={22} color="white" />
             <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>{busy ? t("common.loading") : t("common.logout")}</TText>
           </TouchableOpacity>
+          <TText variant="label" color="rgba(255,255,255,0.45)" align="center" style={{ marginTop: spacing.lg }}>
+            SENDBID • v{APP_VERSION}
+          </TText>
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
       </SafeAreaView>
@@ -312,9 +348,15 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   scrollInner: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 30 },
   userCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg },
-  userHero: { borderRadius: radii.xxl, padding: spacing.xl, marginTop: spacing.sm },
+  userHero: { borderRadius: radii.xxl, padding: spacing.xl, marginTop: spacing.sm, overflow: "hidden" },
+  heroCircle1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.08)", top: -80, right: -60 },
+  heroCircle2: { position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: "rgba(0,0,0,0.06)", bottom: -50, left: -40 },
+  heroDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.20)", marginTop: spacing.lg, marginBottom: spacing.md },
+  heroContacts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  contactChip: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full },
   avatarWrapBig: { position: "relative" },
-  avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.18)" },
+  avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 3, borderColor: "rgba(255,255,255,0.35)" },
+  avatarVerified: { position: "absolute", bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#10B981", borderWidth: 2, borderColor: "white", alignItems: "center", justifyContent: "center" },
   avatarFallbackBig: { alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
   idChip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, marginTop: 6 },
   kycChipDark: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.22)" },
@@ -329,7 +371,8 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   lvlChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: c.overlays.goldSoft },
   editBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   sectionHead: { paddingHorizontal: spacing.sm, marginBottom: 8 },
-  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, overflow: "hidden" },
+  card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.15, shadowRadius: 20, elevation: 8 },
+  rowBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, marginRight: 8 },
   tocChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, borderWidth: 1, borderColor: c.primary.base + "33" },
   unifiedCard: { paddingTop: 4, paddingBottom: 4 },
   innerSectionHead: { paddingHorizontal: spacing.md, paddingTop: 14, paddingBottom: 8, borderTopWidth: 6, borderTopColor: c.neutrals.border },
