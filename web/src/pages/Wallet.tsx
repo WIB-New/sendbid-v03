@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { api, fmtAmount, fmtDate } from "../api";
 import Pager, { PAGE_SIZE } from "../components/Pager";
+import { useAuth } from "../auth";
 import {
   CreditCard, Receipt, ArrowRight, ArrowDownLeft, ArrowUpRight,
-  ShieldCheck, RefreshCw, Wallet as WalletIcon,
+  ShieldCheck, RefreshCw, Wallet as WalletIcon, AtSign, BadgeCheck,
 } from "lucide-react";
 
 const TX_LABEL: Record<string, string> = {
+  p2p_out: "Virement envoyé",
+  p2p_in: "Virement reçu",
+  p2p: "Virement SBTag",
   credit: "Crédit", debit: "Débit", recharge: "Recharge", transfer: "Transfert",
   refund: "Remboursement", withdraw: "Retrait", commission: "Commission",
   payment: "Paiement", fee: "Frais",
@@ -16,6 +20,7 @@ const CREDIT_TYPES = ["credit", "recharge", "refund", "commission"];
 const QUICK = [20, 50, 100, 200];
 
 export default function Wallet() {
+  const { user } = useAuth();
   const [wallet, setWallet] = useState<any>(null);
   const [txs, setTxs] = useState<any[]>([]);
   const [err, setErr] = useState("");
@@ -24,6 +29,12 @@ export default function Wallet() {
   const [busy, setBusy] = useState(false);
   const [rechargeErr, setRechargeErr] = useState("");
   const [page, setPage] = useState(1);
+
+  // P2P SBTag
+  const [p2p, setP2p] = useState({ tag: "", amount: "", note: "", pin: "" });
+  const [p2pBusy, setP2pBusy] = useState(false);
+  const [p2pMsg, setP2pMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [p2pWho, setP2pWho] = useState<any>(null);
 
   const load = () => {
     setLoading(true); setErr("");
@@ -48,6 +59,36 @@ export default function Wallet() {
       setRechargeErr(e.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const lookupTag = async () => {
+    const tag = p2p.tag.trim().replace(/^@/, "").toUpperCase();
+    if (!/^SB[A-Z0-9]+$/i.test(tag)) { setP2pWho(null); return; }
+    try {
+      setP2pWho(await api.get(`/users/by-tag/${tag}`));
+    } catch { setP2pWho(null); }
+  };
+
+  const sendP2P = async () => {
+    const amt = Number(p2p.amount);
+    if (!p2p.tag.trim() || !amt || amt <= 0 || p2p.pin.length < 4) return;
+    setP2pBusy(true); setP2pMsg(null);
+    try {
+      const d = await api.post("/wallet/p2p", {
+        recipient_identifier: p2p.tag.trim().replace(/^@/, ""),
+        amount: amt,
+        note: p2p.note || undefined,
+        pin: p2p.pin,
+      });
+      setP2pMsg({ ok: true, text: `Envoyé ! ${fmtAmount(d.received_amount, d.received_currency)} reçus par le bénéficiaire.` });
+      setP2p({ tag: "", amount: "", note: "", pin: "" });
+      setP2pWho(null);
+      load();
+    } catch (e: any) {
+      setP2pMsg({ ok: false, text: e.message || "Envoi impossible" });
+    } finally {
+      setP2pBusy(false);
     }
   };
 
@@ -106,6 +147,64 @@ export default function Wallet() {
                 </button>
                 <p className="hint small muted mt" style={{ textAlign: "center" }}>Paiement 100% sécurisé par Stripe • Le solde est crédité après validation</p>
               </div>
+            </div>
+
+            {/* P2P — virement entre proches via SBTag */}
+            <div className="card card-pad mt-lg" id="p2p">
+              <div className="flex-between" style={{ flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <h3 className="card-title flex"><AtSign size={18} style={{ marginRight: 8 }} /> Envoyer à un proche — SBTag</h3>
+                  <p className="card-sub">Virement instantané wallet → wallet, sans agent</p>
+                </div>
+                {user?.profile_id && (
+                  <span className="pill pill-green" style={{ fontSize: 13 }}>
+                    <BadgeCheck size={13} /> Votre tag : @{user.profile_id}
+                  </span>
+                )}
+              </div>
+              {p2pMsg && <div className={`alert ${p2pMsg.ok ? "alert-success" : "alert-error"}`}>{p2pMsg.text}</div>}
+              <div className="form-row mt">
+                <div className="field">
+                  <label>Destinataire (@SBTag, email ou téléphone)</label>
+                  <div className="flex" style={{ gap: 8 }}>
+                    <input
+                      value={p2p.tag}
+                      onChange={(e) => { setP2p({ ...p2p, tag: e.target.value }); setP2pWho(null); }}
+                      onBlur={lookupTag}
+                      placeholder="@SB000123 ou +237…"
+                      style={{ flex: 1 }}
+                    />
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={lookupTag}>Vérifier</button>
+                  </div>
+                  {p2pWho && (
+                    <div className="small" style={{ marginTop: 6, color: "var(--green-dark)", fontWeight: 700 }}>
+                      ✓ {p2pWho.full_name}{p2pWho.city ? ` — ${p2pWho.city}` : ""}
+                    </div>
+                  )}
+                </div>
+                <div className="field">
+                  <label>Montant ({wallet?.currency || "EUR"})</label>
+                  <input type="number" min="1" value={p2p.amount} onChange={(e) => setP2p({ ...p2p, amount: e.target.value })} placeholder="25" />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label>Message (optionnel)</label>
+                  <input value={p2p.note} onChange={(e) => setP2p({ ...p2p, note: e.target.value })} placeholder="Pour la rentré…" />
+                </div>
+                <div className="field">
+                  <label>Code PIN</label>
+                  <input type="password" inputMode="numeric" maxLength={6} value={p2p.pin} onChange={(e) => setP2p({ ...p2p, pin: e.target.value.replace(/\D/g, "") })} placeholder="••••••" style={{ letterSpacing: 6 }} />
+                </div>
+              </div>
+              <button
+                className="btn btn-primary"
+                onClick={sendP2P}
+                disabled={p2pBusy || !p2p.tag.trim() || !(Number(p2p.amount) > 0) || p2p.pin.length < 4}
+              >
+                {p2pBusy ? "Envoi en cours…" : <>Envoyer <ArrowRight size={15} /></>}
+              </button>
+              <p className="hint small muted mt" style={{ textAlign: "center" }}>Conversion de devise au taux live si les wallets sont dans des devises différentes</p>
             </div>
 
             {/* Historique */}

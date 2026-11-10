@@ -93,12 +93,12 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <h1>Envoyez de l'argent à votre famille. <em>Comptez sur nous.</em></h1>
+            <h1>Le transfert d'argent qui <em>rapproche les cœurs.</em></h1>
             <p className="lead">
-              Chaque envoi arrive en quelques minutes, vers {countries.length || "250"}+ pays :
-              retrait en espèces chez un agent certifié, Mobile Money instantané ou virement
-              bancaire. Taux réel, frais transparents — et des agents qui se font concurrence
-              pour vous offrir le meilleur prix.
+              Votre famille est à des milliers de kilomètres ? Faites-lui parvenir
+              votre soutien en quelques minutes : retrait en espèces chez un agent
+              certifié, Mobile Money instantané ou virement bancaire — vers plus de
+              {countries.length || "250"} pays, au taux réel, sans frais cachés.
             </p>
             <div className="hero-cta">
               <Link to="/send" className="btn btn-primary btn-lg"><Send size={18} /> Envoyer de l'argent</Link>
@@ -214,6 +214,32 @@ export default function Home() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ P2P SBTag ═══ */}
+      <section className="section" style={{ background: "linear-gradient(135deg, var(--green-soft), var(--blue-soft))" }}>
+        <div className="container">
+          <div className="card card-pad method-detail" style={{ border: "none", boxShadow: "var(--shadow)" }}>
+            <div>
+              <span className="pill pill-green"><Zap size={12} /> Entre proches — instantané</span>
+              <h2 style={{ fontSize: 26, fontWeight: 900, marginTop: 12 }}>Envoyez avec SBTag, sans agent ni délai</h2>
+              <p className="muted" style={{ marginTop: 10, lineHeight: 1.7 }}>
+                Chaque client SENDBID possède un <b>@SBTag</b> unique. Envoyez de l'argent
+                directement du wallet d'un proche au vôtre — conversion de devise en direct,
+                notification instantanée, sans formulaire ni IBAN.
+              </p>
+              <ul style={{ marginTop: 14, paddingLeft: 20, lineHeight: 2, fontWeight: 600, fontSize: 14 }}>
+                <li>Virement wallet → wallet en quelques secondes</li>
+                <li>Conversion EUR ↔ XAF et autres devises au taux live</li>
+                <li>Recherche par @SBTag, email ou numéro de téléphone</li>
+              </ul>
+              <Link to="/wallet" className="btn btn-primary mt"><Send size={16} /> Envoyer via SBTag <ArrowRight size={15} /></Link>
+            </div>
+            <div style={{ display: "grid", placeItems: "center", background: "#fff", borderRadius: "var(--radius-lg)", padding: 48, boxShadow: "var(--shadow-sm)" }}>
+              <BadgeCheck size={110} color="var(--green-dark)" strokeWidth={1.2} />
+            </div>
           </div>
         </div>
       </section>

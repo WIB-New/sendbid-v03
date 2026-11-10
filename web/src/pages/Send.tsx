@@ -378,7 +378,7 @@ export default function Send() {
               <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Retour</button>
               {step < 2 && (
                 <button className="btn btn-primary" disabled={!canNext()} onClick={() => setStep(step + 1)}>
-                  Continuer <ArrowRight size={15} />
+                  Suivant <ArrowRight size={15} />
                 </button>
               )}
             </div>
