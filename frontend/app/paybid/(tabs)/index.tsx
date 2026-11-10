@@ -127,7 +127,7 @@ export default function PaybidDashboard() {
             <View style={{ marginLeft: spacing.sm, flex: 1 }}>
               <TText weight="extraBold" color="white" style={styles.heroTitle}>Caisse</TText>
               <TText variant="label" color="rgba(255,255,255,0.85)" numberOfLines={1}>
-                {agent.agency_name || `Agence ${agent.city || ""}`}
+                {agent.agency_name || (agent.agent_type === "own" ? "Commerce indépendant" : `Agence ${agent.city || ""}`)}
               </TText>
             </View>
             {/* Toggle dispo */}
@@ -239,7 +239,7 @@ export default function PaybidDashboard() {
 
         {/* ===== Opérations au guichet — encaissement / décaissement ===== */}
         <View style={{ marginTop: spacing.xl }}>
-          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Opérations au guichet</TText>
+          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
           <View style={styles.guichetOpsRow}>
             <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashin" as any)}>
               <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.success }]}>
