@@ -561,13 +561,23 @@ export default function Recharge() {
                       <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); }} style={{ marginTop: 12 }} />
                     </View>
                   ) : (
-                    <Button
-                      testID="recharge-cash-qr"
-                      title="Générer le QR de dépôt"
-                      icon="qr-code"
-                      onPress={startCashQr}
-                      disabled={parseFloat(amount) <= 0}
-                    />
+                    <>
+                      <Button
+                        testID="recharge-cash-qr"
+                        title="Générer le QR de dépôt"
+                        icon="qr-code"
+                        onPress={startCashQr}
+                        disabled={parseFloat(amount) <= 0}
+                      />
+                      <Button
+                        testID="recharge-cash-scan"
+                        title="Scanner le QR de l'agent"
+                        icon="scan"
+                        variant="outline"
+                        onPress={() => router.push("/wallet/cashin-agent" as any)}
+                        style={{ marginTop: 10 }}
+                      />
+                    </>
                   )}
                 </>
               ) : null}

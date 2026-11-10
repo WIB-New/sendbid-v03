@@ -36,6 +36,7 @@ export default function PaybidAgencyCashin() {
   // Flux QR : intent généré + polling de validation client
   const [intent, setIntent] = useState<{ id: string; qr_token: string; amount: number; currency: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [validatedBy, setValidatedBy] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
@@ -47,11 +48,14 @@ export default function PaybidAgencyCashin() {
     pollRef.current = setInterval(async () => {
       try {
         const r = await api.get(`/agent/cashin/${intent.id}`);
-        if (r.data?.status === "COMPLETED") {
+        if (r.data?.status === "VALIDATED") {
+          stopPoll();
+          setValidatedBy(r.data?.client_name || "Client");
+          paymentFeedback();
+        } else if (r.data?.status === "COMPLETED") {
           stopPoll();
           setDone(r.data?.client_name || "Client");
           paymentFeedback();
-          showToast(`Encaissement validé par ${r.data?.client_name || "le client"}.`, "success");
         }
       } catch { /* réseau : on retentera au prochain tick */ }
     }, 3000);
@@ -96,7 +100,21 @@ export default function PaybidAgencyCashin() {
     setErr(null); setPinModal(true);
   };
 
-  const reset = () => { setIntent(null); setDone(null); setAmount(""); };
+  const finalize = async () => {
+    if (!intent || busy) return;
+    setBusy(true); setErr(null);
+    try {
+      await api.post(`/agent/cashin/${intent.id}/finalize`, {});
+      setDone(validatedBy || "Client");
+      setValidatedBy(null);
+      paymentFeedback();
+      showToast("Encaissement finalisé — wallet client crédité.", "success");
+    } catch (e: any) {
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
+    } finally { setBusy(false); }
+  };
+
+  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setAmount(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -124,6 +142,16 @@ export default function PaybidAgencyCashin() {
             </TText>
             <Button title="Nouvel encaissement" onPress={reset} style={{ marginTop: 16 }} />
             <Button title="Retour" variant="ghost" onPress={() => router.back()} style={{ marginTop: 8 }} />
+          </View>
+        ) : intent && validatedBy ? (
+          <View style={[styles.formCard, { alignItems: "center" }]}>
+            <Ionicons name="person-circle" size={52} color={paybidColors.primary.base} />
+            <TText variant="subtitle" weight="extraBold" style={{ marginTop: 10 }}>{validatedBy} a validé</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
+              {formatMoney(intent.amount)} {intent.currency} — vérifiez les espèces reçues puis finalisez.
+            </TText>
+            <Button title="Finaliser la transaction" icon="checkmark-circle" loading={busy} onPress={finalize} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
+            <Button title="Annuler" variant="ghost" onPress={reset} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>

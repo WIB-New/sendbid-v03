@@ -97,44 +97,16 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
     if exp and exp < iso(now_utc()):
         raise HTTPException(status_code=410, detail="QR expiré")
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
-    # Passage atomique PENDING→COMPLETED : anti double-validation
+    # PIN validé → VALIDATED : l'agent est notifié et FINALISE (crédit effectif)
     it = await db.cashin_intents.find_one_and_update(
         {"id": decoded["intent_id"], "status": "PENDING"},
-        {"$set": {"status": "COMPLETED", "client_id": user["id"],
-                  "client_name": user.get("full_name"), "completed_at": iso(now_utc())}},
+        {"$set": {"status": "VALIDATED", "client_id": user["id"],
+                  "client_name": user.get("full_name"), "validated_at": iso(now_utc())}},
     )
     if not it:
         raise HTTPException(status_code=409, detail="Ce QR a déjà été utilisé ou annulé.")
-    amount = float(it["amount"])
-    currency = it["currency"]
-    wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0})
-    if not wallet:
-        raise HTTPException(status_code=404, detail="Portefeuille introuvable")
-    credit = amount
-    if (wallet.get("currency") or currency) != currency:
-        from services import fx as _fx
-        credit = round(amount * await _fx.cross_rate(currency, wallet.get("currency", "EUR")), 2)
-    await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": credit}, "$set": {"updated_at": iso(now_utc())}})
-    await db.wallet_tx.insert_one({
-        "id": gen_id(), "user_id": user["id"], "wallet_id": wallet.get("id"),
-        "type": "cashin_agent", "amount": credit, "currency": wallet.get("currency", currency),
-        "counterpart_amount": amount, "counterpart_currency": currency,
-        "note": "Dépôt espèces chez agent PAYBID", "status": "completed", "created_at": iso(now_utc()),
-    })
-    # L'agent a reçu les espèces → sa caisse augmente
-    from routers.agent_float import record_float_movement, _get_or_create_float
-    fupd = await db.agent_floats.find_one_and_update(
-        {"agent_id": it["agent_id"], "currency": currency},
-        {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
-        return_document=True,
-    )
-    if not fupd:
-        fupd = await _get_or_create_float(it["agent_id"], currency)
-        await db.agent_floats.update_one({"agent_id": it["agent_id"], "currency": currency},
-                                       {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}})
-    await record_float_movement(agent_id=it["agent_id"], movement_type="agent_cashin",
-        amount_signed=amount, currency=currency, reason=f"Dépôt client {user.get('profile_id')}",
-        balance_after=(fupd or {}).get("balance"))
-    await create_notification(user["id"], "Dépôt confirmé",
-        f"Votre dépôt de {credit:.2f} {wallet.get('currency', currency)} a été crédité.", "wallet")
-    return {"ok": True, "amount": credit, "currency": wallet.get("currency", currency)}
+    agent_user = await db.agents.find_one({"id": it["agent_id"]}, {"_id": 0, "user_id": 1})
+    if agent_user and agent_user.get("user_id"):
+        await create_notification(agent_user["user_id"], "Encaissement à finaliser",
+            f"{user.get('full_name') or 'Un client'} a validé {it['amount']} {it['currency']} — confirmez pour créditer.", "agent")
+    return {"ok": True, "status": "VALIDATED", "amount": it["amount"], "currency": it["currency"]}
