@@ -225,6 +225,27 @@ export default function TransferDetail() {
     setRelaunchFee(suggested.toFixed(1));
     setRelaunchOpen(true);
   };
+  // "Modifier le montant" = annuler (remboursé) + recommencer pré-rempli —
+  // un escrow en vol ne se retouche jamais, on le solde et on en recrée un.
+  const editAmount = async () => {
+    setRelaunching(true);
+    try {
+      await api.post(`/transfers/${id}/cancel`);
+      setRelaunchOpen(false);
+      router.push({
+        pathname: "/transfer/new" as any,
+        params: {
+          beneficiary_id: tx?.beneficiary?.id || "",
+          send_amount: String(tx?.send_amount || ""),
+          fee_percent: String(tx?.fee_percent || ""),
+          mode: tx?.delivery_mode || "",
+        },
+      });
+      showToast("Transfert annulé — remboursement crédité. Ajustez le montant et renvoyez.", "success");
+    } catch (e: any) {
+      showToast(e?.response?.data?.detail || "Annulation impossible — réessayez.", "error");
+    } finally { setRelaunching(false); }
+  };
   const submitRelaunch = async () => {
     const fee = parseFloat(String(relaunchFee).replace(",", "."));
     if (!fee || fee <= 0 || fee > 15) {
@@ -620,7 +641,10 @@ export default function TransferDetail() {
             />
             <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,1 % et 15 %</TText>
             <Button title="Relancer l'offre" onPress={submitRelaunch} loading={relaunching} style={{ marginTop: spacing.lg }} />
-            <TouchableOpacity onPress={() => setRelaunchOpen(false)} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
+            <TouchableOpacity onPress={editAmount} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>Modifier le montant — annule et recommence</TText>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setRelaunchOpen(false)} style={{ alignSelf: "center", marginTop: 8, padding: 6 }}>
               <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>Retour</TText>
             </TouchableOpacity>
           </View>
