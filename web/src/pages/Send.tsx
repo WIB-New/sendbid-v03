@@ -73,7 +73,8 @@ export default function Send() {
   }, [restored, step, country, amount, feePct, mode, newBen, useNewBen, momoOp, momoPhone, purpose, source]);
 
   useEffect(() => {
-    api.get<Corridor[]>("/corridors").then((rows) => {
+    api.get<any>("/corridors").then((d) => {
+      const rows: Corridor[] = Array.isArray(d) ? d : d?.corridors || [];
       setCountries(rows);
       const saved = sessionStorage.getItem("sb_wizard_country");
       if (saved) setCountry(rows.find((c) => c.country_code === saved) || null);

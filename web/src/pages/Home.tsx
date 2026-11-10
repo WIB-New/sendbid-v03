@@ -41,9 +41,10 @@ export default function Home() {
   const [method, setMethod] = useState("cash");
 
   useEffect(() => {
-    api.get<Corridor[]>("/corridors").then((rows) => {
-      setCountries(rows || []);
-      const cm = (rows || []).find((c) => c.country_code === "CM") || rows?.[0];
+    api.get<any>("/corridors").then((d) => {
+      const rows: Corridor[] = Array.isArray(d) ? d : d?.corridors || [];
+      setCountries(rows);
+      const cm = rows.find((c) => c.country_code === "CM") || rows[0];
       if (cm) setDest(cm);
     }).catch(() => {});
   }, []);
