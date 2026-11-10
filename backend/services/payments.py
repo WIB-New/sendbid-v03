@@ -79,6 +79,7 @@ async def create_recharge_session(
     custom_amount: Optional[float],
     origin_url: str,
     host_url: str,  # kept for signature compatibility (was used for webhook_url)
+    extra_metadata: Optional[dict] = None,
 ) -> CheckoutSessionResponse:
     """Crée une session Stripe Checkout pour la recharge wallet.
 
@@ -253,6 +254,15 @@ async def credit_wallet_if_paid(
                 "[stripe] credited %s %s (charged %s EUR) to user=%s session=%s",
                 credit_amount, wallet_ccy, tx["amount"], user_id, session_id,
             )
+            # Stepper débit CB intégré au transfert : le wallet vient d'être crédité,
+            # on finalise automatiquement le draft associé (3DS = signature).
+            if (tx.get("metadata") or {}).get("type") == "transfer_payment" and tx["metadata"].get("draft_id"):
+                try:
+                    from routers.transfers.core import finalize_transfer_from_draft
+                    tr = await finalize_transfer_from_draft(tx["metadata"]["draft_id"], user_id)
+                    logger.info("[stripe] transfer finalized via card payment draft=%s ok=%s", tx["metadata"]["draft_id"], bool(tr))
+                except Exception as exc:  # noqa: BLE001 — le crédit wallet reste acquis
+                    logger.exception("[stripe] transfer_payment finalize failed: %s", exc)
 
     return {
         "paid": paid,

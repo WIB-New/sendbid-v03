@@ -540,3 +540,79 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
     except Exception:
         pass
     return {"ok": True, "status": "CANCELLED_USER", "refunded": amount}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Stepper CB intégré — "Payer par carte" quand le solde wallet est insuffisant.
+# Stripe 3DS devient la signature (le PIN n'est plus requis pour le paiement carte).
+# Flux : draft → session Stripe (metadata transfer_payment) → webhook crédite le
+# wallet puis finalise le transfert automatiquement.
+# ─────────────────────────────────────────────────────────────────────────────
+async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | None:
+    """Finalise un transfert depuis un draft — débit wallet atomique + création
+    transfert + notifications. Partagé entre confirm PIN et paiement carte."""
+    existing = await db.transfers.find_one({"draft_id": draft_id, "user_id": user_id}, {"_id": 0})
+    if existing:
+        return existing
+    draft = await db.transfer_drafts.find_one_and_delete({"id": draft_id, "user_id": user_id}, {"_id": 0})
+    if not draft:
+        return None
+    debited = await db.wallets.find_one_and_update(
+        {"user_id": user_id, "balance": {"$gte": draft["total_amount"]}},
+        {"$inc": {"balance": -draft["total_amount"]}},
+        return_document=True,
+    )
+    if not debited:
+        await db.transfer_drafts.update_one({"id": draft_id}, {"$setOnInsert": draft}, upsert=True)
+        return None
+    transfer_id = gen_id()
+    await db.wallet_tx.insert_one({
+        "id": gen_id(), "user_id": user_id, "type": "transfer_escrow",
+        "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
+        "counterparty": draft["beneficiary"].get("full_name"),
+        "transfer_id": transfer_id, "status": "COMPLETED",
+        "label": "Fonds bloqués — transfert",
+        "note": f"Transfert vers {draft['destination_country']}",
+        "created_at": iso(now_utc()),
+    })
+    withdrawal_code = gen_withdrawal_code()
+    qr_token = sign_qr_payload({
+        "type": "transfer_pickup", "transfer_id": transfer_id,
+        "withdrawal_code": withdrawal_code,
+        "amount": draft["receive_amount"], "currency": draft["destination_currency"],
+    })
+    transfer = {
+        **draft, "id": transfer_id, "draft_id": draft["id"],
+        "withdrawal_code": withdrawal_code, "qr_token": qr_token,
+        "status": "BIDDING" if draft["delivery_mode"] == "cash" else "PROCESSING",
+        "agent_id": None, "agent_assigned_at": None, "completed_at": None,
+        "auction_round": 0, "confirmed_at": iso(now_utc()),
+        "created_at": iso(now_utc()), "paid_by_card": True,
+    }
+    await db.transfers.insert_one(transfer)
+    transfer.pop("_id", None)
+    await create_notification(user_id, "Transfert payé par carte",
+        f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {draft['destination_country']} est confirmé.")
+    return transfer
+
+
+@router.post("/pay-with-card")
+async def transfer_pay_with_card(request: Request, body: dict, user: dict = Depends(require_verified_user)):
+    """Débit CB intégré au transfert : crée une session Stripe pour couvrir le
+    total du draft — le webhook finalise ensuite le transfert automatiquement."""
+    draft = await db.transfer_drafts.find_one({"id": body.get("draft_id"), "user_id": user["id"]})
+    if not draft:
+        raise HTTPException(status_code=404, detail="Brouillon introuvable ou expiré — recréez le transfert")
+    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet_ccy = (wallet or {}).get("currency", "EUR")
+    # Montant manquant converti en EUR (la carte débite en EUR)
+    from services.fx import convert
+    missing_eur = await convert(max(draft["total_amount"] - ((wallet or {}).get("balance") or 0), draft["total_amount"]), wallet_ccy, "EUR")
+    from services.payments import create_recharge_session
+    session = await create_recharge_session(
+        user, package_id=None, custom_amount=missing_eur,
+        origin_url=(body.get("origin_url") or str(request.base_url)).rstrip("/"),
+        host_url=str(request.base_url).rstrip("/"),
+        extra_metadata={"type": "transfer_payment", "draft_id": draft["id"], "user_id": user["id"]},
+    )
+    return session
