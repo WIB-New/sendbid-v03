@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
@@ -131,27 +130,33 @@ export default function Home() {
           <FlooMoneyCard balance={wallet?.balance ?? 0} currency={wallet?.currency ?? "EUR"} fullName={user.full_name} profileId={user.profile_id} compact />
         </View>
 
-        {/* 3 quick wallet actions */}
+        {/* 3 actions principales : Transférer | Recharger | Retirer */}
         <View style={styles.walletQuickRow}>
-          <TouchableOpacity testID="home-recharge" onPress={() => router.push("/wallet/recharge" as any)} style={styles.walletQuickBtn}>
+          <TouchableOpacity testID="home-new-transfer" onPress={() => router.push("/transfer/new" as any)} style={styles.walletQuickBtn}>
             <View style={[styles.walletQuickIcon, { backgroundColor: colors.accent.base }]}>
+              <Ionicons name="paper-plane" size={22} color="white" />
+            </View>
+            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.newTransfer")}</TText>
+          </TouchableOpacity>
+          <TouchableOpacity testID="home-recharge" onPress={() => router.push("/wallet/recharge" as any)} style={styles.walletQuickBtn}>
+            <View style={[styles.walletQuickIcon, { backgroundColor: colors.primary.base }]}>
               <Ionicons name="add-circle" size={22} color="white" />
             </View>
             <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.addMoney")}</TText>
           </TouchableOpacity>
           <TouchableOpacity testID="home-withdraw" onPress={() => router.push("/wallet/withdraw" as any)} style={styles.walletQuickBtn}>
-            <View style={[styles.walletQuickIcon, { backgroundColor: colors.primary.base }]}>
+            <View style={[styles.walletQuickIcon, { backgroundColor: colors.status.pending }]}>
               <Ionicons name="arrow-down-circle" size={22} color="white" />
             </View>
             <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.withdraw")}</TText>
           </TouchableOpacity>
-          <TouchableOpacity testID="home-send" onPress={() => router.push("/wallet/p2p" as any)} style={styles.walletQuickBtn}>
-            <View style={[styles.walletQuickIcon, { backgroundColor: colors.status.pending }]}>
-              <Ionicons name="paper-plane" size={22} color="white" />
-            </View>
-            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.send")}</TText>
-          </TouchableOpacity>
         </View>
+
+        {/* Envoi P2P secondaire — entre membres SENDBID uniquement */}
+        <TouchableOpacity testID="home-send" onPress={() => router.push("/wallet/p2p" as any)} style={{ marginTop: 4, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8 }}>
+          <Ionicons name="people-outline" size={16} color={colors.primary.base} />
+          <TText variant="caption" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>{t("home.send")} — membre SENDBID</TText>
+        </TouchableOpacity>
 
         {/* === Bannière "Transfert reçu" — argent qui m'attend chez un agent === */}
         {receivedTransfers.length > 0 ? (
@@ -180,34 +185,6 @@ export default function Home() {
             <Ionicons name="chevron-forward" size={18} color={colors.status.success} />
           </TouchableOpacity>
         ) : null}
-
-        {/* === CTA "Nouveau transfert" — ouvre le parcours en 3 étapes === */}
-        <TouchableOpacity
-          testID="home-new-transfer-toggle"
-          activeOpacity={0.85}
-          onPress={() => router.push("/transfer/new" as any)}
-          style={{ marginTop: 5 }}
-        >
-          <LinearGradient
-            colors={[colors.accent.base, colors.accent.dark]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.newTransferCta}
-          >
-            <View style={styles.newTransferIcon}>
-              <SendBidLogo size={28} withBackground />
-            </View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="extraBold" color="white">{t("home.newTransfer")}</TText>
-              <TText variant="caption" color="rgba(255,255,255,0.92)">
-                {t("home.newTransferSubtitle")}
-              </TText>
-            </View>
-            <View style={styles.arrowCircle}>
-              <Ionicons name="chevron-forward" size={22} color="white" />
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
 
         {/* Dernières opérations */}
         <View style={{ marginTop: spacing.xl }}>
@@ -283,9 +260,6 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   walletQuickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 
   // CTA Nouveau transfert
-  newTransferCta: { flexDirection: "row", alignItems: "center", padding: 16, borderRadius: radii.xl, shadowColor: c.primary.base, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
-  newTransferIcon: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
-  arrowCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
 
   serviceShortcut: { alignItems: "center", width: 72 },
   serviceShortcutIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
