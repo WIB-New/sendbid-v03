@@ -23,10 +23,24 @@ DEFAULTS: dict[str, float] = {
 
 _cache: dict[str, float] = dict(DEFAULTS)
 
+# Paramètres texte (non numériques) — contact support, liens publics…
+STR_DEFAULTS: dict[str, str] = {
+    "support_phone": "+237687087960",
+    "support_email": "support@sendbid.app",
+    "support_whatsapp": "237687087960",
+}
+
+_str_cache: dict[str, str] = dict(STR_DEFAULTS)
+
 
 def get(key: str) -> float:
     """Lecture synchrone depuis le cache — valeur par défaut si absente."""
     return float(_cache.get(key, DEFAULTS[key]))
+
+
+def get_str(key: str) -> str:
+    """Lecture synchrone d'un paramètre texte — défaut si absent."""
+    return _str_cache.get(key, STR_DEFAULTS.get(key, ""))
 
 
 async def refresh() -> dict[str, float]:
@@ -38,6 +52,10 @@ async def refresh() -> dict[str, float]:
                 v = doc.get(k)
                 if isinstance(v, (int, float)) and v > 0:
                     _cache[k] = float(v)
+            for k in STR_DEFAULTS:
+                v = doc.get(k)
+                if isinstance(v, str) and v.strip():
+                    _str_cache[k] = v.strip()
     except Exception as exc:  # noqa: BLE001 — cache résilient sur DB down
         logger.warning("[settings] refresh impossible, valeurs en cache conservées: %s", exc)
     return dict(_cache)
@@ -49,8 +67,13 @@ async def update(values: dict) -> dict[str, float]:
     for k, v in values.items():
         if k in DEFAULTS and isinstance(v, (int, float)) and 0 < float(v) <= 100_000_000:
             clean[k] = float(v)
-    if clean:
-        await db.platform_settings.update_one({"id": "platform"}, {"$set": clean}, upsert=True)
+    str_clean: dict[str, str] = {}
+    for k, v in values.items():
+        if k in STR_DEFAULTS and isinstance(v, str) and 0 < len(v.strip()) <= 200:
+            str_clean[k] = v.strip()
+    if clean or str_clean:
+        await db.platform_settings.update_one({"id": "platform"}, {"$set": {**clean, **str_clean}}, upsert=True)
         _cache.update(clean)
-        logger.info("[settings] paramètres mis à jour: %s", clean)
+        _str_cache.update(str_clean)
+        logger.info("[settings] paramètres mis à jour: %s %s", clean, str_clean)
     return dict(_cache)

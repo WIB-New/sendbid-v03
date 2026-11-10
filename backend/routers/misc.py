@@ -237,3 +237,16 @@ async def countries():
             "flag": c.get("flag", ""),
         })
     return out
+
+
+@router.get("/support/info")
+async def support_info(user: dict = Depends(get_current_user)):
+    """Coordonnées support publiques — configurées depuis le dashboard admin
+    (platform_settings), jamais en dur dans l'app."""
+    from services import settings as _settings
+    await _settings.refresh()
+    return {
+        "phone": _settings.get_str("support_phone"),
+        "email": _settings.get_str("support_email"),
+        "whatsapp": _settings.get_str("support_whatsapp"),
+    }

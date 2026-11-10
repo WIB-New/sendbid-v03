@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Linking, TextInput as NativeTextInput, Platform, KeyboardAvoidingView, TouchableWithoutFeedback, Keyboard } from "react-native";
@@ -13,12 +13,9 @@ import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Nous contacter v4.0 — "41 Nous contacter" : grille 4 canaux + formulaire contact
-const CHANNELS = [
-  { key: "chat", label: "Chat en direct", sub: "En ligne", color: "#10B981", icon: "chatbubbles" as const, action: "chat" },
-  { key: "phone", label: "Téléphone", sub: "24/7", color: "#3B82F6", icon: "call" as const, action: "tel:+33180888888" },
-  { key: "email", label: "Email", sub: "< 24h", color: "#8B5CF6", icon: "mail" as const, action: "mailto:support@sendbid.app" },
-  { key: "wa", label: "WhatsApp", sub: "< 1h", color: "#25D366", icon: "logo-whatsapp" as const, action: "https://wa.me/33180888888" },
-];
+// Coordonnées dynamiques : configurées dans le dashboard admin (platform_settings),
+// jamais en dur — GET /support/info les fournit.
+const FALLBACK = { phone: "+237687087960", email: "support@sendbid.app", whatsapp: "237687087960" };
 
 export default function Contact() {
   useLocale((st) => st.locale);
@@ -27,6 +24,21 @@ export default function Contact() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [support, setSupport] = useState(FALLBACK);
+
+  useEffect(() => {
+    api.get("/support/info").then((r) => {
+      const d = r.data || {};
+      setSupport({ phone: d.phone || FALLBACK.phone, email: d.email || FALLBACK.email, whatsapp: d.whatsapp || FALLBACK.whatsapp });
+    }).catch(() => {});
+  }, []);
+
+  const CHANNELS = [
+    { key: "chat", label: "Chat en direct", sub: "En ligne", color: "#10B981", icon: "chatbubbles" as const, action: "chat" },
+    { key: "phone", label: "Téléphone", sub: "24/7", color: "#3B82F6", icon: "call" as const, action: `tel:${support.phone}` },
+    { key: "email", label: "Email", sub: "< 24h", color: "#8B5CF6", icon: "mail" as const, action: `mailto:${support.email}` },
+    { key: "wa", label: "WhatsApp", sub: "< 1h", color: "#25D366", icon: "logo-whatsapp" as const, action: `https://wa.me/${support.whatsapp}` },
+  ];
 
   const tap = (c: any) => {
     if (c.action === "chat") {

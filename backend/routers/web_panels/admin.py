@@ -547,3 +547,41 @@ async def admin_support_status(request: Request, ticket_id: str, status: str = F
         from services.notifications import create_notification
         await create_notification(t["user_id"], "Ticket support", f"Votre demande est passée en statut « {status} ».")
     return RedirectResponse(url=_u(request, "/admin/support"), status_code=303)
+
+
+@router.get("/web/admin/settings", response_class=HTMLResponse)
+async def admin_settings(request: Request):
+    """Paramètres plateforme — contact support, limites recharge/KYC."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    from services import settings as _settings
+    await _settings.refresh()
+    ctx = _panel_base_ctx(request, "admin", user, section="settings", section_title="Paramètres",
+                          platform={k: _settings.get(k) for k in _settings.DEFAULTS},
+                          support={k: _settings.get_str(k) for k in _settings.STR_DEFAULTS})
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.post("/web/admin/settings", response_class=HTMLResponse)
+async def admin_settings_save(request: Request):
+    user = await _resolve_session("admin", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    from services import settings as _settings
+    from urllib.parse import quote
+    form = await request.form()
+    vals: dict = {}
+    for k in _settings.DEFAULTS:
+        v = form.get(k)
+        if v is not None and str(v).strip():
+            try:
+                vals[k] = float(v)
+            except ValueError:
+                pass
+    for k in _settings.STR_DEFAULTS:
+        v = form.get(k)
+        if v is not None and str(v).strip():
+            vals[k] = str(v).strip()
+    await _settings.update(vals)
+    return RedirectResponse(url=_u(request, "/admin/settings?ok=" + quote("Paramètres enregistrés")), status_code=303)

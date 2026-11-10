@@ -275,6 +275,9 @@ class PlatformSettingsIn(BaseModel):
     kyc_cap_tier0_eur: float | None = None
     kyc_cap_tier1_eur: float | None = None
     kyc_cap_tier2_eur: float | None = None
+    support_phone: str | None = None
+    support_email: str | None = None
+    support_whatsapp: str | None = None
 
 
 @router.get("/settings")
@@ -283,7 +286,10 @@ async def get_platform_settings(user: dict = Depends(get_current_user)):
     await _require_admin(user)
     from services import settings as _settings
     await _settings.refresh()
-    return {"settings": {k: _settings.get(k) for k in _settings.DEFAULTS}}
+    return {
+        "settings": {k: _settings.get(k) for k in _settings.DEFAULTS},
+        "support": {k: _settings.get_str(k) for k in _settings.STR_DEFAULTS},
+    }
 
 
 @router.put("/settings")

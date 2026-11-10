@@ -26,6 +26,8 @@
     <a href="{{ url_prefix }}/{{ sr }}/notifications" class="{% if section == 'notifications' %}active{% endif %}"><i data-lucide="bell" class="nav-icon"></i>Notifications</a>
     <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><i data-lucide="credit-card" class="nav-icon"></i>Wallets</a>
     <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><i data-lucide="scroll-text" class="nav-icon"></i>Audit logs</a>
+    <a href="{{ url_prefix }}/{{ sr }}/support" class="{% if section == 'support' %}active{% endif %}"><i data-lucide="mail" class="nav-icon"></i>Tickets support</a>
+    <a href="{{ url_prefix }}/{{ sr }}/settings" class="{% if section == 'settings' %}active{% endif %}"><i data-lucide="settings" class="nav-icon"></i>Paramètres</a>
   {% endif %}
 {% endblock %}
 
@@ -716,6 +718,32 @@
       {% else %}
         <div class="empty">Aucun ticket support.</div>
       {% endif %}
+    </div>
+  {% endif %}
+
+  {% if section == 'settings' %}
+    {% if ok %}<div class="card" style="border-left:4px solid #10B981; padding:12px 16px; margin-bottom:16px; color:#065F46; background:#ECFDF5">{{ ok }}</div>{% endif %}
+    <div class="card">
+      <div class="card-header"><h2>📞 Contact support (affiché dans l'app)</h2></div>
+      <form method="post" action="{{ url_prefix }}/admin/settings" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; padding:4px 0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><label class="small">Téléphone support</label><input type="text" name="support_phone" value="{{ support.support_phone }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Email support</label><input type="email" name="support_email" value="{{ support.support_email }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">WhatsApp (numéro int'l)</label><input type="text" name="support_whatsapp" value="{{ support.support_whatsapp }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <button type="submit" class="btn" style="grid-column:1/-1">Enregistrer</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><h2>⚙️ Limites recharge & KYC (EUR)</h2></div>
+      <form method="post" action="{{ url_prefix }}/admin/settings" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; padding:4px 0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><label class="small">Recharge carte min (€)</label><input type="number" step="0.01" name="card_recharge_min_eur" value="{{ platform.card_recharge_min_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Recharge carte max (€)</label><input type="number" step="0.01" name="card_recharge_max_eur" value="{{ platform.card_recharge_max_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Plafond KYC Tier 0 (€)</label><input type="number" name="kyc_cap_tier0_eur" value="{{ platform.kyc_cap_tier0_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Plafond KYC Tier 1 (€)</label><input type="number" name="kyc_cap_tier1_eur" value="{{ platform.kyc_cap_tier1_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <div><label class="small">Plafond KYC Tier 2 (€)</label><input type="number" name="kyc_cap_tier2_eur" value="{{ platform.kyc_cap_tier2_eur }}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px"></div>
+        <button type="submit" class="btn" style="grid-column:1/-1">Enregistrer</button>
+      </form>
     </div>
   {% endif %}
 
