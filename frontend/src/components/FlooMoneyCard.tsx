@@ -4,6 +4,7 @@ import { View, StyleSheet, TouchableOpacity, Modal, Platform } from "react-nativ
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radii, spacing, shadows } from "../theme";
+import { formatMoney } from "../utils/money";
 import { TText } from "./TText";
 import { SendBidLogo } from "./Logo";
 import { PINPad } from "./PINPad";
@@ -79,7 +80,7 @@ export function FlooMoneyCard({ balance, currency, fullName, profileId, compact 
   };
 
   // Solde masqué : chaîne de points / gros format
-  const shown = show ? balance.toFixed(2) : "••••";
+  const shown = show ? formatMoney(balance, undefined, { withCurrency: false }) : "••••";
 
   return (
     <>

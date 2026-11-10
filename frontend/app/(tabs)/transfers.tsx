@@ -13,6 +13,7 @@ import { modeLabel, fmtAmount } from "../../src/txLabels";
 import { t, useLocale } from "../../src/i18n";
 import { colors, spacing, radii, shadows } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { formatMoney } from "../../src/utils/money";
 
 const CATEGORIES = [
   { key: "all", labelKey: "transfers.cats.all" },
@@ -200,7 +201,7 @@ export default function Transfers() {
                 </View>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} {item.send_currency || item.source_currency || "EUR"}</TText>
+                <TText weight="bold">{formatMoney(item.send_amount || 0, item.send_currency || item.source_currency || "EUR")}</TText>
                 <TText variant="caption" color={colors.neutrals.textTertiary}>{fmtAmount(Number(item.receive_amount || 0), item.destination_currency)} {item.destination_currency || ""}</TText>
               </View>
             </TouchableOpacity>

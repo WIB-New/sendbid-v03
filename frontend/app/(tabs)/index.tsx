@@ -17,6 +17,7 @@ import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
+import { formatMoney } from "../../src/utils/money";
 
 const SERVICES = [
   { key: "sbtag", labelKey: "services.sbtag", icon: "qr-code-outline" as const, route: "/sbtag" },
@@ -233,7 +234,7 @@ export default function Home() {
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
-                    {op.amount >= 0 ? "+" : ""}{op.amount.toFixed(2)} {op.currency}
+                    {op.amount >= 0 ? "+" : ""}{formatMoney(op.amount, op.currency, { withCurrency: false })} {op.currency}
                   </TText>
                   <TText variant="label" color={colors.neutrals.textTertiary}>{new Date(op.ts).toLocaleDateString("fr-FR")}</TText>
                 </View>

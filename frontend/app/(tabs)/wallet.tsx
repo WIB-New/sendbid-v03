@@ -12,6 +12,7 @@ import { useAuth } from "../../src/store";
 import { txLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { formatMoney } from "../../src/utils/money";
 
 // Wallet tab v4.0 — "17 Wallet" : hero gradient + 4 quick actions (Recharger/Retirer/Envoyer/Historique)
 // + Opérations récentes liste cliquable vers /wallet/op/[id]
@@ -109,7 +110,7 @@ export default function WalletTab() {
           <View style={styles.balanceBox}>
             <TText variant="label" color="rgba(255,255,255,0.75)" style={{ letterSpacing: 1 }}>{t("wallet.mainBalance")}</TText>
             <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-              {Number(wallet?.balance || 0).toFixed(2)} <TText variant="title" weight="bold" color="rgba(255,255,255,0.8)">{wallet?.currency || "EUR"}</TText>
+              {formatMoney(wallet?.balance || 0, wallet?.currency || "EUR")}
             </TText>
             <View style={styles.walletRow}>
               <Ionicons name="wallet" size={14} color="rgba(255,255,255,0.75)" />
@@ -181,7 +182,7 @@ export default function WalletTab() {
                 </TText>
               </View>
               <TText variant="body" weight="extraBold" color={tint(tx.type)}>
-                {amt > 0 ? "+" : ""}{amt.toFixed(2)} {wallet?.currency || "EUR"}
+                {amt > 0 ? "+" : ""}{formatMoney(amt, wallet?.currency || "EUR", { withCurrency: false })} {wallet?.currency || "EUR"}
               </TText>
             </TouchableOpacity>
             );

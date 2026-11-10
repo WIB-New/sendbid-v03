@@ -2,16 +2,16 @@
  * Formatage monétaire global SENDBID/PAYBID — 12/06/2026 (item 2).
  *
  * Format européen UNIQUE pour TOUTE l'app :
- *   - Séparateur de milliers : « . »  (point)
+ *   - Séparateur de milliers : « »  (espace — groupes de 3 chiffres)
  *   - Séparateur décimal     : « , »  (virgule)
  *   - 2 décimales fixes
  *   - Devise positionnée après le montant, séparée par un espace insécable
  *
  * Exemples :
- *   formatMoney(1500.5)            → "1.500,50 EUR"
- *   formatMoney(1500.5, "XOF")     → "1.500,50 XOF"
+ *   formatMoney(1500.5)            → "1 500,50 EUR"
+ *   formatMoney(1500.5, "XOF")     → "1 500,50 XOF"
  *   formatMoney(0)                  → "0,00 EUR"
- *   formatMoney(1234567.89, "EUR")  → "1.234.567,89 EUR"
+ *   formatMoney(1234567.89, "EUR")  → "1 234 567,89 EUR"
  *   formatMoney(2.5, "EUR", { withCurrency: false }) → "2,50"
  */
 export type MoneyOpts = {
@@ -41,15 +41,14 @@ export function formatMoney(amount: number | string | null | undefined, currency
     return withCurrency ? `0,00 ${useSymbol ? (CURRENCY_SYMBOLS[currency] || currency) : currency}` : "0,00";
   }
 
-  // Format avec Intl en fr-FR — produit "1 500,50" (espace insécable)
-  // Puis on convertit les espaces en points pour matcher la spec utilisateur "1.500,50"
-  const raw = new Intl.NumberFormat("fr-FR", {
+  // Format avec Intl en fr-FR — produit "1 500,50" directement.
+  // Tous les types d'espaces de groupement (normal, insécable U+00A0, fine
+  // U+202F) sont normalisés en espace insécable pour ne jamais couper le montant.
+  const normalized = new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
     useGrouping: true,
-  }).format(n);
-  // Remplace TOUS les types d'espaces de groupement (espace normal, insécable U+00A0, fine U+202F) par "."
-  const normalized = raw.replace(/[\s\u00A0\u202F]/g, ".");
+  }).format(n).replace(/[\s\u00A0\u202F]/g, "\u00A0");
 
   if (!withCurrency) return normalized;
   const cur = useSymbol ? (CURRENCY_SYMBOLS[currency] || currency) : currency;
