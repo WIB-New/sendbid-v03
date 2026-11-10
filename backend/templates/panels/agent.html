@@ -4,6 +4,7 @@
 
 {% block sidebar_nav %}
   <a href="{{ url_prefix }}/agent" class="{% if section == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard" class="nav-icon"></i>Tableau de bord</a>
+  <a href="{{ url_prefix }}/agent/operations" class="{% if section in ['operations','scan_confirm','remise','remise_confirm'] %}active{% endif %}"><i data-lucide="scan-line" class="nav-icon"></i>Comptoir</a>
   <a href="{{ url_prefix }}/agent/auctions" class="{% if section == 'auctions' %}active{% endif %}"><i data-lucide="zap" class="nav-icon"></i>Enchères live</a>
   <a href="{{ url_prefix }}/agent/transfers" class="{% if section == 'transfers' %}active{% endif %}"><i data-lucide="send" class="nav-icon"></i>Mes transferts</a>
   <a href="{{ url_prefix }}/agent/float" class="{% if section == 'float' %}active{% endif %}"><i data-lucide="banknote" class="nav-icon"></i>Float multi-devises</a>
@@ -11,6 +12,12 @@
 {% endblock %}
 
 {% block content %}
+  {% if ok %}
+    <div class="card" style="border-left:4px solid #10B981; padding:12px 16px; margin-bottom:16px; color:#065F46; background:#ECFDF5">{{ ok }}</div>
+  {% endif %}
+  {% if err %}
+    <div class="card" style="border-left:4px solid #EF4444; padding:12px 16px; margin-bottom:16px; color:#991B1B; background:#FEF2F2">{{ err }}</div>
+  {% endif %}
   {% if section == 'dashboard' or not section %}
     <div class="stats">
       <div class="stat"><div class="stat-label">Statut</div><div class="stat-value" style="font-size:22px">{% if agent.available %}🟢 En ligne{% else %}🔴 Hors ligne{% endif %}</div><div class="stat-sub">{{ agent.status or 'N/A' }}</div></div>
@@ -38,7 +45,7 @@
             {% endfor %}
           </tbody>
         </table>
-        <p style="margin-top:16px; color:var(--text-muted); font-size:13px;">ℹ️ Pour bidder, ouvrez l'app PayBID sur votre mobile.</p>
+        <p style="margin-top:16px; color:var(--text-muted); font-size:13px;">⚡ Enchérissez directement depuis la page <a href="{{ url_prefix }}/agent/auctions">Enchères live</a>.</p>
       {% else %}
         <div class="empty"><div class="emoji">💤</div>Pas d'enchère live dans votre zone.<br><small>Activez votre disponibilité sur PayBID.</small></div>
       {% endif %}
@@ -68,17 +75,35 @@
   {% elif section == 'auctions' %}
     <div class="card">
       <div class="card-header"><h2>Toutes les enchères live ({{ auctions|length }})</h2></div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">⚡ Enchère descendante — proposez votre taux. Le plafond client reste confidentiel : si votre offre le dépasse, elle sera refusée.</p>
       <table>
-        <thead><tr><th>ID</th><th>Montant</th><th>Destination</th><th>Frais souhaité max</th><th>Bids reçus</th><th>Début</th></tr></thead>
+        <thead><tr><th>ID</th><th>Montant à remettre</th><th>Destination</th><th>Bids reçus</th><th>Début</th><th style="min-width:280px">Votre offre</th></tr></thead>
         <tbody>
           {% for a in auctions %}
             <tr>
               <td><code style="font-size:12px">{{ a.id[:8] if a.id else '—' }}</code></td>
-              <td><b>{{ '{:,.2f}'.format(a.send_amount or 0).replace(',', ' ') }} €</b></td>
+              <td><b>{{ '{:,.2f}'.format(a.receive_amount or a.send_amount or 0).replace(',', ' ') }} {{ a.destination_currency or '' }}</b></td>
               <td>{{ a.destination_country or '—' }} · {{ a.destination_city or '' }}</td>
-              <td>{{ '{:.2f}'.format(a.client_fee_percent or 0) }}%</td>
               <td>{{ (a.bids or [])|length }}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (a.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <form method="post" action="{{ url_prefix }}/agent/auctions/{{ a.id }}/bid" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="number" name="bid_fee_percent" step="0.1" min="0" max="15" placeholder="Taux %" required style="width:80px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
+                  <input type="number" name="eta_minutes" min="5" max="240" placeholder="ETA min" value="30" required style="width:80px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
+                  <button type="submit" class="btn" style="padding:6px 12px">Enchérir</button>
+                </form>
+                <div style="display:flex; gap:6px; margin-top:6px">
+                  <form method="post" action="{{ url_prefix }}/agent/auctions/{{ a.id }}/accept" onsubmit="return confirm('Accepter cette offre ? Vous serez immédiatement assigné au transfert.')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-ghost" style="padding:4px 10px; color:#059669">✓ Accepter</button>
+                  </form>
+                  <form method="post" action="{{ url_prefix }}/agent/auctions/{{ a.id }}/decline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-ghost" style="padding:4px 10px; color:#9CA3AF">Décliner</button>
+                  </form>
+                </div>
+              </td>
             </tr>
           {% else %}
             <tr><td colspan="6"><div class="empty"><div class="emoji">💤</div>Pas d'enchère live.</div></td></tr>
@@ -90,7 +115,7 @@
     <div class="card">
       <div class="card-header"><h2>Mes transferts ({{ transfers|length }})</h2></div>
       <table>
-        <thead><tr><th>ID</th><th>Bénéficiaire</th><th>Montant</th><th>Statut</th><th>Commission</th><th>Date</th></tr></thead>
+        <thead><tr><th>ID</th><th>Bénéficiaire</th><th>Montant</th><th>Statut</th><th>Commission</th><th>Date</th><th>Action</th></tr></thead>
         <tbody>
           {% for t in transfers %}
             <tr>
@@ -100,9 +125,14 @@
               <td><span class="pill pill-{{ t.status }}">{{ t.status }}</span></td>
               <td><b style="color:#04ba28">+{{ '{:,.2f}'.format(t.commission_eur or 0).replace(',', ' ') }} €</b></td>
               <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:10] }}</td>
+              <td>
+                {% if t.status in ['AGENT_ASSIGNED', 'PROCESSING', 'READY_FOR_PICKUP', 'VIP_DELIVERY'] %}
+                  <a href="{{ url_prefix }}/agent/remise/{{ t.id }}" class="btn" style="padding:6px 12px; font-size:13px">💵 Remettre</a>
+                {% endif %}
+              </td>
             </tr>
           {% else %}
-            <tr><td colspan="6"><div class="empty"><div class="emoji">📜</div>Aucun transfert.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><div class="emoji">📜</div>Aucun transfert.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -125,7 +155,110 @@
           {% endfor %}
         </tbody>
       </table>
-      <p style="margin-top:16px; color:var(--text-muted); font-size:13px;">ℹ️ Pour déclarer/réajuster votre float, utilisez l'app PayBID.</p>
+      <p style="margin-top:16px; color:var(--text-muted); font-size:13px;">ℹ️ Encaissements et décaissements se font depuis la page <a href="{{ url_prefix }}/agent/operations">Comptoir</a>.</p>
+    </div>
+  {% elif section == 'operations' %}
+    <div class="stats">
+      {% for f in floats %}
+        <div class="stat"><div class="stat-label">Caisse {{ f.currency }}</div><div class="stat-value">{{ '{:,.2f}'.format(f.balance or 0).replace(',', ' ') }}</div><div class="stat-sub">{{ f.declared_at[:10] if f.declared_at else 'jamais déclaré' }}</div></div>
+      {% else %}
+        <div class="stat"><div class="stat-label">Caisse</div><div class="stat-value">0</div><div class="stat-sub">aucun float déclaré</div></div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2><i data-lucide="scan-line" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Scanner / saisir un code client</h2></div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Code de retrait transfert (10 chiffres), QR retrait wallet ou QR recharge — le type est détecté automatiquement.</p>
+      <form method="post" action="{{ url_prefix }}/agent/scan/resolve" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="code" placeholder="Collez ou saisissez le code…" required autofocus style="flex:1; min-width:240px; padding:10px 14px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:15px">
+        <button type="submit" class="btn">Résoudre</button>
+      </form>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:16px">
+      <div class="card">
+        <div class="card-header"><h2>💰 Encaissement client (cash-in)</h2></div>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Le client vous remet des espèces → son wallet est crédité.</p>
+        <form method="post" action="{{ url_prefix }}/agent/cashin">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label style="font-size:13px; color:var(--text-muted)">ID client (SBTag)</label>
+          <input type="text" name="profile_id" placeholder="SB000123" required style="width:100%; padding:10px; margin:6px 0 12px; border:1px solid var(--border,#ddd); border-radius:10px">
+          <label style="font-size:13px; color:var(--text-muted)">Montant</label>
+          <input type="number" name="amount" step="0.01" min="1" placeholder="5000" required style="width:100%; padding:10px; margin:6px 0 12px; border:1px solid var(--border,#ddd); border-radius:10px">
+          <label style="font-size:13px; color:var(--text-muted)">Votre PIN agent</label>
+          <input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="••••••" required style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid var(--border,#ddd); border-radius:10px">
+          <button type="submit" class="btn" style="width:100%">Encaisser et créditer le client</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>💸 Décaissement (cash-out)</h2></div>
+        <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Code de retrait du client → vous remettez les espèces.</p>
+        <form method="post" action="{{ url_prefix }}/agent/cashout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label style="font-size:13px; color:var(--text-muted)">Code de retrait (10 chiffres)</label>
+          <input type="text" name="withdrawal_code" placeholder="1234567890" required style="width:100%; padding:10px; margin:6px 0 12px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace">
+          <label style="font-size:13px; color:var(--text-muted)">Votre PIN agent</label>
+          <input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="••••••" required style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid var(--border,#ddd); border-radius:10px">
+          <button type="submit" class="btn" style="width:100%">Décaisser le montant</button>
+        </form>
+      </div>
+    </div>
+  {% elif section == 'scan_confirm' %}
+    <div class="card" style="max-width:560px; margin:0 auto">
+      <div class="card-header"><h2>Confirmer l'opération</h2></div>
+      {% if resolved.kind == 'recharge' %}
+        <p style="margin-bottom:8px"><b>Type :</b> Recharge wallet client</p>
+        <p style="margin-bottom:8px"><b>Client :</b> {{ resolved.client_name or '—' }} <code style="font-size:12px">{{ resolved.client_profile_id or '' }}</code></p>
+        <p style="margin-bottom:16px"><b>Montant à encaisser :</b> <span style="font-size:20px; font-weight:700">{{ '{:,.2f}'.format(resolved.amount or 0).replace(',', ' ') }} {{ resolved.currency }}</span></p>
+      {% elif resolved.kind == 'withdraw' %}
+        <p style="margin-bottom:8px"><b>Type :</b> Retrait espèces wallet client</p>
+        <p style="margin-bottom:8px"><b>Client :</b> {{ resolved.client_name or '—' }} <code style="font-size:12px">{{ resolved.client_profile_id or '' }}</code></p>
+        <p style="margin-bottom:8px"><b>Montant wallet :</b> {{ '{:,.2f}'.format(resolved.amount or 0).replace(',', ' ') }} {{ resolved.currency }}</p>
+        <p style="margin-bottom:8px"><b>Espèces à remettre :</b> <span style="font-size:20px; font-weight:700">{{ '{:,.2f}'.format(resolved.cash_amount or 0).replace(',', ' ') }} {{ resolved.cash_currency }}</span></p>
+        <p style="margin-bottom:16px"><b>Votre caisse :</b> {{ '{:,.2f}'.format(resolved.caisse_balance or 0).replace(',', ' ') }} {{ resolved.cash_currency }}
+          {% if not resolved.caisse_sufficient %}<span style="color:#991B1B; font-weight:700"> — insuffisante !</span>{% endif %}</p>
+      {% endif %}
+      <form method="post" action="{{ url_prefix }}/agent/wallet-qr/complete">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="qr_token" value="{{ code }}">
+        <label style="font-size:13px; color:var(--text-muted)">Votre PIN agent</label>
+        <input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="••••••" style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid var(--border,#ddd); border-radius:10px">
+        <button type="submit" class="btn" style="width:100%" {% if resolved.kind == 'withdraw' and not resolved.caisse_sufficient %}disabled{% endif %}>Confirmer l'opération</button>
+      </form>
+      <a href="{{ url_prefix }}/agent/operations" class="btn btn-ghost" style="display:block; text-align:center; margin-top:10px">← Annuler</a>
+    </div>
+  {% elif section == 'remise' %}
+    <div class="card" style="max-width:560px; margin:0 auto">
+      <div class="card-header"><h2>Remise au bénéficiaire</h2></div>
+      <p style="margin-bottom:8px"><b>Transfert :</b> <code>{{ tx.id[:8] }}</code></p>
+      <p style="margin-bottom:8px"><b>Montant à remettre :</b> <span style="font-size:20px; font-weight:700">{{ '{:,.2f}'.format(tx.receive_amount or 0).replace(',', ' ') }} {{ tx.destination_currency }}</span></p>
+      <p style="margin-bottom:16px"><b>Destination :</b> {{ tx.destination_city or '—' }}, {{ tx.destination_country or '—' }}</p>
+      <form method="post" action="{{ url_prefix }}/agent/remise/{{ tx.id }}/verify">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label style="font-size:13px; color:var(--text-muted)">Code de remise du bénéficiaire (ou token QR)</label>
+        <input type="text" name="code" value="{{ prefill_code or '' }}" required autofocus style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:16px">
+        <button type="submit" class="btn" style="width:100%">Vérifier le code</button>
+      </form>
+      <a href="{{ url_prefix }}/agent/transfers" class="btn btn-ghost" style="display:block; text-align:center; margin-top:10px">← Retour</a>
+    </div>
+  {% elif section == 'remise_confirm' %}
+    <div class="card" style="max-width:560px; margin:0 auto">
+      <div class="card-header"><h2>✅ Code valide — confirmer la remise</h2></div>
+      <div style="background:#ECFDF5; border-radius:10px; padding:14px; margin-bottom:16px">
+        <p style="margin-bottom:6px"><b>Bénéficiaire :</b> {{ verified.beneficiary.full_name or '—' }}</p>
+        <p style="margin-bottom:6px"><b>Téléphone :</b> {{ verified.beneficiary.phone or '—' }}</p>
+        <p style="margin-bottom:6px"><b>Ville :</b> {{ verified.beneficiary.city or '—' }}</p>
+        <p><b>Montant à remettre :</b> <span style="font-size:22px; font-weight:800; color:#065F46">{{ '{:,.2f}'.format(verified.amount or 0).replace(',', ' ') }} {{ verified.currency }}</span></p>
+      </div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:14px">Vérifiez l'identité du bénéficiaire avant de confirmer — cette action débite votre caisse et clôture le transfert.</p>
+      <form method="post" action="{{ url_prefix }}/agent/remise/{{ tx.id }}/complete" onsubmit="return confirm('Confirmer la remise des espèces ? Cette action est définitive.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="code" value="{{ code }}">
+        <button type="submit" class="btn" style="width:100%; background:#059669">Confirmer la remise</button>
+      </form>
+      <a href="{{ url_prefix }}/agent/remise/{{ tx.id }}" class="btn btn-ghost" style="display:block; text-align:center; margin-top:10px">← Annuler</a>
     </div>
   {% elif section == 'earnings' %}
     <div class="stats">

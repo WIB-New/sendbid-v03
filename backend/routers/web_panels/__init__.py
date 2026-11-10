@@ -14,5 +14,6 @@ from . import superadmin    # noqa: E402, F401
 from . import partner       # noqa: E402, F401
 from . import agency        # noqa: E402, F401  (Message 676 Point 5)
 from . import agent_admin   # noqa: E402, F401
+from . import agent_ops     # noqa: E402, F401  (actions opérationnelles guichet PC)
 
 __all__ = ["router"]
