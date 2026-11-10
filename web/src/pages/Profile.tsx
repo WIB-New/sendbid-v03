@@ -1,5 +1,6 @@
 import { useAuth } from "../auth";
 import { ShieldCheck, Trophy, Mail, Smartphone, Gem, Lock, Download } from "lucide-react";
+import { SITE_BASE } from "../api";
 import { useNavigate } from "react-router-dom";
 
 const KYC: Record<number, { label: string; pill: string }> = {
@@ -65,7 +66,7 @@ export default function Profile() {
           <h3 className="card-title">Application mobile</h3>
           <p className="card-sub">Gérez votre PIN, la biométrie, KYC et les notifications depuis l'app.</p>
           <div className="flex">
-            <a href="/web/download" className="btn btn-primary btn-sm"><Download size={14} /> Télécharger l'app</a>
+            <a href={`${SITE_BASE}/web/download`} className="btn btn-primary btn-sm"><Download size={14} /> Télécharger l'app</a>
             <button className="btn btn-danger btn-sm" onClick={() => { logout(); nav("/"); }}>Déconnexion</button>
           </div>
         </div>

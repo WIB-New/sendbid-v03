@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Banknote, Smartphone, Landmark, CheckCircle2, Lock } from "lucide-react";
+import { Banknote, Smartphone, Landmark, CheckCircle2, Lock, ArrowRight, ArrowLeft } from "lucide-react";
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
 
@@ -345,10 +345,10 @@ export default function Send() {
         )}
 
         <div className="flex-between mt-lg">
-          <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>← Retour</button>
+          <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Retour</button>
           {step < 3 && (
             <button className="btn btn-primary" disabled={!canNext()} onClick={() => setStep(step + 1)}>
-              Continuer →
+              Continuer <ArrowRight size={15} />
             </button>
           )}
         </div>

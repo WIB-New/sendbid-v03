@@ -4,9 +4,9 @@ import {
   Send, ArrowDown, ArrowRight, Banknote, Smartphone, Landmark, ShieldCheck,
   Fingerprint, BadgeCheck, Zap, Globe2, Trophy, Wallet, QrCode, BellRing,
   FileText, Store, TrendingDown, LockKeyhole, Headset, CheckCircle2,
-  Download, Clock3, Sparkles, HandCoins,
+  Download, Clock3, HandCoins,
 } from "lucide-react";
-import { api, fmtAmount } from "../api";
+import { api, fmtAmount, SITE_BASE } from "../api";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
@@ -71,9 +71,6 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-inner">
           <div>
-            <div className="pill" style={{ background: "rgba(34,197,94,0.16)", color: "#86efac", marginBottom: 18 }}>
-              <Sparkles size={13} /> Enchères inversées — les agents baissent vos frais
-            </div>
             <h1>Le transfert d'argent <em>qui joue pour vous.</em></h1>
             <p className="lead">
               Envoyez vers {countries.length || "40"}+ pays : retrait en espèces chez un agent certifié,
@@ -300,7 +297,7 @@ export default function Home() {
                 scan QR, biométrie, notifications instantanées.
               </p>
               <div className="flex mt">
-                <a href="/web/download" className="btn btn-primary">Télécharger l'app</a>
+                <a href={`${SITE_BASE}/web/download`} className="btn btn-primary">Télécharger l'app</a>
                 <Link to="/agent" className="btn btn-outline">Devenir agent</Link>
               </div>
             </div>

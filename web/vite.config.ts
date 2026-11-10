@@ -10,6 +10,7 @@ export default defineConfig({
     // En prod : servir le build statique sur le même domaine que l'API.
     proxy: {
       "/api": { target: "https://sendbid.51-195-109-156.sslip.io", changeOrigin: true },
+      "/web": { target: "https://sendbid.51-195-109-156.sslip.io", changeOrigin: true },
     },
   },
 });

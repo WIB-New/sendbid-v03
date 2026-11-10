@@ -4,6 +4,10 @@
 const configured = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 export const API_BASE = configured ? `${configured}/api` : "/api";
 
+// Base du site vitrine/panels servie par le backend (pages /web/* :
+// download, faq, pricing, about…). En dev, le proxy Vite relaie /web aussi.
+export const SITE_BASE = configured || "";
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

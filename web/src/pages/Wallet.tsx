@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, fmtAmount, fmtDate } from "../api";
-import { CreditCard, Receipt } from "lucide-react";
+import { CreditCard, Receipt, ArrowRight } from "lucide-react";
 
 const TX_LABEL: Record<string, string> = {
   credit: "Crédit", debit: "Débit", recharge: "Recharge", transfer: "Transfert",
@@ -70,7 +70,7 @@ export default function Wallet() {
                   <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="50" />
                 </div>
                 <button className="btn btn-primary btn-block" onClick={recharge} disabled={busy || !amount}>
-                  {busy ? "Redirection…" : "Payer par carte →"}
+                  {busy ? "Redirection…" : <>Payer par carte <ArrowRight size={15} /></>}
                 </button>
                 <p className="hint small muted mt" style={{ textAlign: "center" }}>Paiement 100% sécurisé par Stripe • Le solde est crédité après validation</p>
               </div>

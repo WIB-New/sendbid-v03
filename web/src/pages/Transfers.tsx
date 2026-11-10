@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, MailOpen, FileText } from "lucide-react";
-import { api, fmtAmount, fmtDate } from "../api";
+import { AlertTriangle, MailOpen, FileText, ChevronRight } from "lucide-react";
+import { api, fmtAmount, fmtDate, API_BASE } from "../api";
 
 const STATUS: Record<string, { label: string; pill: string }> = {
   BIDDING: { label: "Enchères en cours", pill: "pill-amber" },
@@ -72,7 +72,7 @@ export default function Transfers() {
                     <td><b>{fmtAmount(t.receive_amount, t.destination_currency)}</b><div className="small muted">{fmtAmount(t.send_amount, t.send_currency)}</div></td>
                     <td><span className={`pill ${st(t.status).pill}`}>{st(t.status).label}</span></td>
                     <td className="small muted">{fmtDate(t.created_at)}</td>
-                    <td><span className="muted">→</span></td>
+                    <td><ChevronRight size={16} className="muted" /></td>
                   </tr>
                 ))}
               </tbody>
@@ -97,7 +97,7 @@ export default function Transfers() {
               <div className="mt"><p className="small muted" style={{ textAlign: "center" }}>Code de retrait à communiquer au bénéficiaire :</p><div className="code-box">{selected.withdrawal_code}</div></div>
             )}
             <div className="flex mt">
-              <a className="btn btn-ghost btn-sm" href={`/api/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
+              <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
               {cancellable(selected) && (
                 <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>
                   {cancelling ? "Annulation…" : "Annuler + remboursement"}
