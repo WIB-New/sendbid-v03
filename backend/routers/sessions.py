@@ -57,6 +57,9 @@ async def list_sessions(user: dict = Depends(get_current_user)):
         {"user_id": user["id"], "revoked": False},
         {"_id": 0, "user_id": 0},
     ).sort("created_at", -1).to_list(20)
+    cur = user.get("current_session_id")
+    for it in items:
+        it["is_current"] = bool(cur) and it.get("id") == cur
     return items
 
 

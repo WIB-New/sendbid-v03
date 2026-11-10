@@ -72,7 +72,7 @@ async def resend_otp(body: dict):
 
 
 @router.post("/verify-otp", dependencies=[Depends(rate_limit("auth:otp:verify-otp", 10, 60))])
-async def verify_otp(payload: VerifyOtpIn):
+async def verify_otp(payload: VerifyOtpIn, request: Request):
     from datetime import datetime
     rec = await db.otp_codes.find_one({"user_id": payload.user_id})
     if not rec:
@@ -84,7 +84,9 @@ async def verify_otp(payload: VerifyOtpIn):
     await db.users.update_one({"id": payload.user_id}, {"$set": {"email_verified": True, "phone_verified": True}})
     await db.otp_codes.delete_one({"user_id": payload.user_id})
     user = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
-    token = create_access_token(payload.user_id)
+    from routers.sessions import record_session
+    sid = await record_session(payload.user_id, request, kind="otp")
+    token = create_access_token(payload.user_id, sid)
     return {"access_token": token, "user": user}
 
 

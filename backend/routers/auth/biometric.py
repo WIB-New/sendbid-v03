@@ -27,9 +27,9 @@ async def biometric_login(payload: BiometricLoginIn, request: Request):
     user = await db.users.find_one({"biometric_token": payload.biometric_token})
     if not user:
         raise HTTPException(status_code=401, detail="Token biométrique invalide")
-    token = create_access_token(user["id"])
     from routers.sessions import record_session
-    await record_session(user["id"], request, kind="biometric")
+    sid = await record_session(user["id"], request, kind="biometric")
+    token = create_access_token(user["id"], sid)
     return {"access_token": token, "user": clean_doc(dict(user))}
 
 

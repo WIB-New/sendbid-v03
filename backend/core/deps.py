@@ -46,11 +46,29 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="Invalid token")
     if payload.get("type") != "access":
         raise HTTPException(status_code=401, detail="Invalid token type")
+    # v14 : révocation réelle — un token lié à une session révoquée est refusé.
+    # Les anciens tokens sans `sid` (panels web, versions antérieures) passent
+    # toujours : pas de rupture de compatibilité.
+    sid = payload.get("sid")
+    if sid:
+        sess = await db.sessions.find_one({"id": sid}, {"_id": 0, "revoked": 1})
+        if not sess or sess.get("revoked"):
+            raise HTTPException(status_code=401, detail="Session expirée ou révoquée")
     user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     user.pop("password_hash", None)
     user.pop("pin_hash", None)
+    if sid:
+        user["current_session_id"] = sid
+        # last_seen en tâche de fond — ne ralentit pas la requête
+        import asyncio
+        async def _touch():
+            try:
+                await db.sessions.update_one({"id": sid}, {"$set": {"last_seen": iso(now_utc())}})
+            except Exception:
+                pass
+        asyncio.create_task(_touch())
     return user
 
 

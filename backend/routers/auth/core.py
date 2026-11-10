@@ -27,7 +27,7 @@ logger = logging.getLogger("sendbid.auth.core")
 
 
 @router.post("/register", dependencies=[Depends(rate_limit("auth:register", 10, 60))])
-async def register(payload: RegisterIn):
+async def register(payload: RegisterIn, request: Request):
     email = payload.email.lower().strip()
     # CGU obligatoires
     if payload.accept_terms is False:
@@ -106,13 +106,17 @@ async def register(payload: RegisterIn):
     logger.info(f"[OTP] user={user_id} codes envoys (masques)")
     # Send real SMS + email via Twilio + SendGrid (skipped for test domains/numbers)
     delivery = await notify_signup_otp(email, phone, email_code, phone_code, payload.full_name)
+    # v14 : session d'inscription — le token auto-login devient révocable
+    # depuis "Sessions actives" comme les autres appareils.
+    from routers.sessions import record_session
+    sid = await record_session(user_id, request, kind="register")
     response = {
         "user_id": user_id,
         "message": "Compte créé. Vérifiez email et téléphone.",
         "delivery": delivery,
         # Auto-login : l'utilisateur reçoit immédiatement un JWT pour qu'il puisse
         # créer son PIN sans étape OTP préalable (B1 — voir signup.tsx).
-        "token": create_access_token(user_id),
+        "token": create_access_token(user_id, sid),
         "user": {
             "id": user_id, "profile_id": profile_id, "email": email, "phone": phone,
             "full_name": payload.full_name, "kyc_tier": 0, "kyc_status": "none",
@@ -141,7 +145,11 @@ async def login(payload: LoginIn, request: Request):
     ]})
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Identifiants invalides")
-    token = create_access_token(user["id"])
+    # v6 : persiste une session pour la page Sessions actives — le `sid` est
+    # embarqué dans le JWT pour permettre la révocation réelle par appareil.
+    from routers.sessions import record_session
+    sid = await record_session(user["id"], request, kind="password")
+    token = create_access_token(user["id"], sid)
     # v7 : track first login pour déclencher la popup de vérification 30s après
     if not user.get("first_login_at"):
         await db.users.update_one(
@@ -149,9 +157,6 @@ async def login(payload: LoginIn, request: Request):
             {"$set": {"first_login_at": iso(now_utc())}},
         )
         user["first_login_at"] = iso(now_utc())
-    # v6 : persiste une session pour la page Sessions actives
-    from routers.sessions import record_session
-    await record_session(user["id"], request, kind="password")
     # v9 : expose has_pin sur la réponse de login (utile pour la PIN-gate post-mot-de-passe)
     user_resp = clean_doc(dict(user))
     user_resp["has_pin"] = bool(user.get("pin_hash"))

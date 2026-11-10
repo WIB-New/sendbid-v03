@@ -54,8 +54,13 @@ def is_weak_pin(pin: str) -> bool:
     return False
 
 
-def create_access_token(user_id: str) -> str:
-    return jwt.encode({"sub": user_id, "type": "access", "exp": now_utc() + timedelta(days=ACCESS_TOKEN_DAYS)}, JWT_SECRET, algorithm=JWT_ALG)
+def create_access_token(user_id: str, sid: Optional[str] = None) -> str:
+    payload = {"sub": user_id, "type": "access", "exp": now_utc() + timedelta(days=ACCESS_TOKEN_DAYS)}
+    # v14 : lie le token à sa session persistée — permet la révocation réelle
+    # par appareil depuis "Sessions actives" (sinon le JWT survit à la révocation).
+    if sid:
+        payload["sid"] = sid
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
 
 
 def create_reset_token(user_id: str) -> str:

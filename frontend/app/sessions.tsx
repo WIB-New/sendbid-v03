@@ -83,9 +83,16 @@ export default function Sessions() {
               <Ionicons name={iconFor(s.device)} size={20} color={s.kind === "biometric" ? "#8B5CF6" : colors.primary.base} />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText variant="body" weight="semiBold">{s.device || "Appareil inconnu"}</TText>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <TText variant="body" weight="semiBold" numberOfLines={1} style={{ flexShrink: 1 }}>{s.device || "Appareil inconnu"}</TText>
+                {s.is_current ? (
+                  <View style={styles.currentChip}>
+                    <TText variant="label" weight="bold" color={colors.status.success}>Cet appareil</TText>
+                  </View>
+                ) : null}
+              </View>
               <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                {s.kind === "biometric" ? "Biométrique • " : s.kind === "register" ? "Inscription • " : ""}
+                {s.kind === "biometric" ? "Biométrique • " : s.kind === "register" ? "Inscription • " : s.kind === "otp" ? "OTP • " : ""}
                 {s.ip || "IP inconnue"} • {fmt(s.last_seen || s.created_at)}
               </TText>
             </View>
@@ -113,6 +120,7 @@ export default function Sessions() {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border },
   icon: { width: 40, height: 40, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  currentChip: { marginLeft: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: radii.full, backgroundColor: "rgba(16,185,129,0.12)" },
   dangerBox: { backgroundColor: "#FEF2F2", borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.lg, borderWidth: 1, borderColor: "#FCA5A5" },
   dangerBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 14, backgroundColor: "#EF4444", borderRadius: radii.lg },
   logoutAllRow: { flexDirection: "row", alignItems: "center", padding: 14, marginTop: 8, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border },
