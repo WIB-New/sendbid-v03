@@ -260,8 +260,54 @@ input, select, textarea { font-family: inherit; }
 .footer a:hover { color: var(--green); }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, 0.1); margin-top: 34px; padding-top: 20px; font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
+/* ── Layout envoi 2 colonnes (style Wise/Remitly) ───────────────────── */
+.send-layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start; }
+.summary-card { position: sticky; top: 84px; background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+.summary-head { background: linear-gradient(135deg, var(--navy), var(--navy-3)); color: #fff; padding: 18px 22px; }
+.summary-head .lbl { font-size: 12px; color: rgba(255,255,255,0.65); text-transform: uppercase; letter-spacing: 0.6px; }
+.summary-head .big { font-size: 24px; font-weight: 900; margin-top: 4px; }
+.summary-body { padding: 18px 22px; }
+.summary-line { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; font-size: 14px; }
+.summary-line .k { color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.summary-line .v { font-weight: 700; text-align: right; }
+.summary-line + .summary-line { border-top: 1px dashed var(--border); }
+.summary-total { margin-top: 10px; padding-top: 12px; border-top: 2px solid var(--border); }
+.summary-total .v { font-size: 17px; color: var(--green-dark); font-weight: 900; }
+
+/* Steps horizontaux pro */
+.wizard-steps { display: flex; gap: 10px; margin-bottom: 26px; }
+.wizard-step { display: flex; align-items: center; gap: 9px; flex: 1; padding: 11px 14px; background: #fff; border-radius: 12px; border: 1.5px solid var(--border); font-size: 13.5px; font-weight: 700; color: var(--muted-2); }
+.wizard-step .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--bg); color: var(--muted-2); flex-shrink: 0; }
+.wizard-step.active { border-color: var(--green); color: var(--green-dark); }
+.wizard-step.active .n { background: var(--green); color: #fff; }
+.wizard-step.done { color: var(--text); }
+.wizard-step.done .n { background: var(--green-soft); color: var(--green-dark); }
+
+/* Choix radio-cards (mode de remise) */
+.choice-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 2px solid var(--border); border-radius: var(--radius); background: #fff; cursor: pointer; transition: all 0.15s; }
+.choice-card:hover { border-color: var(--green); }
+.choice-card.selected { border-color: var(--green); background: #f0fdf4; }
+.choice-card .ci { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0; }
+.choice-card .ct { flex: 1; }
+.choice-card .ct .t { font-weight: 800; font-size: 15px; }
+.choice-card .ct .s { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.choice-card .check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; color: transparent; flex-shrink: 0; }
+.choice-card.selected .check { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* Timeline suivi transfert */
+.tline { position: relative; margin: 20px 0 6px; padding-left: 30px; }
+.tline::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.tstep { position: relative; padding: 8px 0 8px 12px; font-size: 14px; color: var(--muted); }
+.tstep::before { content: ""; position: absolute; left: -26px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2.5px solid var(--border); }
+.tstep.done { color: var(--text); font-weight: 600; }
+.tstep.done::before { background: var(--green); border-color: var(--green); }
+.tstep .dt { font-size: 12px; color: var(--muted-2); font-weight: 400; }
+
 /* ── Responsive ─────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
+  .send-layout { grid-template-columns: 1fr; }
+  .summary-card { position: static; order: -1; }
+  .wizard-steps { flex-direction: column; gap: 6px; }
   .hero-inner { grid-template-columns: 1fr; }
   .hero h1 { font-size: 34px; }
   .features-grid { grid-template-columns: 1fr; }

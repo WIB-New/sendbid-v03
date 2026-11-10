@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Banknote, Smartphone, Landmark, CheckCircle2, Lock, ArrowRight, ArrowLeft } from "lucide-react";
+import {
+  Banknote, Smartphone, Landmark, CheckCircle2, Lock, ArrowRight, ArrowLeft,
+  Send as SendIcon, User, Check, AlertTriangle, Wallet as WalletIcon,
+} from "lucide-react";
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
 
@@ -10,13 +13,13 @@ type Corridor = {
 };
 type Ben = { id: string; full_name: string; phone: string; country?: string; city?: string; momo_operator?: string; momo_phone?: string };
 
-const MODES: Record<string, { label: string; icon: any; sub: string }> = {
-  cash: { label: "Remise en espèces", icon: Banknote, sub: "Retrait chez un agent PAYBID" },
-  momo: { label: "Mobile Money", icon: Smartphone, sub: "Crédit instantané du wallet" },
-  bank: { label: "Virement bancaire", icon: Landmark, sub: "Sur le compte du bénéficiaire" },
+const MODES: Record<string, { label: string; icon: any; sub: string; eta: string }> = {
+  cash: { label: "Retrait en espèces", icon: Banknote, sub: "Chez un agent PAYBID certifié", eta: "Quelques minutes" },
+  momo: { label: "Mobile Money", icon: Smartphone, sub: "Crédit direct du wallet mobile", eta: "Instantané" },
+  bank: { label: "Virement bancaire", icon: Landmark, sub: "Compte bancaire du bénéficiaire", eta: "24-48h" },
 };
 
-const STEPS = ["Destination", "Bénéficiaire", "Montant", "Validation"];
+const STEPS = ["Votre transfert", "Bénéficiaire", "Validation"];
 const DRAFT_KEY = "sb_send_wizard";
 
 export default function Send() {
@@ -46,7 +49,7 @@ export default function Send() {
   const [draftId, setDraftId] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
 
-  // Restaure le wizard si l'utilisateur revient de la page de connexion
+  // Restaure le wizard après retour de la page login
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
@@ -63,7 +66,7 @@ export default function Send() {
     setRestored(true);
   }, []);
 
-  // Persiste l'état du wizard (survit à la redirection login)
+  // Persiste l'état (survit à la redirection login)
   useEffect(() => {
     if (!restored) return;
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
@@ -78,6 +81,10 @@ export default function Send() {
       setCountries(rows);
       const saved = sessionStorage.getItem("sb_wizard_country");
       if (saved) setCountry(rows.find((c) => c.country_code === saved) || null);
+      else {
+        const cm = rows.find((c) => c.country_code === "CM");
+        if (cm) setCountry(cm);
+      }
     }).catch(() => {});
   }, []);
 
@@ -98,7 +105,7 @@ export default function Send() {
   }, [country, walletCcy]);
 
   const modes = useMemo(() => {
-    const m = country?.delivery_modes?.length ? country.delivery_modes : ["cash"];
+    const m = country?.delivery_modes?.length ? country.delivery_modes : ["cash", "momo", "bank"];
     return m.filter((k) => MODES[k]);
   }, [country]);
 
@@ -112,14 +119,16 @@ export default function Send() {
   const total = sendAmt + fee;
   const insufficient = wallet && total > Number(wallet.balance || 0);
 
-  const benForDraft = useNewBen
+  const benForDraft = useNewBen || !user
     ? { full_name: newBen.full_name, phone: newBen.phone, country: country?.country_code, city: newBen.city || undefined }
     : ben;
 
   const canNext = () => {
-    if (step === 0) return !!country;
-    if (step === 1) return useNewBen || !user ? !!(newBen.full_name && newBen.phone) : !!ben;
-    if (step === 2) return sendAmt > 0 && !!rate && (mode !== "momo" || !!(momoPhone || ben?.momo_phone));
+    if (step === 0) return !!country && sendAmt > 0 && !!rate;
+    if (step === 1) {
+      const base = useNewBen || !user ? !!(newBen.full_name && newBen.phone) : !!ben;
+      return base && (mode !== "momo" || !!(momoPhone || ben?.momo_phone || newBen.phone));
+    }
     return true;
   };
 
@@ -140,7 +149,7 @@ export default function Send() {
           fee_percent: Number(feePct) || 1,
           delivery_mode: mode,
           beneficiary: benForDraft,
-          delivery_details: mode === "momo" ? { momo_operator: momoOp || ben?.momo_operator, momo_number: momoPhone || ben?.momo_phone } : {},
+          delivery_details: mode === "momo" ? { momo_operator: momoOp || ben?.momo_operator, momo_number: momoPhone || ben?.momo_phone || newBen.phone } : {},
           purpose,
           source_of_funds: source,
         });
@@ -159,22 +168,24 @@ export default function Send() {
     }
   };
 
-  /* ── Succès ── */
+  /* ═══ SUCCÈS ═══ */
   if (confirmed) {
     return (
-      <div className="page"><div className="container" style={{ maxWidth: 640 }}>
-        <div className="card card-pad" style={{ textAlign: "center" }}>
-          <CheckCircle2 size={56} color="var(--green)" />
-          <h2 style={{ fontSize: 24, fontWeight: 900, marginTop: 8 }}>Transfert créé !</h2>
+      <div className="page"><div className="container" style={{ maxWidth: 620 }}>
+        <div className="card card-pad" style={{ textAlign: "center", padding: 44 }}>
+          <div style={{ width: 84, height: 84, borderRadius: "50%", background: "var(--green-soft)", display: "grid", placeItems: "center", margin: "0 auto" }}>
+            <CheckCircle2 size={46} color="var(--green-dark)" />
+          </div>
+          <h2 style={{ fontSize: 25, fontWeight: 900, marginTop: 18 }}>Transfert créé</h2>
           <p className="muted mt">
-            {confirmed.delivery_mode === "cash"
-              ? "Les agents enchérissent — vous serez notifié dès qu'un agent prend en charge votre transfert."
+            {confirmed.delivery_mode === "cash" || mode === "cash"
+              ? "Les agents PAYBID enchérissent — vous serez notifié dès la prise en charge."
               : "Votre transfert est en cours de traitement."}
           </p>
-          <div className="card mt" style={{ padding: 18, textAlign: "left" }}>
-            <div className="recap-row"><span className="k">Bénéficiaire reçoit</span><span className="v">{fmtAmount(confirmed.receive_amount || receiveAmt, country?.currency)}</span></div>
+          <div className="card mt" style={{ padding: 20, textAlign: "left" }}>
+            <div className="recap-row"><span className="k">Le bénéficiaire reçoit</span><span className="v" style={{ color: "var(--green-dark)", fontSize: 18 }}>{fmtAmount(confirmed.receive_amount || receiveAmt, country?.currency)}</span></div>
             <div className="recap-row"><span className="k">Référence</span><span className="v mono" style={{ fontSize: 12 }}>{confirmed.id || confirmed.transfer_id || "—"}</span></div>
-            <div className="recap-row"><span className="k">Statut</span><span className="v"><span className="pill pill-blue">{confirmed.status || "BIDDING"}</span></span></div>
+            <div className="recap-row"><span className="k">Statut</span><span className="v"><span className="pill pill-blue">{confirmed.status || "EN COURS"}</span></span></div>
           </div>
           <div className="flex mt" style={{ justifyContent: "center" }}>
             <button className="btn btn-primary" onClick={() => nav("/transfers")}>Suivre le transfert</button>
@@ -185,173 +196,201 @@ export default function Send() {
     );
   }
 
+  const M = MODES[mode];
+
   return (
-    <div className="page">
-      <div className="container" style={{ maxWidth: 760 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 900 }}>Envoyer de l'argent</h1>
-        <p className="muted mt" style={{ marginBottom: 24 }}>
-          {user ? <>Solde wallet : <b>{wallet ? fmtAmount(wallet.balance, wallet.currency) : "…"}</b></>
-                : <>Simulez votre transfert librement — la connexion n'est demandée qu'à la confirmation.</>}
+    <div className="page" style={{ background: "#f8fafc" }}>
+      <div className="container" style={{ maxWidth: 1060 }}>
+        <h1 style={{ fontSize: 25, fontWeight: 900 }}>Envoyer de l'argent</h1>
+        <p className="muted mt" style={{ marginBottom: 26 }}>
+          {user ? "Estimation en direct, confirmation par PIN." : "Simulez librement — la connexion n'est demandée qu'à la validation."}
         </p>
 
-        <div className="steps">
+        {/* Steps */}
+        <div className="wizard-steps">
           {STEPS.map((s, i) => (
-            <div key={s} className={`step ${i === step ? "active" : i < step ? "done" : ""}`}>{i + 1}. {s}</div>
+            <div key={s} className={`wizard-step ${i === step ? "active" : i < step ? "done" : ""}`}>
+              <span className="n">{i < step ? <Check size={14} /> : i + 1}</span> {s}
+            </div>
           ))}
         </div>
-        {err && <div className="alert alert-error">{err}</div>}
 
-        {/* Étape 0 — destination */}
-        {step === 0 && (
-          <div className="card card-pad">
-            <h3 className="card-title">Pays de destination</h3>
-            <p className="card-sub">Où envoyez-vous de l'argent ?</p>
-            <div className="option-grid">
-              {countries.map((c) => (
-                <div key={c.country_code} className={`option-tile ${country?.country_code === c.country_code ? "selected" : ""}`} onClick={() => setCountry(c)}>
-                  <div className="flag">{c.flag || "🌍"}</div>
-                  <div className="ot-title">{c.country_name}</div>
-                  <div className="ot-sub">{c.currency}</div>
+        <div className="send-layout">
+          {/* ═══ Colonne formulaire ═══ */}
+          <div>
+            {err && <div className="alert alert-error"><AlertTriangle size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> {err}</div>}
+
+            {/* Étape 0 — montant + destination + mode */}
+            {step === 0 && (
+              <div className="card card-pad">
+                <h3 className="card-title">Destination et montant</h3>
+                <p className="card-sub">Choisissez le pays et la somme à envoyer</p>
+                <div className="field">
+                  <label>Pays de destination</label>
+                  <select value={country?.country_code || ""} onChange={(e) => setCountry(countries.find((c) => c.country_code === e.target.value) || null)}>
+                    <option value="" disabled>Sélectionner un pays…</option>
+                    {countries.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
+                  </select>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Étape 1 — bénéficiaire */}
-        {step === 1 && (
-          <div className="card card-pad">
-            <h3 className="card-title">Bénéficiaire</h3>
-            <p className="card-sub">Qui reçoit l'argent ?</p>
-            {!useNewBen && user && bens.length > 0 && (
-              <div className="option-grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))" }}>
-                {bens.map((b) => (
-                  <div key={b.id} className={`option-tile ${ben?.id === b.id ? "selected" : ""}`} onClick={() => { setBen(b); if (b.momo_phone) setMomoPhone(b.momo_phone); if (b.momo_operator) setMomoOp(b.momo_operator); }}>
-                    <div className="ot-title">{b.full_name}</div>
-                    <div className="ot-sub">{b.phone}{b.city ? ` · ${b.city}` : ""}</div>
+                <div className="form-row">
+                  <div className="field">
+                    <label>Vous envoyez ({walletCcy})</label>
+                    <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="100" style={{ fontSize: 20, fontWeight: 700 }} />
                   </div>
-                ))}
-              </div>
-            )}
-            {useNewBen || !user ? (
-              <div className="form-row mt">
-                <div className="field"><label>Nom complet</label><input value={newBen.full_name} onChange={(e) => setNewBen({ ...newBen, full_name: e.target.value })} /></div>
-                <div className="field"><label>Téléphone</label><input value={newBen.phone} onChange={(e) => setNewBen({ ...newBen, phone: e.target.value })} placeholder="+237…" /></div>
-                <div className="field"><label>Ville</label><input value={newBen.city} onChange={(e) => setNewBen({ ...newBen, city: e.target.value })} /></div>
-              </div>
-            ) : null}
-            {user && (
-              <button className="btn btn-ghost btn-sm mt" onClick={() => { setUseNewBen(!useNewBen); setBen(null); }}>
-                {useNewBen ? "← Choisir un bénéficiaire enregistré" : "+ Nouveau bénéficiaire"}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Étape 2 — montant + mode */}
-        {step === 2 && (
-          <div className="card card-pad">
-            <h3 className="card-title">Montant et mode de remise</h3>
-            <p className="card-sub">Vers {country?.flag} {country?.country_name} — taux live : 1 {walletCcy} = {rate ? rate.toLocaleString("fr-FR", { maximumFractionDigits: 4 }) : "…"} {country?.currency}</p>
-            <div className="form-row">
-              <div className="field">
-                <label>Vous envoyez ({walletCcy})</label>
-                <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="100" />
-              </div>
-              <div className="field">
-                <label>Frais max acceptés (%)</label>
-                <input type="number" min="0.5" max="10" step="0.1" value={feePct} onChange={(e) => setFeePct(e.target.value)} />
-                <div className="hint">Les agents enchérissent en dessous — vous pouvez payer moins.</div>
-              </div>
-            </div>
-            <div className="alert alert-info">
-              {sendAmt > 0 && rate
-                ? <>Le bénéficiaire reçoit <b>{fmtAmount(receiveAmt, country?.currency)}</b> • Frais max {fmtAmount(fee, walletCcy)} • Total <b>{fmtAmount(total, walletCcy)}</b></>
-                : "Saisissez un montant pour voir l'estimation"}
-            </div>
-            <div className="field"><label>Mode de remise</label></div>
-            <div className="option-grid">
-              {modes.map((m) => {
-                const Icon = MODES[m].icon;
-                return (
-                  <div key={m} className={`option-tile ${mode === m ? "selected" : ""}`} onClick={() => setMode(m)}>
-                    <div className="flag"><Icon size={26} color={mode === m ? "var(--green-dark)" : "var(--muted)"} /></div>
-                    <div className="ot-title">{MODES[m].label}</div>
-                    <div className="ot-sub">{MODES[m].sub}</div>
+                  <div className="field">
+                    <label>Frais max acceptés (%)</label>
+                    <input type="number" min="0.5" max="10" step="0.1" value={feePct} onChange={(e) => setFeePct(e.target.value)} />
+                    <div className="hint">Les agents peuvent proposer moins.</div>
                   </div>
-                );
-              })}
-            </div>
-            {mode === "momo" && (
-              <div className="form-row mt">
-                <div className="field"><label>Opérateur</label><input value={momoOp} onChange={(e) => setMomoOp(e.target.value)} placeholder="Orange Money, MTN, Wave…" /></div>
-                <div className="field"><label>Numéro Mobile Money</label><input value={momoPhone} onChange={(e) => setMomoPhone(e.target.value)} placeholder="+237…" /></div>
+                </div>
+                <div className="field"><label>Mode de réception</label></div>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {modes.map((m) => {
+                    const Icon = MODES[m].icon;
+                    return (
+                      <div key={m} className={`choice-card ${mode === m ? "selected" : ""}`} onClick={() => setMode(m)}>
+                        <div className="ci" style={{ background: mode === m ? "var(--green-soft)" : "var(--bg)" }}>
+                          <Icon size={22} color={mode === m ? "var(--green-dark)" : "var(--muted)"} />
+                        </div>
+                        <div className="ct">
+                          <div className="t">{MODES[m].label}</div>
+                          <div className="s">{MODES[m].sub} • {MODES[m].eta}</div>
+                        </div>
+                        <div className="check"><Check size={13} strokeWidth={3.5} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="form-row mt">
+                  <div className="field">
+                    <label>Motif</label>
+                    <select value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+                      {["Aide familiale", "Études", "Santé", "Business", "Autre"].map((p) => <option key={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Source des fonds</label>
+                    <select value={source} onChange={(e) => setSource(e.target.value)}>
+                      {["Salaire", "Épargne", "Business", "Autre"].map((p) => <option key={p}>{p}</option>)}
+                    </select>
+                  </div>
+                </div>
               </div>
             )}
-            <div className="form-row mt">
-              <div className="field">
-                <label>Motif</label>
-                <select value={purpose} onChange={(e) => setPurpose(e.target.value)}>
-                  {["Aide familiale", "Études", "Santé", "Business", "Autre"].map((p) => <option key={p}>{p}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label>Source des fonds</label>
-                <select value={source} onChange={(e) => setSource(e.target.value)}>
-                  {["Salaire", "Épargne", "Business", "Autre"].map((p) => <option key={p}>{p}</option>)}
-                </select>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* Étape 3 — récap + PIN */}
-        {step === 3 && (
-          <div className="card card-pad">
-            <h3 className="card-title">Récapitulatif</h3>
-            <p className="card-sub">Vérifiez puis confirmez avec votre code PIN</p>
-            <div className="recap-row"><span className="k">Destination</span><span className="v">{country?.flag} {country?.country_name}</span></div>
-            <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{benForDraft?.full_name} • {benForDraft?.phone}</span></div>
-            <div className="recap-row"><span className="k">Mode</span><span className="v">{MODES[mode]?.label}</span></div>
-            <div className="recap-row"><span className="k">Vous envoyez</span><span className="v">{fmtAmount(sendAmt, walletCcy)}</span></div>
-            <div className="recap-row"><span className="k">Frais (max {feePct}%)</span><span className="v">{fmtAmount(fee, walletCcy)}</span></div>
-            <div className="recap-row"><span className="k">Taux appliqué</span><span className="v">1 {walletCcy} = {rate?.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} {country?.currency}</span></div>
-            <div className="recap-row total"><span className="k">Le bénéficiaire reçoit</span><span className="v">{fmtAmount(receiveAmt, country?.currency)}</span></div>
-            {insufficient && <div className="alert alert-warn mt">Solde insuffisant — <a href="/wallet" style={{ fontWeight: 800 }}>rechargez votre wallet</a> puis revenez confirmer.</div>}
-            {!user ? (
-              <div className="mt" style={{ background: "var(--blue-soft)", borderRadius: "var(--radius)", padding: 22, textAlign: "center" }}>
-                <Lock size={30} color="#1e40af" />
-                <h4 style={{ fontWeight: 800, marginTop: 6 }}>Connectez-vous pour confirmer</h4>
-                <p className="small" style={{ color: "#1e40af", marginTop: 6, lineHeight: 1.6 }}>
-                  Votre transfert est prêt et conservé — connectez-vous ou créez un compte
-                  gratuit pour le valider avec votre code PIN.
-                </p>
-                <div className="flex mt" style={{ justifyContent: "center" }}>
-                  <Link to="/login" state={{ from: "/send" }} className="btn btn-primary">Se connecter</Link>
-                  <Link to="/signup" className="btn btn-ghost">Créer un compte</Link>
-                </div>
+            {/* Étape 1 — bénéficiaire */}
+            {step === 1 && (
+              <div className="card card-pad">
+                <h3 className="card-title">Bénéficiaire</h3>
+                <p className="card-sub">Qui reçoit l'argent en {country?.flag} {country?.country_name} ?</p>
+                {!useNewBen && user && bens.length > 0 && (
+                  <div style={{ display: "grid", gap: 10 }}>
+                    {bens.map((b) => (
+                      <div key={b.id} className={`choice-card ${ben?.id === b.id ? "selected" : ""}`} onClick={() => { setBen(b); if (b.momo_phone) setMomoPhone(b.momo_phone); if (b.momo_operator) setMomoOp(b.momo_operator); }}>
+                        <div className="ci" style={{ background: ben?.id === b.id ? "var(--green-soft)" : "var(--bg)" }}>
+                          <User size={20} color={ben?.id === b.id ? "var(--green-dark)" : "var(--muted)"} />
+                        </div>
+                        <div className="ct">
+                          <div className="t">{b.full_name}</div>
+                          <div className="s">{b.phone}{b.city ? ` · ${b.city}` : ""}{b.momo_operator ? ` · ${b.momo_operator}` : ""}</div>
+                        </div>
+                        <div className="check"><Check size={13} strokeWidth={3.5} /></div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {useNewBen || !user || bens.length === 0 ? (
+                  <div className="form-row mt">
+                    <div className="field"><label>Nom complet</label><input value={newBen.full_name} onChange={(e) => setNewBen({ ...newBen, full_name: e.target.value })} placeholder="Prénom et nom" /></div>
+                    <div className="field"><label>Téléphone</label><input value={newBen.phone} onChange={(e) => setNewBen({ ...newBen, phone: e.target.value })} placeholder="+237 6XX XX XX XX" /></div>
+                    <div className="field"><label>Ville (optionnel)</label><input value={newBen.city} onChange={(e) => setNewBen({ ...newBen, city: e.target.value })} /></div>
+                  </div>
+                ) : null}
+                {user && bens.length > 0 && (
+                  <button className="btn btn-ghost btn-sm mt" onClick={() => { setUseNewBen(!useNewBen); setBen(null); }}>
+                    {useNewBen ? "← Choisir un bénéficiaire enregistré" : "+ Nouveau bénéficiaire"}
+                  </button>
+                )}
+                {mode === "momo" && (
+                  <div className="form-row mt" style={{ borderTop: "1px solid var(--border)", paddingTop: 18 }}>
+                    <div className="field"><label>Opérateur Mobile Money</label><input value={momoOp} onChange={(e) => setMomoOp(e.target.value)} placeholder="Orange Money, MTN, Wave…" /></div>
+                    <div className="field"><label>Numéro Mobile Money</label><input value={momoPhone} onChange={(e) => setMomoPhone(e.target.value)} placeholder={newBen.phone || "+237…"} /></div>
+                  </div>
+                )}
               </div>
-            ) : (
-              <>
-                <div className="field mt">
-                  <label>Code PIN de transaction</label>
-                  <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••••" style={{ letterSpacing: 6, fontSize: 20, textAlign: "center" }} />
-                </div>
-                <button className="btn btn-primary btn-block btn-lg" disabled={busy || pin.length < 4 || insufficient} onClick={confirm}>
-                  {busy ? "Validation…" : `Confirmer — ${fmtAmount(total, walletCcy)}`}
+            )}
+
+            {/* Étape 2 — validation */}
+            {step === 2 && (
+              <div className="card card-pad">
+                <h3 className="card-title">Vérification finale</h3>
+                <p className="card-sub">Relisez puis validez avec votre code PIN de transaction</p>
+                <div className="recap-row"><span className="k">Destination</span><span className="v">{country?.flag} {country?.country_name}</span></div>
+                <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{benForDraft?.full_name || "—"} • {benForDraft?.phone}</span></div>
+                <div className="recap-row"><span className="k">Mode</span><span className="v">{M.label}</span></div>
+                {mode === "momo" && <div className="recap-row"><span className="k">Wallet cible</span><span className="v">{momoOp || "—"} • {momoPhone || ben?.momo_phone || newBen.phone}</span></div>}
+                <div className="recap-row"><span className="k">Motif / Source</span><span className="v">{purpose} • {source}</span></div>
+                {insufficient && (
+                  <div className="alert alert-warn mt">
+                    <AlertTriangle size={15} style={{ display: "inline", verticalAlign: "-2px" }} /> Solde insuffisant ({wallet ? fmtAmount(wallet.balance, wallet.currency) : "…"}) — <Link to="/wallet" style={{ fontWeight: 800 }}>rechargez votre wallet</Link> puis revenez confirmer.
+                  </div>
+                )}
+                {!user ? (
+                  <div className="mt" style={{ background: "var(--blue-soft)", borderRadius: "var(--radius)", padding: 22, textAlign: "center" }}>
+                    <Lock size={28} color="#1e40af" />
+                    <h4 style={{ fontWeight: 800, marginTop: 8 }}>Connectez-vous pour confirmer</h4>
+                    <p className="small" style={{ color: "#1e40af", marginTop: 6, lineHeight: 1.6 }}>
+                      Votre transfert est prêt et conservé — connectez-vous ou créez un compte gratuit pour le valider.
+                    </p>
+                    <div className="flex mt" style={{ justifyContent: "center" }}>
+                      <Link to="/login" state={{ from: "/send" }} className="btn btn-primary">Se connecter</Link>
+                      <Link to="/signup" className="btn btn-ghost">Créer un compte</Link>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="field mt">
+                      <label>Code PIN de transaction</label>
+                      <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••••" style={{ letterSpacing: 6, fontSize: 20, textAlign: "center" }} />
+                    </div>
+                    <button className="btn btn-primary btn-block btn-lg" disabled={busy || pin.length < 4 || insufficient} onClick={confirm}>
+                      {busy ? "Validation en cours…" : <>Confirmer — {fmtAmount(total, walletCcy)} <ArrowRight size={16} /></>}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Navigation */}
+            <div className="flex-between mt-lg">
+              <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Retour</button>
+              {step < 2 && (
+                <button className="btn btn-primary" disabled={!canNext()} onClick={() => setStep(step + 1)}>
+                  Continuer <ArrowRight size={15} />
                 </button>
-              </>
-            )}
+              )}
+            </div>
           </div>
-        )}
 
-        <div className="flex-between mt-lg">
-          <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Retour</button>
-          {step < 3 && (
-            <button className="btn btn-primary" disabled={!canNext()} onClick={() => setStep(step + 1)}>
-              Continuer <ArrowRight size={15} />
-            </button>
-          )}
+          {/* ═══ Colonne résumé live ═══ */}
+          <div className="summary-card">
+            <div className="summary-head">
+              <div className="lbl">Le bénéficiaire reçoit</div>
+              <div className="big">{receiveAmt > 0 ? fmtAmount(receiveAmt, country?.currency) : "—"}</div>
+            </div>
+            <div className="summary-body">
+              <div className="summary-line"><span className="k"><SendIcon size={14} /> Vous envoyez</span><span className="v">{sendAmt > 0 ? fmtAmount(sendAmt, walletCcy) : "—"}</span></div>
+              <div className="summary-line"><span className="k">Taux en direct</span><span className="v">1 {walletCcy} = {rate ? rate.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : "…"} {country?.currency || ""}</span></div>
+              <div className="summary-line"><span className="k">Frais (max {feePct}%)</span><span className="v">{sendAmt > 0 ? fmtAmount(fee, walletCcy) : "—"}</span></div>
+              <div className="summary-line"><span className="k">Destination</span><span className="v">{country ? `${country.flag} ${country.country_name}` : "—"}</span></div>
+              <div className="summary-line"><span className="k">Réception</span><span className="v">{country ? M.label : "—"}</span></div>
+              <div className="summary-line"><span className="k">Délai estimé</span><span className="v">{country ? M.eta : "—"}</span></div>
+              <div className="summary-line summary-total"><span className="k">Total à payer</span><span className="v">{sendAmt > 0 ? fmtAmount(total, walletCcy) : "—"}</span></div>
+              {user && wallet && (
+                <div className="summary-line"><span className="k"><WalletIcon size={14} /> Solde wallet</span><span className="v" style={insufficient ? { color: "var(--red)" } : {}}>{fmtAmount(wallet.balance, wallet.currency)}</span></div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
