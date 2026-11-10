@@ -204,7 +204,8 @@ export default function Login() {
             onChangeText={setIdentifier}
             icon="person-outline"
             autoCapitalize="none"
-            keyboardType="email-address"
+            autoCorrect={false}
+            keyboardType="default"
             boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
             style={{ color: "#0F172A" }}
             placeholderTextColor="#6B7280"

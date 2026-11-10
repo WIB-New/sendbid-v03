@@ -1,5 +1,6 @@
 """Auth submodule (split from auth.py)."""
 import logging
+import re
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -137,12 +138,32 @@ async def register(payload: RegisterIn, request: Request):
 
 @router.post("/login", dependencies=[Depends(rate_limit("auth:login", 10, 60))])
 async def login(payload: LoginIn, request: Request):
-    ident = payload.identifier.lower().strip()
+    raw = payload.identifier.strip()
+    ident = raw.lower()
+    # v14 : identifiant tolérant — email, téléphone (format local 6XXXXXXXX,
+    # international +237… ou 00237…) ou ID profil (@SBxxxxxx avec ou sans @).
+    digits = re.sub(r"\D", "", raw)
+    phone_in = {raw}
+    if digits:
+        phone_in.update({digits, "+" + digits})
+        if digits.startswith("00"):
+            phone_in.add("+" + digits[2:])
     user = await db.users.find_one({"$or": [
         {"email": ident},
-        {"phone": payload.identifier.strip()},
-        {"profile_id": payload.identifier.strip().upper()},
+        {"phone": {"$in": list(phone_in)}},
+        {"profile_id": raw.lstrip("@").upper()},
     ]})
+    # Fallback : numéro saisi au format national (sans indicatif) — suffixe du
+    # téléphone stocké en E.164. Refusé si plusieurs comptes matchent (ambigu).
+    if not user and 6 <= len(digits) <= 10:
+        suffixes = {digits, digits.lstrip("0")} - {""}
+        pattern = "(" + "|".join(re.escape(s) for s in suffixes) + ")$"
+        matches = await db.users.find(
+            {"phone": {"$regex": pattern}},
+            {"_id": 0},
+        ).to_list(3)
+        if len(matches) == 1:
+            user = matches[0]
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Identifiants invalides")
     # v6 : persiste une session pour la page Sessions actives — le `sid` est
