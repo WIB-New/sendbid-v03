@@ -221,24 +221,25 @@ export default function TransferDetail() {
   // Relance après épuisement des rounds : on propose +1% de frais par défaut
   // pour rendre l'offre plus attractive — jamais de remboursement automatique.
   const relaunchTx = () => {
-    const current = Number(tx?.fee_percent || 2);
-    const suggested = Math.min(15, current + 1);
-    confirmAction(
-      "Relancer votre offre",
-      `Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — suggéré : ${suggested.toFixed(1)} %.\n\nVos fonds restent réservés, aucun débit supplémentaire.`,
-      async () => {
-        setRelaunching(true);
-        try {
-          const r = await api.post(`/transfers/${id}/relaunch`, { fee_percent: suggested });
-          showToast(`Offre relancée — recherche d'agents en cours`, "success");
-          load();
-        } catch (e: any) {
-          showToast(e?.response?.data?.detail || "Relance impossible pour le moment.", "error");
-        } finally { setRelaunching(false); }
-      },
-      `Relancer à ${suggested.toFixed(1)} %`,
-      "Retour"
-    );
+    const suggested = Math.min(15, Number(tx?.fee_percent || 2) + 1);
+    setRelaunchFee(suggested.toFixed(1));
+    setRelaunchOpen(true);
+  };
+  const submitRelaunch = async () => {
+    const fee = parseFloat(String(relaunchFee).replace(",", "."));
+    if (!fee || fee <= 0 || fee > 15) {
+      showToast("Frais invalide — entrez un pourcentage entre 0,1 et 15.", "error");
+      return;
+    }
+    setRelaunching(true);
+    try {
+      await api.post(`/transfers/${id}/relaunch`, { fee_percent: fee });
+      showToast(`Offre relancée à ${fee.toFixed(1)} % — recherche d'agents en cours`, "success");
+      setRelaunchOpen(false);
+      load();
+    } catch (e: any) {
+      showToast(e?.response?.data?.detail || "Relance impossible pour le moment.", "error");
+    } finally { setRelaunching(false); }
   };
   const cancelTx = () => {
     // confirmAction : fonctionne sur web + natif (Alert.alert muet sur web).
@@ -600,6 +601,31 @@ export default function TransferDetail() {
           />
         ) : null}
       </ScrollView>
+
+      {/* Modale relance — saisie manuelle des frais (pré-remplie avec la suggestion) */}
+      <Modal visible={relaunchOpen} transparent animationType="fade" onRequestClose={() => setRelaunchOpen(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
+          <View style={{ width: "100%", maxWidth: 380, backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl }}>
+            <TText variant="title" weight="extraBold">Relancer votre offre</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 18 }}>
+              Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — vos fonds restent réservés, aucun débit supplémentaire.
+            </TText>
+            <TText variant="label" weight="bold" style={{ marginTop: spacing.lg }}>Frais proposés (%)</TText>
+            <TextInput
+              value={relaunchFee}
+              onChangeText={setRelaunchFee}
+              keyboardType="decimal-pad"
+              maxLength={5}
+              style={{ marginTop: 8, borderWidth: 1.5, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18, fontWeight: "700", color: colors.neutrals.textPrimary, textAlign: "center" }}
+            />
+            <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,1 % et 15 %</TText>
+            <Button title="Relancer l'offre" onPress={submitRelaunch} loading={relaunching} style={{ marginTop: spacing.lg }} />
+            <TouchableOpacity onPress={() => setRelaunchOpen(false)} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
+              <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>Retour</TText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -643,30 +669,6 @@ function ActorRow({ label, name, sub, color, rating, agentLevel, transfersCount 
         </View>
       ) : null}
 
-      {/* Modale relance — saisie manuelle des frais (pré-remplie avec la suggestion) */}
-      <Modal visible={relaunchOpen} transparent animationType="fade" onRequestClose={() => setRelaunchOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
-          <View style={{ width: "100%", maxWidth: 380, backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl }}>
-            <TText variant="title" weight="extraBold">Relancer votre offre</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 18 }}>
-              Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — vos fonds restent réservés, aucun débit supplémentaire.
-            </TText>
-            <TText variant="label" weight="bold" style={{ marginTop: spacing.lg }}>Frais proposés (%)</TText>
-            <TextInput
-              value={relaunchFee}
-              onChangeText={setRelaunchFee}
-              keyboardType="decimal-pad"
-              maxLength={5}
-              style={{ marginTop: 8, borderWidth: 1.5, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18, fontWeight: "700", color: colors.neutrals.textPrimary, textAlign: "center" }}
-            />
-            <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,1 % et 15 %</TText>
-            <Button title="Relancer l'offre" onPress={submitRelaunch} loading={relaunching} style={{ marginTop: spacing.lg }} />
-            <TouchableOpacity onPress={() => setRelaunchOpen(false)} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
-              <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>Retour</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
