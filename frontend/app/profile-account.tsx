@@ -6,7 +6,8 @@ import { confirmAction } from "../src/confirm";
 import { useRouter } from "expo-router";
 import { useAuth } from "../src/store";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
-import { api } from "../src/api";
+import { api, apiError } from "../src/api";
+import { showToast } from "../src/toastBus";
 
 const APP_VARIANT = Constants.expoConfig?.extra?.appVariant;
 const APP_PRIMARY_NAVY = APP_VARIANT === "paybid" ? "#54280f" : "#022a6b";
@@ -25,10 +26,13 @@ export default function ProfileAccount() {
       "Suppression définitive : tous vos transferts seront annulés et votre compte sera supprimé sous 7 jours conformément au RGPD.",
       async () => {
         try {
-          await api.post("/auth/rgpd/delete-account").catch(() => null);
+          const { data } = await api.post("/auth/rgpd/delete-account");
+          showToast(data?.message || "Demande de suppression enregistrée — votre compte sera supprimé sous 7 jours.", "success");
           await logout();
           router.replace("/welcome");
-        } catch {}
+        } catch (e: any) {
+          showToast(apiError(e) || "La suppression a échoué — réessayez.", "error");
+        }
       },
       "Supprimer"
     );
