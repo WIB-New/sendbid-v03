@@ -30,7 +30,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/send" element={<Guard><Send /></Guard>} />
+          <Route path="/send" element={<Send />} />
           <Route path="/receive" element={<Receive />} />
           <Route path="/transfers" element={<Guard><Transfers /></Guard>} />
           <Route path="/wallet" element={<Guard><Wallet /></Guard>} />

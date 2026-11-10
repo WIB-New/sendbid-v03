@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { api, fmtAmount } from "../api";
 import { useAuth } from "../auth";
 
@@ -16,6 +16,7 @@ const MODES: Record<string, { label: string; icon: string; sub: string }> = {
 };
 
 const STEPS = ["Destination", "Bénéficiaire", "Montant", "Validation"];
+const DRAFT_KEY = "sb_send_wizard";
 
 export default function Send() {
   const { user, refresh } = useAuth();
@@ -42,12 +43,47 @@ export default function Send() {
   const [pin, setPin] = useState("");
   const [confirmed, setConfirmed] = useState<any>(null);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Restaure le wizard si l'utilisateur revient de la page de connexion
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        setStep(s.step ?? 0);
+        setAmount(s.amount || ""); setFeePct(s.feePct || "2");
+        setMode(s.mode || "cash"); setNewBen(s.newBen || { full_name: "", phone: "", city: "" });
+        setUseNewBen(s.useNewBen ?? true); setMomoOp(s.momoOp || ""); setMomoPhone(s.momoPhone || "");
+        setPurpose(s.purpose || "Aide familiale"); setSource(s.source || "Salaire");
+        if (s.country_code) sessionStorage.setItem("sb_wizard_country", s.country_code);
+      }
+    } catch {}
+    setRestored(true);
+  }, []);
+
+  // Persiste l'état du wizard (survit à la redirection login)
+  useEffect(() => {
+    if (!restored) return;
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+      step, country_code: country?.country_code, amount, feePct, mode,
+      newBen, useNewBen, momoOp, momoPhone, purpose, source,
+    }));
+  }, [restored, step, country, amount, feePct, mode, newBen, useNewBen, momoOp, momoPhone, purpose, source]);
 
   useEffect(() => {
-    api.get<Corridor[]>("/corridors").then(setCountries).catch(() => {});
+    api.get<Corridor[]>("/corridors").then((rows) => {
+      setCountries(rows);
+      const saved = sessionStorage.getItem("sb_wizard_country");
+      if (saved) setCountry(rows.find((c) => c.country_code === saved) || null);
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
     api.get<Ben[]>("/beneficiaries").then(setBens).catch(() => {});
     api.get("/wallet").then(setWallet).catch(() => {});
-  }, []);
+  }, [user]);
 
   const walletCcy = wallet?.currency || "EUR";
 
@@ -80,7 +116,7 @@ export default function Send() {
 
   const canNext = () => {
     if (step === 0) return !!country;
-    if (step === 1) return useNewBen ? !!(newBen.full_name && newBen.phone) : !!ben;
+    if (step === 1) return useNewBen || !user ? !!(newBen.full_name && newBen.phone) : !!ben;
     if (step === 2) return sendAmt > 0 && !!rate && (mode !== "momo" || !!(momoPhone || ben?.momo_phone));
     return true;
   };
@@ -111,6 +147,8 @@ export default function Send() {
       }
       const res = await api.post("/transfers/confirm", { draft_id: did, pin });
       setConfirmed(res);
+      sessionStorage.removeItem(DRAFT_KEY);
+      sessionStorage.removeItem("sb_wizard_country");
       refresh().catch(() => {});
     } catch (e: any) {
       setErr(e.message || "Erreur lors de la validation");
@@ -149,7 +187,10 @@ export default function Send() {
     <div className="page">
       <div className="container" style={{ maxWidth: 760 }}>
         <h1 style={{ fontSize: 26, fontWeight: 900 }}>Envoyer de l'argent</h1>
-        <p className="muted mt" style={{ marginBottom: 24 }}>Solde wallet : <b>{wallet ? fmtAmount(wallet.balance, wallet.currency) : "…"}</b></p>
+        <p className="muted mt" style={{ marginBottom: 24 }}>
+          {user ? <>Solde wallet : <b>{wallet ? fmtAmount(wallet.balance, wallet.currency) : "…"}</b></>
+                : <>Simulez votre transfert librement — la connexion n'est demandée qu'à la confirmation.</>}
+        </p>
 
         <div className="steps">
           {STEPS.map((s, i) => (
@@ -180,7 +221,7 @@ export default function Send() {
           <div className="card card-pad">
             <h3 className="card-title">Bénéficiaire</h3>
             <p className="card-sub">Qui reçoit l'argent ?</p>
-            {!useNewBen && bens.length > 0 && (
+            {!useNewBen && user && bens.length > 0 && (
               <div className="option-grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))" }}>
                 {bens.map((b) => (
                   <div key={b.id} className={`option-tile ${ben?.id === b.id ? "selected" : ""}`} onClick={() => { setBen(b); if (b.momo_phone) setMomoPhone(b.momo_phone); if (b.momo_operator) setMomoOp(b.momo_operator); }}>
@@ -190,16 +231,18 @@ export default function Send() {
                 ))}
               </div>
             )}
-            {useNewBen ? (
+            {useNewBen || !user ? (
               <div className="form-row mt">
                 <div className="field"><label>Nom complet</label><input value={newBen.full_name} onChange={(e) => setNewBen({ ...newBen, full_name: e.target.value })} /></div>
                 <div className="field"><label>Téléphone</label><input value={newBen.phone} onChange={(e) => setNewBen({ ...newBen, phone: e.target.value })} placeholder="+237…" /></div>
                 <div className="field"><label>Ville</label><input value={newBen.city} onChange={(e) => setNewBen({ ...newBen, city: e.target.value })} /></div>
               </div>
             ) : null}
-            <button className="btn btn-ghost btn-sm mt" onClick={() => { setUseNewBen(!useNewBen); setBen(null); }}>
-              {useNewBen ? "← Choisir un bénéficiaire enregistré" : "+ Nouveau bénéficiaire"}
-            </button>
+            {user && (
+              <button className="btn btn-ghost btn-sm mt" onClick={() => { setUseNewBen(!useNewBen); setBen(null); }}>
+                {useNewBen ? "← Choisir un bénéficiaire enregistré" : "+ Nouveau bénéficiaire"}
+              </button>
+            )}
           </div>
         )}
 
@@ -270,13 +313,30 @@ export default function Send() {
             <div className="recap-row"><span className="k">Taux appliqué</span><span className="v">1 {walletCcy} = {rate?.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} {country?.currency}</span></div>
             <div className="recap-row total"><span className="k">Le bénéficiaire reçoit</span><span className="v">{fmtAmount(receiveAmt, country?.currency)}</span></div>
             {insufficient && <div className="alert alert-warn mt">Solde insuffisant — <a href="/wallet" style={{ fontWeight: 800 }}>rechargez votre wallet</a> puis revenez confirmer.</div>}
-            <div className="field mt">
-              <label>Code PIN de transaction</label>
-              <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••••" style={{ letterSpacing: 6, fontSize: 20, textAlign: "center" }} />
-            </div>
-            <button className="btn btn-primary btn-block btn-lg" disabled={busy || pin.length < 4 || insufficient} onClick={confirm}>
-              {busy ? "Validation…" : `Confirmer — ${fmtAmount(total, walletCcy)}`}
-            </button>
+            {!user ? (
+              <div className="mt" style={{ background: "var(--blue-soft)", borderRadius: "var(--radius)", padding: 22, textAlign: "center" }}>
+                <div style={{ fontSize: 30 }}>🔐</div>
+                <h4 style={{ fontWeight: 800, marginTop: 6 }}>Connectez-vous pour confirmer</h4>
+                <p className="small" style={{ color: "#1e40af", marginTop: 6, lineHeight: 1.6 }}>
+                  Votre transfert est prêt et conservé — connectez-vous ou créez un compte
+                  gratuit pour le valider avec votre code PIN.
+                </p>
+                <div className="flex mt" style={{ justifyContent: "center" }}>
+                  <Link to="/login" state={{ from: "/send" }} className="btn btn-primary">Se connecter</Link>
+                  <Link to="/signup" className="btn btn-ghost">Créer un compte</Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="field mt">
+                  <label>Code PIN de transaction</label>
+                  <input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••••" style={{ letterSpacing: 6, fontSize: 20, textAlign: "center" }} />
+                </div>
+                <button className="btn btn-primary btn-block btn-lg" disabled={busy || pin.length < 4 || insufficient} onClick={confirm}>
+                  {busy ? "Validation…" : `Confirmer — ${fmtAmount(total, walletCcy)}`}
+                </button>
+              </>
+            )}
           </div>
         )}
 

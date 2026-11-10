@@ -5,10 +5,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Dev : proxy /api vers le backend local — mettre VITE_API_URL dans .env
-    // pour pointer ailleurs (prod : servir le build statique derrière Traefik).
+    // Dev : proxy /api vers le backend PROD — évite le blocage CORS
+    // (les requêtes passent côté serveur Vite, pas en cross-origin navigateur).
+    // En prod : servir le build statique sur le même domaine que l'API.
     proxy: {
-      "/api": { target: "http://localhost:8000", changeOrigin: true },
+      "/api": { target: "https://sendbid.51-195-109-156.sslip.io", changeOrigin: true },
     },
   },
 });
