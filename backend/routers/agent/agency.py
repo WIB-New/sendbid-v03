@@ -345,7 +345,7 @@ async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
 async def agency_central(user=Depends(get_current_user)):
     """Solde + mouvements du wallet central partagé (responsable + contrôleur)."""
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in MONITOR_TYPES:
+    if agent.get("agent_type") not in {"super_agent", "controller"}:
         raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
     from routers.agency_wallet import agency_root_id, get_or_create_central
     root = agency_root_id(agent)
