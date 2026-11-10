@@ -322,3 +322,46 @@ input, select, textarea { font-family: inherit; }
   .nav-burger { display: block; }
   .form-row { grid-template-columns: 1fr; }
 }
+
+/* ── Filtres statut (transferts) ────────────────────────────────────── */
+.filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-tab { padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 700; color: var(--muted); }
+.filter-tab:hover { border-color: var(--green); color: var(--text); }
+.filter-tab.active { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+
+/* Avatar initiales (bénéficiaire / ops) */
+.av { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+
+/* Icône opération wallet */
+.txi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.txi.in { background: var(--green-soft); color: var(--green-dark); }
+.txi.out { background: var(--red-soft); color: var(--red); }
+
+/* Montants rapides recharge */
+.amt-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.amt-chip { padding: 8px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; font-size: 13.5px; font-weight: 700; }
+.amt-chip:hover { border-color: var(--green); }
+.amt-chip.active { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+
+/* Carte solde wallet — décor */
+.balance-card { position: relative; overflow: hidden; }
+.balance-card::before, .balance-card::after { content: ""; position: absolute; border-radius: 50%; }
+.balance-card::before { width: 220px; height: 220px; background: rgba(34,197,94,0.12); top: -90px; right: -60px; }
+.balance-card::after { width: 140px; height: 140px; background: rgba(59,130,246,0.10); bottom: -70px; left: -40px; }
+.balance-card > * { position: relative; }
+
+/* Ligne de transfert */
+.trow { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.12s; }
+.trow:last-child { border-bottom: none; }
+.trow:hover { background: #f8fafc; }
+.trow .meta { flex: 1; min-width: 0; }
+.trow .meta .n { font-weight: 800; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow .meta .s { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.trow .amt { text-align: right; }
+.trow .amt .v { font-weight: 800; font-size: 14.5px; }
+.trow .amt .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+@media (max-width: 700px) {
+  .trow .amt .s { display: none; }
+  .hero h1 { font-size: 30px; }
+}

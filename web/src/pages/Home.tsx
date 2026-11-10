@@ -11,8 +11,11 @@ import { api, fmtAmount, API_BASE } from "../api";
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
   fx_rate_eur?: number; delivery_modes?: string[]; momo_available?: boolean;
-  momo_operators?: string[];
+  momo_partner?: string | null; agents_count?: number;
 };
+
+// Destinations mises en avant — corridors africains & européens les plus utilisés
+const POPULAR = ["CM", "SN", "CI", "FR", "MA", "NG", "GH", "CD", "BJ", "TG", "ML", "BF", "GN", "CG", "RW", "MG"];
 
 const METHOD_ICONS: Record<string, any> = { cash: Banknote, momo: Smartphone, bank: Landmark };
 const METHOD_DATA: Record<string, { label: string; tagline: string; speed: string; desc: string; points: string[] }> = {
@@ -57,10 +60,22 @@ export default function Home() {
   }, [dest]);
 
   const received = rate && Number(amount) > 0 ? Number(amount) * rate : null;
-  const corridors = useMemo(() => countries.filter((c) => c.fx_rate_eur), [countries]);
+  // Corridors « vedettes » : agents sur place, momo disponible ou pays prioritaires
+  const featured = useMemo(() => {
+    const seen = new Map<string, Corridor>();
+    countries.filter((c) => (c.agents_count || 0) > 0).forEach((c) => seen.set(c.country_code, c));
+    POPULAR.forEach((code) => { const c = countries.find((x) => x.country_code === code); if (c) seen.set(code, c); });
+    const list = [...seen.values()];
+    return list.length ? list : countries.slice(0, 12);
+  }, [countries]);
+  const corridors = useMemo(() => featured.filter((c) => c.fx_rate_eur), [featured]);
+  const rest = useMemo(
+    () => countries.filter((c) => !featured.some((f) => f.country_code === c.country_code)),
+    [countries, featured]
+  );
   const momoOps = useMemo(() => {
     const ops = new Set<string>();
-    countries.forEach((c) => (c.momo_operators || []).forEach((o) => ops.add(o)));
+    countries.forEach((c) => { if (c.momo_partner) ops.add(c.momo_partner); });
     return [...ops];
   }, [countries]);
 
@@ -99,7 +114,12 @@ export default function Home() {
             <div className="fx-line">
               <input type="text" readOnly value={received ? fmtAmount(received, "") : "—"} />
               <select value={dest?.country_code || ""} onChange={(e) => setDest(countries.find((c) => c.country_code === e.target.value) || null)}>
-                {countries.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.currency}</option>)}
+                <optgroup label="Destinations populaires">
+                  {featured.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} ({c.currency})</option>)}
+                </optgroup>
+                <optgroup label="Tous les pays">
+                  {rest.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} ({c.currency})</option>)}
+                </optgroup>
               </select>
             </div>
             <div className="fx-result">

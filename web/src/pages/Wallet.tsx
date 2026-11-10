@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { api, fmtAmount, fmtDate } from "../api";
-import { CreditCard, Receipt, ArrowRight } from "lucide-react";
+import {
+  CreditCard, Receipt, ArrowRight, ArrowDownLeft, ArrowUpRight,
+  ShieldCheck, RefreshCw, Wallet as WalletIcon,
+} from "lucide-react";
 
 const TX_LABEL: Record<string, string> = {
   credit: "Crédit", debit: "Débit", recharge: "Recharge", transfer: "Transfert",
   refund: "Remboursement", withdraw: "Retrait", commission: "Commission",
+  payment: "Paiement", fee: "Frais",
 };
+const CREDIT_TYPES = ["credit", "recharge", "refund", "commission"];
+
+const QUICK = [20, 50, 100, 200];
 
 export default function Wallet() {
   const [wallet, setWallet] = useState<any>(null);
@@ -17,7 +24,7 @@ export default function Wallet() {
   const [rechargeErr, setRechargeErr] = useState("");
 
   const load = () => {
-    setLoading(true);
+    setLoading(true); setErr("");
     Promise.all([
       api.get("/wallet").then(setWallet),
       api.get("/wallet/transactions", { limit: 30 }).then((d) => setTxs(Array.isArray(d) ? d : d.items || [])),
@@ -42,29 +49,51 @@ export default function Wallet() {
   };
 
   const txLabel = (t: any) => TX_LABEL[t.type] || t.type || "Opération";
+  const isCredit = (t: any) => Number(t.amount) >= 0 || CREDIT_TYPES.includes(t.type);
 
   return (
     <div className="page">
-      <div className="container" style={{ maxWidth: 860 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 900 }}>Mon Wallet</h1>
-        <p className="muted mt">Solde, recharge et historique de vos opérations</p>
+      <div className="container" style={{ maxWidth: 920 }}>
+        <div className="flex-between">
+          <div>
+            <h1 style={{ fontSize: 26, fontWeight: 900 }}>Mon Wallet</h1>
+            <p className="muted mt">Solde, recharge et historique de vos opérations</p>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={load}><RefreshCw size={14} /> Actualiser</button>
+        </div>
 
         {loading ? <div className="spinner" /> : err ? (
-          <div className="alert alert-error mt">{err}</div>
+          <div className="alert alert-error mt-lg">{err} <button className="btn btn-primary btn-sm" style={{ marginLeft: 10 }} onClick={load}>Réessayer</button></div>
         ) : (
           <>
             <div className="grid-2 mt-lg">
               {/* Solde */}
-              <div className="card card-pad" style={{ background: "linear-gradient(135deg, var(--navy), var(--navy-3))", color: "#fff" }}>
-                <div className="small" style={{ color: "rgba(255,255,255,0.65)" }}>Solde disponible</div>
-                <div style={{ fontSize: 38, fontWeight: 900, marginTop: 6 }}>{fmtAmount(wallet?.balance, wallet?.currency)}</div>
-                <div className="small mt" style={{ color: "rgba(255,255,255,0.55)" }}>Devise : {wallet?.currency || "—"}</div>
+              <div className="card card-pad balance-card" style={{ background: "linear-gradient(135deg, var(--navy), var(--navy-3))", color: "#fff" }}>
+                <div className="flex-between">
+                  <div className="small" style={{ color: "rgba(255,255,255,0.65)", textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 700 }}>Solde disponible</div>
+                  <WalletIcon size={20} color="rgba(255,255,255,0.5)" />
+                </div>
+                <div style={{ fontSize: 40, fontWeight: 900, marginTop: 8 }}>{fmtAmount(wallet?.balance, wallet?.currency)}</div>
+                <div className="small mt" style={{ color: "rgba(255,255,255,0.55)" }}>
+                  Devise du compte : <b style={{ color: "#fff" }}>{wallet?.currency || "—"}</b>
+                </div>
+                <div className="small" style={{ color: "rgba(255,255,255,0.45)", marginTop: 14, display: "flex", alignItems: "center", gap: 6 }}>
+                  <ShieldCheck size={14} /> Fonds sécurisés — opérations protégées par votre PIN
+                </div>
               </div>
+
               {/* Recharge */}
               <div className="card card-pad">
-                <h3 className="card-title flex"><CreditCard size={18} style={{marginRight:8}} /> Recharger</h3>
-                <p className="card-sub">Par carte bancaire (Stripe sécurisé)</p>
+                <h3 className="card-title flex"><CreditCard size={18} style={{ marginRight: 8 }} /> Recharger mon solde</h3>
+                <p className="card-sub">Par carte bancaire — paiement sécurisé Stripe</p>
                 {rechargeErr && <div className="alert alert-error">{rechargeErr}</div>}
+                <div className="amt-chips">
+                  {QUICK.map((q) => (
+                    <button key={q} className={`amt-chip ${Number(amount) === q ? "active" : ""}`} onClick={() => setAmount(String(q))}>
+                      {q} {wallet?.currency || "EUR"}
+                    </button>
+                  ))}
+                </div>
                 <div className="field">
                   <label>Montant ({wallet?.currency || "EUR"})</label>
                   <input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="50" />
@@ -77,27 +106,34 @@ export default function Wallet() {
             </div>
 
             {/* Historique */}
-            <div className="card card-pad mt-lg">
-              <h3 className="card-title">Dernières opérations</h3>
-              <p className="card-sub">30 derniers mouvements du wallet</p>
+            <div className="card mt-lg">
+              <div className="card-pad" style={{ paddingBottom: 8 }}>
+                <h3 className="card-title">Dernières opérations</h3>
+                <p className="card-sub" style={{ marginBottom: 6 }}>30 derniers mouvements du wallet</p>
+              </div>
               {txs.length === 0 ? (
-                <div className="empty"><Receipt size={40} style={{margin:"0 auto 12px"}} />Aucune opération pour le moment.</div>
+                <div className="empty"><Receipt size={40} color="var(--muted-2)" style={{ margin: "0 auto 12px" }} />Aucune opération pour le moment.</div>
               ) : (
-                <table className="table">
-                  <thead><tr><th>Opération</th><th>Montant</th><th>Date</th></tr></thead>
-                  <tbody>
-                    {txs.map((t, i) => {
-                      const isCredit = Number(t.amount) >= 0 || ["credit", "recharge", "refund"].includes(t.type);
-                      return (
-                        <tr key={t.id || i}>
-                          <td><b>{txLabel(t)}</b><div className="small muted">{t.label || t.description || t.reference || ""}</div></td>
-                          <td><b style={{ color: isCredit ? "var(--green-dark)" : "var(--red)" }}>{isCredit ? "+" : ""}{fmtAmount(Math.abs(Number(t.amount) || 0), wallet?.currency)}</b></td>
-                          <td className="small muted">{fmtDate(t.created_at)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                txs.map((t, i) => {
+                  const credit = isCredit(t);
+                  return (
+                    <div key={t.id || i} className="trow" style={{ cursor: "default" }}>
+                      <div className={`txi ${credit ? "in" : "out"}`}>
+                        {credit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                      </div>
+                      <div className="meta">
+                        <div className="n">{txLabel(t)}</div>
+                        <div className="s">{t.label || t.description || t.reference || fmtDate(t.created_at)}</div>
+                      </div>
+                      <div className="amt">
+                        <div className="v" style={{ color: credit ? "var(--green-dark)" : "var(--red)" }}>
+                          {credit ? "+" : "−"}{fmtAmount(Math.abs(Number(t.amount) || 0), wallet?.currency)}
+                        </div>
+                        <div className="s">{fmtDate(t.created_at)}</div>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
           </>

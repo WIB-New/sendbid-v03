@@ -1,18 +1,59 @@
-import { useEffect, useState } from "react";
-import { AlertTriangle, MailOpen, FileText, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AlertTriangle, MailOpen, FileText, ChevronRight, RefreshCw, X,
+  ArrowRight, Banknote, Smartphone, Landmark, Send,
+} from "lucide-react";
 import { api, fmtAmount, fmtDate, API_BASE } from "../api";
 
 const STATUS: Record<string, { label: string; pill: string }> = {
-  BIDDING: { label: "Enchères en cours", pill: "pill-amber" },
+  BIDDING: { label: "Recherche d'agent", pill: "pill-amber" },
   AGENT_ASSIGNED: { label: "Agent assigné", pill: "pill-blue" },
   PROCESSING: { label: "Traitement", pill: "pill-blue" },
   READY_FOR_PICKUP: { label: "Prêt au retrait", pill: "pill-green" },
   COMPLETED: { label: "Remis", pill: "pill-green" },
   CANCELLED_USER: { label: "Annulé", pill: "pill-red" },
+  CANCELLED: { label: "Annulé", pill: "pill-red" },
   EXPIRED: { label: "Expiré", pill: "pill-red" },
   PENDING_PAYMENT: { label: "En attente", pill: "pill-amber" },
+  CREATED: { label: "Créé", pill: "pill-amber" },
 };
-const st = (s: string) => STATUS[s] || { label: s, pill: "pill-gray" };
+const st = (s: string) => STATUS[s] || { label: s || "—", pill: "pill-gray" };
+
+const MODE_META: Record<string, { label: string; icon: any }> = {
+  cash: { label: "Remise en espèces", icon: Banknote },
+  momo: { label: "Mobile Money", icon: Smartphone },
+  bank: { label: "Virement bancaire", icon: Landmark },
+};
+
+const FILTERS = [
+  { key: "all", label: "Tous" },
+  { key: "active", label: "En cours" },
+  { key: "done", label: "Remis" },
+  { key: "closed", label: "Annulés / expirés" },
+];
+const ACTIVE = ["BIDDING", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PENDING_PAYMENT", "CREATED", "PENDING", "NOTIFIED"];
+const DONE = ["COMPLETED"];
+
+// Étapes de progression du transfert (timeline du détail)
+const TIMELINE = [
+  { key: "created", label: "Transfert créé", match: (t: any) => !!t.created_at },
+  { key: "agent", label: "Agent trouvé", match: (t: any) => !!t.agent_id || ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "COMPLETED"].includes(t.status) },
+  { key: "ready", label: "Prêt au retrait", match: (t: any) => ["READY_FOR_PICKUP", "COMPLETED"].includes(t.status) },
+  { key: "done", label: "Argent remis", match: (t: any) => t.status === "COMPLETED" },
+];
+
+const initials = (name?: string) =>
+  (name || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+const AV_BG = ["var(--green-soft)", "var(--blue-soft)", "#fef3c7", "#f3e8ff", "var(--red-soft)"];
+const AV_FG = ["var(--green-dark)", "var(--blue)", "#92400e", "var(--purple)", "var(--red)"];
+const avColor = (seed: string) => {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  const i = h % AV_BG.length;
+  return { bg: AV_BG[i], fg: AV_FG[i] };
+};
 
 export default function Transfers() {
   const [items, setItems] = useState<any[]>([]);
@@ -20,6 +61,7 @@ export default function Transfers() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [filter, setFilter] = useState("all");
 
   const load = () => {
     setLoading(true); setErr("");
@@ -29,6 +71,13 @@ export default function Transfers() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+
+  const filtered = useMemo(() => items.filter((t) => {
+    if (filter === "active") return ACTIVE.includes(t.status);
+    if (filter === "done") return DONE.includes(t.status);
+    if (filter === "closed") return !ACTIVE.includes(t.status) && !DONE.includes(t.status);
+    return true;
+  }), [items, filter]);
 
   const cancel = async (t: any) => {
     if (!confirm("Annuler ce transfert ? Le montant sera remboursé sur votre wallet.")) return;
@@ -54,29 +103,51 @@ export default function Transfers() {
             <h1 style={{ fontSize: 26, fontWeight: 900 }}>Mes transferts</h1>
             <p className="muted mt">Historique complet de vos envois</p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={load}>↻ Actualiser</button>
+          <button className="btn btn-ghost btn-sm" onClick={load}><RefreshCw size={14} /> Actualiser</button>
         </div>
 
-        <div className="card card-pad mt-lg">
+        <div className="filter-tabs mt-lg">
+          {FILTERS.map((f) => (
+            <button key={f.key} className={`filter-tab ${filter === f.key ? "active" : ""}`} onClick={() => setFilter(f.key)}>
+              {f.label}
+              {f.key !== "all" && (
+                <span className="small" style={{ opacity: 0.7 }}>
+                  {" "}({items.filter((t) => f.key === "active" ? ACTIVE.includes(t.status) : f.key === "done" ? DONE.includes(t.status) : !ACTIVE.includes(t.status) && !DONE.includes(t.status)).length})
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        <div className="card mt">
           {loading ? <div className="spinner" /> : err ? (
-            <div className="empty"><AlertTriangle size={40} color="var(--gold)" style={{margin:"0 auto 12px"}} />{err}<div className="mt"><button className="btn btn-primary btn-sm" onClick={load}>Réessayer</button></div></div>
-          ) : items.length === 0 ? (
-            <div className="empty"><MailOpen size={40} style={{margin:"0 auto 12px"}} />Aucun transfert pour le moment.<div className="mt"><a href="/send" className="btn btn-primary btn-sm">Faire un premier envoi</a></div></div>
+            <div className="empty"><AlertTriangle size={40} color="var(--gold)" style={{ margin: "0 auto 12px" }} />{err}<div className="mt"><button className="btn btn-primary btn-sm" onClick={load}>Réessayer</button></div></div>
+          ) : filtered.length === 0 ? (
+            <div className="empty">
+              <MailOpen size={40} color="var(--muted-2)" style={{ margin: "0 auto 12px" }} />
+              {items.length === 0 ? "Aucun transfert pour le moment." : "Aucun transfert dans cette catégorie."}
+              <div className="mt"><Link to="/send" className="btn btn-primary btn-sm"><Send size={14} /> Faire un envoi</Link></div>
+            </div>
           ) : (
-            <table className="table">
-              <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Statut</th><th>Date</th><th></th></tr></thead>
-              <tbody>
-                {items.map((t) => (
-                  <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => setSelected(t)}>
-                    <td><b>{t.beneficiary?.full_name || "—"}</b><div className="small muted">{t.destination_country_name || t.destination_country}</div></td>
-                    <td><b>{fmtAmount(t.receive_amount, t.destination_currency)}</b><div className="small muted">{fmtAmount(t.send_amount, t.send_currency)}</div></td>
-                    <td><span className={`pill ${st(t.status).pill}`}>{st(t.status).label}</span></td>
-                    <td className="small muted">{fmtDate(t.created_at)}</td>
-                    <td><ChevronRight size={16} className="muted" /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            filtered.map((t) => {
+              const name = t.beneficiary?.full_name || "Bénéficiaire";
+              const c = avColor(name);
+              return (
+                <div key={t.id} className="trow" onClick={() => setSelected(selected?.id === t.id ? null : t)}>
+                  <div className="av" style={{ background: c.bg, color: c.fg }}>{initials(name)}</div>
+                  <div className="meta">
+                    <div className="n">{name}</div>
+                    <div className="s">{t.destination_country_name || t.destination_country} • {MODE_META[t.delivery_mode]?.label || t.delivery_mode || "—"} • {fmtDate(t.created_at)}</div>
+                  </div>
+                  <div className="amt">
+                    <div className="v">{fmtAmount(t.receive_amount, t.destination_currency)}</div>
+                    <div className="s">envoyé {fmtAmount(t.send_amount, t.send_currency)}</div>
+                  </div>
+                  <span className={`pill ${st(t.status).pill}`}>{st(t.status).label}</span>
+                  <ChevronRight size={16} color="var(--muted-2)" />
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -85,19 +156,30 @@ export default function Transfers() {
           <div className="card card-pad">
             <div className="flex-between">
               <h3 className="card-title">Détail du transfert</h3>
-              <button className="btn btn-ghost btn-sm" onClick={() => setSelected(null)}>✕</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setSelected(null)}><X size={15} /></button>
             </div>
+
+            {/* Timeline de progression */}
+            <div className="tline">
+              {TIMELINE.map((s) => (
+                <div key={s.key} className={`tstep ${s.match(selected) ? "done" : ""}`}>
+                  {s.label}
+                </div>
+              ))}
+            </div>
+
             <div className="recap-row"><span className="k">Statut</span><span className="v"><span className={`pill ${st(selected.status).pill}`}>{st(selected.status).label}</span></span></div>
             <div className="recap-row"><span className="k">Référence</span><span className="v mono" style={{ fontSize: 12 }}>{selected.id}</span></div>
-            <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{selected.beneficiary?.full_name} • {selected.beneficiary?.phone}</span></div>
+            <div className="recap-row"><span className="k">Bénéficiaire</span><span className="v">{selected.beneficiary?.full_name} {selected.beneficiary?.phone ? `• ${selected.beneficiary.phone}` : ""}</span></div>
             <div className="recap-row"><span className="k">Envoyé</span><span className="v">{fmtAmount(selected.send_amount, selected.send_currency)}</span></div>
             <div className="recap-row"><span className="k">Reçu</span><span className="v">{fmtAmount(selected.receive_amount, selected.destination_currency)}</span></div>
-            <div className="recap-row"><span className="k">Mode</span><span className="v">{selected.delivery_mode === "cash" ? "Remise en espèces" : selected.delivery_mode === "momo" ? "Mobile Money" : "Virement bancaire"}</span></div>
+            <div className="recap-row"><span className="k">Mode</span><span className="v">{MODE_META[selected.delivery_mode]?.label || selected.delivery_mode || "—"}</span></div>
             {selected.status === "READY_FOR_PICKUP" && selected.withdrawal_code && (
               <div className="mt"><p className="small muted" style={{ textAlign: "center" }}>Code de retrait à communiquer au bénéficiaire :</p><div className="code-box">{selected.withdrawal_code}</div></div>
             )}
             <div className="flex mt">
               <a className="btn btn-ghost btn-sm" href={`${API_BASE}/transfers/${selected.id}/receipt-pdf`} target="_blank" rel="noreferrer"><FileText size={14} /> Reçu PDF</a>
+              <Link className="btn btn-ghost btn-sm" to="/receive">Suivre <ArrowRight size={13} /></Link>
               {cancellable(selected) && (
                 <button className="btn btn-danger btn-sm" onClick={() => cancel(selected)} disabled={cancelling}>
                   {cancelling ? "Annulation…" : "Annuler + remboursement"}

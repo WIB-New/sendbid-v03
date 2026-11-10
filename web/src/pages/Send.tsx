@@ -9,7 +9,7 @@ import { useAuth } from "../auth";
 
 type Corridor = {
   country_code: string; country_name: string; flag?: string; currency: string;
-  delivery_modes?: string[]; momo_available?: boolean; momo_operators?: string[];
+  delivery_modes?: string[]; momo_available?: boolean; momo_operators?: string[]; agents_count?: number;
 };
 type Ben = { id: string; full_name: string; phone: string; country?: string; city?: string; momo_operator?: string; momo_phone?: string };
 
@@ -95,6 +95,19 @@ export default function Send() {
   }, [user]);
 
   const walletCcy = wallet?.currency || "EUR";
+
+  // Destinations populaires en tête de liste, reste du monde ensuite
+  const POPULAR = ["CM", "SN", "CI", "FR", "MA", "NG", "GH", "CD", "BJ", "TG", "ML", "BF", "GN", "CG", "RW", "MG"];
+  const featured = useMemo(() => {
+    const seen = new Map<string, Corridor>();
+    countries.filter((c) => (c.agents_count || 0) > 0).forEach((c) => seen.set(c.country_code, c));
+    POPULAR.forEach((code) => { const c = countries.find((x) => x.country_code === code); if (c) seen.set(code, c); });
+    return [...seen.values()];
+  }, [countries]);
+  const rest = useMemo(
+    () => countries.filter((c) => !featured.some((f) => f.country_code === c.country_code)),
+    [countries, featured]
+  );
 
   useEffect(() => {
     if (!country) return;
@@ -229,7 +242,12 @@ export default function Send() {
                   <label>Pays de destination</label>
                   <select value={country?.country_code || ""} onChange={(e) => setCountry(countries.find((c) => c.country_code === e.target.value) || null)}>
                     <option value="" disabled>Sélectionner un pays…</option>
-                    {countries.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
+                    <optgroup label="Destinations populaires">
+                      {featured.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
+                    </optgroup>
+                    <optgroup label="Tous les pays">
+                      {rest.map((c) => <option key={c.country_code} value={c.country_code}>{c.flag} {c.country_name} — {c.currency}</option>)}
+                    </optgroup>
                   </select>
                 </div>
                 <div className="form-row">
