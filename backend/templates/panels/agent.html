@@ -169,11 +169,16 @@
     <div class="card">
       <div class="card-header"><h2><i data-lucide="scan-line" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Scanner / saisir un code client</h2></div>
       <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Code de retrait transfert (10 chiffres), QR retrait wallet ou QR recharge — le type est détecté automatiquement.</p>
-      <form method="post" action="{{ url_prefix }}/agent/scan/resolve" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <form method="post" action="{{ url_prefix }}/agent/scan/resolve" id="scanForm" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <input type="text" name="code" placeholder="Collez ou saisissez le code…" required autofocus style="flex:1; min-width:240px; padding:10px 14px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:15px">
+        <input type="text" name="code" id="scanCodeInput" placeholder="Collez, scannez (douchette USB) ou saisissez le code…" required autofocus style="flex:1; min-width:240px; padding:10px 14px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:15px">
         <button type="submit" class="btn">Résoudre</button>
+        <button type="button" class="btn btn-ghost" id="btnCamScan" onclick="toggleCamScan()">📷 Scanner par caméra</button>
       </form>
+      <div id="camScanBox" style="display:none; margin-top:14px; max-width:420px">
+        <div id="camScanReader" style="border-radius:12px; overflow:hidden; border:2px solid var(--border,#ddd)"></div>
+        <p style="color:var(--text-muted); font-size:12px; margin-top:8px">Présentez le QR du client devant la caméra — le code est détecté et résolu automatiquement.</p>
+      </div>
     </div>
 
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:16px">
@@ -238,7 +243,11 @@
       <form method="post" action="{{ url_prefix }}/agent/remise/{{ tx.id }}/verify">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label style="font-size:13px; color:var(--text-muted)">Code de remise du bénéficiaire (ou token QR)</label>
-        <input type="text" name="code" value="{{ prefill_code or '' }}" required autofocus style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:16px">
+        <input type="text" name="code" id="remiseCodeInput" value="{{ prefill_code or '' }}" required autofocus style="width:100%; padding:10px; margin:6px 0 10px; border:1px solid var(--border,#ddd); border-radius:10px; font-family:monospace; font-size:16px">
+        <button type="button" class="btn btn-ghost" id="btnCamScan2" onclick="toggleCamScan2()" style="width:100%; margin-bottom:12px">📷 Scanner le QR avec la caméra</button>
+        <div id="camScanBox2" style="display:none; margin-bottom:12px">
+          <div id="camScanReader2" style="border-radius:12px; overflow:hidden; border:2px solid var(--border,#ddd)"></div>
+        </div>
         <button type="submit" class="btn" style="width:100%">Vérifier le code</button>
       </form>
       <a href="{{ url_prefix }}/agent/transfers" class="btn btn-ghost" style="display:block; text-align:center; margin-top:10px">← Retour</a>
@@ -281,4 +290,53 @@
       </table>
     </div>
   {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Scanner QR webcam — guichet sur PC. Deux zones : Comptoir (résolution auto)
+// et Remise (pré-remplit le champ code). Fonctionne aussi avec une douchette
+// USB (mode clavier — rien à faire, elle tape dans le champ déjà focus).
+let _camScanner = null, _camScanner2 = null;
+
+function _startScanner(readerId, boxId, onCode) {
+  const box = document.getElementById(boxId);
+  box.style.display = "block";
+  const s = new Html5Qrcode(readerId);
+  s.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 220, height: 220 } },
+    (text) => { onCode(text); },
+    () => {}
+  ).catch(() => {
+    box.innerHTML = '<p style="color:#991B1B; font-size:13px; padding:12px">Caméra indisponible — saisissez le code manuellement ou utilisez une douchette USB.</p>';
+  });
+  return s;
+}
+function _stopScanner(s, boxId) {
+  const box = document.getElementById(boxId);
+  if (s) { try { s.stop().then(() => s.clear()).catch(() => {}); } catch (e) {} }
+  box.style.display = "none";
+}
+
+function toggleCamScan() {
+  const box = document.getElementById("camScanBox");
+  if (_camScanner) { _stopScanner(_camScanner, "camScanBox"); _camScanner = null; return; }
+  if (typeof Html5Qrcode === "undefined") { alert("Librairie scanner non chargée — vérifiez la connexion."); return; }
+  _camScanner = _startScanner("camScanReader", "camScanBox", (text) => {
+    document.getElementById("scanCodeInput").value = text;
+    _stopScanner(_camScanner, "camScanBox"); _camScanner = null;
+    document.getElementById("scanForm").submit();
+  });
+}
+function toggleCamScan2() {
+  if (_camScanner2) { _stopScanner(_camScanner2, "camScanBox2"); _camScanner2 = null; return; }
+  if (typeof Html5Qrcode === "undefined") { alert("Librairie scanner non chargée — vérifiez la connexion."); return; }
+  _camScanner2 = _startScanner("camScanReader2", "camScanBox2", (text) => {
+    document.getElementById("remiseCodeInput").value = text;
+    _stopScanner(_camScanner2, "camScanBox2"); _camScanner2 = null;
+  });
+}
+</script>
 {% endblock %}
