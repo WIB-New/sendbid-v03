@@ -33,6 +33,9 @@ STR_DEFAULTS: dict[str, str] = {
     "support_phone": "+237687087960",
     "support_email": "support@sendbid.app",
     "support_whatsapp": "237687087960",
+    # PayPal : "1" actif / "0" masqué partout ; liste ISO des pays où PayPal est proposé
+    "paypal_enabled": "1",
+    "paypal_countries": "FR,BE,CH,DE,ES,IT,GB,US,CA,AU,SN,CI,KE,NG,ZA,MA,TN,DZ,CM,GA,BJ,TG,ML,BF,NE,GN,CG,CD",
 }
 
 _str_cache: dict[str, str] = dict(STR_DEFAULTS)

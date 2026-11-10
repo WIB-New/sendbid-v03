@@ -700,7 +700,7 @@
               <td><b>{{ t.user_name }}</b><br><small style="color:var(--text-muted)">{{ t.user_email or t.user_tag or '—' }}</small></td>
               <td>{{ t.subject or '—' }}</td>
               <td style="max-width:280px; font-size:13px; color:var(--text-muted)">{{ (t.message or '')[:120] }}</td>
-              <td><span class="pill pill-{{ t.status }}">{{ t.status }}</span></td>
+              <td><span class="pill pill-{{ t.status }}">{{ t.status }}</span>{% if t.escalation_level and t.status == 'open' %}<br><span class="pill pill-pending" style="margin-top:4px; background:#FEF3C7; color:#92400E">{{ '🔥 URGENT' if t.escalation_level >= 2 else '⚠️ Priorité' }}</span>{% endif %}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:16] }}</td>
               <td>
                 {% if t.status == 'open' %}

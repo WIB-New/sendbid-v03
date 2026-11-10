@@ -11,12 +11,15 @@ Endpoints :
                                           la réponse bot (et crée un message bot)
   POST /api/support/chat/close         → ferme le ticket (côté user)
 """
+import datetime as _dt
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
+from services.notifications import create_notification
 import uuid
 
 def gen_id() -> str:
@@ -95,6 +98,38 @@ async def _get_or_create_ticket(user_id: str) -> dict:
     return t
 
 
+
+async def _escalate_if_needed(t: dict) -> dict:
+    """Escalade SAV automatique — sans réponse humaine :
+    - > 2 min sans réponse staff → niveau 1 (urgent, remontée N+1) + notif admins
+    - > 5 min → niveau 2 (appel téléphonique suggéré au client)
+    Calculé à chaque poll — pas de worker nécessaire."""
+    level = int(t.get("escalation_level") or 0)
+    try:
+        created = _dt.datetime.fromisoformat(str(t["created_at"]).replace("Z", "+00:00"))
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=_dt.timezone.utc)
+        now = now_utc()
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=_dt.timezone.utc)
+        age = (now - created).total_seconds()
+    except Exception:
+        return t
+    # Un agent humain a répondu → pas d'escalade
+    staff = await db.support_messages.find_one({"ticket_id": t["id"], "sender": "staff"})
+    if staff:
+        return t
+    new_level = 2 if age > 300 else 1 if age > 120 else 0
+    if new_level > level:
+        await db.support_tickets.update_one({"id": t["id"]}, {"$set": {"escalation_level": new_level, "escalated_at": iso(now_utc())}})
+        t["escalation_level"] = new_level
+        if new_level == 1:
+            admins = await db.users.find({"role": {"$in": ["admin", "super_admin"]}}, {"id": 1}).to_list(50)
+            for a in admins:
+                await create_notification(a["id"], "Ticket SAV urgent", f"Le ticket #{t['id'][:8]} attend une réponse depuis plus de 2 minutes.", "warning")
+    return t
+
+
 @router.post("/open")
 async def open_chat(user: dict = Depends(get_current_user)):
     t = await _get_or_create_ticket(user["id"])
@@ -104,11 +139,12 @@ async def open_chat(user: dict = Depends(get_current_user)):
 @router.get("/messages")
 async def get_messages(user: dict = Depends(get_current_user)):
     t = await _get_or_create_ticket(user["id"])
+    t = await _escalate_if_needed(t)
     cursor = db.support_messages.find({"ticket_id": t["id"]}).sort("created_at", 1).limit(100)
     msgs = await cursor.to_list(length=100)
     for m in msgs:
         m.pop("_id", None)
-    return {"ticket_id": t["id"], "messages": msgs}
+    return {"ticket_id": t["id"], "messages": msgs, "escalation_level": int(t.get("escalation_level") or 0)}
 
 
 @router.post("/send")

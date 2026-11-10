@@ -82,6 +82,7 @@ export default function Recharge() {
   const [selectedMomo, setSelectedMomo] = useState<any | null>(null);
   const [selectedPaypal, setSelectedPaypal] = useState<any | null>(null);
   useEffect(() => {
+    api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
     api.get("/payments/packages").then((r) => {
       const c = r?.data?.custom;
       if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
@@ -124,6 +125,7 @@ export default function Recharge() {
   // Canal momo — récupéré du backend : le bouton ne s'active que si
   // la collecte est réellement configurée (provider + clés).
   const [momoEnabled, setMomoEnabled] = useState(false);
+  const [paypalEnabled, setPaypalEnabled] = useState(false);
   const [momoCheckoutUrl, setMomoCheckoutUrl] = useState<string | null>(null);
   const [momoPendingTx, setMomoPendingTx] = useState<string | null>(null);
   const [momoPinModal, setMomoPinModal] = useState(false);
@@ -173,6 +175,7 @@ export default function Recharge() {
   const [cashPinModal, setCashPinModal] = useState(false);
 
   useEffect(() => {
+    api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
     api.get("/payments/packages").then((r) => {
       setPackages(r.data?.packages || []);
       if (r.data?.packages?.length) setSelectedPkg(r.data.packages[1]?.id || r.data.packages[0].id);
@@ -331,7 +334,7 @@ export default function Recharge() {
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
             {METHODS.map((m) => {
-              const available = m.key === "card" ? cardEnabled !== false : m.available;
+              const available = m.key === "card" ? cardEnabled !== false : m.key === "paypal" ? paypalEnabled : m.available;
               return (
               <TouchableOpacity
                 key={m.key}

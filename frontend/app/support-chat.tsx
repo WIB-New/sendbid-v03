@@ -11,6 +11,7 @@ type Msg = { id: string; sender: "user" | "bot" | "agent"; text: string; created
 export default function SupportChat() {
   const colors = useThemedColors();
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [escalation, setEscalation] = useState(0);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -20,7 +21,7 @@ export default function SupportChat() {
   const load = useCallback(async () => {
     try {
       const { data } = await api.get("/support/chat/messages", { __silent: true } as any);
-      setMessages(data.messages || []); setLoading(false);
+      setMessages(data.messages || []); setEscalation(data.escalation_level || 0); setLoading(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (e: any) {
       setErr(apiError(e)); setLoading(false);
@@ -81,6 +82,19 @@ export default function SupportChat() {
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Chargement…</TText>
             </View>
           ) : messages.length === 0 ? (
+            null
+          ) : null}
+          {escalation >= 1 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: "#FEF3C7", borderRadius: 12, padding: 12, marginBottom: 8 }}>
+              <Ionicons name="alert-circle" size={18} color="#B45309" />
+              <TText variant="caption" style={{ flex: 1, marginLeft: 8, color: "#92400E" }}>
+                {escalation >= 2
+                  ? "Votre demande est urgente — un conseiller vous rejoint ou appelez-nous directement."
+                  : "Votre demande a été remontée en priorité — un superviseur est notifié."}
+              </TText>
+            </View>
+          ) : null}
+          {messages.length === 0 ? (
             <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
               <Ionicons name="chatbubble-ellipses-outline" size={32} color={colors.neutrals.textTertiary} />
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun message — écrivez-nous</TText>

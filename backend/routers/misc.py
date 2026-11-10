@@ -265,3 +265,17 @@ async def payment_caps(user: dict = Depends(get_current_user)):
         {"method": "momo", "per_tx_eur": g("cap_momo_per_tx_eur"), "daily_eur": g("cap_momo_daily_eur")},
         {"method": "cash", "per_tx_eur": g("cap_cash_per_tx_eur"), "daily_eur": g("cap_cash_daily_eur")},
     ]}
+
+
+@router.get("/payments/availability")
+async def payments_availability(user: dict = Depends(get_current_user)):
+    """Moyens de paiement disponibles pour CE user — PayPal masqué si son pays
+    n'est pas dans la liste admin (platform_settings.paypal_countries)."""
+    from services import settings as _settings
+    await _settings.refresh()
+    enabled = _settings.get_str("paypal_enabled") == "1"
+    countries = {c.strip().upper() for c in _settings.get_str("paypal_countries").split(",") if c.strip()}
+    user_cc = (user.get("country") or user.get("country_code") or "").upper()
+    wallet_ccy = ((await db.wallets.find_one({"user_id": user["id"]})) or {}).get("currency", "EUR")
+    paypal_ok = enabled and (user_cc in countries or wallet_ccy in {"EUR", "USD", "GBP", "CAD", "AUD", "CHF"})
+    return {"paypal": paypal_ok}
