@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth";
+
+export default function Nav() {
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+
+  const links = [
+    { to: "/send", label: "Envoyer" },
+    { to: "/receive", label: "Recevoir" },
+    { to: "/transfers", label: "Transferts" },
+    { to: "/wallet", label: "Wallet" },
+    { to: "/agent", label: "Agent" },
+  ];
+
+  return (
+    <nav className="nav">
+      <div className="container nav-inner">
+        <Link to="/" className="nav-logo">
+          <span className="logo-badge">SB</span>
+          <span>SEND<em>BID</em></span>
+        </Link>
+        <button className="nav-burger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+        <div className={`nav-links ${open ? "open" : ""}`} onClick={() => setOpen(false)}>
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to} className={({ isActive }) => (isActive ? "active" : "")}>
+              {l.label}
+            </NavLink>
+          ))}
+        </div>
+        <div className="nav-actions">
+          {user ? (
+            <>
+              <NavLink to="/profile" className="btn btn-outline btn-sm" style={{ borderRadius: 999 }}>
+                👤 {user.full_name?.split(" ")[0]}
+              </NavLink>
+              <button className="btn btn-primary btn-sm" onClick={() => { logout(); nav("/"); }}>
+                Déconnexion
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-outline btn-sm">Connexion</Link>
+              <Link to="/signup" className="btn btn-primary btn-sm">Créer un compte</Link>
+            </>
+          )}
+        </div>
+      </div>
+    </nav>
+  );
+}
