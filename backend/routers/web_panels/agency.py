@@ -28,17 +28,27 @@ async def _agency_ctx(request: Request, section: str, section_title: str, **extr
     user = await _resolve_session("agency", request)
     if not user:
         return None, _login_page(request, "agency")
-    # Charge les guichets rattachés (agents dont parent_agent_id = current user)
-    guichets = await db.agents.find({"parent_agent_id": user.get("id")}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    # Métriques rapides
+    agent = await _agent_record(user)
+    is_holding = (agent or {}).get("agent_type") == "super_agent"
+    # Enfants directs : agences pour une holding, guichets/postes pour une agence
+    children = await db.agents.find({"parent_agent_id": (agent or {}).get("id") or user.get("agent_id") or user.get("id")}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    sub_agencies = [c for c in children if c.get("agent_type") == "agency"]
+    guichets = [c for c in children if c.get("agent_type") != "agency"]
+    if is_holding and sub_agencies:
+        # Holding : aggréger aussi les guichets de toutes ses agences
+        agency_ids = [a["id"] for a in sub_agencies]
+        grands = await db.agents.find({"parent_agent_id": {"$in": agency_ids}}, {"_id": 0}).sort("created_at", -1).to_list(500)
+        guichets += grands
     total_cash = sum(float(g.get("cash_balance", 0)) for g in guichets)
     kpis = {
         "guichets_total": len(guichets),
         "guichets_available": sum(1 for g in guichets if g.get("available")),
         "cash_total": round(total_cash, 2),
+        "agencies_total": len(sub_agencies),
     }
     ctx = _panel_base_ctx(request, "agency", user, section=section, section_title=section_title,
-                          guichets=guichets, kpis=kpis, **extra)
+                          guichets=guichets, sub_agencies=sub_agencies, is_holding=is_holding,
+                          agent=agent, kpis=kpis, **extra)
     return ctx, None
 
 
@@ -112,7 +122,7 @@ async def agency_create_guichet(
     err_url = _u(request, "/agency/guichets?err=")
 
     agent = await _agent_record(user)
-    if not agent or agent.get("agent_type") != "super_agent":
+    if not agent or agent.get("agent_type") not in {"super_agent", "agency"}:
         return RedirectResponse(url=err_url + quote("Seul le chef d'agence crée des postes"), status_code=303)
 
     from routers.agent.guichets import _create_agent_user
@@ -137,3 +147,44 @@ async def agency_create_guichet(
         url=_u(request, f"/agency/guichets?ok={quote(label_kind + ' créé — identifiants : ' + email.lower().strip())}"),
         status_code=303,
     )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Super Agence (holding) → crée une AGENCE physique + le compte de son chef.
+# Vision métier : Partenaire → Super Agence → Agences → Guichets/Agents mobiles
+# ─────────────────────────────────────────────────────────────────────────────
+@router.post("/web/agency/agencies", response_class=HTMLResponse)
+async def agency_create_sub_agency(
+    request: Request,
+    agency_name: str = Form(...),
+    manager_name: str = Form(...),
+    email: str = Form(...),
+    phone: str = Form(""),
+    password: str = Form(...),
+    city: str = Form(""),
+):
+    user = await _resolve_session("agency", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    from urllib.parse import quote
+    agent = await _agent_record(user)
+    if not agent or agent.get("agent_type") != "super_agent":
+        return RedirectResponse(url=_u(request, "/agency?err=" + quote("Seule une Super Agence crée des agences")), status_code=303)
+    from routers.agent.guichets import _create_agent_user
+    try:
+        ids = await _create_agent_user(
+            email=email, phone=phone, password=password,
+            full_name=manager_name, parent=agent, agent_type="agency", guichet_label=None,
+        )
+    except HTTPException as e:
+        return RedirectResponse(url=_u(request, "/agency?err=" + quote(str(e.detail))), status_code=303)
+    await db.users.update_one({"id": ids["user_id"]}, {"$set": {"role": "super_agent"}})
+    await db.agents.update_one(
+        {"id": ids["agent_id"]},
+        {"$set": {"legal_name": agency_name.strip(), "agency_name": agency_name.strip(),
+                  "city": city.strip() or agent.get("city"),
+                  "float_currency": agent.get("float_currency") or "XOF"}},
+    )
+    from routers.agent_float import _get_or_create_float
+    await _get_or_create_float(ids["agent_id"], agent.get("float_currency") or "XOF")
+    return RedirectResponse(url=_u(request, "/agency?ok=" + quote(f"Agence {agency_name} créée — accès : {email.lower()}")), status_code=303)

@@ -45,7 +45,45 @@
       {% if kpis and kpis.guichets_total is defined %}
       <div class="stat"><div class="stat-label">Guichets rattachés</div><div class="stat-value">{{ kpis.guichets_total }}</div><div class="stat-sub up">{{ kpis.guichets_available or 0 }} disponibles</div></div>
       {% endif %}
+      {% if is_holding and kpis %}
+      <div class="stat"><div class="stat-label">Agences</div><div class="stat-value">{{ kpis.agencies_total or 0 }}</div><div class="stat-sub">sous votre supervision</div></div>
+      {% endif %}
     </div>
+
+    {% if is_holding %}
+    {% if ok %}<div class="card" style="border-left:4px solid #10B981; padding:12px 16px; margin-bottom:16px; color:#065F46; background:#ECFDF5">{{ ok }}</div>{% endif %}
+    {% if err %}<div class="card" style="border-left:4px solid #EF4444; padding:12px 16px; margin-bottom:16px; color:#991B1B; background:#FEF2F2">{{ err }}</div>{% endif %}
+    <div class="card">
+      <div class="card-header"><h2>🏢 Créer une agence</h2></div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Vous êtes une <b>Super Agence</b> — chaque agence créée reçoit son propre wallet central et son chef d'agence, qui créera ses guichets et agents mobiles.</p>
+      <form method="post" action="{{ url_prefix }}/agency/agencies" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="agency_name" placeholder="Nom de l'agence" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="manager_name" placeholder="Nom du chef d'agence" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="email" name="email" placeholder="Email de connexion" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="phone" placeholder="Téléphone" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="password" name="password" placeholder="Mot de passe (min 8)" required minlength="8" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <input type="text" name="city" placeholder="Ville" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <button type="submit" class="btn" style="grid-column:1/-1">Créer l'agence + le compte chef</button>
+      </form>
+      {% if sub_agencies %}
+      <table style="margin-top:16px">
+        <thead><tr><th>Agence</th><th>Responsable</th><th>Ville</th><th>Statut</th><th>Créée</th></tr></thead>
+        <tbody>
+          {% for a in sub_agencies %}
+            <tr>
+              <td><b>{{ a.agency_name or a.legal_name or a.full_name or '—' }}</b></td>
+              <td>{{ a.full_name or '—' }}</td>
+              <td>{{ a.city or '—' }}</td>
+              <td><span class="pill pill-{{ a.status }}">{{ a.status or 'N/A' }}</span></td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (a.created_at or '')[:10] }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+    {% endif %}
 
     {% if alerts %}
     <div class="card" style="border-left:4px solid {% if alerts.total > 0 %}#F59E0B{% else %}#10B981{% endif %}">
@@ -504,10 +542,14 @@
     {% if err %}<div class="card" style="border-left:4px solid #EF4444; padding:12px 16px; margin-bottom:16px; color:#991B1B; background:#FEF2F2">{{ err }}</div>{% endif %}
     <div class="card">
       <div class="card-header"><h2>➕ Créer une agence</h2></div>
-      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Le compte créé est celui du <b>chef d'agence</b> — il créera lui-même ses guichets et agents mobiles depuis son panel agence.</p>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px">Le compte créé est celui du <b>responsable</b> — <b>Super Agence</b> (société mère qui gère plusieurs agences) ou <b>Agence</b> (point unique qui gère ses guichets).</p>
       <form method="post" action="{{ url_prefix }}/partner/agencies" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <input type="text" name="agency_name" placeholder="Nom de l'agence (raison sociale)" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+        <select name="kind" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
+          <option value="agency">🏢 Agence (point physique)</option>
+          <option value="holding">🏛️ Super Agence (société mère)</option>
+        </select>
+        <input type="text" name="agency_name" placeholder="Nom (raison sociale)" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
         <input type="text" name="full_name" placeholder="Nom du responsable" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
         <input type="email" name="email" placeholder="Email de connexion" required style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">
         <input type="text" name="phone" placeholder="Téléphone" style="padding:10px; border:1px solid var(--border,#ddd); border-radius:8px">

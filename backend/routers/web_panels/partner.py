@@ -265,6 +265,7 @@ async def partner_create_agency(
     city: str = Form(...),
     country: str = Form(...),
     float_currency: str = Form("XOF"),
+    kind: str = Form("agency"),
 ):
     user = await _resolve_session("partner", request)
     if not user:
@@ -301,7 +302,7 @@ async def partner_create_agency(
         "city": city.strip(), "country": cc, "country_code": cc,
         "available": True, "status": "approved", "approved_at": iso(now_utc()),
         "approved_by": user["id"],
-        "agent_type": "super_agent", "parent_agent_id": None,
+        "agent_type": "super_agent" if kind == "holding" else "agency", "parent_agent_id": None,
         "float_currency": float_currency.strip().upper() or "XOF",
         "rating": 0.0, "rating_count": 0, "total_transfers": 0, "total_earnings_eur": 0.0,
         "created_at": iso(now_utc()),

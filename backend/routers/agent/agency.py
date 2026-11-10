@@ -16,6 +16,7 @@ transfers, float_movements) sans modèle additionnel obligatoire.
 from typing import Optional, Dict, Any, List
 
 from fastapi import Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
@@ -254,19 +255,33 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
 # 5) Opérations consolidées de l'agence (super-agent)
 # ────────────────────────────────────────────────────────────────────
 def _monitor_root(agent: Dict[str, Any]) -> str:
-    """Agence à superviser : soi-même si responsable, parent si contrôleur."""
-    if agent.get("agent_type") == "super_agent":
+    """Racine supervisée : soi-même (holding/agence), parent si contrôleur."""
+    if agent.get("agent_type") in ("super_agent", "agency"):
         return agent["id"]
     return agent.get("parent_agent_id") or agent["id"]
+
+
+async def _descendant_ids(agent: Dict[str, Any]) -> list:
+    """Tous les agents sous la racine supervisée — transitif :
+    holding (super_agent) → ses agences → leurs guichets/agents mobiles ;
+    agence → ses guichets directement."""
+    root = _monitor_root(agent)
+    ids = {root}
+    children = await db.agents.find({"parent_agent_id": root}, {"id": 1, "_id": 0}).to_list(200)
+    child_ids = [c["id"] for c in children]
+    ids.update(child_ids)
+    if child_ids:  # 2e niveau : guichets des agences filles (holding)
+        grands = await db.agents.find({"parent_agent_id": {"$in": child_ids}}, {"id": 1, "_id": 0}).to_list(500)
+        ids.update(g["id"] for g in grands)
+    return list(ids)
 
 
 @router.get("/agency/operations")
 async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
-    sub_ids = [a["id"] async for a in db.agents.find({"parent_agent_id": _monitor_root(agent)})]
-    sub_ids.append(_monitor_root(agent))
+    sub_ids = await _descendant_ids(agent)
     # Ledger canonique agent_float_movements + legacy float_movements fusionnés
     items = [clean_doc(d) async for d in
              db.agent_float_movements.find({"agent_id": {"$in": sub_ids}}).sort("created_at", -1).limit(limit)]
@@ -292,7 +307,7 @@ async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
 async def list_cashboxes(user=Depends(get_current_user)):
     """Renvoie la liste des caisses (sub-agents) sous la responsabilité du super-agent."""
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
     cursor = db.agents.find(
         {"parent_agent_id": _monitor_root(agent)},
@@ -320,7 +335,7 @@ async def list_cashboxes(user=Depends(get_current_user)):
 @router.get("/agency/cashboxes/{cashbox_id}")
 async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
     sa = await db.agents.find_one({"id": cashbox_id, "parent_agent_id": _monitor_root(agent)}, {"_id": 0, "password_hash": 0})
     if not sa:
@@ -345,7 +360,7 @@ async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
 async def agency_central(user=Depends(get_current_user)):
     """Solde + mouvements du wallet central partagé (responsable + contrôleur)."""
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in {"super_agent", "controller"}:
+    if agent.get("agent_type") not in {"super_agent", "controller", "agency"}:
         raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
     from routers.agency_wallet import agency_root_id, get_or_create_central
     root = agency_root_id(agent)
@@ -369,3 +384,65 @@ async def agency_central_fund(payload: Dict[str, Any], user=Depends(get_current_
     bal = await central_credit(agency_root_id(agent), currency, amount,
         payload.get("reason") or "Réapprovisionnement déclaré", actor_agent_id=agent["id"])
     return {"ok": True, "balance": bal, "currency": currency}
+
+
+# ────────────────────────────────────────────────────────────────────
+# Super Agence (holding) → crée et supervise ses AGENCES physiques
+# ────────────────────────────────────────────────────────────────────
+class AgencyCreateIn(BaseModel):
+    agency_name: str = Field(..., min_length=2, max_length=80)
+    manager_name: str = Field(..., min_length=2)
+    email: str
+    phone: str = ""
+    password: str = Field(..., min_length=8)
+    city: str = ""
+    float_currency: str = "XOF"
+
+
+@router.post("/agencies", status_code=201)
+async def create_agency(payload: AgencyCreateIn, user=Depends(get_current_user)):
+    """La Super Agence crée une agence physique + le compte de son responsable.
+    Chaque agence a son propre wallet central et ses guichets."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") != "super_agent":
+        raise HTTPException(status_code=403, detail="Seule une Super Agence crée des agences")
+    from routers.agent.guichets import _create_agent_user
+    ids = await _create_agent_user(
+        email=payload.email, phone=payload.phone, password=payload.password,
+        full_name=payload.manager_name, parent=agent,
+        agent_type="agency", guichet_label=None,
+    )
+    await db.users.update_one({"id": ids["user_id"]}, {"$set": {"role": "super_agent"}})
+    await db.agents.update_one(
+        {"id": ids["agent_id"]},
+        {"$set": {
+            "legal_name": payload.agency_name.strip(), "agency_name": payload.agency_name.strip(),
+            "city": payload.city.strip() or agent.get("city"),
+            "float_currency": payload.float_currency.upper() or "XOF",
+        }},
+    )
+    # Caisse physique de l'agence
+    from routers.agent_float import _get_or_create_float
+    await _get_or_create_float(ids["agent_id"], payload.float_currency.upper() or "XOF")
+    return {"ok": True, **ids, "agency_name": payload.agency_name.strip()}
+
+
+@router.get("/agencies")
+async def list_agencies(user=Depends(get_current_user)):
+    """Agences de la holding + KPIs (central, guichets) — super_agent seul."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") != "super_agent":
+        raise HTTPException(status_code=403, detail="Réservé à la Super Agence")
+    agencies = await db.agents.find(
+        {"parent_agent_id": agent["id"], "agent_type": "agency"}, {"_id": 0}
+    ).sort("created_at", 1).to_list(100)
+    out = []
+    for a in agencies:
+        guichets = await db.agents.count_documents({"parent_agent_id": a["id"]})
+        central = await db.agency_wallets.find({"agency_id": a["id"]}, {"_id": 0, "currency": 1, "balance": 1}).to_list(10)
+        out.append({
+            "id": a["id"], "agency_name": a.get("agency_name") or a.get("legal_name") or a.get("full_name"),
+            "manager": a.get("full_name"), "city": a.get("city"), "status": a.get("status"),
+            "guichets": guichets, "central_wallets": central, "created_at": a.get("created_at"),
+        })
+    return {"items": out, "count": len(out)}

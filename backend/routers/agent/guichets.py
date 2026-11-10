@@ -31,7 +31,7 @@ from core.security import gen_id, hash_password
 from . import router
 from .agency import _get_agent
 
-MONITOR_TYPES = {"super_agent", "controller"}
+MONITOR_TYPES = {"super_agent", "controller", "agency"}
 
 
 async def _monitor_agent(user: Dict[str, Any]) -> Dict[str, Any]:
@@ -178,7 +178,7 @@ class GuichetCreateIn(BaseModel):
 @router.post("/guichets", status_code=201)
 async def create_guichet(payload: GuichetCreateIn, user: Dict[str, Any] = Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") != "super_agent":
+    if agent.get("agent_type") not in {"super_agent", "agency"}:
         raise HTTPException(status_code=403, detail="Seul le responsable de l'agence crée des guichets")
 
     ids = await _create_agent_user(
