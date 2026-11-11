@@ -19,7 +19,7 @@ from typing import Optional
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
-from services.notifications import create_notification
+from routers.notifications import create_notification
 import uuid
 
 def gen_id() -> str:

@@ -721,6 +721,6 @@ async def admin_support_ticket_status(ticket_id: str, body: dict, user: dict = D
         raise HTTPException(404, "Ticket introuvable")
     t = await db.support_tickets.find_one({"id": ticket_id})
     if t and t.get("user_id"):
-        from services.notifications import create_notification
+        from routers.notifications import create_notification
         await create_notification(t["user_id"], "Ticket support", f"Votre demande est passée en statut « {new_status} ».")
     return {"ok": True, "status": new_status}

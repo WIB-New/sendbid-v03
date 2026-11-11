@@ -30,7 +30,24 @@ type Props = { visible: boolean; onClose: (completed: boolean) => void };
 
 const RESEND_COOLDOWN = 60; // secondes
 
+// Instance UNIQUE : cette popup est montée à la fois par VerificationReminder
+// (racine) et FirstLoginVerificationGuard (tabs), toutes deux pilotées par le
+// même store. Sur web, deux Modals empilées font que le FocusTrap de celle du
+// dessous arrache le focus des champs de celle du dessus → inputs insaisissables.
+const VP_MOUNTED = { taken: false };
+
 export default function VerificationPopup({ visible, onClose }: Props) {
+  const [isPrimary] = useState(() => {
+    if (VP_MOUNTED.taken) return false;
+    VP_MOUNTED.taken = true;
+    return true;
+  });
+  useEffect(() => {
+    return () => {
+      if (isPrimary) VP_MOUNTED.taken = false;
+    };
+  }, [isPrimary]);
+
   const themed = useThemedColors();
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -226,6 +243,9 @@ export default function VerificationPopup({ visible, onClose }: Props) {
       setContactLoading(false);
     }
   };
+
+  // Instance dupliquée → ne rien rendre (la première montée gère l'affichage)
+  if (!isPrimary) return null;
 
   const bothDone = emailVerified && phoneVerified;
 

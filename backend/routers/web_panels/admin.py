@@ -544,7 +544,7 @@ async def admin_support_status(request: Request, ticket_id: str, status: str = F
     )
     t = await db.support_tickets.find_one({"id": ticket_id})
     if t and t.get("user_id"):
-        from services.notifications import create_notification
+        from routers.notifications import create_notification
         await create_notification(t["user_id"], "Ticket support", f"Votre demande est passée en statut « {status} ».")
     return RedirectResponse(url=_u(request, "/admin/support"), status_code=303)
 

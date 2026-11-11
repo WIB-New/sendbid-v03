@@ -7,7 +7,7 @@ from services import fx
 from html import escape
 from typing import Optional
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, require_transaction_auth, require_verified_user, require_kyc_for_amount
