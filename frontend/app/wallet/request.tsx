@@ -12,6 +12,7 @@ import { View, StyleSheet, TouchableOpacity, Modal, FlatList, ActivityIndicator,
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
+import * as Clipboard from "expo-clipboard";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
@@ -20,6 +21,7 @@ import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { formatMoney } from "../../src/utils/money";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -43,10 +45,22 @@ export default function RequestMoney() {
   const [contactsLoading, setContactsLoading] = useState(false);
   const [manualId, setManualId] = useState("");
   const [sharedTo, setSharedTo] = useState<string[]>([]);
+  const [pendingList, setPendingList] = useState<any[]>([]);
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ccy = wallet?.currency || "EUR";
   const amt = parseFloat((amount || "").replace(",", ".")) || 0;
+
+  // Reprise des demandes PENDING existantes : une demande créée puis quittée
+  // ne doit pas devenir inaccessible — on les liste pour les rouvrir.
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await api.get("/wallet/payment-requests", { params: { dir: "out" } });
+        setPendingList((data?.items || []).filter((r: any) => r.status === "PENDING"));
+      } catch {}
+    })();
+  }, []);
 
   // Poll du statut tant que la demande est PENDING
   useEffect(() => {
@@ -97,9 +111,15 @@ export default function RequestMoney() {
     catch (e: any) { showToast(apiError(e), "error"); }
   };
 
-  const nativeShare = async () => {
+  const shareLink = async () => {
+    const msg = `${user?.full_name} vous demande ${formatMoney(req.amount, req.currency)} via SENDBID : ${req.pay_link}`;
     try {
-      await Share.share({ message: `${user?.full_name} vous demande ${req.amount.toFixed(2)} ${req.currency} via SENDBID : ${req.pay_link}` });
+      if (Platform.OS === "web") {
+        await Clipboard.setStringAsync(msg);
+        showToast("Lien de la demande copié", "success");
+      } else {
+        await Share.share({ message: msg });
+      }
     } catch {}
   };
 
@@ -113,7 +133,7 @@ export default function RequestMoney() {
           </View>
           <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>Paiement reçu !</TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
-            {req.payer_name || "Le payeur"} a payé votre demande de {req.amount.toFixed(2)} {req.currency}
+            {req.payer_name || "Le payeur"} a payé votre demande de {formatMoney(req.amount, req.currency)}
           </TText>
           <Button title="Retour au wallet" icon="wallet" onPress={() => router.back()} style={{ marginTop: spacing.lg }} />
         </View>
@@ -148,7 +168,7 @@ export default function RequestMoney() {
           <Ionicons name="qr-code" size={26} color="white" />
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 1 }}>DEMANDE EN ATTENTE • 15 MIN</TText>
-            <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 2 }}>{req.amount.toFixed(2)} {req.currency}</TText>
+            <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 2 }}>{formatMoney(req.amount, req.currency)}</TText>
             <TText variant="label" color="rgba(255,255,255,0.85)">Faites scanner le QR ou partagez la demande</TText>
           </View>
         </View>
@@ -180,11 +200,11 @@ export default function RequestMoney() {
               <Ionicons name="send" size={18} color="white" />
             </TouchableOpacity>
           </View>
-          {Platform.OS !== "web" ? null : (
-            <TouchableOpacity onPress={nativeShare} style={{ marginTop: 10, alignSelf: "center" }}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>Copier / partager le lien</TText>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity testID="req-share-link" onPress={shareLink} style={{ marginTop: 10, alignSelf: "center" }}>
+            <TText variant="caption" weight="bold" color={colors.primary.base}>
+              {Platform.OS === "web" ? "Copier le lien de la demande" : "Partager le lien…"}
+            </TText>
+          </TouchableOpacity>
           {sharedTo.length > 0 && (
             <View style={styles.sharedBox}>
               {sharedTo.map((n, i) => (
@@ -251,6 +271,31 @@ export default function RequestMoney() {
         </View>
       </View>
 
+      {pendingList.length > 0 && (
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHead}>
+            <Ionicons name="time" size={16} color={colors.primary.base} />
+            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>DEMANDES EN COURS</TText>
+          </View>
+          {pendingList.map((r) => (
+            <TouchableOpacity
+              key={r.id}
+              testID={`req-resume-${r.id}`}
+              style={styles.pendingRow}
+              onPress={() => { setReq(r); setSharedTo([]); }}
+            >
+              <View style={{ flex: 1 }}>
+                <TText weight="bold">{formatMoney(r.amount, r.currency)}</TText>
+                <TText variant="label" color={colors.neutrals.textSecondary}>
+                  {r.note || "Demande de paiement"} — expire à {new Date(r.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                </TText>
+              </View>
+              <Ionicons name="qr-code" size={20} color={colors.primary.base} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       <View style={styles.sectionCard}>
         <View style={styles.sectionHead}>
           <Ionicons name="calculator" size={16} color={colors.primary.base} />
@@ -286,4 +331,5 @@ const makeStyles = (colors: any) => StyleSheet.create({
   sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   contactRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10 },
   avatarSm: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
+  pendingRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.neutrals.border },
 });

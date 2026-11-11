@@ -20,6 +20,7 @@ import { api, apiError } from "../../../src/api";
 import { showToast } from "../../../src/toastBus";
 import { useAuth } from "../../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../../src/utils/verification";
+import { formatMoney } from "../../../src/utils/money";
 import { spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
 
@@ -122,11 +123,11 @@ export default function PayRequestScreen() {
           </View>
           <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>Paiement envoyé !</TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
-            {done.paid_amount.toFixed(2)} {done.paid_currency} payés à {done.requester_name}
+            {formatMoney(done.paid_amount, done.paid_currency)} payés à {done.requester_name}
           </TText>
           <View style={styles.balanceChip}>
             <TText variant="caption" color={colors.status.success}>Nouveau solde</TText>
-            <TText variant="title" weight="extraBold" color={colors.status.success}>{done.new_balance.toFixed(2)} {done.paid_currency}</TText>
+            <TText variant="title" weight="extraBold" color={colors.status.success}>{formatMoney(done.new_balance, done.paid_currency)}</TText>
           </View>
           <Button title="Retour au wallet" icon="wallet" onPress={() => router.back()} style={{ marginTop: spacing.lg }} />
         </View>
@@ -190,16 +191,16 @@ export default function PayRequestScreen() {
         </View>
 
         <View style={styles.divider} />
-        <KV label="Montant demandé" value={`${req.amount.toFixed(2)} ${req.currency}`} colors={colors} />
+        <KV label="Montant demandé" value={formatMoney(req.amount, req.currency)} colors={colors} />
         {!sameCcy && (
-          <KV label="Débité de votre wallet" value={`${req.debit_amount.toFixed(2)} ${req.debit_currency}`} sub={`Taux : 1 ${req.currency} ≈ ${req.fx_rate} ${req.debit_currency}`} colors={colors} />
+          <KV label="Débité de votre wallet" value={formatMoney(req.debit_amount, req.debit_currency)} sub={`Taux : 1 ${req.currency} ≈ ${req.fx_rate} ${req.debit_currency}`} colors={colors} />
         )}
-        <KV label="Frais" value={`0.00 ${req.debit_currency || req.currency}`} sub="Virement P2P gratuit" colors={colors} />
+        <KV label="Frais" value={formatMoney(0, req.debit_currency || req.currency)} sub="Virement P2P gratuit" colors={colors} />
         {req.note ? <KV label="Motif" value={req.note} colors={colors} /> : null}
         <View style={styles.totalRow}>
           <TText variant="body" weight="extraBold">Total à payer</TText>
           <TText variant="title" weight="extraBold" color={colors.primary.base}>
-            {(req.debit_amount ?? req.amount).toFixed(2)} {req.debit_currency || req.currency}
+            {formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)}
           </TText>
         </View>
       </View>
@@ -210,7 +211,7 @@ export default function PayRequestScreen() {
           <Ionicons name="warning" size={20} color="#B45309" />
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText variant="caption" weight="bold" color="#92400E">
-              Solde insuffisant ({(req.payer_balance || 0).toFixed(2)} {req.debit_currency} disponibles)
+              Solde insuffisant ({formatMoney(req.payer_balance || 0, req.debit_currency)} disponibles)
             </TText>
             <TText variant="label" color="#B45309" style={{ marginTop: 2 }}>Rechargez votre portefeuille pour payer cette demande.</TText>
           </View>
@@ -229,7 +230,7 @@ export default function PayRequestScreen() {
 
       <Button
         testID="payreq-confirm"
-        title={`Payer ${(req.debit_amount ?? req.amount).toFixed(2)} ${req.debit_currency || req.currency}`}
+        title={`Payer ${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)}`}
         icon="lock-closed"
         onPress={() => setPinOpen(true)}
         disabled={req.sufficient === false || !isFullyVerified(user)}
@@ -242,7 +243,7 @@ export default function PayRequestScreen() {
       <PinGate
         visible={pinOpen}
         title="Confirmer le paiement"
-        subtitle={`${(req.debit_amount ?? req.amount).toFixed(2)} ${req.debit_currency || req.currency} à ${req.requester_name}`}
+        subtitle={`${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)} à ${req.requester_name}`}
         returnPinToCaller={pay}
         submitError={payErr}
         onSuccess={() => setPinOpen(false)}
