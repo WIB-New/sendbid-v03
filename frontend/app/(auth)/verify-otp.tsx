@@ -24,6 +24,7 @@ export default function VerifyOtp() {
   const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(180);
   const [devOtps, setDevOtps] = useState({ email: params.dev_email_otp as string, phone: params.dev_phone_otp as string });
+  const [phoneChannel, setPhoneChannel] = useState<string | null>((params as any).phone_channel || null);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -59,6 +60,7 @@ export default function VerifyOtp() {
     try {
       const { data } = await api.post("/auth/resend-otp", { user_id: params.user_id });
       setDevOtps({ email: data.dev_email_otp, phone: data.dev_phone_otp });
+      if (data.phone_channel) setPhoneChannel(data.phone_channel);
       setSeconds(180);
     } catch (e: any) {
       setErr(apiError(e));
@@ -74,7 +76,7 @@ export default function VerifyOtp() {
         Vérifiez vos identifiants
       </TText>
       <TText variant="body" color={colors.neutrals.textSecondary}>
-        Entrez les codes à 6 chiffres reçus par email et SMS.
+        Entrez les codes à 6 chiffres reçus par email et sur votre téléphone.
       </TText>
 
       <View
@@ -106,7 +108,7 @@ export default function VerifyOtp() {
         <OTPInput value={emailCode} onChange={setEmailCode} testIDPrefix="otp-email" autoFocus />
       </View>
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.md }}>
-        Code SMS
+        Code téléphone{phoneChannel ? ` — envoyé via ${{ whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal", sms: "SMS" }[phoneChannel] || phoneChannel}` : ""}
       </TText>
       <View style={{ marginVertical: spacing.sm }}>
         <OTPInput value={phoneCode} onChange={setPhoneCode} testIDPrefix="otp-phone" />

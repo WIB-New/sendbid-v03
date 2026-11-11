@@ -172,10 +172,11 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/request-phone-otp", { phone: trimmed });
+      const { data } = await api.post("/auth/request-phone-otp", { phone: trimmed });
       setStep(2);
       setMsgType("warning");
-      setMsg(`Un code OTP a été envoyé par SMS au ${trimmed}. Saisissez-le pour valider la modification.`);
+      const ch = { whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal", sms: "SMS" }[data?.phone_channel as string] || "SMS";
+      setMsg(`Un code OTP a été envoyé via ${ch} au ${trimmed}. Saisissez-le pour valider la modification.`);
     } catch (e: any) {
       showToast(apiError(e), "error");
     }

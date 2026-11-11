@@ -100,13 +100,25 @@ async def register(payload: RegisterIn, request: Request):
 
     email_code = gen_otp()
     phone_code = gen_otp()
+    # Téléphone : PhoneVerify (Telegram/WhatsApp/Signal + repli auto), SMS en
+    # secours. Non bloquant — l'utilisateur peut relancer via /resend-otp.
+    from .otp import _send_phone_code
+    try:
+        phone_delivery = await _send_phone_code(phone, phone_code)
+    except HTTPException as e:
+        logger.warning(f"[OTP] register phone send failed: {e.detail}")
+        phone_delivery = {"channel_used": "sms", "expires_in": 180}
     await db.otp_codes.insert_one({
         "user_id": user_id, "email_code": email_code, "phone_code": phone_code,
-        "expires_at": iso(now_utc() + timedelta(minutes=3)), "created_at": iso(now_utc()),
+        "expires_at": iso(now_utc() + timedelta(seconds=phone_delivery["expires_in"])),
+        "created_at": iso(now_utc()),
+        "phone_channel": phone_delivery["channel_used"],
+        "pv_request_id": phone_delivery.get("pv_request_id"),
     })
-    logger.info(f"[OTP] user={user_id} codes envoys (masques)")
-    # Send real SMS + email via Twilio + SendGrid (skipped for test domains/numbers)
-    delivery = await notify_signup_otp(email, phone, email_code, phone_code, payload.full_name)
+    logger.info(f"[OTP] user={user_id} codes envoyés — tél via {phone_delivery['channel_used']}")
+    # Email via SendGrid/SMTP (le canal téléphone est traité ci-dessus)
+    delivery_email = await notify_signup_otp(email, None, email_code, None, payload.full_name)
+    delivery = {"email": delivery_email["email"], "sms": True, "phone_channel": phone_delivery["channel_used"]}
     # v14 : session d'inscription — le token auto-login devient révocable
     # depuis "Sessions actives" comme les autres appareils.
     from routers.sessions import record_session
@@ -132,7 +144,9 @@ async def register(payload: RegisterIn, request: Request):
     }
     if not IS_PROD:
         response["dev_email_otp"] = email_code
-        response["dev_phone_otp"] = phone_code
+        # Avec PhoneVerify, le code est généré par le service — inconnu ici.
+        if not phone_delivery.get("pv_request_id"):
+            response["dev_phone_otp"] = phone_code
     return response
 
 

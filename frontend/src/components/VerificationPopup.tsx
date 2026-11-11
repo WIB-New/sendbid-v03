@@ -53,6 +53,26 @@ export default function VerificationPopup({ visible, onClose }: Props) {
   const [phoneLoadingSend, setPhoneLoadingSend] = useState(false);
   const [phoneLoadingVerify, setPhoneLoadingVerify] = useState(false);
 
+  // Canaux OTP téléphone (PhoneVerify + SMS) — récupérés du serveur
+  const [otpChannels, setOtpChannels] = useState<{ name: string; label: string; available: boolean }[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible || phoneVerified) return;
+    (async () => {
+      try {
+        const { data } = await api.get("/auth/otp-channels");
+        const list = (data?.channels || []) as { name: string; label: string; available: boolean }[];
+        setOtpChannels(list);
+        if (!selectedChannel || !list.find((c) => c.name === selectedChannel && c.available)) {
+          setSelectedChannel(list.find((c) => c.available)?.name || null);
+        }
+      } catch {
+        setOtpChannels([]); // silencieux — l'envoi gèrera l'erreur
+      }
+    })();
+  }, [visible, phoneVerified]);
+
   // Compteurs 60s par canal (0 = pas en cours OU expiré → permet renvoi)
   const [emailLeft, setEmailLeft] = useState(0);
   const [phoneLeft, setPhoneLeft] = useState(0);
@@ -124,20 +144,26 @@ export default function VerificationPopup({ visible, onClose }: Props) {
   };
 
   // === PHONE ===
-  const sendPhoneCode = async () => {
+  const channelLabel = (name: string | null | undefined) =>
+    otpChannels.find((c) => c.name === name)?.label || (name === "sms" ? "SMS" : name || "SMS");
+
+  const sendPhoneCode = async (channel?: string) => {
+    const ch = channel || selectedChannel;
     setPhoneLoadingSend(true);
     setPhoneMsg({ type: null, text: "" });
     try {
-      const { data } = await api.post("/auth/resend-phone-otp");
+      const { data } = await api.post("/auth/resend-phone-otp", ch ? { channel: ch } : {});
       startCountdown("phone");
+      const used = (data as any)?.phone_channel;
       const devCode = (data as any)?.dev_phone_otp;
       setPhoneMsg({
         type: "ok",
         text: devCode
-          ? `SMS envoyé au ${user?.phone}. (DEV : ${devCode})`
-          : `SMS envoyé au ${user?.phone}.`,
+          ? `Code envoyé via ${channelLabel(used)} au ${user?.phone}. (DEV : ${devCode})`
+          : `Code envoyé via ${channelLabel(used)} au ${user?.phone}.`,
       });
     } catch (e: any) {
+      // Canal indisponible → le message invite à choisir un autre canal ci-dessous
       setPhoneMsg({ type: "err", text: apiError(e) });
     } finally {
       setPhoneLoadingSend(false);
@@ -349,7 +375,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                     <Ionicons name="call-outline" size={16} color={themed.neutrals.textSecondary} />
                     <TText weight="semiBold" style={{ marginLeft: 8, flex: 1 }} numberOfLines={1}>{user?.phone || "—"}</TText>
                   </View>
-                  <TouchableOpacity testID="vp-send-phone" disabled={phoneLoadingSend} onPress={sendPhoneCode} style={[styles.actionBtnOrange, phoneLoadingSend && { opacity: 0.5 }]}>
+                  <TouchableOpacity testID="vp-send-phone" disabled={phoneLoadingSend} onPress={() => sendPhoneCode()} style={[styles.actionBtnOrange, phoneLoadingSend && { opacity: 0.5 }]}>
                     <TText variant="caption" weight="extraBold" color="white">{phoneLoadingSend ? "..." : "Envoyer code"}</TText>
                   </TouchableOpacity>
                 </View>
@@ -358,7 +384,37 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                   <TText variant="label" weight="extraBold" color="#D97706" style={{ marginLeft: 5 }}>Numéro incorrect ? Modifier le téléphone</TText>
                 </TouchableOpacity>
 
-                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Code reçu par SMS</TText>
+                {/* Sélecteur de canal OTP — un canal indisponible est grisé,
+                    l'utilisateur en choisit un autre */}
+                {otpChannels.length > 0 && (
+                  <View style={{ marginTop: 10 }}>
+                    <TText variant="label" weight="semiBold" color={themed.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+                      Recevoir le code via
+                    </TText>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                      {otpChannels.map((c) => {
+                        const active = selectedChannel === c.name;
+                        const icon = c.name === "whatsapp" ? "logo-whatsapp" : c.name === "telegram" ? "paper-plane" : c.name === "signal" ? "chatbubble-ellipses" : "chatbox-ellipses";
+                        return (
+                          <TouchableOpacity
+                            key={c.name}
+                            disabled={!c.available}
+                            onPress={() => setSelectedChannel(c.name)}
+                            style={[styles.channelChip, active && styles.channelChipActive, !c.available && { opacity: 0.4 }]}
+                            accessibilityLabel={`Recevoir le code via ${c.label}${c.available ? "" : " — indisponible"}`}
+                          >
+                            <Ionicons name={icon as any} size={13} color={active ? "white" : "#92400E"} />
+                            <TText variant="label" weight="extraBold" color={active ? "white" : "#92400E"} style={{ marginLeft: 5 }}>
+                              {c.label}{c.available ? "" : " · indisponible"}
+                            </TText>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
+                <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={styles.label}>Code reçu sur votre messagerie</TText>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <Input
@@ -381,7 +437,7 @@ export default function VerificationPopup({ visible, onClose }: Props) {
                       Renvoi possible dans <TText weight="extraBold">{phoneLeft}s</TText>
                     </TText>
                   ) : (
-                    <TouchableOpacity testID="vp-resend-phone" disabled={phoneLoadingSend} onPress={sendPhoneCode}>
+                    <TouchableOpacity testID="vp-resend-phone" disabled={phoneLoadingSend} onPress={() => sendPhoneCode()}>
                       <TText variant="label" weight="extraBold" color="#F59E0B">↻ Renvoyer le code</TText>
                     </TouchableOpacity>
                   )}
@@ -477,6 +533,12 @@ const styles = StyleSheet.create({
   },
   editContactBtn: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8 },
   changeLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 8 },
+  channelChip: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "white", borderWidth: 1, borderColor: "#FDBA74",
+    borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6,
+  },
+  channelChipActive: { backgroundColor: "#F59E0B", borderColor: "#F59E0B" },
   contactEditor: { width: "100%", maxWidth: 440, borderRadius: radii.xxl, padding: spacing.lg },
 
   // Carte section (email = bleu, phone = orange via override)

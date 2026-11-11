@@ -37,23 +37,29 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
     if not phone or len(phone) < 6:
         raise HTTPException(status_code=400, detail="Numéro invalide")
     code = f"{__import__('secrets').randbelow(1_000_000):06d}"
+    # Envoi AVANT la bascule : PhoneVerify (canal choisi + repli), SMS en secours.
+    # sms_sender conserve le skip des numéros de test défini dans notify.send_sms.
+    from .otp import _send_phone_code
+    delivery = await _send_phone_code(
+        phone, code, payload.channel,
+        sms_sender=lambda ph, cd: send_sms(
+            ph, f"SENDBID — Votre code de vérification : {cd}\nValide 10 minutes. Ne le partagez jamais."
+        ),
+    )
     # Écrit dans otp_codes (même collection que verify-phone-otp)
     await db.otp_codes.update_one(
         {"user_id": user["id"]},
         {"$set": {
             "user_id": user["id"], "phone_code": code, "phone_used": False,
-            "expires_at": iso(now_utc() + timedelta(minutes=10)),
+            "expires_at": iso(now_utc() + timedelta(seconds=delivery["expires_in"])),
             "created_at": iso(now_utc()),
+            "phone_channel": delivery["channel_used"],
+            "pv_request_id": delivery.get("pv_request_id"),
         }},
         upsert=True,
     )
     await db.users.update_one({"id": user["id"]}, {"$set": {"phone": phone, "phone_verified": False}})
-    # Envoi SMS en best-effort
-    try:
-        await send_sms(phone, f"SENDBID — Votre code de vérification : {code}\nValide 10 minutes. Ne le partagez jamais.")
-    except Exception:
-        pass
-    return {"ok": True, "sent_to": phone[-4:]}
+    return {"ok": True, "sent_to": phone[-4:], "phone_channel": delivery["channel_used"]}
 
 
 @router.post("/request-profile-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])

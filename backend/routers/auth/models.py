@@ -72,6 +72,7 @@ class UpdateMeIn(BaseModel):
 
 class PhoneOtpIn(BaseModel):
     phone: str
+    channel: Optional[str] = None  # canal OTP préféré : telegram | whatsapp | signal
 
 class EmailChangeIn(BaseModel):
     new_email: EmailStr
@@ -85,6 +86,7 @@ class ConfirmEmailChangeIn(BaseModel):
 class ChangeVerificationContactIn(BaseModel):
     contact_type: str
     value: str
+    channel: Optional[str] = None  # canal OTP préféré pour l'envoi du code téléphone
 
 
 class ChangePinIn(BaseModel):

@@ -17,11 +17,102 @@ from routers.notifications import create_notification
 from . import router
 from core.config import IS_PROD
 from core.rate_limit import rate_limit
-from services.notify import notify_signup_otp
+from services.notify import notify_signup_otp, TEST_PHONE_PREFIXES, send_sms
+from services.twilio_service import send_sms_otp, TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM
+from services.phoneverify import (
+    pv_enabled, pv_channels, pv_send_otp, pv_verify_otp, PVError, CHANNEL_LABELS,
+)
 from .models import ChangeVerificationContactIn, VerifyOtpIn, ChannelOtpIn
 
 
 logger = logging.getLogger("sendbid.auth.otp")
+
+
+def _is_test_phone(num: str) -> bool:
+    return not num or any(num.startswith(p) for p in TEST_PHONE_PREFIXES)
+
+
+async def _send_phone_code(phone: str, local_code: str, channel: Optional[str] = None,
+                           sms_sender=None) -> dict:
+    """Envoie l'OTP téléphone : PhoneVerify d'abord (canal préféré + repli
+    automatique entre canaux), puis SMS Twilio en dernier recours.
+
+    Retourne {"channel_used", "expires_in", "pv_request_id"?} — à fusionner
+    dans le $set du document otp_codes par l'appelant.
+    Lève HTTPException si aucun canal n'a pu délivrer."""
+    if _is_test_phone(phone):
+        # Numéros de test : jamais d'envoi réel — le code local est stocké
+        # et renvoyé en dev_otp hors production.
+        return {"channel_used": "sms", "expires_in": 180}
+    if pv_enabled():
+        try:
+            res = await pv_send_otp(phone, channel)
+            return {
+                "pv_request_id": res["request_id"],
+                "channel_used": res.get("channel_used") or "whatsapp",
+                "expires_in": int(res.get("expires_in") or 300),
+            }
+        except PVError as e:
+            logger.warning(f"[OTP] PhoneVerify échec status={e.status} → repli SMS")
+            if e.status in ("rate_limited", "resend_cooldown"):
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"{e.detail} Réessayez dans {e.retry_after}s." if e.retry_after else e.detail,
+                    headers={"Retry-After": str(e.retry_after or 60)},
+                )
+            if e.status == "invalid_phone":
+                raise HTTPException(status_code=422, detail="Numéro de téléphone invalide")
+    send = sms_sender or send_sms_otp
+    if await send(phone, local_code):
+        return {"channel_used": "sms", "expires_in": 180}
+    raise HTTPException(
+        status_code=503,
+        detail="Le service de vérification est momentanément indisponible. "
+               "Réessayez plus tard ou choisissez un autre canal de réception.",
+    )
+
+
+async def _check_phone_code(rec: dict, code: str) -> None:
+    """Vérifie le code téléphone : via PhoneVerify si un pv_request_id est
+    stocké, sinon comparaison locale (code généré par nous)."""
+    if rec.get("pv_request_id"):
+        try:
+            res = await pv_verify_otp(rec["pv_request_id"], code.strip())
+        except PVError:
+            raise HTTPException(status_code=503, detail="Service de vérification indisponible — réessayez")
+        st = res.get("status")
+        if st == "verified":
+            return
+        if st == "invalid_code":
+            rem = res.get("attempts_remaining")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Code incorrect — {rem} essai(s) restant(s)" if rem is not None else "Code incorrect",
+            )
+        raise HTTPException(status_code=400, detail="Code expiré — demandez un nouvel envoi")
+    if rec.get("phone_code") != code.strip():
+        raise HTTPException(status_code=400, detail="Code SMS incorrect")
+
+
+@router.get("/otp-channels")
+async def otp_channels():
+    """Canaux de réception OTP actuellement disponibles.
+    Public — utilisé au signup (avant auth) et par la popup de vérification
+    pour proposer un autre canal quand l'un est indisponible."""
+    channels = []
+    if pv_enabled():
+        for c in await pv_channels():
+            name = c.get("name")
+            channels.append({
+                "name": name,
+                "label": CHANNEL_LABELS.get(name, name),
+                "available": bool(c.get("enabled") and c.get("healthy")),
+            })
+    channels.append({
+        "name": "sms", "label": "SMS",
+        "available": bool(TWILIO_SID and TWILIO_TOKEN and TWILIO_FROM),
+    })
+    return {"channels": channels}
 
 
 @router.post("/lookup-phone")
@@ -44,30 +135,32 @@ async def lookup_phone(body: dict):
 @router.post("/resend-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
 async def resend_otp(body: dict):
     user_id = body.get("user_id")
-    if not user_id or not await db.users.find_one({"id": user_id}):
+    user = await db.users.find_one({"id": user_id}) if user_id else None
+    if not user:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
     email_code = gen_otp()
     phone_code = gen_otp()
-    await db.otp_codes.update_one(
-        {"user_id": user_id},
-        {"$set": {
-            "email_code": email_code, "phone_code": phone_code,
-            "email_used": False, "phone_used": False,
-            "expires_at": iso(now_utc() + timedelta(minutes=3)),
-            "created_at": iso(now_utc()),
-        }},
-        upsert=True,
-    )
-    logger.info("[OTP] resend requested")
-    # Send SMS via Twilio (best-effort)
-    user = await db.users.find_one({"id": user_id})
-    delivery = await notify_signup_otp(user["email"], user.get("phone"), email_code, phone_code, user.get("full_name", ""))
-    if not delivery["email"] or not delivery["sms"]:
-        raise HTTPException(status_code=503, detail="L’envoi des codes de vérification est incomplet. Réessayez plus tard ou contactez le support.")
-    response = {"ok": True}
+    # Téléphone : PhoneVerify (Telegram/WhatsApp/Signal + repli auto), SMS en secours
+    phone_delivery = await _send_phone_code(user.get("phone"), phone_code, body.get("channel"))
+    otp_set = {
+        "email_code": email_code, "phone_code": phone_code,
+        "email_used": False, "phone_used": False,
+        "expires_at": iso(now_utc() + timedelta(seconds=phone_delivery["expires_in"])),
+        "created_at": iso(now_utc()),
+        "phone_channel": phone_delivery["channel_used"],
+        "pv_request_id": phone_delivery.get("pv_request_id"),
+    }
+    await db.otp_codes.update_one({"user_id": user_id}, {"$set": otp_set}, upsert=True)
+    logger.info(f"[OTP] resend user={user_id} via {phone_delivery['channel_used']}")
+    # Email — le canal téléphone est déjà traité au-dessus
+    delivery = await notify_signup_otp(user["email"], None, email_code, None, user.get("full_name", ""))
+    if not delivery["email"]:
+        raise HTTPException(status_code=503, detail="L’envoi du code email a échoué. Réessayez plus tard ou contactez le support.")
+    response = {"ok": True, "phone_channel": phone_delivery["channel_used"]}
     if not IS_PROD:
         response["dev_email_otp"] = email_code
-        response["dev_phone_otp"] = phone_code
+        if not phone_delivery.get("pv_request_id"):
+            response["dev_phone_otp"] = phone_code
     return response
 
 
@@ -79,8 +172,9 @@ async def verify_otp(payload: VerifyOtpIn, request: Request):
         raise HTTPException(status_code=400, detail="Aucun code en attente")
     if datetime.fromisoformat(rec["expires_at"]) < now_utc():
         raise HTTPException(status_code=400, detail="Code expiré")
-    if rec["email_code"] != payload.email_code or rec["phone_code"] != payload.phone_code:
+    if rec["email_code"] != payload.email_code:
         raise HTTPException(status_code=400, detail="Code(s) incorrect(s)")
+    await _check_phone_code(rec, payload.phone_code)
     await db.users.update_one({"id": payload.user_id}, {"$set": {"email_verified": True, "phone_verified": True}})
     await db.otp_codes.delete_one({"user_id": payload.user_id})
     user = await db.users.find_one({"id": payload.user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
@@ -119,30 +213,40 @@ async def change_verification_contact(payload: ChangeVerificationContactIn, user
     code = gen_otp()
     code_field = "email_code" if contact_type == "email" else "phone_code"
     used_field = "email_used" if contact_type == "email" else "phone_used"
+
+    # Envoi AVANT la bascule du contact : si la délivrance échoue, l'ancienne
+    # coordonnée (vérifiée) reste active au lieu d'une nouvelle jamais vérifiée.
+    otp_set = {}
+    if contact_type == "phone":
+        delivery_info = await _send_phone_code(value, code, payload.channel)
+        otp_set["pv_request_id"] = delivery_info.get("pv_request_id")
+        otp_set["phone_channel"] = delivery_info["channel_used"]
+        expires_in = delivery_info["expires_in"]
+    else:
+        delivery = await notify_signup_otp(value, None, code, None, user.get("full_name", ""))
+        if not delivery["email"]:
+            raise HTTPException(status_code=503, detail="Impossible d’envoyer le code email pour le moment. Réessayez plus tard ou contactez le support.")
+        expires_in = 180
+
     await db.users.update_one(
         {"id": user["id"]},
         {"$set": {contact_type: value, f"{contact_type}_verified": False}},
     )
+    otp_set.update({
+        code_field: code,
+        used_field: False,
+        "expires_at": iso(now_utc() + timedelta(seconds=expires_in)),
+        "created_at": iso(now_utc()),
+    })
     await db.otp_codes.update_one(
         {"user_id": user["id"]},
-        {"$set": {
-            code_field: code,
-            used_field: False,
-            "expires_at": iso(now_utc() + timedelta(minutes=3)),
-            "created_at": iso(now_utc()),
-        }, "$setOnInsert": {"user_id": user["id"]}},
+        {"$set": otp_set, "$setOnInsert": {"user_id": user["id"]}},
         upsert=True,
     )
-    if contact_type == "email":
-        delivery = await notify_signup_otp(value, None, code, None, user.get("full_name", ""))
-        if not delivery["email"]:
-            raise HTTPException(status_code=503, detail="Impossible d’envoyer le code email pour le moment. Réessayez plus tard ou contactez le support.")
-    else:
-        from services.twilio_service import send_sms_otp
-        if not await send_sms_otp(value, code):
-            raise HTTPException(status_code=503, detail="Impossible d’envoyer le code SMS pour le moment. Réessayez plus tard ou contactez le support.")
     response = {"ok": True, "contact_type": contact_type, "value": value}
-    if not IS_PROD:
+    if contact_type == "phone":
+        response["phone_channel"] = otp_set["phone_channel"]
+    if not IS_PROD and not otp_set.get("pv_request_id"):
         response["dev_otp"] = code
     return response
 
@@ -181,8 +285,7 @@ async def verify_phone_otp(payload: ChannelOtpIn, user: dict = Depends(get_curre
         raise HTTPException(status_code=400, detail="Aucun code en attente — demandez l'envoi d'un nouveau code")
     if datetime.fromisoformat(rec["expires_at"]) < now_utc():
         raise HTTPException(status_code=400, detail="Code expiré — demandez un nouvel envoi")
-    if rec.get("phone_code") != payload.code.strip():
-        raise HTTPException(status_code=400, detail="Code SMS incorrect")
+    await _check_phone_code(rec, payload.code)
     await db.users.update_one({"id": user["id"]}, {"$set": {"phone_verified": True}})
     if rec.get("email_used") or user.get("email_verified"):
         await db.otp_codes.delete_one({"user_id": user["id"]})
@@ -218,28 +321,30 @@ async def resend_email_otp(user: dict = Depends(get_current_user)):
 
 
 @router.post("/resend-phone-otp", dependencies=[Depends(rate_limit("auth:otp", 5, 60))])
-async def resend_phone_otp(user: dict = Depends(get_current_user)):
-    """Régénère et renvoie UNIQUEMENT le code OTP SMS."""
+async def resend_phone_otp(body: Optional[dict] = None, user: dict = Depends(get_current_user)):
+    """Renvoie UNIQUEMENT le code OTP téléphone.
+    Canal préféré optionnel via body.channel (telegram|whatsapp|signal) —
+    PhoneVerify gère le repli automatique, SMS en dernier recours."""
     if user.get("phone_verified"):
         return {"ok": True, "already_verified": True}
     phone_code = gen_otp()
+    channel = (body or {}).get("channel")
+    delivery = await _send_phone_code(user.get("phone"), phone_code, channel)
     await db.otp_codes.update_one(
         {"user_id": user["id"]},
         {"$set": {
             "phone_code": phone_code,
             "phone_used": False,
-            "expires_at": iso(now_utc() + timedelta(minutes=3)),
+            "expires_at": iso(now_utc() + timedelta(seconds=delivery["expires_in"])),
             "created_at": iso(now_utc()),
+            "phone_channel": delivery["channel_used"],
+            "pv_request_id": delivery.get("pv_request_id"),
         }, "$setOnInsert": {"user_id": user["id"], "email_code": gen_otp()}},
         upsert=True,
     )
-    logger.info(f"[OTP] resend-phone user={user['id']} code=***")
-    from services.twilio_service import send_sms_otp
-    delivered = bool(user.get("phone")) and await send_sms_otp(user["phone"], phone_code)
-    if not delivered:
-        raise HTTPException(status_code=503, detail="Impossible d’envoyer le code SMS pour le moment. Réessayez plus tard ou contactez le support.")
-    response = {"ok": True}
-    if not IS_PROD:
+    logger.info(f"[OTP] resend-phone user={user['id']} via {delivery['channel_used']}")
+    response = {"ok": True, "phone_channel": delivery["channel_used"]}
+    if not IS_PROD and not delivery.get("pv_request_id"):
         response["dev_phone_otp"] = phone_code
     return response
 
