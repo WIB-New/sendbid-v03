@@ -14,6 +14,8 @@ import { useThemeTokens } from "../../src/themeContext";
 import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { confirmAction } from "../../src/confirm";
+import { useVerifPopup } from "../../src/uiState";
+import { isFullyVerified } from "../../src/utils/verification";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
 const APP_VARIANT = Constants.expoConfig?.extra?.appVariant || "sendbid";
@@ -69,6 +71,7 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<{ latest: string; url: string; notes: string } | null>(null);
+  const showVerifPopup = useVerifPopup((s) => s.show);
 
   const checkUpdate = async () => {
     if (checkingUpdate) return;
@@ -197,6 +200,29 @@ export default function Profile() {
               ) : null}
             </View>
           </LinearGradient>
+
+          {/* Bandeau de vérification — point d'entrée manuel vers la popup OTP */}
+          {!isFullyVerified(user) && (
+            <TouchableOpacity
+              testID="profile-open-verification"
+              onPress={() => showVerifPopup()}
+              activeOpacity={0.85}
+              style={styles.verifyBanner}
+            >
+              <View style={styles.verifyBannerIcon}>
+                <Ionicons name="shield-checkmark-outline" size={20} color="#B45309" />
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <TText variant="body" weight="extraBold" color="#92400E">Compte non vérifié</TText>
+                <TText variant="caption" color="#B45309" style={{ marginTop: 1 }}>
+                  Vérifiez votre email et votre téléphone
+                </TText>
+              </View>
+              <View style={styles.verifyBannerCta}>
+                <TText variant="label" weight="extraBold" color="white">Vérifier</TText>
+              </View>
+            </TouchableOpacity>
+          )}
 
           {/* Sections — Toutes les têtes regroupées dans un seul conteneur cliquable */}
           <View style={[styles.card, { marginTop: spacing.lg }]}>
@@ -354,6 +380,9 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   heroDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.20)", marginTop: spacing.lg, marginBottom: spacing.md },
   heroContacts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   contactChip: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full },
+  verifyBanner: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFBEB", borderRadius: radii.xl, padding: 14, marginTop: spacing.lg, borderWidth: 1, borderColor: "#FDE68A" },
+  verifyBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
+  verifyBannerCta: { backgroundColor: "#D97706", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
   avatarWrapBig: { position: "relative" },
   avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 3, borderColor: "rgba(255,255,255,0.35)" },
   avatarVerified: { position: "absolute", bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#10B981", borderWidth: 2, borderColor: "white", alignItems: "center", justifyContent: "center" },
