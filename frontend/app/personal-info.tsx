@@ -95,11 +95,13 @@ export default function PersonalInfo() {
     setBusy(true);
     setMsg(null);
     try {
-      await api.post("/auth/request-profile-otp");
+      const { data } = await api.post("/auth/request-profile-otp");
       setOtp("");
       setShowProfileOtp(true);
       setMsgType("info");
-      setMsg("Un code de vérification vous a été envoyé par email et SMS. Saisissez-le pour confirmer la modification.");
+      setMsg(data?.dev_otp
+        ? `Aucun canal d'envoi configuré — code de test : ${data.dev_otp}`
+        : "Un code de vérification vous a été envoyé par email et SMS. Saisissez-le pour confirmer la modification.");
     } catch (e: any) {
       setMsgType("info");
       setMsg(apiError(e));
@@ -139,10 +141,12 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/request-email-change", { new_email: trimmed });
+      const { data } = await api.post("/auth/request-email-change", { new_email: trimmed });
       setStep(2);
       setMsgType("warning");
-      setMsg(`Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification.`);
+      setMsg(data?.dev_otp
+        ? `Email non envoyé (aucun service email configuré) — code de test : ${data.dev_otp}`
+        : `Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification.`);
     } catch (e: any) {
       showToast(apiError(e), "error");
     }

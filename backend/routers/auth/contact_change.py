@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from core.db import db, now_utc, iso, clean_doc
-from core.config import JWT_SECRET, JWT_ALG
+from core.config import JWT_SECRET, JWT_ALG, IS_PROD
 from core.deps import get_current_user
 from core.security import (
     gen_id, hash_password, verify_password, create_access_token,
@@ -87,16 +87,20 @@ async def request_profile_otp(user: dict = Depends(get_current_user)):
                 f"<p>Requis pour modifier vos informations personnelles. "
                 f"Valide 10 minutes. Ne le partagez jamais.</p>"
             )
-            await send_email(user["email"], "SENDBID — Vérification de votre profil", html)
-            sent_to.append("email")
+            if await send_email(user["email"], "SENDBID — Vérification de votre profil", html):
+                sent_to.append("email")
     except Exception:
         pass
     try:
         if user.get("phone"):
-            await send_sms(user["phone"], f"SENDBID — Code de vérification profil : {code}\nValide 10 minutes. Ne le partagez jamais.")
-            sent_to.append("sms")
+            if await send_sms(user["phone"], f"SENDBID — Code de vérification profil : {code}\nValide 10 minutes. Ne le partagez jamais."):
+                sent_to.append("sms")
     except Exception:
         pass
+    if not sent_to:
+        if IS_PROD:
+            raise HTTPException(status_code=503, detail="L'envoi du code de vérification a échoué — service momentanément indisponible. Réessayez plus tard.")
+        return {"ok": True, "channels": [], "dev_otp": code}
     return {"ok": True, "channels": sent_to}
 
 
@@ -131,14 +135,19 @@ async def request_email_change(payload: EmailChangeIn, user: dict = Depends(get_
         }},
         upsert=True,
     )
-    # Envoi email best-effort
+    # Envoi email — échec signalé honnêtement au lieu d'un faux succès
+    sent = False
     try:
         html = f"<p>Votre code de confirmation SENDBID : <b>{otp}</b></p><p>Valide 15 minutes. Ne le partagez jamais.</p>"
-        await send_email(new_email, "SENDBID — Confirmez votre nouvelle adresse email", html)
+        sent = await send_email(new_email, "SENDBID — Confirmez votre nouvelle adresse email", html)
     except Exception:
         pass
-    logger.info(f"[EMAIL-CHANGE] user={user['id']} new={new_email} otp={otp}")
-    return {"ok": True, "sent_to": new_email}
+    logger.info(f"[EMAIL-CHANGE] user={user['id']} new={new_email} sent={sent}")
+    if not sent:
+        if IS_PROD:
+            raise HTTPException(status_code=503, detail="L'envoi du code email a échoué — service momentanément indisponible. Réessayez plus tard.")
+        return {"ok": True, "sent_to": new_email, "delivered": False, "dev_otp": otp}
+    return {"ok": True, "sent_to": new_email, "delivered": True}
 
 
 @router.post("/confirm-email-change")
