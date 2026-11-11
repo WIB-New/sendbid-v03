@@ -100,6 +100,7 @@ export default function Notifications() {
     // Navigation après fermeture réelle de la modale détail (teardown natif)
     InteractionManager.runAfterInteractions(() => {
       if (data.transfer_id) router.push({ pathname: "/transfer/[id]", params: { id: data.transfer_id } });
+      else if (data.pay_request_id) router.push({ pathname: "/wallet/pay-request/[id]", params: { id: data.pay_request_id } } as any);
       else if (data.dispute_id) router.push("/disputes" as any);
       else if (data.kyc_tier !== undefined) router.push("/kyc" as any);
       // "success"/"info" : rien à faire, on ferme simplement.

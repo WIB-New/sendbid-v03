@@ -37,6 +37,7 @@ async def create_notification(user_id: str, title: str, body: str, type_: str = 
     await db.notifications.insert_one({
         "id": gen_id(), "user_id": user_id,
         "title": title, "body": body, "type": type_,
+        "data": data or {},
         "read": False, "created_at": iso(now_utc()),
     })
     try:

@@ -24,6 +24,7 @@ import { t, useLocale } from "../src/i18n";
 import { scanFeedback } from "../src/scanFeedback";
 
 const PAY_LINK_RE = /https?:\/\/sendbid\.app\/pay\/([A-Z0-9]{4,12})/i;
+const PAYREQ_RE = /payreq\/([A-Za-z0-9-]{8,})/i;
 
 export default function QRScanScreen() {
   useLocale((st) => st.locale);
@@ -42,7 +43,10 @@ export default function QRScanScreen() {
     setScanned(true);
     scanFeedback();
     const m = event.data?.match?.(PAY_LINK_RE);
-    if (m) {
+    const pr = event.data?.match?.(PAYREQ_RE);
+    if (pr) {
+      router.replace({ pathname: "/wallet/pay-request/[id]", params: { id: pr[1] } } as any);
+    } else if (m) {
       const sbtag = m[1].toUpperCase();
       router.replace({ pathname: "/wallet/p2p", params: { target: `@${sbtag}` } } as any);
     } else {

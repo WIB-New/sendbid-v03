@@ -67,6 +67,7 @@ export default {
     recharge: "Recargar",
     withdraw: "Retirar",
     send: "Enviar",
+    request: "Solicitar",
     services: "Servicios",
     recentOps: "Operaciones recientes",
     collapseForm: "Plegar para ocultar el formulario",

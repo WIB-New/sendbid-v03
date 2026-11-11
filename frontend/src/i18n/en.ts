@@ -67,6 +67,7 @@ export default {
     recharge: "Top up",
     withdraw: "Withdraw",
     send: "Send",
+    request: "Request",
     services: "Services",
     recentOps: "Recent operations",
     collapseForm: "Collapse to hide the form",

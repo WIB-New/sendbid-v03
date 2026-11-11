@@ -20,6 +20,7 @@ const QUICK = [
   { key: "recharge", icon: "add-circle" as const, labelKey: "home.addMoney", color: "#10B981", route: "/wallet/recharge" },
   { key: "withdraw", icon: "arrow-down-circle" as const, labelKey: "home.withdraw", color: "#022a6b", route: "/wallet/withdraw" },
   { key: "send", icon: "paper-plane" as const, labelKey: "home.send", color: "#F59E0B", route: "/wallet/p2p" },
+  { key: "request", icon: "qr-code" as const, labelKey: "home.request", color: "#0EA5E9", route: "/wallet/request" },
   { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#8B5CF6", route: "/wallet/bank-transfer" },
 ];
 

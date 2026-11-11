@@ -67,6 +67,7 @@ export default {
     recharge: "شحن",
     withdraw: "سحب",
     send: "إرسال",
+    request: "طلب",
     services: "الخدمات",
     recentOps: "العمليات الأخيرة",
     collapseForm: "طيّ لإخفاء النموذج",
