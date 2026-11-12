@@ -24,6 +24,11 @@ export default function ForgotPassword() {
     setErr(null);
     try {
       const { data } = await api.post("/auth/forgot-password", { email });
+      // delivered=false = compte existant mais envoi email impossible côté serveur
+      if (data.delivered === false) {
+        setErr("L'email n'a pas pu être envoyé (service momentanément indisponible). Réessayez plus tard ou contactez le support.");
+        return;
+      }
       setSent(true);
       setToken(data.dev_reset_token || null);
     } catch (e: any) {
@@ -49,10 +54,10 @@ export default function ForgotPassword() {
       {sent ? (
         <View style={{ backgroundColor: colors.overlays.successSoft, padding: spacing.md, borderRadius: 12, marginBottom: spacing.lg }}>
           <TText variant="caption" weight="bold" color={colors.status.success}>
-            Lien envoyé
+            Si ce compte existe, un lien de réinitialisation a été envoyé
           </TText>
           <TText variant="caption" color={colors.neutrals.textSecondary}>
-            Consultez votre boîte mail. Lien valide 10 minutes.
+            Consultez votre boîte mail (et les spams). Lien valide 10 minutes.
           </TText>
           {token ? (
             <Button
