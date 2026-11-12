@@ -142,6 +142,18 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
     if payload.send_amount < min_send:
         raise HTTPException(status_code=400, detail=f"Le montant minimum d'envoi est de {min_send:g} {send_currency}.")
     require_kyc_for_amount(user, await fx.convert(payload.send_amount, send_currency, "EUR"))
+    # L4 : destination opérable ? (registre pays — pays bloqués/en étude refusés)
+    from services import countries as _countries
+    await _countries.assert_destination_allowed(payload.destination_country)
+    # Plafond KYC spécifique au pays s'il est plus restrictif que le global
+    _cap_cc = _countries.kyc_cap_eur(payload.destination_country, int(user.get("kyc_tier") or 0))
+    if _cap_cc is not None:
+        _amt_eur = await fx.convert(payload.send_amount, send_currency, "EUR")
+        if _amt_eur > _cap_cc:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Votre niveau de vérification limite les transferts vers cette destination à {_cap_cc:,.0f} EUR.".replace(",", " "),
+            )
     rate = await fx.cross_rate(send_currency, payload.destination_currency)
     receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     if abs(receive_amount - payload.receive_amount) > 0.5:
@@ -187,6 +199,9 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     if now_utc() - datetime.fromisoformat(candidate["created_at"]) > timedelta(minutes=5):
         raise HTTPException(status_code=409, detail="Le devis a expiré. Recréez le transfert pour obtenir le taux actuel.")
     require_kyc_for_amount(user, await fx.convert(candidate["send_amount"], wallet["currency"], "EUR"))
+    # L4 : la destination peut avoir été bloquée entre le draft et la confirmation
+    from services import countries as _countries
+    await _countries.assert_destination_allowed(candidate.get("destination_country") or "")
     # Consommer le draft ATOMIQUEMENT avant tout débit — un double-confirm
     # (double-tap, retry réseau) ne débitera qu'une fois.
     draft = await db.transfer_drafts.find_one_and_delete(
