@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
-from core.config import IS_PROD
+from core.config import IS_PROD, public_base_url
 from core.security import gen_id
 from routers.notifications import create_notification
 from services import didit as didit_service
@@ -56,7 +56,7 @@ async def kyc_tier2_start(request: Request, user: dict = Depends(get_current_use
             status_code=403,
             detail="Vous devez d'abord compléter le KYC Tier 1 (Bronze) avant de passer au Tier 2.",
         )
-    base = str(request.base_url).rstrip("/")
+    base = public_base_url(str(request.base_url))
     callback_url = f"{base}/api/kyc/tier2/webhook"
     try:
         session = await didit_service.create_session(

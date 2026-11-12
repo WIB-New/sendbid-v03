@@ -16,7 +16,7 @@ from twilio.base.exceptions import TwilioRestException
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail, Email, To, Content
 
-from core.config import IS_PROD
+from core.config import IS_PROD, _is_local_host
 
 logger = logging.getLogger("sendbid.notify")
 
@@ -226,7 +226,11 @@ def _render_otp_email(code: str, name: str) -> str:
 
 
 def _render_reset_email(url: str, name: str) -> str:
-    if urlsplit(url).scheme not in {"https", "sendbid", "paybid"}:
+    parts = urlsplit(url)
+    scheme_ok = parts.scheme in {"https", "sendbid", "paybid"} or (
+        parts.scheme == "http" and _is_local_host(parts.hostname or "")
+    )
+    if not scheme_ok:
         raise ValueError("Lien de réinitialisation invalide")
     url = escape(url, quote=True)
     name = escape(name)

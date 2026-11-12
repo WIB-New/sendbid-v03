@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from core.config import public_base_url
 from core.deps import get_current_user, require_verified_user
 from services import payments as payments_service, settings as settings_service
 from routers.notifications import create_notification
@@ -52,7 +53,7 @@ async def create_checkout_session(
             package_id=payload.package_id,
             custom_amount=payload.amount,
             origin_url=payload.origin_url,
-            host_url=str(request.base_url),
+            host_url=public_base_url(str(request.base_url)),
         )
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -71,7 +72,7 @@ async def checkout_status(
     try:
         result = await payments_service.credit_wallet_if_paid(
             session_id=session_id,
-            host_url=str(request.base_url),
+            host_url=public_base_url(str(request.base_url)),
             user_id=user["id"],
         )
     except LookupError:

@@ -9,6 +9,7 @@ from typing import Optional
 
 from fastapi import Depends, HTTPException, Request
 
+from core.config import public_base_url
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, require_transaction_auth, require_verified_user, require_kyc_for_amount
 from core.security import gen_id, gen_withdrawal_code, sign_qr_payload, verify_qr_payload
@@ -611,8 +612,8 @@ async def transfer_pay_with_card(request: Request, body: dict, user: dict = Depe
     from services.payments import create_recharge_session
     session = await create_recharge_session(
         user, package_id=None, custom_amount=missing_eur,
-        origin_url=(body.get("origin_url") or str(request.base_url)).rstrip("/"),
-        host_url=str(request.base_url).rstrip("/"),
+        origin_url=(body.get("origin_url") or public_base_url(str(request.base_url))).rstrip("/"),
+        host_url=public_base_url(str(request.base_url)),
         extra_metadata={"type": "transfer_payment", "draft_id": draft["id"], "user_id": user["id"]},
     )
     return session

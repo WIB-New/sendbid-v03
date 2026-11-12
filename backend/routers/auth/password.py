@@ -17,7 +17,7 @@ from routers.notifications import create_notification
 
 from . import router
 import jwt
-from core.config import IS_PROD
+from core.config import IS_PROD, public_base_url
 from core.security import create_reset_token, decode_token
 from services.notify import notify_password_reset
 from .models import ForgotPasswordIn, ResetPasswordIn, ChangePasswordIn
@@ -34,7 +34,7 @@ async def forgot_password(payload: ForgotPasswordIn, request: Request):
     token = create_reset_token(user["id"])
     # Lien reset : page /reset servie par CE backend (comme /pay/{tag}) —
     # l'ancien "https://sendbid.app/reset" pointait vers un domaine fictif.
-    base_url = str(request.base_url).rstrip("/")
+    base_url = public_base_url(str(request.base_url))
     reset_url = f"{base_url}/reset?token={token}"
     logger.info(f"[RESET] email={user['email']} token issued (10 min validity)")
     delivered = await notify_password_reset(user["email"], reset_url, user.get("full_name", ""))
