@@ -893,8 +893,13 @@
             try {
               const reason = document.getElementById('f-reason').value.trim() || 'admin reset-password';
               const res = await apiCall('POST', '/admin-ops/users/reset-password', {user_id: userId, reason});
-              const tmp = res.temporary_password || '(non retourné)';
-              setStatus('Mot de passe temporaire : ' + tmp + ' — à communiquer une fois', false);
+              if (res.temporary_password) {
+                setStatus('Mot de passe temporaire : ' + res.temporary_password + ' — à communiquer une fois', false);
+              } else if (res.email_sent) {
+                setStatus('✅ Mot de passe réinitialisé — le temporaire a été envoyé au client par email.', false);
+              } else {
+                setStatus('⚠️ Réinitialisé mais l\'email n\'a pas pu être envoyé — vérifiez la config SMTP/SendGrid.', true);
+              }
             } catch (e) { setStatus(e.message, true); }
           });
       } else if (action === 'reset-wallet') {

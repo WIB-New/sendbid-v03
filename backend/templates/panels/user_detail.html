@@ -192,12 +192,18 @@
             } catch(e) { setStatus(e.message, true); }
           });
       } else if (kind === 'reset-pwd') {
-        openModal('Réinitialiser le mot de passe', 'Un mot de passe temporaire sera généré (affiché une fois).',
+        openModal('Réinitialiser le mot de passe', 'Un mot de passe temporaire sera généré et envoyé au client par email.',
           `<label>Raison</label><input id="f-reason" placeholder="ex: compte bloqué"/>`,
           async () => {
             try {
               const res = await apiCall('POST', '/admin-ops/users/reset-password', {user_id: USER_ID, reason: field('f-reason') || 'admin reset-pwd'});
-              setStatus('✅ MDP temporaire : ' + res.temporary_password + ' — communiquez-le, il ne sera plus affiché.');
+              if (res.temporary_password) {
+                setStatus('✅ MDP temporaire : ' + res.temporary_password + ' — communiquez-le, il ne sera plus affiché.');
+              } else if (res.email_sent) {
+                setStatus('✅ Mot de passe réinitialisé — le mot de passe temporaire a été envoyé au client par email.');
+              } else {
+                setStatus('⚠️ Réinitialisé mais l\'email n\'a pas pu être envoyé — vérifiez la config SMTP/SendGrid.', true);
+              }
             } catch(e) { setStatus(e.message, true); }
           });
       } else if (kind === 'suspend') {
