@@ -51,19 +51,22 @@
         <h2 class="serif">SENDBID</h2>
         <p><b>Pour les expéditeurs.</b><br>Envoyez de l'argent au meilleur taux via l'enchère inverse temps réel.</p>
         {% if apk_sendbid_url %}
-        <a href="{{ apk_sendbid_url }}" class="btn btn-primary btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger APK Android (direct)</a>
-        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Version test · installation directe sans Play Store</div>
+        <a href="{{ apk_sendbid_url }}" class="btn btn-primary btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger l'APK Android</a>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Installation directe — fichier signé par SENDBID</div>
+        {% else %}
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:20px; padding:12px; background:var(--bg); border-radius:10px;">Build Android en préparation — revenez bientôt.</div>
         {% endif %}
-        <div class="store-btns">
-          <a href="https://apps.apple.com/app/sendbid/id0" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🍎</span><div><span class="small">Bientôt sur</span><span class="big">App Store</span></div>
-          </a>
-          <a href="https://play.google.com/store/apps/details?id=com.sendbid.app" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🤖</span><div><span class="small">Bientôt sur</span><span class="big">Google Play</span></div>
-          </a>
+        {% set sb = (apk_links or {}).get('sendbid') or {} %}
+        {% if sb.get('sha256') %}
+        <div style="text-align:left; font-size:12px; background:var(--bg); border:1px dashed var(--border); border-radius:10px; padding:12px; margin-bottom:20px;">
+          <b>Vérification (optionnel mais recommandé)</b><br>
+          SHA-256 du fichier : <code style="word-break:break-all; font-size:11px;">{{ sb.sha256 }}</code><br>
+          {% if sb.get('cert_sha256') %}Empreinte du certificat : <code style="word-break:break-all; font-size:11px;">{{ sb.cert_sha256 }}</code>{% endif %}
         </div>
-        <div class="rating">
-          <span class="stars">★★★★★</span> 4,8/5 · 12 400+ avis · Gratuit
+        {% endif %}
+        <div style="text-align:left; font-size:13px; color:var(--text-muted); line-height:1.7;">
+          <b style="color:var(--text)">Android</b> — après le téléchargement, autorisez « Installer des applis inconnues » pour votre navigateur, puis ouvrez le fichier. Ne téléchargez l'APK que depuis <b>api.sendbid.app</b> — aucun autre site ne distribue nos applications.<br><br>
+          <b style="color:var(--text)">iPhone</b> — l'installation directe n'existe pas sur iOS. Ouvrez <b>app.sendbid.app</b> dans Safari → Partager → « Sur l'écran d'accueil » : l'app web fonctionne comme une app native (PWA).
         </div>
       </div>
       {% endif %}
@@ -74,19 +77,22 @@
         <h2 class="serif">PAYBID</h2>
         <p><b>Pour les agents pro.</b><br>Recevez les missions, proposez sous le plafond client, encaissez.</p>
         {% if apk_paybid_url %}
-        <a href="{{ apk_paybid_url }}" class="btn btn-paybid btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger APK Android (direct)</a>
-        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Version test · installation directe sans Play Store</div>
+        <a href="{{ apk_paybid_url }}" class="btn btn-paybid btn-lg" style="margin-bottom:16px; width:100%">📦 Télécharger l'APK Android</a>
+        <div style="font-size:12px; color:var(--text-dim); margin-bottom:20px">Installation directe — fichier signé par PAYBID</div>
+        {% else %}
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:20px; padding:12px; background:var(--bg); border-radius:10px;">Build Android en préparation — revenez bientôt.</div>
         {% endif %}
-        <div class="store-btns">
-          <a href="https://apps.apple.com/app/paybid/id0" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🍎</span><div><span class="small">Bientôt sur</span><span class="big">App Store</span></div>
-          </a>
-          <a href="https://play.google.com/store/apps/details?id=com.paybid.app" target="_blank" rel="noopener" class="store-btn">
-            <span class="ic">🤖</span><div><span class="small">Bientôt sur</span><span class="big">Google Play</span></div>
-          </a>
+        {% set pb = (apk_links or {}).get('paybid') or {} %}
+        {% if pb.get('sha256') %}
+        <div style="text-align:left; font-size:12px; background:var(--bg); border:1px dashed var(--border); border-radius:10px; padding:12px; margin-bottom:20px;">
+          <b>Vérification (optionnel mais recommandé)</b><br>
+          SHA-256 du fichier : <code style="word-break:break-all; font-size:11px;">{{ pb.sha256 }}</code><br>
+          {% if pb.get('cert_sha256') %}Empreinte du certificat : <code style="word-break:break-all; font-size:11px;">{{ pb.cert_sha256 }}</code>{% endif %}
         </div>
-        <div class="rating">
-          <span class="stars" style="color:var(--orange)">★★★★★</span> 4,7/5 · Note agents · 7 jours d'essai gratuit
+        {% endif %}
+        <div style="text-align:left; font-size:13px; color:var(--text-muted); line-height:1.7;">
+          <b style="color:var(--text)">Android</b> — après le téléchargement, autorisez « Installer des applis inconnues » pour votre navigateur, puis ouvrez le fichier. Ne téléchargez l'APK que depuis <b>api.sendbid.app</b>.<br><br>
+          <b style="color:var(--text)">iPhone</b> — ouvrez <b>agent.sendbid.app</b> dans Safari → Partager → « Sur l'écran d'accueil » (PWA).
         </div>
       </div>
       {% endif %}

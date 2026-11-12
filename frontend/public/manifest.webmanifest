@@ -1,0 +1,15 @@
+{
+  "name": "SENDBID",
+  "short_name": "SENDBID",
+  "description": "Envoyez de l'argent au meilleur taux. PAYBID pour les agents.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#011645",
+  "theme_color": "#011645",
+  "icons": [
+    { "src": "/assets/images/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/images/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

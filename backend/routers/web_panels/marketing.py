@@ -100,6 +100,18 @@ async def marketing_download(request: Request):
     }))
 
 
+@router.get("/updates/manifest")
+async def updates_manifest(app: str = "sendbid"):
+    """Manifeste de mise à jour signé — L7. L'app le poll au démarrage :
+    anti-retour (min_version) + empreinte sha256 de l'artefact + signature HMAC.
+    Monté sous /api/updates/manifest (public, sans auth — juste signé)."""
+    from services import updates as _upd
+    m = _upd.manifest_for(app.lower())
+    if m is None:
+        raise HTTPException(status_code=404, detail="Application inconnue")
+    return m
+
+
 @router.get("/web/download/{app}")
 async def download_apk(request: Request, app: str):
     """Téléchargement direct : /download/sendbid | /download/paybid
