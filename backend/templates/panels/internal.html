@@ -1,0 +1,91 @@
+{% extends 'panels/_base.html' %}
+{% block page_title %}{{ section_title or 'Tableau de bord' }}{% endblock %}
+{% block page_subtitle %}{% if role == 'compliance' %}Dossiers KYC/KYB, registre des pays et journal d'audit.{% elif role == 'finance' %}Volumes, frais, payouts et configuration des commissions.{% elif role == 'sav' %}Files de tickets clients et agents, litiges, escalades.{% elif role == 'manager' %}Supervision du réseau PAYBID et escalades opérationnelles.{% elif role == 'guichetier' %}Votre poste de travail : caisse et mouvements du jour.{% else %}Console interne.{% endif %}{% endblock %}
+
+{% block sidebar_nav %}
+  <a href="{{ url_prefix }}/{{ role }}" class="{% if section == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard" class="nav-icon"></i>Tableau de bord</a>
+  {% if role == 'compliance' %}
+    <a href="{{ url_prefix }}/compliance/kyc" class="{% if section == 'kyc' %}active{% endif %}"><i data-lucide="id-card" class="nav-icon"></i>File KYC</a>
+    <a href="{{ url_prefix }}/compliance/kyb" class="{% if section == 'kyb' %}active{% endif %}"><i data-lucide="user-check" class="nav-icon"></i>File KYB agents</a>
+    <a href="{{ url_prefix }}/compliance/countries" class="{% if section == 'countries' %}active{% endif %}"><i data-lucide="globe" class="nav-icon"></i>Registre pays</a>
+    <a href="{{ url_prefix }}/compliance/audit" class="{% if section == 'audit' %}active{% endif %}"><i data-lucide="scroll-text" class="nav-icon"></i>Journal d'audit</a>
+  {% elif role == 'finance' %}
+    <a href="{{ url_prefix }}/finance/payouts" class="{% if section == 'payouts' %}active{% endif %}"><i data-lucide="banknote" class="nav-icon"></i>Payouts</a>
+    <a href="{{ url_prefix }}/finance/commissions" class="{% if section == 'commissions' %}active{% endif %}"><i data-lucide="percent" class="nav-icon"></i>Commissions</a>
+  {% elif role == 'sav' %}
+    <a href="{{ url_prefix }}/sav/tickets" class="{% if section == 'tickets' %}active{% endif %}"><i data-lucide="mail" class="nav-icon"></i>Tickets</a>
+  {% elif role == 'manager' %}
+    <a href="{{ url_prefix }}/manager/agents" class="{% if section == 'agents' %}active{% endif %}"><i data-lucide="user-cog" class="nav-icon"></i>Réseau d'agents</a>
+    <a href="{{ url_prefix }}/manager/escalations" class="{% if section == 'escalations' %}active{% endif %}"><i data-lucide="arrow-up-circle" class="nav-icon"></i>Escalades</a>
+  {% elif role == 'guichetier' %}
+    <a href="{{ url_prefix }}/guichetier" class="active"><i data-lucide="landmark" class="nav-icon"></i>Ma caisse</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {% if alerts %}
+    {% for a in alerts if a %}
+      <div style="padding:12px 16px; border-radius:10px; margin-bottom:14px; font-size:13px; font-weight:600; {% if a.level == 'warn' %}background:#FEF3C7; color:#92400E;{% else %}background:#DBEAFE; color:#1E40AF;{% endif %}">{{ a.text }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% if kpis %}
+  <div class="stats">
+    {% for k in kpis %}
+    <div class="stat">
+      <div class="stat-label">{{ k.label }}</div>
+      <div class="stat-value">{{ k.value }}</div>
+      {% if k.sub %}<div class="stat-sub">{{ k.sub }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if tabs %}
+  <div style="display:flex; gap:8px; margin-bottom:18px;">
+    {% for t in tabs %}
+      <a href="{{ t.href }}" class="btn {% if not t.active %}btn-ghost{% endif %}" style="text-decoration:none;">{{ t.label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if search_placeholder is defined and search_placeholder %}
+  <form method="GET" style="margin-bottom:18px; display:flex; gap:8px;">
+    <input type="text" name="q" value="{{ search_q or '' }}" placeholder="{{ search_placeholder }}" style="flex:1; max-width:420px; padding:10px 14px; border:1.5px solid var(--border); border-radius:10px; font-size:14px; font-family:inherit;">
+    <button type="submit" class="btn">Rechercher</button>
+  </form>
+  {% endif %}
+
+  {% if columns and rows %}
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            {% for cell in row %}
+              {% if cell is mapping and cell.pill is defined %}
+                <td><span class="pill pill-{{ cell.pill }}">{{ cell.pill }}</span></td>
+              {% else %}
+                <td>{{ cell }}</td>
+              {% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% elif columns %}
+  <div class="card"><div class="empty"><div class="emoji">📭</div>{{ empty_text or 'Aucune donnée.' }}</div></div>
+  {% endif %}
+
+  {% if pager and pager.pages > 1 %}
+  <div style="display:flex; gap:8px; align-items:center; justify-content:center; margin-top:8px;">
+    {% if pager.has_prev %}<a class="btn btn-ghost" href="?page={{ pager.page - 1 }}{% if search_q %}&q={{ search_q }}{% endif %}">← Préc.</a>{% endif %}
+    <span style="font-size:13px; color:var(--text-muted);">Page {{ pager.page }} / {{ pager.pages }} — {{ pager.total }} éléments</span>
+    {% if pager.has_next %}<a class="btn btn-ghost" href="?page={{ pager.page + 1 }}{% if search_q %}&q={{ search_q }}{% endif %}">Suiv. →</a>{% endif %}
+  </div>
+  {% endif %}
+{% endblock %}

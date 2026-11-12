@@ -74,6 +74,11 @@ async def seed_demo_data():
         {"email": "manager@sendbid.app",    "pwd": "Manager@2026",    "role": "admin",         "name": "Manager Sendbid",    "pid": "SBMNGR"},
         {"email": "hub@sendbid.app",        "pwd": "Hub@2026",        "role": "partner_admin", "name": "Hub Afrique de l'Ouest", "pid": "SBHUB2"},
         {"email": "hq@paybid.app",          "pwd": "Hq@2026",         "role": "agent_admin",   "name": "HQ Agence Paybid",   "pid": "PBHQ01"},
+        # ── L6 refonte : console interne — un compte démo par rôle métier ──
+        {"email": "compliance@sendbid.app", "pwd": "Compliance@2026", "role": "compliance",    "name": "Conformité SENDBID", "pid": "SBCOMP"},
+        {"email": "finance@sendbid.app",    "pwd": "Finance@2026",    "role": "finance",       "name": "Finance SENDBID",    "pid": "SBFIN"},
+        {"email": "sav@sendbid.app",        "pwd": "Sav@2026",        "role": "sav",           "name": "Support SENDBID",    "pid": "SBSAV"},
+        {"email": "ops.manager@sendbid.app","pwd": "OpsManager@2026", "role": "manager",       "name": "Manager Opérations", "pid": "SBMGR2"},
     ]
     for i, a in enumerate(extra_admins):
         seed_phone = f"+33710{i:05d}"  # numéro unique par compte seed (index unique sur phone)

@@ -26,6 +26,12 @@ ALLOWED_ROLES_BY_PANEL = {
     "agent": {"agent", "super_agent"},
     "superagent": {"super_agent"},
     "agency": {"agent_admin", "super_agent", "super_admin"},  # Point 5 Message 676
+    # L6 — console interne (rôles métier dédiés + super_admin partout en secours)
+    "compliance": {"compliance", "super_admin"},
+    "finance": {"finance", "super_admin"},
+    "sav": {"sav", "admin", "super_admin"},
+    "manager": {"manager", "super_admin"},
+    "guichetier": {"agent"},
 }
 
 ROLE_COLORS = {
@@ -35,6 +41,12 @@ ROLE_COLORS = {
     "partner": ("#047857", "#064E3B"),     # vert pin
     "superadmin": ("#C9A227", "#8B6914"),  # moutarde dor\u00e9e
     "agency": ("#54280f", "#3D1C0A"),       # marron Paybid
+    # L6 — design tokens distincts par role interne (Avenant 6.2)
+    "compliance": ("#7F1D1D", "#450A0A"),   # bordeaux — file de dossiers
+    "finance": ("#0F766E", "#134E4A"),      # teal ardoise
+    "sav": ("#1D4ED8", "#1E3A8A"),          # bleu acier
+    "manager": ("#4C1D95", "#2E1065"),      # indigo profond
+    "guichetier": ("#B45309", "#78350F"),   # ambre chaud
 }
 
 ROLE_DISPLAY = {
@@ -44,6 +56,11 @@ ROLE_DISPLAY = {
     "agent": "Agent",
     "superagent": "Super-Agent",
     "agency": "Gestionnaire d'Agence",
+    "compliance": "Conformité",
+    "finance": "Finance",
+    "sav": "Support (SAV)",
+    "manager": "Manager Opérations",
+    "guichetier": "Guichetier",
 }
 
 
@@ -172,6 +189,8 @@ def _login_page(request: Request, role: str) -> HTMLResponse:
     template_role = role
     if role in ("superadmin", "partner", "agency"):
         template_role = "admin"
+    elif role in ("compliance", "finance", "sav", "manager", "guichetier"):
+        template_role = "internal"
     return templates.TemplateResponse(f"panels/{template_role}.html", _panel_base_ctx(request, role, user=None))
 
 

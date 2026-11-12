@@ -15,5 +15,6 @@ from . import partner       # noqa: E402, F401
 from . import agency        # noqa: E402, F401  (Message 676 Point 5)
 from . import agent_admin   # noqa: E402, F401
 from . import agent_ops     # noqa: E402, F401  (actions opérationnelles guichet PC)
+from . import internal      # noqa: E402, F401  (L6 — console interne : compliance, finance, sav, manager, guichetier)
 
 __all__ = ["router"]
