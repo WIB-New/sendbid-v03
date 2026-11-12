@@ -135,7 +135,15 @@
     }
     function closeModal() { document.getElementById('modal-backdrop').style.display = 'none'; }
     function setStatus(m, err) { const el = document.getElementById('modal-status'); el.innerText = m; el.style.color = err ? '#DC2626' : '#059669'; }
-    document.getElementById('modal-ok').onclick = () => { if (onOk) onOk(); };
+    document.getElementById('modal-ok').onclick = async () => {
+      const btn = document.getElementById('modal-ok');
+      if (!onOk || btn.disabled) return;
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Envoi…';
+      try { await onOk(); }
+      finally { btn.disabled = false; btn.innerHTML = orig || 'Valider'; }
+    };
 
     async function apiCall(method, path, body) {
       const r = await fetch(API_BASE + path, { method, headers: {'Content-Type':'application/json'}, credentials:'include', body: body ? JSON.stringify(body) : undefined });

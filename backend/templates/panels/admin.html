@@ -778,6 +778,7 @@
     .btn-danger { background: #EF4444; color: white; border: 1px solid #DC2626; cursor: pointer; }
     .btn-warn { background: #F59E0B; color: white; border: 1px solid #D97706; cursor: pointer; }
     .btn-primary { background: var(--role-color); color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
     .btn-sm { background: #E2E8F0; color: #1E293B; border: 1px solid #CBD5E1; cursor: pointer; }
     .btn-sm:hover { background: #CBD5E1; }
     #admin-modal input, #admin-modal select { width: 100%; padding: 10px; border: 1px solid #CBD5E1; border-radius: 8px; margin-top: 8px; font-size: 14px; }
@@ -796,7 +797,14 @@
       document.getElementById('modal-fields').innerHTML = fieldsHTML;
       document.getElementById('modal-status').innerText = '';
       const btn = document.getElementById('modal-confirm');
-      btn.onclick = onConfirm;
+      btn.onclick = async () => {
+        if (!onConfirm || btn.disabled) return;
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Envoi…';
+        try { await onConfirm(); }
+        finally { btn.disabled = false; btn.innerHTML = orig || 'Confirmer'; }
+      };
       document.getElementById('admin-modal').style.display = 'flex';
     }
     function closeModal() {
