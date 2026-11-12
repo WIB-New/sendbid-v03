@@ -101,7 +101,7 @@ record("GET /payments/checkout/status/INVALID_... → 404",
 r = requests.post(f"{API}/webhook/stripe", data="", timeout=15)
 record("POST /webhook/stripe empty body → 400",
        r.status_code == 400,
-       f"status={r.status_code} body={r.text[:160]}")
+       f"status={r.status_code} body={r.text[:160]}")²
 
 print("\n=== SUMMARY ===")
 passed = sum(1 for _, ok, _ in results if ok)
