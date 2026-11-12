@@ -14,7 +14,7 @@ from core.csrf_middleware import CSRFMiddleware
 from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
 from core.permissions import require_universe
-from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo
+from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo, commissions as commissions_router
 from seed import seed_demo_data
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -68,6 +68,7 @@ api.include_router(contacts.router)
 api.include_router(paypal.router)
 api.include_router(web_panels.router)
 api.include_router(calls.router)  # Panels web HTML — sous /api/web/* pour passer par l'ingress Kubernetes
+api.include_router(commissions_router.router)  # L5 — cotation frais pilotée par config
 
 
 # Stripe webhook (mounted at /api/webhook/stripe per playbook conventions)

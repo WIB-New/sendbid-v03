@@ -9,6 +9,7 @@ from core.deps import get_current_user, require_kyc_for_amount, require_transact
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
+from services import commissions
 import math
 
 from . import router
@@ -43,24 +44,24 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
                 status_code=503,
                 detail="Le retrait vers un portefeuille mobile est en cours d'activation — utilisez Espèces (chez un agent) ou Banque pour le moment.",
             )
-        # Minimum : 50 XAF/XOF (≈5 dans les autres devises) ; frais 1 % min 0,5.
+        # Minimum : 50 XAF/XOF (≈5 dans les autres devises) ; frais pilotés par config/commissions.json.
         if not details.get("phone") or not details.get("operator"):
             raise HTTPException(status_code=400, detail="Opérateur et numéro mobile requis")
         min_amount = 50.0 if ccy in ("XAF", "XOF") else 5.0
         if payload.amount < min_amount:
             raise HTTPException(status_code=400, detail=f"Montant minimum de retrait : {min_amount:g} {ccy}")
-        fee = round(max(0.5, payload.amount * 0.01), 2)
+        fee = commissions.compute_fee("withdraw_momo", payload.amount, ccy)["fee_amount"]
     elif payload.method == "paypal":
-        # Retrait PayPal — email requis ; frais plateforme 0,5 % + frais
-        # fournisseur PayPal 2 % + 0,35 (cohérent avec l'affichage app).
+        # Retrait PayPal — email requis ; frais plateforme + fournisseur
+        # configurés dans config/commissions.json (cohérent avec l'affichage app).
         if not details.get("email") or "@" not in str(details["email"]):
             raise HTTPException(status_code=400, detail="Email PayPal requis")
-        fee_eur = payload.amount * 0.005 + payload.amount * 0.02 + 0.35
-        fee = await fx.convert(round(fee_eur, 2), "EUR", ccy)
+        q = commissions.compute_fee("withdraw_paypal", payload.amount, ccy)
+        fee = await fx.convert(round(q["fee_amount"] + q["provider_fee_estimate_eur"], 2), "EUR", ccy)
     else:
         if not details.get("iban") or not details.get("holder"):
             raise HTTPException(status_code=400, detail="IBAN et titulaire requis")
-        fee = 1.0  # 1 EUR flat SEPA fee
+        fee = commissions.compute_fee("withdraw_bank", payload.amount, ccy)["fee_amount"]
         fee = await fx.convert(fee, "EUR", ccy)
     total = round(payload.amount + fee, 2)
     # Atomic debit — fail if balance insufficient

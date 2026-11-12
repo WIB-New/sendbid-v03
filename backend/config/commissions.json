@@ -1,0 +1,35 @@
+{
+  "_comment": "Moteur de commissions — L5 refonte (Avenant §7, §10). Toutes les valeurs sont modifiables sans toucher au code. shares = répartition du frais encaissé entre les niveaux du réseau (la somme ne doit jamais dépasser 1.0 ; le reliquat revient à la plateforme). benchmark = repères marché documentés, non contractuels.",
+  "benchmarks": {
+    "world_bank_avg_remittance_pct": 6.36,
+    "digital_avg_pct": 4.59,
+    "target_total_cost_pct": [3.0, 4.0],
+    "note": "Sources : Banque mondiale RPW — chiffres indicatifs à revérifier périodiquement"
+  },
+  "defaults": {
+    "transfer": {
+      "suggested_fee_pct": 2.0,
+      "min_fee_pct": 0.5,
+      "max_fee_pct": 15.0,
+      "fx_margin_pct": 0.0,
+      "shares": { "agent": 0.80, "company": 0.20 }
+    },
+    "withdraw_momo":   { "fee_pct": 1.0, "min_fee": 0.5,  "shares": { "company": 1.0 } },
+    "withdraw_paypal": { "fee_pct": 0.5, "provider_fee_pct": 2.0, "provider_fee_fixed_eur": 0.35, "shares": { "company": 1.0 } },
+    "withdraw_bank":   { "fee_flat_eur": 1.0, "shares": { "company": 1.0 } },
+    "recharge_card":   { "fee_pct": 0.0, "provider_fee_pct": 1.5, "provider_fee_fixed_eur": 0.25, "shares": { "company": 1.0 } },
+    "recharge_momo":   { "fee_pct": 0.0, "shares": { "company": 1.0 } }
+  },
+  "country_overrides": {
+    "_example_SN": {
+      "transfer": { "suggested_fee_pct": 2.5 }
+    }
+  },
+  "network_levels": ["agent", "guichet", "agence", "holding", "partenaire"],
+  "rules": {
+    "sum_shares_max": 1.0,
+    "rounding": "HALF_UP",
+    "fee_floor_eur": 0.0,
+    "fx_margin_note": "fx_margin_pct s'ajoute au taux FXP côté réception — 0 par défaut (le client voit le taux réel)"
+  }
+}
