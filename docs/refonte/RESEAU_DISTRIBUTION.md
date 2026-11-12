@@ -62,18 +62,27 @@ flowchart TD
 | 5 | **Agent mobile** | Missions terrain, remises, encaissements | Envers son parent (agence, commerce ou partenaire) — **parent obligatoire** |
 | — | **Client / Bénéficiaire** | Utilisation du service, exactitude de ses données | Envers les CGU |
 
-## 3. Correspondance avec le code actuel
+## 3. Correspondance avec le code actuel — collision résolue
+
+**Constat d'audit (L2)** : la collision `super_agent` redoutée n'existe plus dans
+le code actuel. `routers/agent/agency.py` implémente déjà la sémantique de
+l'Avenant : `agent_type: super_agent` = **Super Agence / holding** qui crée et
+supervise ses agences physiques (`POST /agent/agencies`), chacune avec son
+wallet central (`agency_wallets`) et ses guichets (`parent_agent_id`).
 
 | Avenant | Rôle code actuel | Écart / action (L2) |
 |---|---|---|
 | Partenaire | `partner_admin` + `partner_zones[]` | ✅ aligné |
-| **Super agent (holding)** | — | ❌ **à créer** (collection `holdings`, `holding_id` sur agences) |
-| Agence / Resp. d'agence | `super_agent` (= agence) + `agent_admin` (manager) | ⚠️ collision de nom : `super_agent` actuel = agence |
-| Guichet / Guichetier | sous-compte `parent_agent_id` | ✅ aligné (affectation datée à formaliser) |
-| Agent commerce | — | ❌ **à créer** (`agent_type: commerce`) |
-| Agent mobile | `agent` + `agent_type: own\|independent` | 🟡 rendre `parent_id` obligatoire |
+| **Super agent (holding)** | `agent_type: super_agent` | ✅ **déjà implémenté** — crée ses `agency` (agency.py §390-427) |
+| Agence / Resp. d'agence | `agent_type: agency` (`parent_agent_id` → holding) | ✅ déjà implémenté + `agent_admin` (manager) |
+| Guichet / Guichetier | `agent_type: guichet` + `controller` (`parent_agent_id` → agence) | ✅ aligné |
+| Agent commerce | `agent_type: commerce` | ✅ **ajouté en L2** — `POST/GET /agent/commerces`, caisse propre, scan QR client |
+| Agent mobile | `agent` + `agent_type: own` (`parent_agent_id` optionnel à l'inscription) | ✅ champ existant — obligation métier à confirmer (HYPOTHESES H7) |
 | Client | utilisateur par défaut | ✅ |
-| Interne | `admin`, `super_admin` (+ panels) | 🟡 Conformité/Finance/SAV/Manager à distinguer |
+| Interne | `admin`, `super_admin` (+ panels) | 🟡 Conformité/Finance/SAV/Manager à distinguer (L6) |
+
+**Pas de migration de données nécessaire** : la nomenclature existante est
+conservée telle quelle, la sémantique étant déjà celle attendue.
 
 ## 4. Flux d'argent à travers le réseau
 
