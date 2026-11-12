@@ -59,6 +59,10 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="User not found")
     user.pop("password_hash", None)
     user.pop("pin_hash", None)
+    # L1 refonte : univers + scope résolus côté serveur (cf. core/permissions.py)
+    from core.permissions import user_universe, user_scope
+    user["universe"] = user_universe(user)
+    user["scope"] = user_scope(user)
     if sid:
         user["current_session_id"] = sid
         # last_seen en tâche de fond — ne ralentit pas la requête

@@ -6,13 +6,14 @@ The monolithic server.py was split into modular packages:
 """
 import asyncio
 import logging
-from fastapi import APIRouter, FastAPI, Request, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Request, HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from core.config import ALLOWED_ORIGINS, IS_PROD
 from core.csrf_middleware import CSRFMiddleware
 from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
+from core.permissions import require_universe
 from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo
 from seed import seed_demo_data
 
@@ -58,7 +59,7 @@ api.include_router(corridors.router)
 api.include_router(agent.router)
 api.include_router(sessions.router)
 api.include_router(kyc_corporate.router)
-api.include_router(agent_float.router)
+api.include_router(agent_float.router, dependencies=[Depends(require_universe("paybid", "interne"))])
 api.include_router(admin.router)
 api.include_router(admin_ops.router)
 api.include_router(admin_ops.super_router)
