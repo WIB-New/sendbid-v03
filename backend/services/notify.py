@@ -61,7 +61,8 @@ async def send_sms(to: str, body: str) -> bool:
     """Send SMS via Twilio. Returns True on success / skip, False on error."""
     if _is_test_phone(to):
         logger.info(f"[notify] SMS SKIPPED (test number) to={to}: {body[:60]}")
-        return True
+        # En prod un skip n'est PAS un succès : l'appelant doit savoir que rien n'est parti
+        return not IS_PROD
     if not _twilio or not TWILIO_FROM:
         logger.warning("[notify] Twilio not configured — SMS not sent")
         return False
@@ -85,7 +86,8 @@ async def send_email(to: str, subject: str, html: str, plain: Optional[str] = No
     """Send email via SendGrid. Returns True on success / skip, False on error."""
     if _is_test_email(to):
         logger.info(f"[notify] EMAIL SKIPPED (test domain) to={to}: {subject}")
-        return True
+        # En prod un skip n'est PAS un succès : l'appelant doit savoir que rien n'est parti
+        return not IS_PROD
     if _sg:
         try:
             message = Mail(
