@@ -97,10 +97,13 @@ export default function Profile() {
     // Ordre critique : vider le store AVANT de naviguer — sinon la garde
     // _layout lance sa propre redirection pendant que le replace démonte
     // l'écran profil → crash natif Android (fermeture brutale de l'app).
+    // Vider le store/system AVANT de naviguer — sinon la session persistée
+    // (AsyncStorage) est restaurée au rechargement et la garde _layout
+    // renvoie l'utilisateur connecté → boucle de déconnexion.
+    try { await logout(); } catch (e) { console.warn("logout err", e); }
     if (Platform.OS === "web" && typeof window !== "undefined") {
       try { window.location.replace("/welcome"); } catch { router.replace("/welcome"); }
     } else {
-      try { await logout(); } catch (e) { console.warn("logout err", e); }
       router.replace("/welcome");
     }
     setBusy(false);

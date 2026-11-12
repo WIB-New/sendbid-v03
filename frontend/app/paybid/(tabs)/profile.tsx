@@ -111,6 +111,14 @@ export default function PaybidProfile() {
   const onLogout = async () => {
     if (busy) return;
     setBusy(true);
+    // Vider la session AVANT de naviguer — sur web, un simple location.replace
+    // recharge la page et hydrate() restaure le token persisté → la garde
+    // _layout renvoie l'agent connecté → boucle de déconnexion.
+    try {
+      await logoutStore();
+    } catch (e) {
+      console.warn("logout err", e);
+    }
     if (Platform.OS === "web" && typeof window !== "undefined") {
       try {
         window.location.replace("/paybid/login");
@@ -118,14 +126,6 @@ export default function PaybidProfile() {
         router.replace("/paybid/login" as any);
       }
     } else {
-      // Ordre critique : vider le store AVANT de naviguer. Naviguer d'abord
-      // lançait un replace + la garde _layout refaisait sa propre redirection
-      // pendant le démontage de l'écran → crash natif sur Android.
-      try {
-        await logoutStore();
-      } catch (e) {
-        console.warn("logout err", e);
-      }
       router.replace("/paybid/login" as any);
     }
     setBusy(false);
