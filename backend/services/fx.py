@@ -35,6 +35,9 @@ _FXP_TTL_S = 60  # 60 s — taux quasi temps réel sans spammer le microservice
 _FXP_DOWN_UNTIL = 0.0  # circuit breaker : timestamp avant lequel on skip FXP
 _FXP_BREAKER_S = 60  # 60 s de coupure après un échec — évite les timeouts en chaîne
 
+if FXP_API_URL and not FXP_API_KEY:
+    logger.warning("[fx] FXP_API_KEY absente — le microservice rejettera les requêtes (401)")
+
 
 def _validated_rate(data: dict, field: str) -> float:
     if not isinstance(data, dict) or data.get("success") is not True:
@@ -85,14 +88,22 @@ async def _fxp_rate(from_currency: str, to_currency: str) -> Optional[float]:
                 headers=headers,
             )
         if resp.status_code != 200:
-            logger.warning("[fx] FXP %s->%s HTTP %s", src, dst, resp.status_code)
+            if resp.status_code in (401, 403):
+                logger.warning(
+                    "[fx] FXP auth refusée %s->%s HTTP %s — vérifier FXP_API_KEY (configurée: %s)",
+                    src, dst, resp.status_code, bool(FXP_API_KEY),
+                )
+            else:
+                logger.warning("[fx] FXP %s->%s HTTP %s", src, dst, resp.status_code)
             return None
         data = resp.json()
         out = _validated_rate(data, "conversion")
         _FXP_CACHE[key] = (now, out)
         return out
     except Exception as e:
-        logger.warning("[fx] FXP unreachable %s->%s: %s", src, dst, e)
+        # str(e) est vide sur les timeouts httpx — on loggue le type pour
+        # distinguer ReadTimeout / ConnectError / DNS en prod.
+        logger.warning("[fx] FXP unreachable %s->%s: %s", src, dst, f"{type(e).__name__}: {e}")
         _FXP_DOWN_UNTIL = now + _FXP_BREAKER_S
         return None
 
@@ -138,7 +149,7 @@ async def _fxp_rate_eur(currency: str) -> Optional[float]:
         # Devise absente du bulk — secours sur la paire directe
         return await _fxp_rate("EUR", ccy)
     except Exception as e:
-        logger.warning("[fx] FXP bulk EUR failed for %s: %s", ccy, e)
+        logger.warning("[fx] FXP bulk EUR failed for %s: %s", ccy, f"{type(e).__name__}: {e}")
         return await _fxp_rate("EUR", ccy)
 
 
