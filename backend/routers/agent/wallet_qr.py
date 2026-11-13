@@ -429,17 +429,32 @@ async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_
     if amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     currency = agent.get("float_currency") or agent.get("currency") or "XOF"
-    # Wallet central agence : on refuse le QR s'il ne peut pas couvrir le dépôt
-    from routers.agency_wallet import agency_root_id, get_or_create_central
-    central = await get_or_create_central(agency_root_id(agent), currency)
-    if float(central.get("balance") or 0) < amount:
-        raise HTTPException(status_code=400,
-            detail=f"Wallet central agence insuffisant ({central.get('balance', 0):.0f} {currency}) — demandez une réapprovisionnement au responsable.")
+    from routers.agency_wallet import agency_root_id, central_reserve, central_release
+    root_id = agency_root_id(agent)
+    # Balayage : libère les réservations des opérations expirées de cette agence
+    # (au cas où l'agent n'aurait jamais pollué le statut).
+    async for stale in db.cashin_intents.find(
+        {"status": {"$in": ["PENDING", "VALIDATED"]}, "reserved": True,
+         "expires_at": {"$lt": iso(now_utc())}}, {"_id": 0}):
+        await db.cashin_intents.update_one({"id": stale["id"]},
+            {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc()), "reserved": False}})
+        await central_release(root_id, stale["currency"], float(stale["amount"]),
+            "Libération réservation (QR expiré)", ref_id=stale["id"])
+        if stale.get("client_id"):
+            await create_notification(stale["client_id"], "Dépôt annulé",
+                "L'opération de dépôt a expiré.", "wallet")
+    # Réservation atomique — impossible de générer 2 QR couvrant les mêmes fonds
     intent_id = gen_id()
+    ok_r, avail = await central_reserve(root_id, currency, amount,
+        f"Réservation dépôt client (QR)", actor_agent_id=agent["id"], ref_id=intent_id)
+    if not ok_r:
+        raise HTTPException(status_code=400,
+            detail=f"Wallet central agence insuffisant ({avail:.0f} {currency} disponibles) — demandez un réapprovisionnement au responsable.")
     exp = iso(now_utc() + timedelta(minutes=5))
     await db.cashin_intents.insert_one({
         "id": intent_id, "agent_id": agent["id"], "amount": amount,
         "currency": currency, "status": "PENDING", "client_id": None,
+        "reserved": True,
         "created_at": iso(now_utc()), "expires_at": exp,
     })
     token = sign_qr_payload({
@@ -461,6 +476,10 @@ async def cashin_status(intent_id: str, user: dict = Depends(get_current_user)):
     exp = it.get("expires_at")
     if exp and exp < iso(now_utc()) and it.get("status") in {"PENDING", "VALIDATED"}:
         await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
+        if it.get("reserved"):
+            from routers.agency_wallet import agency_root_id, central_release
+            await central_release(agency_root_id(agent), it["currency"], float(it["amount"]),
+                "Libération réservation (QR expiré)", actor_agent_id=agent["id"], ref_id=intent_id)
         if it.get("client_id"):
             await create_notification(it["client_id"], "Dépôt annulé",
                 "L'opération de dépôt a expiré avant finalisation par l'agent.", "wallet")
@@ -477,6 +496,10 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     cur = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
     if cur and cur.get("expires_at") and cur["expires_at"] < iso(now_utc()):
         await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
+        if cur.get("reserved"):
+            from routers.agency_wallet import agency_root_id, central_release
+            await central_release(agency_root_id(agent), cur["currency"], float(cur["amount"]),
+                "Libération réservation (expiré avant finalisation)", actor_agent_id=agent["id"], ref_id=intent_id)
         if cur.get("client_id"):
             await create_notification(cur["client_id"], "Dépôt annulé",
                 "L'opération a expiré avant finalisation par l'agent.", "wallet")
@@ -495,9 +518,15 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     if (wallet.get("currency") or currency) != currency:
         from services import fx as _fx
         credit = round(amount * await _fx.cross_rate(currency, wallet.get("currency", "EUR")), 2)
-    from routers.agency_wallet import agency_root_id, central_debit
-    ok_c, bal_c = await central_debit(agency_root_id(agent), currency, amount,
-        f"Dépôt client {it.get('client_name') or client_id}", actor_agent_id=agent["id"], ref_id=intent_id)
+    from routers.agency_wallet import agency_root_id, central_debit, central_consume
+    if it.get("reserved"):
+        # Fonds déjà sortis du solde à l'init — on solde juste la réservation.
+        ok_c, bal_c = await central_consume(agency_root_id(agent), currency, amount,
+            f"Dépôt client {it.get('client_name') or client_id}", actor_agent_id=agent["id"], ref_id=intent_id)
+    else:
+        # Compat : opérations créées avant le mécanisme de réservation.
+        ok_c, bal_c = await central_debit(agency_root_id(agent), currency, amount,
+            f"Dépôt client {it.get('client_name') or client_id}", actor_agent_id=agent["id"], ref_id=intent_id)
     if not ok_c:
         raise HTTPException(status_code=400,
             detail=f"Wallet central agence insuffisant ({bal_c:.0f} {currency}) — réapprovisionnement requis.")
@@ -537,6 +566,10 @@ async def cashin_cancel(intent_id: str, user: dict = Depends(get_current_user)):
     )
     if not it:
         raise HTTPException(status_code=409, detail="Opération introuvable ou déjà clôturée.")
+    if it.get("reserved"):
+        from routers.agency_wallet import agency_root_id, central_release
+        await central_release(agency_root_id(agent), it["currency"], float(it["amount"]),
+            "Libération réservation (annulation agent)", actor_agent_id=agent["id"], ref_id=intent_id)
     if it.get("client_id"):
         await create_notification(it["client_id"], "Dépôt annulé",
             "L'agent a annulé l'opération de dépôt.", "wallet")

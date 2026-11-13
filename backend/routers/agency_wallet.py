@@ -65,6 +65,65 @@ async def central_debit(root_id: str, currency: str, amount: float,
     return True, bal
 
 
+async def central_reserve(root_id: str, currency: str, amount: float,
+                          reason: str, actor_agent_id: Optional[str] = None,
+                          ref_id: Optional[str] = None) -> tuple[bool, float]:
+    """Réservation atomique : déplace `amount` du solde vers `reserved`.
+    Deux opérations simultanées ne peuvent plus passer le check solde pour
+    les mêmes fonds — supprime la course init→finalize du dépôt espèces."""
+    upd = await db.agency_wallets.find_one_and_update(
+        {"agency_id": root_id, "currency": currency, "balance": {"$gte": amount}},
+        {"$inc": {"balance": -amount, "reserved": amount}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
+    )
+    if not upd:
+        cur = await get_or_create_central(root_id, currency)
+        return False, float(cur.get("balance") or 0)
+    bal = float(upd.get("balance") or 0)
+    await _log(root_id, "reserve", -amount, currency, reason, bal, actor_agent_id, ref_id)
+    return True, bal
+
+
+async def central_release(root_id: str, currency: str, amount: float,
+                          reason: str, actor_agent_id: Optional[str] = None,
+                          ref_id: Optional[str] = None) -> float:
+    """Libère une réservation : rend les fonds au solde (annulation/expiration)."""
+    upd = await db.agency_wallets.find_one_and_update(
+        {"agency_id": root_id, "currency": currency, "reserved": {"$gte": amount}},
+        {"$inc": {"reserved": -amount, "balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
+    )
+    if not upd:
+        # Réservation absente (données d'avant le hold) — recrédite le solde
+        # pour ne jamais perdre les fonds.
+        upd = await db.agency_wallets.find_one_and_update(
+            {"agency_id": root_id, "currency": currency},
+            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+    bal = float((upd or {}).get("balance") or 0)
+    await _log(root_id, "release", amount, currency, reason, bal, actor_agent_id, ref_id)
+    return bal
+
+
+async def central_consume(root_id: str, currency: str, amount: float,
+                          reason: str, actor_agent_id: Optional[str] = None,
+                          ref_id: Optional[str] = None) -> tuple[bool, float]:
+    """Consomme une réservation à la finalisation — les fonds ont déjà quitté
+    le solde au moment du hold, on solde juste la partie `reserved`."""
+    upd = await db.agency_wallets.find_one_and_update(
+        {"agency_id": root_id, "currency": currency, "reserved": {"$gte": amount}},
+        {"$inc": {"reserved": -amount}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
+    )
+    if not upd:
+        cur = await get_or_create_central(root_id, currency)
+        return False, float(cur.get("balance") or 0)
+    bal = float(upd.get("balance") or 0)
+    await _log(root_id, "consume", -amount, currency, reason, bal, actor_agent_id, ref_id)
+    return True, bal
+
+
 async def central_credit(root_id: str, currency: str, amount: float,
                          reason: str, actor_agent_id: Optional[str] = None,
                          ref_id: Optional[str] = None) -> float:

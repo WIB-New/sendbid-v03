@@ -56,18 +56,47 @@ async def compliance_dashboard(request: Request):
     registry = await _countries.list_countries()
     blocked = [c for c in registry if c.get("status") == "blocked"]
     study = [c for c in registry if c.get("status") == "study"]
+    aml_open = await db.compliance_alerts.count_documents({"status": "open"})
     ctx.update(
         section_title="Conformité — vue d'ensemble",
         kpis=[
             {"label": "Dossiers KYC en attente", "value": kyc_pending, "sub": "clients SENDBID"},
             {"label": "Dossiers KYB en attente", "value": kyb_pending, "sub": "agents PAYBID"},
+            {"label": "Alertes AML ouvertes", "value": aml_open, "sub": "dépôts espèces suspects"},
             {"label": "Actions auditées (24 h)", "value": audits_24h, "sub": "journal append-only"},
             {"label": "Pays bloqués / en étude", "value": f"{len(blocked)} / {len(study)}", "sub": "registre L4"},
         ],
         alerts=[
+            {"level": "err", "text": f"{aml_open} alerte(s) AML ouverte(s) — dépôts espèces ≥ 1 000 € ou cumul ≥ 3 000 €/jour à examiner dans « Alertes AML »."} if aml_open else None,
             {"level": "warn", "text": f"{len(blocked)} pays bloqués : " + ", ".join(c["code"] for c in blocked) + " — avis juridique requis avant toute activation."} if blocked else None,
             {"level": "info", "text": f"{len(study)} pays en étude : " + ", ".join(c["code"] for c in study)} if study else None,
         ],
+    )
+    return templates.TemplateResponse("panels/internal.html", ctx)
+
+
+@router.get("/web/compliance/alerts", response_class=HTMLResponse)
+async def compliance_alerts(request: Request):
+    user, ctx = await _ctx(request, "compliance", "alerts")
+    if not user:
+        return _login_page(request, "compliance")
+    status = request.query_params.get("status", "open")
+    query = {} if status == "all" else {"status": status}
+    docs, pager = await _paginate(db.compliance_alerts, query, request,
+        {"_id": 0}, sort_field="created_at")
+    ctx.update(
+        section_title="Alertes AML — dépôts espèces",
+        columns=["Date", "Client", "Montant", "Équiv. EUR", "Cumul jour", "Motif", "Statut"],
+        rows=[[
+            str(d.get("created_at") or "")[:16],
+            f"{d.get('client_name') or '—'} ({d.get('client_profile_id') or '—'})",
+            f"{d.get('amount', 0):,.0f} {d.get('currency') or ''}".replace(",", " "),
+            f"{d.get('amount_eur', 0):,.0f} €".replace(",", " "),
+            f"{d.get('day_total_eur', 0):,.0f} €".replace(",", " "),
+            d.get("reason") or "—",
+            {"pill": d.get("status") or "open"},
+        ] for d in docs],
+        pager=pager, empty_text="Aucune alerte AML.",
     )
     return templates.TemplateResponse("panels/internal.html", ctx)
 

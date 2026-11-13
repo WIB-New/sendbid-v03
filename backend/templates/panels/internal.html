@@ -7,6 +7,7 @@
   {% if role == 'compliance' %}
     <a href="{{ url_prefix }}/compliance/kyc" class="{% if section == 'kyc' %}active{% endif %}"><i data-lucide="id-card" class="nav-icon"></i>File KYC</a>
     <a href="{{ url_prefix }}/compliance/kyb" class="{% if section == 'kyb' %}active{% endif %}"><i data-lucide="user-check" class="nav-icon"></i>File KYB agents</a>
+    <a href="{{ url_prefix }}/compliance/alerts" class="{% if section == 'alerts' %}active{% endif %}"><i data-lucide="siren" class="nav-icon"></i>Alertes AML</a>
     <a href="{{ url_prefix }}/compliance/countries" class="{% if section == 'countries' %}active{% endif %}"><i data-lucide="globe" class="nav-icon"></i>Registre pays</a>
     <a href="{{ url_prefix }}/compliance/audit" class="{% if section == 'audit' %}active{% endif %}"><i data-lucide="scroll-text" class="nav-icon"></i>Journal d'audit</a>
   {% elif role == 'finance' %}
