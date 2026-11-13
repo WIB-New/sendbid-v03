@@ -391,7 +391,7 @@ async def seed_demo_data():
         boss_id = gen_id()
         await db.users.insert_one({
             "id": boss_id, "profile_id": "SB900001", "email": "test.boss@sendbid.app",
-            "phone": "+33699887766", "full_name": "Test Boss",
+            "phone": "+33699887767", "full_name": "Test Boss",
             "password_hash": hash_password("Test@2026"),
             "pin_hash": hash_password("112233"),
             "pin_attempts": 0, "pin_locked_until": None,
