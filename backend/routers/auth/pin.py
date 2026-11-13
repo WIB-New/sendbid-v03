@@ -28,6 +28,13 @@ async def create_pin(payload: CreatePinIn, user: dict = Depends(get_current_user
         raise HTTPException(status_code=400, detail="Le PIN doit contenir 6 chiffres")
     if is_weak_pin(payload.pin):
         raise HTTPException(status_code=400, detail="PIN trop faible (séquentiels, répétés ou communs interdits)")
+    # Anti-écrasement : si un PIN existe déjà, le changement exige l'ancien
+    # PIN via /change-pin — sinon une session volée pourrait réinitialiser
+    # le code et signer les transactions à la place du titulaire.
+    rec = await db.users.find_one({"id": user["id"]}, {"_id": 0, "pin_hash": 1})
+    if (rec or {}).get("pin_hash"):
+        raise HTTPException(status_code=409,
+            detail="Un code PIN est déjà défini — utilisez « Modifier le code PIN » (l'ancien PIN sera demandé).")
     await db.users.update_one(
         {"id": user["id"]},
         {"$set": {"pin_hash": hash_password(payload.pin), "pin_attempts": 0, "pin_locked_until": None}},
