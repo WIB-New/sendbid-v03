@@ -36,6 +36,8 @@ PANEL_ROOTS = {
     "sendbid", "paybid",
     "features", "pricing", "about", "faq", "download",
     "superagent", "agent",
+    # L6 — console interne
+    "compliance", "finance", "sav", "manager", "guichetier",
 }
 
 # Mapping when the bare segment needs to be renamed before prefixing

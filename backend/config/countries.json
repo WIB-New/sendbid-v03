@@ -1,0 +1,41 @@
+{
+  "_comment": "Registre pays — L4 refonte (Avenant §9). status: active | study | blocked. Pays absents du registre : comportement hérité (corridor.active) + review_required. RU/CN : bloqués jusqu'à avis juridique écrit (champ legal_review). kyc_tiers = plafonds EUR par palier (Avenant §8).",
+  "defaults": {
+    "kyc_tiers": { "0": 150, "1": 2200, "2": 43000 },
+    "retention_years": 5,
+    "status_for_unknown": "legacy_review"
+  },
+  "countries": [
+    { "code": "FR", "name": "France", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "DE", "name": "Allemagne", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "BE", "name": "Belgique", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "ES", "name": "Espagne", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "IT", "name": "Italie", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "PT", "name": "Portugal", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "NL", "name": "Pays-Bas", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "IE", "name": "Irlande", "currency": "EUR", "status": "active", "wave": 1, "license": "UE_passeport_DSP2", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "GB", "name": "Royaume-Uni", "currency": "GBP", "status": "active", "wave": 1, "license": "FCA_PSR2017_EMR2011", "sanctions_lists": ["OFSI", "UN"], "retention_years": 5 },
+    { "code": "SN", "name": "Sénégal", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "CI", "name": "Côte d'Ivoire", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "ML", "name": "Mali", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "BF", "name": "Burkina Faso", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "BJ", "name": "Bénin", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "TG", "name": "Togo", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "NE", "name": "Niger", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "GW", "name": "Guinée-Bissau", "currency": "XOF", "status": "active", "wave": 1, "license": "UEMOA_BCEAO", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "CM", "name": "Cameroun", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "GA", "name": "Gabon", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "CG", "name": "Congo", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "TD", "name": "Tchad", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "CF", "name": "Centrafrique", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "GQ", "name": "Guinée équatoriale", "currency": "XAF", "status": "active", "wave": 1, "license": "CEMAC_BEAC", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "NG", "name": "Nigeria", "currency": "NGN", "status": "active", "wave": 2, "license": "CBN_partenaire", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "GH", "name": "Ghana", "currency": "GHS", "status": "active", "wave": 2, "license": "BoG_partenaire", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "ZA", "name": "Afrique du Sud", "currency": "ZAR", "status": "active", "wave": 2, "license": "SARB_partenaire", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "CA", "name": "Canada", "currency": "CAD", "status": "active", "wave": 2, "license": "FINTRAC_RPM", "sanctions_lists": ["UE", "UN", "OFSI"], "retention_years": 5 },
+    { "code": "AE", "name": "Émirats arabes unis", "currency": "AED", "status": "active", "wave": 2, "license": "CBUAE_partenaire", "sanctions_lists": ["UE", "UN"], "retention_years": 5 },
+    { "code": "US", "name": "États-Unis", "currency": "USD", "status": "study", "wave": 3, "license": "licences_etat_partenaire", "sanctions_lists": ["OFAC", "UN"], "retention_years": 5, "special_taxes": [{ "name": "federal_remittance_excise", "pct": 1.0, "applies_to": "cash_funded_only", "status": "to_verify" }] },
+    { "code": "RU", "name": "Russie", "currency": "RUB", "status": "blocked", "wave": null, "license": null, "sanctions_lists": ["UE", "OFSI", "OFAC"], "retention_years": 0, "legal_review": "Aucune activation sans avis écrit d'un cabinet spécialisé en sanctions (UE/UK/US)" },
+    { "code": "CN", "name": "Chine", "currency": "CNY", "status": "blocked", "wave": null, "license": null, "sanctions_lists": ["UE", "UN"], "retention_years": 0, "legal_review": "Licence PBoC très restrictive — voie partenaire uniquement, après avis juridique" }
+  ]
+}

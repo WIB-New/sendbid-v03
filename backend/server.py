@@ -6,14 +6,15 @@ The monolithic server.py was split into modular packages:
 """
 import asyncio
 import logging
-from fastapi import APIRouter, FastAPI, Request, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Request, HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from core.config import ALLOWED_ORIGINS, IS_PROD
 from core.csrf_middleware import CSRFMiddleware
 from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
-from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo
+from core.permissions import require_universe
+from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo, commissions as commissions_router, interface_contract as interface_router
 from seed import seed_demo_data
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -58,7 +59,7 @@ api.include_router(corridors.router)
 api.include_router(agent.router)
 api.include_router(sessions.router)
 api.include_router(kyc_corporate.router)
-api.include_router(agent_float.router)
+api.include_router(agent_float.router, dependencies=[Depends(require_universe("paybid", "interne"))])
 api.include_router(admin.router)
 api.include_router(admin_ops.router)
 api.include_router(admin_ops.super_router)
@@ -67,6 +68,8 @@ api.include_router(contacts.router)
 api.include_router(paypal.router)
 api.include_router(web_panels.router)
 api.include_router(calls.router)  # Panels web HTML — sous /api/web/* pour passer par l'ingress Kubernetes
+api.include_router(commissions_router.router)  # L5 — cotation frais pilotée par config
+api.include_router(interface_router.router)  # L3 — contrat d'interface QR versionné
 
 
 # Stripe webhook (mounted at /api/webhook/stripe per playbook conventions)

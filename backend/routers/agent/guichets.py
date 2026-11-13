@@ -106,8 +106,9 @@ async def _create_agent_user(
         "total_transfers": 0, "total_earnings_eur": 0.0,
         "created_at": iso(now_utc()),
     })
-    # Chaque guichet a SA caisse (vide au départ — le responsable l'alimente)
-    if agent_type == "guichet":
+    # Chaque guichet et chaque commerce a SA caisse (vide au départ —
+    # le responsable l'alimente)
+    if agent_type in ("guichet", "commerce"):
         await db.agent_floats.insert_one({
             "id": gen_id(), "agent_id": agent_id,
             "currency": parent.get("float_currency", "XOF"),
@@ -187,6 +188,46 @@ async def create_guichet(payload: GuichetCreateIn, user: Dict[str, Any] = Depend
         agent_type="guichet", guichet_label=payload.label.strip(),
     )
     return {"ok": True, **ids, "label": payload.label.strip()}
+
+
+# ────────────────────────────────────────────────────────────────────
+# Agents commerce (L2 refonte) — commerçants rattachés à l'agence.
+# Un commerce encaisse/décaisse comme un guichet (caisse propre + scan QR
+# client via le flux wallet-qr existant) mais c'est un partenaire externe,
+# pas un guichet interne de l'agence.
+# ────────────────────────────────────────────────────────────────────
+@router.post("/commerces", status_code=201)
+async def create_commerce(payload: GuichetCreateIn, user: Dict[str, Any] = Depends(get_current_user)):
+    agent = await _get_agent(user)
+    if agent.get("agent_type") not in {"super_agent", "agency"}:
+        raise HTTPException(status_code=403, detail="Seul le responsable de l'agence crée des agents commerce")
+    ids = await _create_agent_user(
+        email=payload.email, phone=payload.phone, password=payload.password,
+        full_name=payload.full_name, parent=agent,
+        agent_type="commerce", guichet_label=payload.label.strip(),
+    )
+    return {"ok": True, **ids, "commerce_name": payload.label.strip()}
+
+
+@router.get("/commerces")
+async def list_commerces(user: Dict[str, Any] = Depends(get_current_user)):
+    """Agents commerce de l'agence — responsable et contrôleur."""
+    agent = await _monitor_agent(user)
+    root_id = _agency_root_id(agent)
+    commerces = await db.agents.find(
+        {"parent_agent_id": root_id, "agent_type": "commerce"}, {"_id": 0}
+    ).sort("created_at", 1).to_list(200)
+    result = []
+    for c in commerces:
+        f = await _guichet_float(c["id"])
+        result.append({
+            "id": c["id"], "commerce_name": c.get("guichet_label") or c.get("full_name"),
+            "full_name": c.get("full_name"), "profile_id": c.get("profile_id"),
+            "available": c.get("available", True), "status": c.get("status"),
+            "balance": f["balance"], "currency": f["currency"],
+            "created_at": c.get("created_at"),
+        })
+    return {"items": result, "count": len(result)}
 
 
 # ────────────────────────────────────────────────────────────────────

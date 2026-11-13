@@ -116,11 +116,14 @@ def _composite_score(a: dict, target_city: str, target_country: str) -> float:
 
 def _commission_breakdown(send_amount: float, fee_pct: float) -> dict:
     """Computes the commission breakdown shown to agents.
-    company keeps 20% of the client's fee; agent gets 80% net.
+    Répartition pilotée par config/commissions.json (défaut : agent 80 %,
+    plateforme 20 %). La somme des parts ne dépasse jamais le frais total.
     client_fee_pct jamais exposé à l'agent — seul le système connaît le
     pourcentage offert par l'expéditeur (cap interne pour les enchères)."""
+    from services import commissions as _comm
     client_fee_amount = round(send_amount * fee_pct / 100, 2)
-    company_share = round(client_fee_amount * 0.20, 2)
+    shares = {e["role"]: e["amount"] for e in _comm.transfer_fee_breakdown(client_fee_amount)}
+    company_share = round(shares.get("company", 0.0), 2)
     agent_net = round(client_fee_amount - company_share, 2)
     return {
         "company_share": company_share,

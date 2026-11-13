@@ -94,3 +94,6 @@ backend/env312/
 
 # APK builds locaux
 *-release.apk
+
+# Artefacts de capture wireframe (tokens de session + screenshots)
+shots/

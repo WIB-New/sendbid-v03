@@ -51,6 +51,20 @@ async def _mark_token_used(token: str, kind: str, user_id: str, agent_id: str):
     })
 
 
+async def _new_session(kind: str, code: str, decoded: dict, agent: dict, summary: dict):
+    """Crée la session du contrat d'interface — échec silencieux : le scan
+    reste utilisable via l'ancien flux si la collection n'est pas disponible."""
+    try:
+        from services import interface_contract as ic
+        return await ic.create_session(
+            kind=kind, qr_token=code,
+            client_id=decoded.get("user_id") or "",
+            agent_id=agent["id"], summary=summary,
+        )
+    except Exception:
+        return None
+
+
 @router.post("/scan/resolve", dependencies=[Depends(rate_limit("agent:scan", 20, 60))])
 async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get_current_user)):
     """Détection automatique du type de code scanné par l'agent.
@@ -122,6 +136,11 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
         float_doc = await _get_or_create_float(agent["id"], float_ccy)
         caisse_balance = float((float_doc or {}).get("balance") or 0)
         caisse_ok = caisse_balance >= cash_amount
+        # L3 : session du contrat d'interface (qr_scanned) — le client confirmera
+        # depuis SENDBID avant que l'agent ne finalise.
+        sess = await _new_session("withdraw", code, decoded, agent,
+                                {"amount": amount, "currency": src_ccy,
+                                 "cash_amount": cash_amount, "cash_currency": float_ccy})
         return {
             "kind": "withdraw",
             "amount": amount,
@@ -132,6 +151,8 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
             "caisse_sufficient": caisse_ok,
             "client_name": (client or {}).get("full_name"),
             "client_profile_id": (client or {}).get("profile_id") or decoded.get("profile_id"),
+            "session_id": (sess or {}).get("id"),
+            "contract_version": (sess or {}).get("contract_version"),
         }
     if qtype == "recharge":
         client = await db.users.find_one({"id": decoded.get("user_id")}, {"_id": 0, "full_name": 1, "profile_id": 1})
@@ -139,6 +160,9 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
             {"user_id": decoded.get("user_id"), "amount": decoded.get("amount"), "status": "PENDING"},
             {"_id": 0},
         )
+        sess = await _new_session("recharge", code, decoded, agent,
+                                  {"amount": decoded.get("amount"),
+                                   "currency": decoded.get("currency", "EUR")})
         return {
             "kind": "recharge",
             "amount": decoded.get("amount"),
@@ -146,6 +170,8 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
             "deposit_id": (deposit or {}).get("id"),
             "client_name": (client or {}).get("full_name"),
             "client_profile_id": (client or {}).get("profile_id") or decoded.get("profile_id"),
+            "session_id": (sess or {}).get("id"),
+            "contract_version": (sess or {}).get("contract_version"),
         }
     if qtype == "transfer_pickup" and decoded.get("transfer_id"):
         t = await db.transfers.find_one({"id": decoded["transfer_id"]}, {"_id": 0})

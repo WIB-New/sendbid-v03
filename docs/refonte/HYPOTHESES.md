@@ -7,7 +7,7 @@ valider par le promoteur.
 
 | Id | Hypothèse | Justification | À valider |
 |---|---|---|---|
-| H-SRC | Les 3 documents transcrits originaux du promoteur ne sont pas disponibles dans le dépôt. La **spec de référence = `source/avenant_n1.md`** (qui contient les versions corrigées D1-xx / D2-xx / D3-xx) + `source/prompt_master.md`. | Seuls l'Avenant n°1 et le Prompt Master ont été transmis. L'Avenant contient déjà les documents clarifiés — la Phase 1 du plan est donc couverte par la source elle-même ; on vérifiera la traçabilité dessus. | Fournir les 3 sources brutes si elles existent |
+| H-SRC | Les 3 documents transcrits originaux du promoteur ne sont pas disponibles dans le dépôt. La **spec de référence = `source/avenant_n1.md`** (qui contient les versions corrigées D1-xx / D2-xx / D3-xx) + `source/prompt_master.md`. | Seuls l'Avenant n°1 et le Prompt Master ont été transmis. L'Avenant contient déjà les documents clarifiés — la Phase 1 du plan est donc couverte par la source elle-même ; la traçabilité est faite dessus. | Fournir les 3 sources brutes si elles existent |
 
 ## Stack (correction d'erreur du prompt)
 
@@ -27,8 +27,8 @@ valider par le promoteur.
 
 ## Hypothèses d'architecture (existant)
 
-| Id | Hypothèse | À vérifier en audit |
+| Id | Hypothèse | À vérifier |
 |---|---|---|
-| H-ARC1 | Le variant `paybid` (appVariant + thème marron) peut devenir l'univers PayBid sans dupliquer le code ; la séparation UI client/agent passe par des gardes de rôle + univers dans le jeton. | Phase 0 |
-| H-ARC2 | Le backend web sert déjà des panels (`/api/web/superadmin`…) — la Console interne s'appuie dessus plutôt qu'un nouveau projet. | Phase 0 |
-| H-ARC3 | `super_agent` existe partiellement dans le modèle actuel ; la hiérarchie Partenaire > SuperAgent > Agence > Guichet > AgentMobile devra être alignée/étendue. | Phase 0 |
+| H-ARC1 | Le variant `paybid` (appVariant + thème marron) peut devenir l'univers PayBid sans dupliquer le code ; la séparation client/agent passe par des gardes de rôle + univers dans le jeton. | Fait (Phase 0) — confirmé : `app/paybid/` + `appVariant` existent. |
+| H-ARC2 | Le backend sert déjà des panels (`/api/web/*`) — la Console interne s'appuie dessus plutôt qu'un nouveau projet. | Fait (Phase 0) — confirmé : `routers/web_panels/` Jinja2. |
+| H-ARC3 | La hiérarchie Partenaire > SuperAgent > Agence > Guichet > AgentMobile doit être alignée : `super_agent` actuel = agence. | **Bloquant** — renommage/migration à décider avant L2. |

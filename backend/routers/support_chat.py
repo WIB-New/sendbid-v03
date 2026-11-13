@@ -76,9 +76,14 @@ async def _get_or_create_ticket(user_id: str) -> dict:
     t = await db.support_tickets.find_one({"user_id": user_id, "status": "open"})
     if t:
         return t
+    # L9 : file séparée selon l'univers — un agent PAYBID (role agent/super_agent)
+    # ne mélange pas ses demandes avec celles des clients SENDBID.
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "role": 1})
+    queue = "agent" if (u or {}).get("role") in ("agent", "super_agent") else "client"
     t = {
         "id": gen_id(),
         "user_id": user_id,
+        "queue": queue,
         "status": "open",
         "created_at": iso(now_utc()),
         "updated_at": iso(now_utc()),
@@ -124,7 +129,9 @@ async def _escalate_if_needed(t: dict) -> dict:
         await db.support_tickets.update_one({"id": t["id"]}, {"$set": {"escalation_level": new_level, "escalated_at": iso(now_utc())}})
         t["escalation_level"] = new_level
         if new_level == 1:
-            admins = await db.users.find({"role": {"$in": ["admin", "super_admin"]}}, {"id": 1}).to_list(50)
+            # L9 : un ticket de la file agent remonte aussi au Manager opérations
+            notify_roles = ["admin", "super_admin"] + (["manager"] if t.get("queue") == "agent" else [])
+            admins = await db.users.find({"role": {"$in": notify_roles}}, {"id": 1}).to_list(50)
             for a in admins:
                 await create_notification(a["id"], "Ticket SAV urgent", f"Le ticket #{t['id'][:8]} attend une réponse depuis plus de 2 minutes.", "warning")
     return t

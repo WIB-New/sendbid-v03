@@ -91,6 +91,10 @@ export default function RootLayout() {
     installCrashHandler(); // capture les erreurs JS non gérées (montre l'erreur au lieu de fermer l'app)
     hydrate();
     initLocale().then(() => setI18nReady(true)).catch(() => setI18nReady(true));
+    // L7 — PWA : service worker (cache assets statiques uniquement, jamais l'API)
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
   }, [hydrate]);
 
   useEffect(() => {
