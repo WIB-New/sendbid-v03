@@ -45,8 +45,10 @@ const OP_BRANDS: Record<string, { color: string; icon: string }> = {
 };
 type Pkg = { id: string; amount: number; label: string };
 
+// Refonte D1-09 : la recharge espèces est retirée de SendBid — « Créditer un
+// compte client » vit dans PayBid. Le client ne fait que scanner le QR généré
+// par l'agent (flux réciproque) via /wallet/cashin-agent.
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
-  { key: "cash", label: "Espèces", icon: "cash-outline", desc: "Présentez le QR Code à un agent pour déposer instantanément de l'argent sur votre compte. Code PIN requis", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
   { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },

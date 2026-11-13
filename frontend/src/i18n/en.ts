@@ -161,7 +161,7 @@ export default {
     rechargeLimitsSub: "Raise your monthly/annual caps (requires KYC Tier 2)",
   },
   transfers: {
-    title: "My transfers",
+    title: "Send",
     recent: "RECENT TRANSFERS",
     new: "New transfer",
     seeMore: "See more",
@@ -324,6 +324,7 @@ export default {
   },
   tabs: {
     home: "Home", wallet: "Wallet", transfers: "Transfers", profile: "Profile",
+    send: "Send", receive: "Receive",
     paybidHome: "Dashboard", paybidTransfers: "Transfers", paybidManagement: "Management", paybidProfile: "Profile",
   },
   agentAssigned: {

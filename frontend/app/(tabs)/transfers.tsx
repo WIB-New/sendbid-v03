@@ -107,9 +107,14 @@ export default function Transfers() {
             <View style={{ flex: 1 }}>
               <TText variant="title" weight="extraBold" color="white">{t("transfers.title")}</TText>
             </View>
-            <TouchableOpacity testID="transfers-menu" onPress={() => setShowMenu(true)} hitSlop={10} style={styles.iconBtn}>
-              <Ionicons name="menu" size={20} color="white" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <TouchableOpacity testID="transfers-home" onPress={() => router.push("/(tabs)" as any)} hitSlop={10} style={styles.iconBtn}>
+                <Ionicons name="home-outline" size={20} color="white" />
+              </TouchableOpacity>
+              <TouchableOpacity testID="transfers-menu" onPress={() => setShowMenu(true)} hitSlop={10} style={styles.iconBtn}>
+                <Ionicons name="menu" size={20} color="white" />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Mini stats row */}

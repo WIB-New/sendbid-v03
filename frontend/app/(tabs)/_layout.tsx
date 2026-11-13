@@ -30,18 +30,21 @@ export default function TabsLayout() {
           tabBarLabelStyle: { fontFamily: fontFamily.semiBold, fontSize: 11 },
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: t("tabs.home"),
-            tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" size={size} color={color} />,
-          }}
-        />
+        {/* Dashboard — landing post-login, retiré de la barre (refonte D3-16 :
+            navigation allégée Envoyer / Recevoir / Wallet / Profil) */}
+        <Tabs.Screen name="index" options={{ href: null }} />
         <Tabs.Screen
           name="transfers"
           options={{
-            title: t("tabs.transfers"),
-            tabBarIcon: ({ color, size }) => <Ionicons name="swap-horizontal-outline" size={size} color={color} />,
+            title: t("tabs.send"),
+            tabBarIcon: ({ color, size }) => <Ionicons name="paper-plane-outline" size={size} color={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="receive"
+          options={{
+            title: t("tabs.receive"),
+            tabBarIcon: ({ color, size }) => <Ionicons name="qr-code-outline" size={size} color={color} />,
           }}
         />
         <Tabs.Screen

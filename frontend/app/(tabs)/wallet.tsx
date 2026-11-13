@@ -104,9 +104,14 @@ export default function WalletTab() {
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TText variant="title" weight="extraBold" color="white">{t("wallet.title")}</TText>
-            <TouchableOpacity testID="wallet-menu-btn" onPress={() => setShowMenu(true)} style={styles.iconBtn}>
-              <Ionicons name="menu" size={22} color="white" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <TouchableOpacity testID="wallet-home" onPress={() => router.push("/(tabs)" as any)} style={styles.iconBtn}>
+                <Ionicons name="home-outline" size={20} color="white" />
+              </TouchableOpacity>
+              <TouchableOpacity testID="wallet-menu-btn" onPress={() => setShowMenu(true)} style={styles.iconBtn}>
+                <Ionicons name="menu" size={22} color="white" />
+              </TouchableOpacity>
+            </View>
           </View>
           <View style={styles.balanceBox}>
             <TText variant="label" color="rgba(255,255,255,0.75)" style={{ letterSpacing: 1 }}>{t("wallet.mainBalance")}</TText>
