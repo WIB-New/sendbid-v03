@@ -60,7 +60,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       try {
         const stored = await AsyncStorage.getItem(STORAGE_KEY);
         if (stored && ["light", "dark", "system"].includes(stored)) {
-          setModeState(stored as ThemeMode);
+          // "system" → forcer light : la palette sombre est partielle et rend
+          // l'app illisible (inputs blancs → texte invisible) quand l'OS est
+          // en mode sombre. Seul un choix explicite "dark" est honoré.
+          setModeState(stored === "system" ? "light" : (stored as ThemeMode));
         } else if (user && (user as any)?.theme) {
           const t = (user as any).theme as ThemeMode;
           setModeState(t === "system" ? "light" : t);
@@ -88,7 +91,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, []);
 
-  const isDark = mode === "dark" || (mode === "system" && systemScheme === "dark");
+  // Le mode "system" n'est pas suivi : palette sombre partielle (cf. commentaire
+  // au-dessus) — seul un choix explicite "dark" dans Préférences active le sombre.
+  const isDark = mode === "dark";
   // v17 — En APK Paybid on retourne les couleurs Paybid pour que tous les écrans
   // partagés (Profil, Sécurité, KYC, Wallet, etc.) basculent en marron sans modif locale.
   const tokens = (IS_PAYBID

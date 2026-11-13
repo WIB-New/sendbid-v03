@@ -152,6 +152,12 @@ export default function Home() {
             </View>
             <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.send")}</TText>
           </TouchableOpacity>
+          <TouchableOpacity testID="home-receive" onPress={() => router.push("/(tabs)/receive" as any)} style={styles.walletQuickBtn}>
+            <View style={[styles.walletQuickIcon, { backgroundColor: "#0EA5E9" }]}>
+              <Ionicons name="qr-code" size={22} color="white" />
+            </View>
+            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("tabs.receive")}</TText>
+          </TouchableOpacity>
         </View>
 
         {/* === Bannière "Transfert reçu" — argent qui m'attend chez un agent === */}
