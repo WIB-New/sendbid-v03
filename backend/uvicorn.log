@@ -1,0 +1,353 @@
+INFO:     Started server process [18672]
+INFO:     Waiting for application startup.
+2026-11-13 13:38:43,917 - sendbid.seed - INFO - [seed] demo wallet reset to 1250.50 EUR + PIN/password restored (client@demo.com)
+2026-11-13 13:38:44,815 - sendbid.seed - INFO - [seed] demo agent PIN/password restored (agent@paybid.app)
+2026-11-13 13:38:44,819 - sendbid.seed - INFO - SENDBID seed complete
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54680 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55913 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64009 - "POST /api/auth/create-pin HTTP/1.1" 409 Conflict
+2026-11-13 13:39:45,605 - sendbid.notify - WARNING - [notify] No email provider configured — email not sent
+2026-11-13 13:39:46,398 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 13:44:48,109 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:58511 - "GET /api/web/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58517 - "GET /api/web/sendbid HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55671 - "GET /api/web/paybid HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55676 - "GET /api/web/admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63616 - "GET /api/web/superadmin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63621 - "GET /api/web/agency HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56544 - "GET /api/web/partner HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56546 - "GET /api/web/agent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61932 - "GET /api/web/agent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60658 - "GET /api/web/superagent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51042 - "GET /api/web/compliance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54185 - "GET /api/web/finance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64569 - "GET /api/web/sav HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64571 - "GET /api/web/manager HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64078 - "GET /api/web/guichetier HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56323 - "GET /api/web/features HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58841 - "GET /api/web/pricing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58845 - "GET /api/web/about HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61902 - "GET /api/web/faq HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61907 - "GET /api/web/download HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61794 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61799 - "GET /api/updates/manifest?app=sendbid HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64701 - "GET /api/web/superagent HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64703 - "GET /api/web/compliance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64708 - "GET /api/web/finance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61471 - "GET /api/web/sav HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61477 - "GET /api/web/manager HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56348 - "GET /api/web/guichetier HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "GET /api/web/agency HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60482 - "GET /api/web/partner HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60484 - "GET /api/web/superagent/agents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53477 - "GET /api/web/superagent/transfers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53482 - "GET /api/web/superagent/earnings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53484 - "GET /api/web/admin/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53907 - "GET /api/web/admin/agents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53911 - "GET /api/web/admin/transfers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53913 - "GET /api/web/admin/reconciliation HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:52179 - "GET /api/web/agency/guichets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52183 - "GET /api/web/sav/tickets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52185 - "GET /api/web/manager/agents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62300 - "GET /api/web/finance/payouts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62304 - "GET /api/web/compliance/kyc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62306 - "GET /api/web/compliance/kyb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49183 - "GET /api/web/compliance/countries HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49187 - "GET /api/web/compliance/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49189 - "GET /api/web/compliance/alerts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65231 - "GET /api/web/manager HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65235 - "POST /api/web/manager/login HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:62050 - "GET /api/web/manager HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62055 - "GET /api/web/sav HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61526 - "POST /api/web/sav/login HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:60471 - "GET /api/web/sav HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60473 - "GET /api/web/finance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60477 - "POST /api/web/finance/login HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:65239 - "GET /api/web/finance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65244 - "GET /api/web/compliance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50591 - "POST /api/web/compliance/login HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:50596 - "GET /api/web/compliance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63655 - "GET /api/web/admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56014 - "POST /api/web/admin/login HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:65218 - "GET /api/web/admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64656 - "GET /api/web/compliance/kyc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60350 - "GET /api/web/compliance/kyb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60355 - "GET /api/web/compliance/countries HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58192 - "GET /api/web/compliance/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58194 - "GET /api/web/compliance/alerts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58200 - "GET /api/web/finance/payouts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64979 - "GET /api/web/finance/commissions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64982 - "GET /api/web/finance/transfers HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64986 - "GET /api/web/sav/tickets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58893 - "GET /api/web/sav/disputes HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58896 - "GET /api/web/sav/agent-queue HTTP/1.1" 404 Not Found
+2026-11-13 13:49:49,267 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 13:54:50,871 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 13:59:53,168 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 14:04:54,776 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 14:09:56,341 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 14:14:57,570 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 15:39:48,778 - sendbid.fx - WARNING - [fx] FXP unreachable EUR->XAF: ConnectError: [Errno 11004] getaddrinfo failed
+2026-11-13 15:44:56,066 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 15:49:58,686 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 15:55:15,642 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:00:17,458 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:05:19,689 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:10:21,255 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:15:22,737 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:20:24,557 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:25:26,585 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:30:30,315 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:35:31,748 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:40:33,437 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:45:35,482 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:50:37,780 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 16:55:39,229 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:02:35,757 - sendbid.fx - WARNING - [fx] FXP unreachable EUR->XAF: ConnectError: [Errno 11001] getaddrinfo failed
+2026-11-13 17:07:38,935 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:12:40,559 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:17:42,543 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:22:44,120 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:27:45,658 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:38:50,444 - sendbid.fx - WARNING - [fx] FXP unreachable EUR->XAF: ConnectTimeout: 
+2026-11-13 17:43:53,148 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:49:03,088 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:54:09,095 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 17:59:10,437 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+2026-11-13 18:04:14,452 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:53675 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53675 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60481 - "OPTIONS /api/auth/verify-pin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60481 - "POST /api/auth/verify-pin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60481 - "OPTIONS /api/wallet HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50260 - "OPTIONS /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60481 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50260 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "OPTIONS /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "OPTIONS /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60481 - "GET /api/wallet HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63696 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50260 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "OPTIONS /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56526 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54300 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58317 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58317 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61860 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61415 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61415 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+2026-11-13 18:09:16,072 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51769 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52898 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52622 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52898 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59997 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59997 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59997 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52954 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62921 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62416 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52149 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51835 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60098 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54641 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52716 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63826 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63826 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63826 - "PUT /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63826 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63826 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54000 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60759 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51716 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57077 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55794 - "OPTIONS /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55794 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54836 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "OPTIONS /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61498 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "OPTIONS /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61267 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52337 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52337 - "GET /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59536 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59536 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60712 - "GET /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55192 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55192 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55192 - "OPTIONS /api/wallet/payment-requests?dir=out HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55192 - "GET /api/wallet/payment-requests?dir=out HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55192 - "GET /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59653 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59653 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59653 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59653 - "GET /api/transfers?page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59653 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62002 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62002 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62002 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58833 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62574 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62002 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62002 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59229 - "POST /api/auth/verify-pin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59229 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52454 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52454 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65151 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52869 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52869 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52784 - "GET /api/notifications HTTP/1.1" 200 OK
+2026-11-13 18:14:17,802 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:53433 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56906 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62309 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49622 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49622 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63399 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59222 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59222 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59521 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50525 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50525 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49353 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58841 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58841 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58841 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61948 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61948 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61948 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61306 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49959 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54754 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59673 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59673 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60422 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53726 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53726 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61362 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61344 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56191 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55464 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55464 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55464 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59057 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55778 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58201 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53762 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52757 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53036 - "OPTIONS /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53036 - "GET /api/notifications HTTP/1.1" 200 OK
+2026-11-13 18:19:22,156 - httpx - INFO - HTTP Request: GET https://api-forexplatform.sendbid.app/api/v1/rates/EUR/XAF/ "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:64501 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55221 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56915 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56915 - "OPTIONS /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55221 - "OPTIONS /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56915 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55221 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "OPTIONS /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58073 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64815 - "OPTIONS /api/auth/verify-pin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "POST /api/auth/verify-pin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58043 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53107 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51206 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55611 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/wallet/transactions?limit=50&page=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51407 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/wallet/payment-requests?dir=in HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61931 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "OPTIONS /api/payment-methods HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/payment-methods HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61931 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "OPTIONS /api/payments/availability HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "OPTIONS /api/payments/packages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59642 - "OPTIONS /api/momo/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59642 - "GET /api/momo/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61931 - "GET /api/payment-methods HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/payments/packages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/payments/availability HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52175 - "GET /api/payments/packages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/payments/availability HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52624 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64661 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49191 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62109 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61760 - "OPTIONS /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61760 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61760 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53822 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53933 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53933 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58660 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50111 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50111 - "GET /api/transfers?limit=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55037 - "GET /api/wallet/transactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50131 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50111 - "GET /api/transfers/for-me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50111 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54660 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61487 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52454 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62974 - "GET /api/notifications HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50893 - "GET /api/notifications HTTP/1.1" 200 OK
