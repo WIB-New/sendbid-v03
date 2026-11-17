@@ -176,6 +176,20 @@ export default function PaybidProfile() {
     tint: string;
   }[] = [
     {
+      title: "Mes activités",
+      subtitle: "Missions, transferts et historique des opérations",
+      route: "/paybid/(tabs)/transfers",
+      icon: "list",
+      tint: paybidColors.primary.base,
+    },
+    {
+      title: "Gestion de l'agence",
+      subtitle: "Caisse commune, guichets, encours et pilotage",
+      route: "/paybid/(tabs)/account",
+      icon: "briefcase",
+      tint: paybidColors.primary.base,
+    },
+    {
       title: "Wallet",
       subtitle: "Solde, recharges et historique du portefeuille",
       route: "/paybid/(tabs)/wallet",

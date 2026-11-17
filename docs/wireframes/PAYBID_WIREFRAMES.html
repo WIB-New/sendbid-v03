@@ -1,0 +1,410 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<title>PAYBID — Écrans réels de l'application</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fa; color: #1a2332; padding: 32px; }
+h1 { font-size: 26px; color: #0d3b66; }
+.sub { color: #556; margin: 6px 0 24px; font-size: 14px; }
+.legend { display:flex; gap:16px; margin-bottom:24px; font-size:13px; color:#445; }
+.legend span b { color:#0d3b66; }
+.wf-screen { display:flex; gap:28px; background:#fff; border:1px solid #dde3ee; border-radius:14px;
+  padding:22px; margin-bottom:22px; page-break-inside: avoid; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+.wf-left { width: 300px; flex-shrink:0; position:relative; }
+.wf-num { position:absolute; top:-14px; left:-10px; background:#0d3b66; color:#fff; font-weight:700;
+  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; z-index:5; }
+.wf-route { margin-top:10px; text-align:center; font-family:Consolas,monospace; font-size:11px; color:#7a8699; }
+.wf-right { flex:1; min-width:0; }
+.wf-right h3 { font-size:17px; color:#0d3b66; margin-bottom:12px; border-bottom:2px solid #e3ecf7; padding-bottom:8px; }
+.wf-col { margin-bottom:12px; }
+.wf-label { font-size:10px; font-weight:800; letter-spacing:1px; color:#2e7d32; margin-bottom:4px; }
+.wf-col p { font-size:13px; line-height:1.55; color:#33415c; }
+/* ---------- Phone ---------- */
+.phone { width: 260px; margin: 0 auto; border: 10px solid #14213d; border-radius: 34px;
+  background:#0e1730; box-shadow: 0 8px 24px rgba(0,0,0,.18); position:relative; overflow:hidden; }
+.phone-notch { position:absolute; top:6px; left:50%; transform:translateX(-50%); width:80px; height:16px;
+  background:#14213d; border-radius:0 0 12px 12px; z-index:6; }
+.phone-screen { height: 520px; overflow:hidden; background:#f7f9fc; border-radius:24px;
+  padding: 26px 12px 10px; display:flex; flex-direction:column; }
+.ph-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.ph-back { width:26px;height:26px;border-radius:50%;background:#e8eef7;color:#0d3b66;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700; }
+.ph-title { font-size:14px; font-weight:700; color:#0d3b66; }
+.ph-hero { background:linear-gradient(135deg,#0d3b66,#1b6ca8); color:#fff; border-radius:12px;
+  padding:12px; font-size:12px; font-weight:600; margin-bottom:10px; text-align:center; }
+.ph-balance { font-size:22px; font-weight:800; color:#0d3b66; text-align:center; margin:4px 0 10px; }
+.ph-btn { border-radius:10px; padding:10px; text-align:center; font-size:12px; font-weight:700; margin:6px 0; }
+.ph-btn-primary { background:#0d9e5f; color:#fff; }
+.ph-btn-ghost { background:#e8eef7; color:#0d3b66; }
+.ph-btn-danger { background:#e05252; color:#fff; }
+.ph-field label { font-size:10px; font-weight:700; color:#556; display:block; margin:6px 0 3px; }
+.ph-input { border:1px solid #d4dce8; border-radius:8px; padding:8px 10px; font-size:12px; color:#33415c;
+  background:#fff; min-height:32px; }
+.ph-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.ph-chip { font-size:10px; padding:5px 10px; border-radius:20px; background:#e8eef7; color:#33415c; font-weight:600; }
+.ph-chip-on { background:#0d3b66; color:#fff; }
+.ph-list { display:flex; flex-direction:column; gap:6px; margin:6px 0; }
+.ph-row { display:flex; align-items:center; justify-content:space-between; background:#fff;
+  border:1px solid #e3e9f2; border-radius:10px; padding:8px 10px; }
+.ph-row-t { font-size:11px; font-weight:700; color:#1a2332; }
+.ph-row-s { font-size:9.5px; color:#7a8699; margin-top:2px; }
+.ph-row-r { font-size:10px; color:#0d9e5f; font-weight:700; white-space:nowrap; }
+.ph-card { background:#fff; border:1px solid #e3e9f2; border-radius:12px; padding:10px; margin:6px 0; }
+.ph-card-t { font-size:11px; font-weight:800; color:#0d3b66; margin-bottom:6px; }
+.ph-card-line { font-size:10.5px; color:#556; padding:3px 0; border-top:1px dashed #eef2f8; }
+.ph-qr { text-align:center; padding:14px 0; }
+.ph-qr-box { width:120px;height:120px;margin:0 auto;border:2px dashed #0d3b66;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:34px;color:#0d3b66; background:#fff; }
+.ph-qr-cap { font-size:10px; color:#7a8699; margin-top:8px; }
+.ph-steps { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+.ph-step { display:flex; align-items:center; gap:8px; font-size:11px; color:#33415c; }
+.ph-step-dot { width:10px;height:10px;border-radius:50%;background:#0d3b66;flex-shrink:0; }
+.ph-timeline { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+.ph-tl { display:flex; align-items:center; gap:8px; font-size:10.5px; color:#33415c; }
+.ph-tl-dot { width:10px;height:10px;border-radius:50%;background:#c9d4e4;flex-shrink:0; }
+.ph-tl-done .ph-tl-dot { background:#0d9e5f; }
+.ph-tl-active .ph-tl-dot { background:#0d3b66; box-shadow:0 0 0 4px rgba(13,59,102,.15); }
+.ph-tl-active .ph-tl-label { font-weight:700; color:#0d3b66; }
+.ph-tl-todo .ph-tl-label { color:#9aa6b8; }
+.ph-map { height:90px; border-radius:12px; background:#dcebe0; border:1px solid #bcd8c4;
+  display:flex;align-items:center;justify-content:center; font-size:12px; color:#3c6e4f; margin:8px 0; }
+.ph-table { width:100%; border-collapse:collapse; font-size:10px; margin:6px 0; background:#fff; }
+.ph-table th { background:#0d3b66; color:#fff; padding:5px 6px; text-align:left; font-size:9.5px; }
+.ph-table td { padding:5px 6px; border-bottom:1px solid #eef2f8; color:#33415c; }
+.ph-big { font-size:26px; font-weight:800; color:#0d3b66; text-align:center; margin:8px 0; }
+.ph-pill { display:inline-block; background:#e8f6ee; color:#0d9e5f; font-size:10px; font-weight:700;
+  padding:4px 12px; border-radius:20px; margin:6px 0; }
+.ph-pinrow { display:flex; justify-content:center; gap:10px; margin:10px 0; }
+.ph-pindot { width:14px;height:14px;border-radius:50%;border:2px solid #0d3b66; }
+.ph-pinpad { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+.ph-key { background:#fff; border:1px solid #d4dce8; border-radius:10px; padding:10px 0; text-align:center;
+  font-size:14px; font-weight:700; color:#0d3b66; }
+.ph-switch-row { display:flex; justify-content:space-between; align-items:center; background:#fff;
+  border:1px solid #e3e9f2; border-radius:10px; padding:9px 12px; font-size:11px; font-weight:600; margin:5px 0; color:#33415c; }
+.ph-switch { width:36px;height:20px;border-radius:10px;background:#c9d4e4;position:relative;flex-shrink:0; }
+.ph-switch.on { background:#0d9e5f; }
+.ph-switch::after { content:""; position:absolute; top:2px; left:2px; width:16px;height:16px;border-radius:50%;background:#fff; }
+.ph-switch.on::after { left:18px; }
+.ph-stat { text-align:center; padding:8px; }
+.ph-stat-v { font-size:20px; font-weight:800; color:#0d3b66; }
+.ph-stat-l { font-size:10px; color:#7a8699; }
+.ph-avatar-row { display:flex; align-items:center; gap:10px; margin:6px 0; }
+.ph-avatar { width:38px;height:38px;border-radius:50%;background:#0d3b66;color:#fff;display:flex;
+  align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0; }
+.ph-spacer { height:8px; }
+.ph-text { font-size:11px; color:#556; line-height:1.5; margin:6px 0; }
+.ph-tabs { margin-top:auto; display:flex; background:#fff; border-top:1px solid #e3e9f2; border-radius:0 0 24px 24px;
+  padding:8px 0 12px; }
+.ph-tab { flex:1; text-align:center; font-size:9px; color:#9aa6b8; }
+.ph-tab span { display:block; font-size:15px; margin-bottom:2px; }
+
+.wf-phone { width: 300px; }
+.wf-shot { width: 100%; border-radius: 18px; border: 6px solid #14213d;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); display:block; background:#0e1730; }
+.wf-route { margin-top:10px; text-align:center; font-family:Consolas,monospace; font-size:11px; color:#7a8699; }
+</style></head><body>
+<h1>PAYBID — Écrans réels de l'application</h1>
+<p class="sub">Captures réelles de l'app agent (version web, viewport iPhone 390×844). Gauche = écran réel, droite = description + scénario utilisateur.</p>
+<div class="legend">
+  <span><b>■</b> Gauche : maquette filaire identique à l'écran réel</span>
+  <span><b>■</b> Droite : description fonctionnelle + scénario utilisateur</span>
+  <span><b>(23 écrans)</b></span>
+</div>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">1</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/login</div>
+  </div>
+  <div class="wf-right">
+    <h3>Connexion agent — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Portail de connexion de l&#x27;univers agent. Identifiants propres au réseau PAYBID — un client SENDBID ne peut pas y entrer.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Connexion agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Se connecter ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">2</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/signup</div>
+  </div>
+  <div class="wf-right">
+    <h3>Inscription agent — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Onboarding agent (D3-21) : type d&#x27;activité, coordonnées, dépôt des pièces. Validation par la conformité avant activation.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Inscription agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Soumettre la candidature ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">3</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)</div>
+  </div>
+  <div class="wf-right">
+    <h3>Tableau de bord agent — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Accueil agent : enchères ouvertes, opérations du jour, niveau de float, actions urgentes (retraits, réappro).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Tableau de bord agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">4</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/auctions</div>
+  </div>
+  <div class="wf-right">
+    <h3>Enchères (agent) — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>File des enchères du réseau : chaque transfert à pourvoir affiche montant, zone, nombre d&#x27;offres, compte à rebours. L&#x27;agent fait une offre de frais.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Enchères (agent) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Faire une offre ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">5</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/transfers</div>
+  </div>
+  <div class="wf-right">
+    <h3>Transferts (agent) — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Opérations de l&#x27;agent : retraits à effectuer, dépôts à finaliser, transferts en cours de son ressort.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Transferts (agent) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">6</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/earnings</div>
+  </div>
+  <div class="wf-right">
+    <h3>Gains (agent) — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Journal des gains : commissions par opération, totaux jour/mois, répartition agent/réseau.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Gains (agent) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">7</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/wallet</div>
+  </div>
+  <div class="wf-right">
+    <h3>Wallet agent — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Caisse de l&#x27;agent : float disponible, seuils d&#x27;alerte, mouvements (dépôts clients, remises agence), demande de réapprovisionnement.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Wallet agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Réapprovisionner ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">8</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/account</div>
+  </div>
+  <div class="wf-right">
+    <h3>Compte agent — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Identité et statut de l&#x27;agent : certification, zone de couverture, documents, interrupteur de disponibilité pour les enchères.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Compte agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">9</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/(tabs)/profile</div>
+  </div>
+  <div class="wf-right">
+    <h3>Profil agent — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Profil de l&#x27;agent : accès aux opérations, gains, réglages et aide spécifique au réseau.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Profil agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">10</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/scan</div>
+  </div>
+  <div class="wf-right">
+    <h3>Scanner QR client — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Point d&#x27;entrée de l&#x27;agent : scan du QR client pour initier un dépôt (cashin) ou un retrait (cashout) — contrat QR v1 (qr_scanned → client_confirmed → agent_finalized).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Scanner QR client » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ouvrir l&#x27;appareil camera ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">11</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/agency/cashin</div>
+  </div>
+  <div class="wf-right">
+    <h3>Dépôt client (cashin) — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Finalisation d&#x27;un dépôt : l&#x27;agent compte les espèces, valide, et le wallet central agence est débité (float) puis le wallet client crédité — double écriture atomique.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Dépôt client (cashin) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Espèces reçues — valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">12</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/agency/cashout</div>
+  </div>
+  <div class="wf-right">
+    <h3>Retrait client (cashout) — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Remise d&#x27;espèces au client : vérification du code de retrait, comptage, confirmation → le float agent est recrédité.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Retrait client (cashout) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Espèces remises — confirmer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">13</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/cash</div>
+  </div>
+  <div class="wf-right">
+    <h3>Gestion des espèces — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Suivi de la caisse physique vs float digital : entrées/sorties, écarts, rapprochement de fin de journée.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Gestion des espèces » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Rapprocher la caisse ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">14</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/cash-recharge</div>
+  </div>
+  <div class="wf-right">
+    <h3>Recharge cash — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Demande de réapprovisionnement de float : l&#x27;agent saisit le montant et le sens (espèces reçues contre crédit digital ou inverse).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Recharge cash » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer la demande ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">15</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/cashbox/[id]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Caisse (cashbox) — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Journal détaillé d&#x27;une caisse : toutes les opérations de la session avec horodatage, clôture et rapport.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Caisse (cashbox) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Clôturer la caisse ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">16</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/float</div>
+  </div>
+  <div class="wf-right">
+    <h3>Float — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Pilotage du float de l&#x27;agent : solde disponible, seuils d&#x27;alerte, demande de réapprovisionnement vers l&#x27;agence.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Float » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Demander un réappro ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">17</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/loan-request</div>
+  </div>
+  <div class="wf-right">
+    <h3>Demande de prêt — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Demande d&#x27;avance de trésorerie : montant + motif, validation par le responsable agence avec échéancier.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Demande de prêt » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Soumettre ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">18</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/movements</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mouvements — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Flux complet des mouvements de caisse : entrées, sorties, commissions — filtrable et exportable.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mouvements » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">19</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/agency-ops</div>
+  </div>
+  <div class="wf-right">
+    <h3>Opérations agence — Agence</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Vue consolidée du responsable d&#x27;agence : agents, guichets, float central, volumes et escalades.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Opérations agence » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">20</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/agency/guichets</div>
+  </div>
+  <div class="wf-right">
+    <h3>Guichets — Agence</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Gestion des points de vente de l&#x27;agence : agents affectés, float par guichet, statut, création de nouveau guichet.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Guichets » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ouvrir un guichet ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">21</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/paybid/transfer/[id]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Détail transfert agent — Opérations</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Fiche agent d&#x27;un transfert : coordonnées client, code de retrait, statut du contrat QR, navigation et appel.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Détail transfert agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Naviguer vers le client ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">22</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/change-pin</div>
+  </div>
+  <div class="wf-right">
+    <h3>Changer PIN — Sécurité</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Modification du code PIN : vérification de l&#x27;ancien, saisie du nouveau deux fois, confirmation biométrie possible.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Changer PIN » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">23</div>
+    <div class="wf-phone"><div class="wf-missing">capture non disponible</div></div>
+    <div class="wf-route">/change-password</div>
+  </div>
+  <div class="wf-right">
+    <h3>Changer MDP — Sécurité</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Changement de mot de passe avec vérification de l&#x27;ancien — invalide les autres sessions.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Changer MDP » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+</body></html>

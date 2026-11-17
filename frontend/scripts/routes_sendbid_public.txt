@@ -1,0 +1,9 @@
+bienvenue|/welcome
+inscription|/(auth)/signup
+v-rification-otp|/(auth)/verify-otp
+cr-ation-du-pin|/(auth)/create-pin
+mot-de-passe-oubli|/(auth)/forgot-password
+r-initialisation-mdp|/(auth)/reset-password
+connexion|/(auth)/login
+onboarding|/onboarding
+vitrine|/landing

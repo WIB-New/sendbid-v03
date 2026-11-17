@@ -13,6 +13,7 @@ export default function ProfileSettings() {
     { icon: "shield-outline", label: t("hubs.setSecurity"), description: t("hubs.setSecurityDesc"), route: "/security", tint: "#EF4444" },
     { icon: "options-outline", label: t("hubs.setPrefs"), description: t("hubs.setPrefsDesc"), route: "/preferences", tint: APP_PRIMARY_NAVY },
     { icon: "notifications", label: t("hubs.setNotifs"), description: t("hubs.setNotifsDesc"), route: "/notifications-settings", tint: "#F59E0B" },
+    { icon: "trophy-outline", label: "Fidélité et récompenses", description: "Niveau, points et avantages du compte", route: "/profile-loyalty", tint: APP_PRIMARY_NAVY },
   ];
 
   return <HubScreen title={t("hubs.setTitle")} items={items} />;

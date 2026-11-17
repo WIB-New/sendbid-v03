@@ -96,8 +96,9 @@ export default function LiveAuction() {
           else if (msg.event === "new_bid") {
             setBids(prev => [...prev.filter(b => b.id !== msg.bid.id), msg.bid].sort((a, b) => a.bid_fee_percent - b.bid_fee_percent));
             setRoundEndedNoOffer(false); // dès qu'une offre arrive, on masque l'état "fin de tour sans offre"
-            const pct = Number(msg.bid?.bid_fee_percent || 0);
-            showToast(`Nouvelle offre agent — ${pct.toFixed(2)} % de frais`, "info");
+            // La mise en concurrence est masquée au client (arbitrage C6) :
+            // pas de toast révélant les offres — les bids restent en state
+            // pour la logique de relance/expiration.
           }
           else if (msg.event === "round_started") {
             if (typeof msg.round === "number") setRound(msg.round);
@@ -159,22 +160,22 @@ export default function LiveAuction() {
     ).start();
   }, [status]);
 
-  if (!transfer) return <Screen title="Offres en temps réel" back><TText>Chargement…</TText></Screen>;
+  if (!transfer) return <Screen title="Traitement de votre transfert" back><TText>Chargement…</TText></Screen>;
 
   const pct = (secondsLeft / ROUND_DURATION) * 100;
   const isCash = transfer.delivery_mode === "cash";
 
   return (
-    <Screen title="Offres en temps réel de nos meilleurs agents" back scroll={false} contentStyle={{ padding: 0 }}>
+    <Screen title="Traitement de votre transfert" back scroll={false} contentStyle={{ padding: 0 }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 10, paddingTop: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {/* ======================= BANNIÈRE LIVE (CTA principal) ======================= */}
+        {/* ======================= BANNIÈRE TRAITEMENT (mise en concurrence masquée — C6) ======================= */}
         {status === "BIDDING" ? (
           <LinearGradient colors={["#01155F", "#022a6b", "#052080"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.banner}>
             <View style={styles.bannerHeader}>
               <View style={styles.tourBadge}>
-                <Ionicons name="flash" size={14} color="white" />
+                <Ionicons name="time-outline" size={14} color="white" />
                 <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6, letterSpacing: 1.2 }}>
-                  TOUR {round} / 5
+                  TRAITEMENT EN COURS
                 </TText>
               </View>
               <Animated.View style={[styles.liveBadge, { opacity: pulse }]}>
@@ -183,43 +184,20 @@ export default function LiveAuction() {
               </Animated.View>
             </View>
 
-            {/* Compteur 60s proéminent */}
             <View style={styles.countdownRow}>
               <TText weight="extraBold" color="white" style={styles.bigCountdown}>{secondsLeft}</TText>
               <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 4, marginBottom: 6 }}>s</TText>
             </View>
 
-            {/* Message dynamique (disparaît dès la 1ère offre) */}
-            {bids.length === 0 ? (
-              <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.92)" align="center">
-                En attente des offres des agents…
-              </TText>
-            ) : (
-              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.92)" align="center">
-                {bids.length} offre{bids.length > 1 ? "s" : ""} reçue{bids.length > 1 ? "s" : ""} — la meilleure : {Number(bids[0].bid_fee_percent).toFixed(2)}%
-              </TText>
-            )}
+            <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.92)" align="center">
+              Le transfert est en cours de traitement.
+            </TText>
 
             {/* Animation cursor / ligne live discrète */}
             <View style={styles.cursorTrack}>
               <Animated.View style={[styles.cursorBar, { left: cursorX.interpolate({ inputRange: [0, 1], outputRange: ["0%", "92%"] }) }]} />
               <View style={[styles.cursorTrackInner, { width: `${pct}%` }]} />
             </View>
-
-            {/* Zone de défilement HORIZONTAL des offres reçues (résumé compact) */}
-            {bids.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingTop: 14, paddingRight: 8, gap: 8 }}>
-                {bids.map((b) => (
-                  <View key={b.id} style={styles.bidChip}>
-                    <View style={styles.bidChipDot} />
-                    <View style={{ marginLeft: 8 }}>
-                      <TText variant="label" weight="extraBold" color="white">@{b.agent_profile_id || "agent"}</TText>
-                      <TText variant="caption" weight="extraBold" color="#FCD34D" style={{ marginTop: 2 }}>{Number(b.bid_fee_percent).toFixed(2)}%</TText>
-                    </View>
-                  </View>
-                ))}
-              </ScrollView>
-            ) : null}
           </LinearGradient>
         ) : null}
 
@@ -245,7 +223,7 @@ export default function LiveAuction() {
                 </TText>
               </View>
               <View style={styles.clientInfoCell}>
-                <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>Frais souhaités</TText>
+                <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>Frais</TText>
                 <TText variant="body" weight="extraBold" color="#FCD34D" style={{ marginTop: 2 }}>
                   {Number(transfer.fee_percent || 0).toFixed(2)} %
                 </TText>
@@ -260,48 +238,37 @@ export default function LiveAuction() {
           </View>
         ) : null}
 
-        {/* ======================= CARTES AGENT DÉTAILLÉES (sous le bandeau) ======================= */}
+        {/* ======================= ÉTAT DE RECHERCHE (offres agents masquées au client) ======================= */}
         {status === "BIDDING" ? (
-          bids.length === 0 ? (
-            <View style={styles.emptyBidsCard}>
-              <Ionicons name="hourglass-outline" size={36} color={colors.neutrals.textTertiary} style={{ alignSelf: "center" }} />
-              <TText variant="body" weight="extraBold" align="center" style={{ marginTop: spacing.sm }}>
-                {roundEndedNoOffer ? `Tour ${round - 1}/5 terminé sans offre` : "En attente des offres…"}
-              </TText>
-              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, lineHeight: 16 }}>
-                {roundEndedNoOffer
-                  ? "Aucun agent n'a soumis d'offre pendant ce tour.\nVous pouvez forcer l'ouverture du tour suivant à d'autres agents à proximité."
-                  : "Les agents disponibles dans le pays du bénéficiaire reçoivent votre demande."}
-              </TText>
-              {/* Bouton "Contacter d'autres agents" UNIQUEMENT à la fin d'un tour sans offre */}
-              {roundEndedNoOffer ? (
-                <TouchableOpacity
-                  onPress={async () => {
-                    try {
-                      await api.post(`/transfers/${transfer.id}/next-round`);
-                      setRoundEndedNoOffer(false);
-                      showToast("Tour relancé — D'autres agents à proximité sont contactés.", "success");
-                    } catch (e: any) {
-                      showToast("Impossible de relancer le tour — réessayez.", "error");
-                    }
-                  }}
-                  style={styles.forceRoundBtn}
-                >
-                  <Ionicons name="megaphone" size={16} color="white" />
-                  <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Contacter d&apos;autres agents à proximité</TText>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ) : (
-            <View style={{ marginTop: spacing.md }}>
-              <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, letterSpacing: 1 }}>
-                OFFRES REÇUES — TRIÉES PAR LES FRAIS LES PLUS BAS
-              </TText>
-              {[...bids].sort((a, b) => a.bid_fee_percent - b.bid_fee_percent).map((b, idx) => (
-                <AgentBidCard key={b.id} bid={b} transfer={transfer} isBest={idx === 0} />
-              ))}
-            </View>
-          )
+          <View style={styles.emptyBidsCard}>
+            <Ionicons name="hourglass-outline" size={36} color={colors.neutrals.textTertiary} style={{ alignSelf: "center" }} />
+            <TText variant="body" weight="extraBold" align="center" style={{ marginTop: spacing.sm }}>
+              {roundEndedNoOffer ? "La recherche prend plus de temps que prévu" : "Traitement en cours…"}
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, lineHeight: 16 }}>
+              {roundEndedNoOffer
+                ? "Aucun agent disponible n'a encore répondu.\nVous pouvez étendre la recherche à d'autres agents à proximité."
+                : "Les agents disponibles dans le pays du bénéficiaire reçoivent votre demande.\nVous serez notifié dès qu'un agent est assigné."}
+            </TText>
+            {/* Bouton "Contacter d'autres agents" UNIQUEMENT à la fin d'un tour sans réponse */}
+            {roundEndedNoOffer ? (
+              <TouchableOpacity
+                onPress={async () => {
+                  try {
+                    await api.post(`/transfers/${transfer.id}/next-round`);
+                    setRoundEndedNoOffer(false);
+                    showToast("Recherche étendue — d'autres agents à proximité sont contactés.", "success");
+                  } catch (e: any) {
+                    showToast("Impossible d'étendre la recherche — réessayez.", "error");
+                  }
+                }}
+                style={styles.forceRoundBtn}
+              >
+                <Ionicons name="megaphone" size={16} color="white" />
+                <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Contacter d&apos;autres agents à proximité</TText>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         ) : null}
 
         {/* ======================= BLOC RÉSULTAT FINAL D'ASSIGNATION ======================= */}

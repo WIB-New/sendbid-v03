@@ -283,9 +283,9 @@ export default function TransferStep1() {
 
   return (
     <Screen title="Nouveau transfert" back hero>
-      <StepIndicator step={1} total={3} />
+      <StepIndicator step={1} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-        Étape 1/3 — Informations et frais
+        Étape 1/2 — Bénéficiaire et montant
       </TText>
 
       {/* Pays du bénéficiaire */}

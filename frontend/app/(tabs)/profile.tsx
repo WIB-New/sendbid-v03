@@ -122,26 +122,33 @@ export default function Profile() {
 
   // Mes sections — RGPD retiré (l'action "Supprimer mon compte" est déplacée dans "Mon compte")
   const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string; badge?: string }[] = [
-    { title: t("profile.account"), subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-circle", tint: colors.primary.light, badge: `KYC ${kyc.l}` },
-    { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings", tint: "#8B5CF6" },
-    { title: t("profile.loyalty"), subtitle: t("profileSections.loyaltySubtitle"), route: "/profile-loyalty", icon: "trophy", tint: colors.status.pending, badge: (user.loyalty_points ?? 0) > 0 ? `${user.loyalty_points} pts` : undefined },
-    { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "help-circle", tint: colors.status.success },
+    { title: "Informations personnelles", subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-outline", tint: colors.primary.base },
+    { title: "Gérer les transferts", subtitle: "Historique, bénéficiaires et plafonds", route: "/profile-transfers", icon: "swap-horizontal-outline", tint: colors.primary.base },
+    { title: "Moyens de paiement", subtitle: "Cartes et moyens de paiement enregistrés", route: "/payment-methods", icon: "card-outline", tint: colors.primary.base },
+    { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings-outline", tint: colors.primary.base },
+    { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "headset-outline", tint: colors.primary.base },
+    { title: "Informations légales & CGU", subtitle: "Conditions et documents légaux", route: "/legal", icon: "shield-checkmark-outline", tint: colors.primary.base },
   ];
 
   return (
-    <LinearGradient colors={[...colors.gradients.primary]} style={{ flex: 1 }} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}>
+    <LinearGradient colors={[colors.neutrals.background, colors.neutrals.background]} style={{ flex: 1 }} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}>
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         {/* Header */}
         <View style={styles.header}>
-          <TText variant="title" weight="extraBold" color="white">{t("profile.title")}</TText>
-          <TouchableOpacity testID="profile-notifications" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/notifications" as any)}>
-            <Ionicons name="notifications-outline" size={20} color="white" />
-          </TouchableOpacity>
+          <TText variant="title" weight="extraBold" color={colors.primary.base}>{t("profile.title")}</TText>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            <TouchableOpacity testID="profile-qr" accessibilityLabel="Mon QR SendBid" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/sbtag" as any)}>
+              <Ionicons name="qr-code-outline" size={20} color={colors.primary.base} />
+            </TouchableOpacity>
+            <TouchableOpacity testID="profile-notifications" accessibilityLabel="Notifications" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/notifications" as any)}>
+              <Ionicons name="notifications-outline" size={20} color={colors.primary.base} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>
           {/* User Hero Card — dégradé fintech */}
-          <LinearGradient colors={[colors.accent.base, colors.accent.dark || "#0B7A42"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.userHero}>
+          <LinearGradient colors={[colors.primary.base, colors.primary.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.userHero}>
             <View style={styles.heroCircle1} />
             <View style={styles.heroCircle2} />
             <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -228,14 +235,15 @@ export default function Profile() {
           )}
 
           {/* Sections — Toutes les têtes regroupées dans un seul conteneur cliquable */}
-          <View style={[styles.card, { marginTop: spacing.lg }]}>
-            {SECTIONS.map((sec, i) => (
+          <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+            {SECTIONS.map((sec) => (
               <TouchableOpacity
                 key={sec.title}
                 testID={`profile-hub-${sec.route.replace("/profile-", "")}`}
                 onPress={() => router.push(sec.route as any)}
                 activeOpacity={0.7}
-                style={[styles.row, i < SECTIONS.length - 1 && styles.rowBorder, { paddingVertical: 18 }]}
+                accessibilityRole="button"
+                style={[styles.row, { paddingVertical: 16, backgroundColor: colors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border }]}
               >
                 <View style={[styles.rowIcon, { backgroundColor: sec.tint + "1A", width: 44, height: 44, borderRadius: 22 }]}>
                   <Ionicons name={sec.icon} size={22} color={sec.tint} />
@@ -273,7 +281,7 @@ export default function Profile() {
           {/* Sessions actives — Zone de danger */}
           <View style={{ marginTop: spacing.lg }}>
             <View style={styles.sectionHead}>
-              <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.65)" style={{ letterSpacing: 0.8 }}>
+              <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.8 }}>
                 SESSIONS ACTIVES
               </TText>
             </View>
@@ -306,7 +314,7 @@ export default function Profile() {
           </View>
 
           {/* À propos card — gradient sombre (texte compact, icônes sociaux réduites) */}
-          <LinearGradient colors={["rgba(255,255,255,0.10)", "rgba(255,255,255,0.04)"]} style={styles.aboutCard}>
+          <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.aboutCard}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <View style={styles.aboutLogo}><SendBidLogo size={28} /></View>
               <View style={{ flex: 1, marginLeft: 10 }}>
@@ -330,7 +338,7 @@ export default function Profile() {
             <Ionicons name="log-out-outline" size={22} color="white" />
             <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>{busy ? t("common.loading") : t("common.logout")}</TText>
           </TouchableOpacity>
-          <TText variant="label" color="rgba(255,255,255,0.45)" align="center" style={{ marginTop: spacing.lg }}>
+          <TText variant="label" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.lg }}>
             SENDBID • v{APP_VERSION}
           </TText>
           <View style={{ height: spacing.xxxl }} />
@@ -374,7 +382,7 @@ export default function Profile() {
 
 const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  iconBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.neutrals.border },
   scrollInner: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: 30 },
   userCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg },
   userHero: { borderRadius: radii.xxl, padding: spacing.xl, marginTop: spacing.sm, overflow: "hidden" },

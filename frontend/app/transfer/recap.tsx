@@ -24,6 +24,7 @@ export default function TransferStep3() {
   const user = useAuth((s) => s.user);
   const sendCcy = wallet?.currency || "EUR";
   const [pinModal, setPinModal] = useState(false);
+  const [showFeeDetails, setShowFeeDetails] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmedTx, setConfirmedTx] = useState<any>(null);
@@ -167,9 +168,9 @@ export default function TransferStep3() {
 
   return (
     <Screen title={t("transferFlow.recap")} back hero>
-      <StepIndicator step={2} total={3} />
+      <StepIndicator step={2} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.lg }}>
-        Étape 2/3 — Vérifiez les informations
+        Étape 2/2 — Résumé et paiement
       </TText>
 
       <View style={styles.heroBox}>
@@ -195,8 +196,17 @@ export default function TransferStep3() {
           DÉTAIL DU TRANSFERT
         </TText>
         <Row label="Montant envoyé" value={`${draft.send_amount.toFixed(2)} ${sendCcy}`} />
-        <Row label={`Frais client (${draft.fee_percent}%)`} value={`${fee.toFixed(2)} ${sendCcy}`} />
-        <Row label="Autres frais" value={`${otherFees.toFixed(2)} ${sendCcy}`} />
+        <Row label="Frais" value={`${fmtAmount(fee + otherFees, sendCcy)} ${sendCcy}`} />
+        <TouchableOpacity testID="recap-fee-details" accessibilityRole="button" accessibilityState={{ expanded: showFeeDetails }} onPress={() => setShowFeeDetails((value) => !value)} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10 }}>
+          <TText variant="caption" weight="semiBold" color={colors.primary.base}>{showFeeDetails ? "Masquer le détail" : "Voir le détail"}</TText>
+          <Ionicons name={showFeeDetails ? "chevron-up" : "chevron-down"} size={16} color={colors.primary.base} style={{ marginLeft: 6 }} />
+        </TouchableOpacity>
+        {showFeeDetails ? (
+          <View>
+            <Row label={`Frais du transfert (${draft.fee_percent ?? 0} %)`} value={`${fmtAmount(fee, sendCcy)} ${sendCcy}`} />
+            <Row label="Autres frais" value={`${fmtAmount(otherFees, sendCcy)} ${sendCcy}`} />
+          </View>
+        ) : null}
         <View style={styles.divider} />
         <Row label="Total à débiter" value={`${total.toFixed(2)} ${sendCcy}`} bold />
       </View>
@@ -253,7 +263,7 @@ export default function TransferStep3() {
 
       <Button
         testID="transfer-confirm"
-        title="Valider et payer"
+        title="Confirmer le paiement"
         icon="lock-closed"
         onPress={() => setPinModal(true)}
         disabled={insufficient || knowBen !== true}
@@ -272,7 +282,7 @@ export default function TransferStep3() {
 
       <PinGate
         visible={pinModal}
-        title="Valider et payer"
+        title="Confirmer le paiement"
         subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
         onSuccess={() => {}}
         returnPinToCaller={confirm}

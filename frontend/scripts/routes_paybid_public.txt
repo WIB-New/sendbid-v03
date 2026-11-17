@@ -1,0 +1,2 @@
+connexion-agent|/paybid/login
+inscription-agent|/paybid/signup

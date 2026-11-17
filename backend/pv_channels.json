@@ -1,0 +1,17 @@
+[
+ {
+  "name": "telegram",
+  "enabled": true,
+  "healthy": false
+ },
+ {
+  "name": "whatsapp",
+  "enabled": true,
+  "healthy": false
+ },
+ {
+  "name": "signal",
+  "enabled": true,
+  "healthy": false
+ }
+]

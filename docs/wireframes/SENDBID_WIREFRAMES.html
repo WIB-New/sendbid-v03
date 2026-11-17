@@ -1,0 +1,1138 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<title>SENDBID — Écrans réels de l'application</title><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Arial, sans-serif; background: #f4f6fa; color: #1a2332; padding: 32px; }
+h1 { font-size: 26px; color: #0d3b66; }
+.sub { color: #556; margin: 6px 0 24px; font-size: 14px; }
+.legend { display:flex; gap:16px; margin-bottom:24px; font-size:13px; color:#445; }
+.legend span b { color:#0d3b66; }
+.wf-screen { display:flex; gap:28px; background:#fff; border:1px solid #dde3ee; border-radius:14px;
+  padding:22px; margin-bottom:22px; page-break-inside: avoid; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+.wf-left { width: 300px; flex-shrink:0; position:relative; }
+.wf-num { position:absolute; top:-14px; left:-10px; background:#0d3b66; color:#fff; font-weight:700;
+  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; z-index:5; }
+.wf-route { margin-top:10px; text-align:center; font-family:Consolas,monospace; font-size:11px; color:#7a8699; }
+.wf-right { flex:1; min-width:0; }
+.wf-right h3 { font-size:17px; color:#0d3b66; margin-bottom:12px; border-bottom:2px solid #e3ecf7; padding-bottom:8px; }
+.wf-col { margin-bottom:12px; }
+.wf-label { font-size:10px; font-weight:800; letter-spacing:1px; color:#2e7d32; margin-bottom:4px; }
+.wf-col p { font-size:13px; line-height:1.55; color:#33415c; }
+/* ---------- Phone ---------- */
+.phone { width: 260px; margin: 0 auto; border: 10px solid #14213d; border-radius: 34px;
+  background:#0e1730; box-shadow: 0 8px 24px rgba(0,0,0,.18); position:relative; overflow:hidden; }
+.phone-notch { position:absolute; top:6px; left:50%; transform:translateX(-50%); width:80px; height:16px;
+  background:#14213d; border-radius:0 0 12px 12px; z-index:6; }
+.phone-screen { height: 520px; overflow:hidden; background:#f7f9fc; border-radius:24px;
+  padding: 26px 12px 10px; display:flex; flex-direction:column; }
+.ph-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.ph-back { width:26px;height:26px;border-radius:50%;background:#e8eef7;color:#0d3b66;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700; }
+.ph-title { font-size:14px; font-weight:700; color:#0d3b66; }
+.ph-hero { background:linear-gradient(135deg,#0d3b66,#1b6ca8); color:#fff; border-radius:12px;
+  padding:12px; font-size:12px; font-weight:600; margin-bottom:10px; text-align:center; }
+.ph-balance { font-size:22px; font-weight:800; color:#0d3b66; text-align:center; margin:4px 0 10px; }
+.ph-btn { border-radius:10px; padding:10px; text-align:center; font-size:12px; font-weight:700; margin:6px 0; }
+.ph-btn-primary { background:#0d9e5f; color:#fff; }
+.ph-btn-ghost { background:#e8eef7; color:#0d3b66; }
+.ph-btn-danger { background:#e05252; color:#fff; }
+.ph-field label { font-size:10px; font-weight:700; color:#556; display:block; margin:6px 0 3px; }
+.ph-input { border:1px solid #d4dce8; border-radius:8px; padding:8px 10px; font-size:12px; color:#33415c;
+  background:#fff; min-height:32px; }
+.ph-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.ph-chip { font-size:10px; padding:5px 10px; border-radius:20px; background:#e8eef7; color:#33415c; font-weight:600; }
+.ph-chip-on { background:#0d3b66; color:#fff; }
+.ph-list { display:flex; flex-direction:column; gap:6px; margin:6px 0; }
+.ph-row { display:flex; align-items:center; justify-content:space-between; background:#fff;
+  border:1px solid #e3e9f2; border-radius:10px; padding:8px 10px; }
+.ph-row-t { font-size:11px; font-weight:700; color:#1a2332; }
+.ph-row-s { font-size:9.5px; color:#7a8699; margin-top:2px; }
+.ph-row-r { font-size:10px; color:#0d9e5f; font-weight:700; white-space:nowrap; }
+.ph-card { background:#fff; border:1px solid #e3e9f2; border-radius:12px; padding:10px; margin:6px 0; }
+.ph-card-t { font-size:11px; font-weight:800; color:#0d3b66; margin-bottom:6px; }
+.ph-card-line { font-size:10.5px; color:#556; padding:3px 0; border-top:1px dashed #eef2f8; }
+.ph-qr { text-align:center; padding:14px 0; }
+.ph-qr-box { width:120px;height:120px;margin:0 auto;border:2px dashed #0d3b66;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:34px;color:#0d3b66; background:#fff; }
+.ph-qr-cap { font-size:10px; color:#7a8699; margin-top:8px; }
+.ph-steps { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+.ph-step { display:flex; align-items:center; gap:8px; font-size:11px; color:#33415c; }
+.ph-step-dot { width:10px;height:10px;border-radius:50%;background:#0d3b66;flex-shrink:0; }
+.ph-timeline { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+.ph-tl { display:flex; align-items:center; gap:8px; font-size:10.5px; color:#33415c; }
+.ph-tl-dot { width:10px;height:10px;border-radius:50%;background:#c9d4e4;flex-shrink:0; }
+.ph-tl-done .ph-tl-dot { background:#0d9e5f; }
+.ph-tl-active .ph-tl-dot { background:#0d3b66; box-shadow:0 0 0 4px rgba(13,59,102,.15); }
+.ph-tl-active .ph-tl-label { font-weight:700; color:#0d3b66; }
+.ph-tl-todo .ph-tl-label { color:#9aa6b8; }
+.ph-map { height:90px; border-radius:12px; background:#dcebe0; border:1px solid #bcd8c4;
+  display:flex;align-items:center;justify-content:center; font-size:12px; color:#3c6e4f; margin:8px 0; }
+.ph-table { width:100%; border-collapse:collapse; font-size:10px; margin:6px 0; background:#fff; }
+.ph-table th { background:#0d3b66; color:#fff; padding:5px 6px; text-align:left; font-size:9.5px; }
+.ph-table td { padding:5px 6px; border-bottom:1px solid #eef2f8; color:#33415c; }
+.ph-big { font-size:26px; font-weight:800; color:#0d3b66; text-align:center; margin:8px 0; }
+.ph-pill { display:inline-block; background:#e8f6ee; color:#0d9e5f; font-size:10px; font-weight:700;
+  padding:4px 12px; border-radius:20px; margin:6px 0; }
+.ph-pinrow { display:flex; justify-content:center; gap:10px; margin:10px 0; }
+.ph-pindot { width:14px;height:14px;border-radius:50%;border:2px solid #0d3b66; }
+.ph-pinpad { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+.ph-key { background:#fff; border:1px solid #d4dce8; border-radius:10px; padding:10px 0; text-align:center;
+  font-size:14px; font-weight:700; color:#0d3b66; }
+.ph-switch-row { display:flex; justify-content:space-between; align-items:center; background:#fff;
+  border:1px solid #e3e9f2; border-radius:10px; padding:9px 12px; font-size:11px; font-weight:600; margin:5px 0; color:#33415c; }
+.ph-switch { width:36px;height:20px;border-radius:10px;background:#c9d4e4;position:relative;flex-shrink:0; }
+.ph-switch.on { background:#0d9e5f; }
+.ph-switch::after { content:""; position:absolute; top:2px; left:2px; width:16px;height:16px;border-radius:50%;background:#fff; }
+.ph-switch.on::after { left:18px; }
+.ph-stat { text-align:center; padding:8px; }
+.ph-stat-v { font-size:20px; font-weight:800; color:#0d3b66; }
+.ph-stat-l { font-size:10px; color:#7a8699; }
+.ph-avatar-row { display:flex; align-items:center; gap:10px; margin:6px 0; }
+.ph-avatar { width:38px;height:38px;border-radius:50%;background:#0d3b66;color:#fff;display:flex;
+  align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0; }
+.ph-spacer { height:8px; }
+.ph-text { font-size:11px; color:#556; line-height:1.5; margin:6px 0; }
+.ph-tabs { margin-top:auto; display:flex; background:#fff; border-top:1px solid #e3e9f2; border-radius:0 0 24px 24px;
+  padding:8px 0 12px; }
+.ph-tab { flex:1; text-align:center; font-size:9px; color:#9aa6b8; }
+.ph-tab span { display:block; font-size:15px; margin-bottom:2px; }
+
+.wf-phone { width: 300px; }
+.wf-shot { width: 100%; border-radius: 18px; border: 6px solid #14213d;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); display:block; background:#0e1730; }
+.wf-route { margin-top:10px; text-align:center; font-family:Consolas,monospace; font-size:11px; color:#7a8699; }
+</style></head><body>
+<h1>SENDBID — Écrans réels de l'application</h1>
+<p class="sub">Captures réelles de l'app mobile (version web, viewport iPhone 390×844). Gauche = écran réel, droite = description + scénario utilisateur.</p>
+<div class="legend">
+  <span><b>■</b> Gauche : maquette filaire identique à l'écran réel</span>
+  <span><b>■</b> Droite : description fonctionnelle + scénario utilisateur</span>
+  <span><b>(79 écrans)</b></span>
+</div>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">1</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/01_bienvenue.png" alt="Bienvenue — Auth"></div>
+    <div class="wf-route">/welcome</div>
+  </div>
+  <div class="wf-right">
+    <h3>Bienvenue — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Écran d&#x27;entrée de l&#x27;app SENDBID. Présente la promesse du service et propose les deux portes d&#x27;entrée : connexion pour les clients existants, inscription pour les nouveaux.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Bienvenue » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Se connecter ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">2</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/02_inscription.png" alt="Inscription — Auth"></div>
+    <div class="wf-route">/(auth)/signup</div>
+  </div>
+  <div class="wf-right">
+    <h3>Inscription — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Formulaire d&#x27;inscription minimal : identité, contact, mot de passe. Les champs optionnels (adresse, date de naissance) sont demandés plus tard dans le parcours KYC.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Inscription » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Continuer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">3</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/03_v-rification-otp.png" alt="Vérification OTP — Auth"></div>
+    <div class="wf-route">/(auth)/verify-otp</div>
+  </div>
+  <div class="wf-right">
+    <h3>Vérification OTP — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Validation du compte après inscription : le code OTP envoyé par SMS/email doit être ressaisi. Un bouton de renvoi gère le cooldown.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Vérification OTP » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">4</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/04_cr-ation-du-pin.png" alt="Création du PIN — Auth"></div>
+    <div class="wf-route">/(auth)/create-pin</div>
+  </div>
+  <div class="wf-right">
+    <h3>Création du PIN — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Création obligatoire du code PIN à 6 chiffres juste après l&#x27;inscription (gate stricte : aucune autre action n&#x27;est possible avant).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Création du PIN » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">5</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/05_mot-de-passe-oubli.png" alt="Mot de passe oublié — Auth"></div>
+    <div class="wf-route">/(auth)/forgot-password</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mot de passe oublié — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Demande de réinitialisation : l&#x27;utilisateur saisit son email ou téléphone, un email avec lien de reset est envoyé.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mot de passe oublié » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer le lien ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">6</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/06_r-initialisation-mdp.png" alt="Réinitialisation MDP — Auth"></div>
+    <div class="wf-route">/(auth)/reset-password</div>
+  </div>
+  <div class="wf-right">
+    <h3>Réinitialisation MDP — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Saisie du nouveau mot de passe via le lien reçu par email, puis retour automatique à la connexion.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Réinitialisation MDP » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Enregistrer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">7</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/07_connexion.png" alt="Connexion — Auth"></div>
+    <div class="wf-route">/(auth)/login</div>
+  </div>
+  <div class="wf-right">
+    <h3>Connexion — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Écran de connexion par email/téléphone + mot de passe. Redirige vers le tableau de bord ou le paybid si le compte est agent.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Connexion » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Se connecter ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">8</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/08_onboarding.png" alt="Onboarding — Auth"></div>
+    <div class="wf-route">/onboarding</div>
+  </div>
+  <div class="wf-right">
+    <h3>Onboarding — Auth</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Présentation rapide du parcours pour les nouveaux utilisateurs avant l&#x27;inscription.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Onboarding » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Commencer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">9</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/01_tableau-de-bord.png" alt="Tableau de bord — Tabs"></div>
+    <div class="wf-route">/(tabs)</div>
+  </div>
+  <div class="wf-right">
+    <h3>Tableau de bord — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Accueil client : solde du wallet, raccourcis vers les actions principales (envoyer, scanner, recharger) et activité récente.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Tableau de bord » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">10</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/02_envoyer-assistant.png" alt="Envoyer (assistant) — Tabs"></div>
+    <div class="wf-route">/(tabs)/transfers</div>
+  </div>
+  <div class="wf-right">
+    <h3>Envoyer (assistant) — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Assistant d&#x27;envoi en 4 étapes : montant, destinataire, mode de remise (espèces/MoMo/banque), confirmation. Taux de change live affiché à chaque étape.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Envoyer (assistant) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Suivant ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">11</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/03_recevoir-qr.png" alt="Recevoir / QR — Tabs"></div>
+    <div class="wf-route">/(tabs)/receive</div>
+  </div>
+  <div class="wf-right">
+    <h3>Recevoir / QR — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Écran de réception : QR personnel à montrer pour recevoir un paiement, ou scanner le QR d&#x27;un payeur/agent. Alternative : partage du SBTag.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Recevoir / QR » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Scanner un QR ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">12</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/04_wallet.png" alt="Wallet — Tabs"></div>
+    <div class="wf-route">/(tabs)/wallet</div>
+  </div>
+  <div class="wf-right">
+    <h3>Wallet — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Cœur du wallet : solde, actions (recharger, P2P, retirer) et historique des 30 dernières opérations.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Wallet » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Recharger ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">13</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/05_profil.png" alt="Profil — Tabs"></div>
+    <div class="wf-route">/(tabs)/profile</div>
+  </div>
+  <div class="wf-right">
+    <h3>Profil — Tabs</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Hub du compte : identité, niveau KYC, accès à tous les réglages et services, déconnexion en bas.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Profil » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">14</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/06_nouveau-transfert.png" alt="Nouveau transfert — Transfert"></div>
+    <div class="wf-route">/transfer/new</div>
+  </div>
+  <div class="wf-right">
+    <h3>Nouveau transfert — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Point d&#x27;entrée d&#x27;un transfert : choix du bénéficiaire (favori, nouveau, par téléphone), saisie du montant et de la devise.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Nouveau transfert » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Continuer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">15</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/07_r-capitulatif.png" alt="Récapitulatif — Transfert"></div>
+    <div class="wf-route">/transfer/recap</div>
+  </div>
+  <div class="wf-right">
+    <h3>Récapitulatif — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Validation finale avant émission : récap complet des montants, taux, frais et mode de remise. Confirmation par PIN à 6 chiffres.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Récapitulatif » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Confirmer avec mon PIN ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">16</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/08_ench-res-agents.png" alt="Enchères agents — Transfert"></div>
+    <div class="wf-route">/transfer/auction</div>
+  </div>
+  <div class="wf-right">
+    <h3>Enchères agents — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Reverse auction : les agents éligibles font des offres de frais décroissantes. Le client voit les meilleures offres en temps réel ; l&#x27;offre la plus basse gagne à expiration du délai.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Enchères agents » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">17</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/09_offres-en-temps-r-el.png" alt="Offres en temps réel — Transfert"></div>
+    <div class="wf-route">/transfer/live-offers</div>
+  </div>
+  <div class="wf-right">
+    <h3>Offres en temps réel — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Flux enchère en direct : chaque offre d&#x27;agent s&#x27;affiche dès qu&#x27;elle arrive, avec frais et temps estimé. Compte à rebours visible.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Offres en temps réel » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">18</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/10_agent-assign.png" alt="Agent assigné — Transfert"></div>
+    <div class="wf-route">/transfer/agent-assigned</div>
+  </div>
+  <div class="wf-right">
+    <h3>Agent assigné — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Une fois l&#x27;enchère gagnée, l&#x27;agent gagnant est présenté : identité, localisation sur carte, actions appel/chat.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Agent assigné » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Appeler l&#x27;agent ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">19</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/11_itin-raire-agent.png" alt="Itinéraire agent — Transfert"></div>
+    <div class="wf-route">/transfer/map</div>
+  </div>
+  <div class="wf-right">
+    <h3>Itinéraire agent — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Carte interactive avec position temps réel de l&#x27;agent et ETA. Le client suit l&#x27;arrivée de son agent de retrait.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Itinéraire agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Appeler ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">20</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/12_appel-agent.png" alt="Appel agent — Transfert"></div>
+    <div class="wf-route">/transfer/call</div>
+  </div>
+  <div class="wf-right">
+    <h3>Appel agent — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Appel vocal client↔agent relayé par la passerelle Twilio. Le numéro réel de l&#x27;agent reste masqué ; journalisé pour litiges.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Appel agent » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Lancer l&#x27;appel ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">21</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/13_chat-transfert.png" alt="Chat transfert — Transfert"></div>
+    <div class="wf-route">/transfer/chat</div>
+  </div>
+  <div class="wf-right">
+    <h3>Chat transfert — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Messagerie temps réel dans le contexte du transfert : client et agent échangent sans exposer leurs numéros.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Chat transfert » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">22</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/14_d-tails-transfert.png" alt="Détails transfert — Transfert"></div>
+    <div class="wf-route">/transfer/details</div>
+  </div>
+  <div class="wf-right">
+    <h3>Détails transfert — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Fiche complète d&#x27;un transfert : montants, taux, bénéficiaire, agent, statut et actions (suivi, reçu, litige).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Détails transfert » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Suivre ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">23</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/15_succ-s.png" alt="Succès — Transfert"></div>
+    <div class="wf-route">/transfer/success</div>
+  </div>
+  <div class="wf-right">
+    <h3>Succès — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Confirmation de création : montant reçu, QR/code de retrait à communiquer au bénéficiaire, partage facile.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Succès » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Partager le code ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">24</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/16_re-u.png" alt="Reçu — Transfert"></div>
+    <div class="wf-route">/transfer/receipt</div>
+  </div>
+  <div class="wf-right">
+    <h3>Reçu — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Reçu officiel A5 du transfert : référence, date, montants convertis, frais, agent. Export PDF et partage.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Reçu » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Télécharger le PDF ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">25</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/17_transfert-re-u.png" alt="Transfert reçu — Transfert"></div>
+    <div class="wf-route">/transfer/received</div>
+  </div>
+  <div class="wf-right">
+    <h3>Transfert reçu — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Confirmation de réception d&#x27;un transfert : montant crédité, expéditeur, mode, retour wallet.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Transfert reçu » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Retour au wallet ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">26</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/18_chat-3-parties.png" alt="Chat 3 parties — Transfert"></div>
+    <div class="wf-route">/chat/[transferId]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Chat 3 parties — Transfert</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Chat tripartite : client, agent et messages système (assignation, validation) dans une même conversation.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Chat 3 parties » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">27</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/19_recharger.png" alt="Recharger — Wallet"></div>
+    <div class="wf-route">/wallet/recharge</div>
+  </div>
+  <div class="wf-right">
+    <h3>Recharger — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Recharge du wallet : carte (Stripe 3DS), Mobile Money (si configuré) ou PayPal. Cartes enregistrées réutilisables, montant min/max selon KYC, estimation FX live.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Recharger » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Recharger par carte ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">28</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/20_retrait.png" alt="Retrait — Wallet"></div>
+    <div class="wf-route">/wallet/withdraw</div>
+  </div>
+  <div class="wf-right">
+    <h3>Retrait — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Retrait de fonds du wallet : espèces chez un agent PAYBID, Mobile Money ou virement bancaire. Frais affichés, confirmation PIN.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Retrait » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Confirmer avec PIN ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">29</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/21_virement-p2p.png" alt="Virement P2P — Wallet"></div>
+    <div class="wf-route">/wallet/p2p</div>
+  </div>
+  <div class="wf-right">
+    <h3>Virement P2P — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Transfert wallet-à-wallet entre clients : recherche par SBTag/email/téléphone, montant, conversion FX live si devises différentes, frais = 0. Confirmation PIN.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Virement P2P » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer — gratuit ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">30</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/22_demander-un-paiement.png" alt="Demander un paiement — Wallet"></div>
+    <div class="wf-route">/wallet/request</div>
+  </div>
+  <div class="wf-right">
+    <h3>Demander un paiement — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Le client génère une demande de paiement (montant + message) partageable par QR/lien. Le payeur scanne et paie en un geste.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Demander un paiement » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Générer la demande ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">31</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/23_virement-bancaire.png" alt="Virement bancaire — Wallet"></div>
+    <div class="wf-route">/wallet/bank-transfer</div>
+  </div>
+  <div class="wf-right">
+    <h3>Virement bancaire — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Sortie de fonds vers un compte bancaire : saisie IBAN, montant, référence. Traitement via le partenaire bancaire, reçu disponible.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Virement bancaire » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">32</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/24_scanner-qr-agent-d-p-t.png" alt="Scanner QR agent (dépôt) — Wallet"></div>
+    <div class="wf-route">/wallet/cashin-agent</div>
+  </div>
+  <div class="wf-right">
+    <h3>Scanner QR agent (dépôt) — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Flux inverse du retrait : le client scanne le QR de dépôt généré par l&#x27;agent, confirme le montant, et son wallet est crédité après remise d&#x27;espèces.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Scanner QR agent (dépôt) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ouvrir l&#x27;appareil photo ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">33</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/25_demande-de-paiement-re-ue.png" alt="Demande de paiement reçue — Wallet"></div>
+    <div class="wf-route">/wallet/pay-request/[id]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Demande de paiement reçue — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Notification d&#x27;une demande de paiement reçue : détail du demandeur, montant, message. Le bénéficiaire peut payer ou refuser en un geste.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Demande de paiement reçue » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Payer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">34</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/26_d-tail-op-ration.png" alt="Détail opération — Wallet"></div>
+    <div class="wf-route">/wallet/op/[id]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Détail opération — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Fiche détaillée d&#x27;une opération wallet : référence, date, montant, moyen de paiement, statut, reçu téléchargeable.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Détail opération » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Télécharger le reçu ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">35</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/27_moyens-de-paiement.png" alt="Moyens de paiement — Wallet"></div>
+    <div class="wf-route">/payment-methods</div>
+  </div>
+  <div class="wf-right">
+    <h3>Moyens de paiement — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Liste des moyens de paiement enregistrés (cartes, PayPal, comptes Mobile Money) avec gestion : ajout, suppression, méthode par défaut.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Moyens de paiement » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ajouter un moyen ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">36</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/28_ajouter-une-carte.png" alt="Ajouter une carte — Wallet"></div>
+    <div class="wf-route">/payment-methods/add-card</div>
+  </div>
+  <div class="wf-right">
+    <h3>Ajouter une carte — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Formulaire d&#x27;ajout de carte bancaire : numéro, titulaire, expiration, CVC. Tokenisation Stripe — le numéro ne touche jamais nos serveurs.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Ajouter une carte » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Enregistrer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">37</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/29_plafonds.png" alt="Plafonds — Wallet"></div>
+    <div class="wf-route">/payment-caps</div>
+  </div>
+  <div class="wf-right">
+    <h3>Plafonds — Wallet</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Affichage des plafonds de transfert liés au niveau KYC. Explication de comment débloquer des limites supérieures via KYC tier 2.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Plafonds » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Recharger le wallet ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">38</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/30_b-n-ficiaires.png" alt="Bénéficiaires — Compte"></div>
+    <div class="wf-route">/beneficiaries</div>
+  </div>
+  <div class="wf-right">
+    <h3>Bénéficiaires — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Carnet d&#x27;adresses des destinataires fréquents : nom, contact, mode de remise préféré. Réutilisable dans l&#x27;assistant d&#x27;envoi.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Bénéficiaires » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ajouter un bénéficiaire ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">39</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/31_nouveau-b-n-ficiaire.png" alt="Nouveau bénéficiaire — Compte"></div>
+    <div class="wf-route">/beneficiaries/add</div>
+  </div>
+  <div class="wf-right">
+    <h3>Nouveau bénéficiaire — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Création d&#x27;un bénéficiaire : identité, téléphone, mode de remise préféré, pays. Permet les envois rapides récurrents.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Nouveau bénéficiaire » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Enregistrer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">40</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/32_fiche-b-n-ficiaire.png" alt="Fiche bénéficiaire — Compte"></div>
+    <div class="wf-route">/beneficiaries/[id]</div>
+  </div>
+  <div class="wf-right">
+    <h3>Fiche bénéficiaire — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Détail d&#x27;un bénéficiaire : coordonnées, historique d&#x27;envois, actions (envoyer, modifier, supprimer).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Fiche bénéficiaire » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">41</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/33_kyc-aper-u.png" alt="KYC — Aperçu — Compte"></div>
+    <div class="wf-route">/kyc</div>
+  </div>
+  <div class="wf-right">
+    <h3>KYC — Aperçu — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Hub KYC : paliers, plafonds associés, statut de chaque tier et entrée vers la vérification vidéo Didit.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « KYC — Aperçu » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Lancer la vérification vidéo ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">42</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/34_kyc-tier-1.png" alt="KYC Tier 1 — Compte"></div>
+    <div class="wf-route">/kyc/tier1</div>
+  </div>
+  <div class="wf-right">
+    <h3>KYC Tier 1 — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Lancement de la vérification d&#x27;identité tier 1 via Didit : session vidéo guidée (document + selfie + vivacité). Résultat reçu par webhook.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « KYC Tier 1 » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Démarrer la session Didit ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">43</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/35_kyc-tier-2.png" alt="KYC Tier 2 — Compte"></div>
+    <div class="wf-route">/kyc/tier2</div>
+  </div>
+  <div class="wf-right">
+    <h3>KYC Tier 2 — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Dossier KYC avancé : upload justificatif de domicile + déclaration d&#x27;origine des fonds. Validation par la conformité.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « KYC Tier 2 » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Soumettre le dossier ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">44</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/36_kyc-entreprise.png" alt="KYC Entreprise — Compte"></div>
+    <div class="wf-route">/kyc/corporate</div>
+  </div>
+  <div class="wf-right">
+    <h3>KYC Entreprise — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Parcours KYB (Know Your Business) pour les comptes entreprise : documents légaux et structure de l&#x27;actionnariat.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « KYC Entreprise » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Soumettre le dossier ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">45</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/37_notifications.png" alt="Notifications — Compte"></div>
+    <div class="wf-route">/notifications</div>
+  </div>
+  <div class="wf-right">
+    <h3>Notifications — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Centre de notifications : alertes transactionnelles (transferts, recharges, demandes, KYC), push mobile en parallèle.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Notifications » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">46</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/38_r-glage-notifications.png" alt="Réglage notifications — Compte"></div>
+    <div class="wf-route">/notifications-settings</div>
+  </div>
+  <div class="wf-right">
+    <h3>Réglage notifications — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Préférences de notification par canal (push/email/SMS) et par type d&#x27;événement.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Réglage notifications » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">47</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/39_mes-litiges.png" alt="Mes litiges — Compte"></div>
+    <div class="wf-route">/disputes</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mes litiges — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Suivi des réclamations : liste des litiges avec statut (en cours, escaladé, résolu) et accès au détail.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mes litiges » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ouvrir un litige ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">48</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/40_ouvrir-un-litige.png" alt="Ouvrir un litige — Compte"></div>
+    <div class="wf-route">/disputes/new</div>
+  </div>
+  <div class="wf-right">
+    <h3>Ouvrir un litige — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Déclaration de litige : transfert concerné, motif, description. Ticket créé dans la file SAV avec escalade possible.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Ouvrir un litige » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Soumettre ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">49</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/41_documents-l-gaux.png" alt="Documents légaux — Compte"></div>
+    <div class="wf-route">/documents</div>
+  </div>
+  <div class="wf-right">
+    <h3>Documents légaux — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Documents contractuels et légaux de la plateforme, consultables et téléchargeables.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Documents légaux » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">50</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/42_limites.png" alt="Limites — Compte"></div>
+    <div class="wf-route">/limits</div>
+  </div>
+  <div class="wf-right">
+    <h3>Limites — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Page pédagogique des plafonds : montants max par palier KYC, consommé vs disponible, incitation à monter de tier.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Limites » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Faire vérifier mon identité ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">51</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/43_fid-lit.png" alt="Fidélité — Compte"></div>
+    <div class="wf-route">/loyalty</div>
+  </div>
+  <div class="wf-right">
+    <h3>Fidélité — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Programme de fidélité : points accumulés par transaction, paliers de récompenses, avantages tarifaires.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Fidélité » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">52</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/44_mes-informations.png" alt="Mes informations — Compte"></div>
+    <div class="wf-route">/personal-info</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mes informations — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Fiche identité du client : coordonnées modifiables, certaines données verrouillées après vérification KYC.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mes informations » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Enregistrer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">53</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/45_pr-f-rences.png" alt="Préférences — Compte"></div>
+    <div class="wf-route">/preferences</div>
+  </div>
+  <div class="wf-right">
+    <h3>Préférences — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Préférences générales : langue, devise, thème, authentification biométrique.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Préférences » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">54</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/46_mon-compte.png" alt="Mon compte — Compte"></div>
+    <div class="wf-route">/profile-account</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mon compte — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Gestion du compte : modification des informations, changement de coordonnées vérifiées, type de compte, suppression RGPD.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mon compte » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">55</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/47_aide.png" alt="Aide — Compte"></div>
+    <div class="wf-route">/profile-help</div>
+  </div>
+  <div class="wf-right">
+    <h3>Aide — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Centre d&#x27;aide unique SendBid : FAQ thématiques et accès au support. Page unique par univers (spécification D3-09).</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Aide » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">56</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/48_fid-lit-profil.png" alt="Fidélité (profil) — Compte"></div>
+    <div class="wf-route">/profile-loyalty</div>
+  </div>
+  <div class="wf-right">
+    <h3>Fidélité (profil) — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Entrée profil vers le programme de fidélité et le parrainage.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Fidélité (profil) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">57</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/49_rgpd.png" alt="RGPD — Compte"></div>
+    <div class="wf-route">/profile-rgpd</div>
+  </div>
+  <div class="wf-right">
+    <h3>RGPD — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Exercice des droits RGPD : export des données personnelles, consultation des consentements, demande de suppression.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « RGPD » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">58</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/50_param-tres-profil.png" alt="Paramètres (profil) — Compte"></div>
+    <div class="wf-route">/profile-settings</div>
+  </div>
+  <div class="wf-right">
+    <h3>Paramètres (profil) — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Hub des réglages accessible depuis le profil : notifications, sécurité, apparence, langue, documents.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Paramètres (profil) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">59</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/51_scanner-qr.png" alt="Scanner QR — Compte"></div>
+    <div class="wf-route">/qrscan</div>
+  </div>
+  <div class="wf-right">
+    <h3>Scanner QR — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Scanner universel : reconnaît le type de QR (dépôt agent, demande de paiement, contact SBTag) et aiguille vers le bon flux.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Scanner QR » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Autoriser la caméra ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">60</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/52_valuations.png" alt="Évaluations — Compte"></div>
+    <div class="wf-route">/ratings</div>
+  </div>
+  <div class="wf-right">
+    <h3>Évaluations — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Historique et dépôt d&#x27;avis sur les agents après chaque transfert. Les notes conditionnent la visibilité des agents dans les enchères.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Évaluations » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">61</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/53_mes-re-us.png" alt="Mes reçus — Compte"></div>
+    <div class="wf-route">/receipts</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mes reçus — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Registre de tous les reçus : transferts, retraits, P2P, recharges. Recherche et téléchargement PDF.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mes reçus » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">62</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/54_parrainage.png" alt="Parrainage — Compte"></div>
+    <div class="wf-route">/referral</div>
+  </div>
+  <div class="wf-right">
+    <h3>Parrainage — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Programme de parrainage : lien/QR personnel, compteur de filleuls, récompenses en points ou frais offerts.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Parrainage » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Partager ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">63</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/55_sbtag.png" alt="SBTag — Compte"></div>
+    <div class="wf-route">/sbtag</div>
+  </div>
+  <div class="wf-right">
+    <h3>SBTag — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Identité de paiement publique du client : SBTag unique + QR. Scan ou saisie = virement P2P immédiat.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « SBTag » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Partager ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">64</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/56_transferts-planifi-s.png" alt="Transferts planifiés — Compte"></div>
+    <div class="wf-route">/scheduled-transfers</div>
+  </div>
+  <div class="wf-right">
+    <h3>Transferts planifiés — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Virements récurrents : montant, bénéficiaire, fréquence. Exécution automatique avec notification.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Transferts planifiés » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Planifier un transfert ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">65</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/57_s-curit.png" alt="Sécurité — Compte"></div>
+    <div class="wf-route">/security</div>
+  </div>
+  <div class="wf-right">
+    <h3>Sécurité — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Centre de sécurité : PIN, mot de passe, biométrie, gestion des sessions/appareils, 2FA.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Sécurité » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">66</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/58_sessions-actives.png" alt="Sessions actives — Compte"></div>
+    <div class="wf-route">/sessions</div>
+  </div>
+  <div class="wf-right">
+    <h3>Sessions actives — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Gestion des appareils connectés : liste des sessions avec localisation approximative, révocation immédiate unitaire ou globale.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Sessions actives » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">67</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/59_param-tres-g-n-raux.png" alt="Paramètres généraux — Compte"></div>
+    <div class="wf-route">/settings</div>
+  </div>
+  <div class="wf-right">
+    <h3>Paramètres généraux — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Réglages regroupés par domaine — hub de navigation secondaire.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Paramètres généraux » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">68</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/60_support.png" alt="Support — Compte"></div>
+    <div class="wf-route">/support</div>
+  </div>
+  <div class="wf-right">
+    <h3>Support — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Canaux de contact support : chat live, ticket, téléphone, suivi des réclamations.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Support » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">69</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/61_chat-support.png" alt="Chat support — Compte"></div>
+    <div class="wf-route">/support-chat</div>
+  </div>
+  <div class="wf-right">
+    <h3>Chat support — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Messagerie avec le support client : conversation historisée, transfert vers un agent humain si besoin.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Chat support » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Envoyer ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">70</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/62_contact.png" alt="Contact — Compte"></div>
+    <div class="wf-route">/contact</div>
+  </div>
+  <div class="wf-right">
+    <h3>Contact — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Coordonnées officielles du support SENDBID.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Contact » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">71</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/63_contacts.png" alt="Contacts — Compte"></div>
+    <div class="wf-route">/contacts</div>
+  </div>
+  <div class="wf-right">
+    <h3>Contacts — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Répertoire des contacts de transfert : SBTag, téléphone, derniers échanges. Base du P2P et de la messagerie.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Contacts » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Scanner un contact ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">72</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/64_scanner-contact.png" alt="Scanner contact — Compte"></div>
+    <div class="wf-route">/contact-scan</div>
+  </div>
+  <div class="wf-right">
+    <h3>Scanner contact — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Ajout rapide d&#x27;un contact en scannant son QR SBTag — alimente le répertoire et le P2P.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Scanner contact » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Ouvrir l&#x27;appareil photo ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">73</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/65_statuts-transferts.png" alt="Statuts transferts — Compte"></div>
+    <div class="wf-route">/transfer-statuses</div>
+  </div>
+  <div class="wf-right">
+    <h3>Statuts transferts — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Glossaire des statuts de transfert du suivi — compréhensible client.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Statuts transferts » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">74</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/66_v-rifier-un-transfert.png" alt="Vérifier un transfert — Compte"></div>
+    <div class="wf-route">/verify-transfer</div>
+  </div>
+  <div class="wf-right">
+    <h3>Vérifier un transfert — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Vérification publique d&#x27;un transfert par code de référence — utile pour un bénéficiaire sans compte ou un tiers.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Vérifier un transfert » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Vérifier ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">75</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/67_retrait-public-qr.png" alt="Retrait public (QR) — Public"></div>
+    <div class="wf-route">/pickup</div>
+  </div>
+  <div class="wf-right">
+    <h3>Retrait public (QR) — Public</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Page publique de retrait : le bénéficiaire sans compte affiche/scanne son QR pour encaisser auprès d&#x27;un agent PAYBID.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Retrait public (QR) » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">76</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/68_mes-op-rations.png" alt="Mes opérations — Compte"></div>
+    <div class="wf-route">/operations</div>
+  </div>
+  <div class="wf-right">
+    <h3>Mes opérations — Compte</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Vue consolidée de toutes les opérations (transferts + wallet) avec filtres par statut.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Mes opérations » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « valide l&#x27;opération ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">77</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/09_vitrine.png" alt="Vitrine — Public"></div>
+    <div class="wf-route">/landing</div>
+  </div>
+  <div class="wf-right">
+    <h3>Vitrine — Public</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Page de présentation in-app (version légère de la landing web) avec téléchargement direct de l&#x27;APK/PWA.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Vitrine » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Télécharger l&#x27;app ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">78</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/69_changer-pin.png" alt="Changer PIN — Sécurité"></div>
+    <div class="wf-route">/change-pin</div>
+  </div>
+  <div class="wf-right">
+    <h3>Changer PIN — Sécurité</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Modification du code PIN : vérification de l&#x27;ancien, saisie du nouveau deux fois, confirmation biométrie possible.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Changer PIN » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+
+<section class="wf-screen">
+  <div class="wf-left">
+    <div class="wf-num">79</div>
+    <div class="wf-phone"><img class="wf-shot" src="docs/wireframes/shots/sendbid/70_changer-mdp.png" alt="Changer MDP — Sécurité"></div>
+    <div class="wf-route">/change-password</div>
+  </div>
+  <div class="wf-right">
+    <h3>Changer MDP — Sécurité</h3>
+    <div class="wf-col"><div class="wf-label">DESCRIPTION</div><p>Changement de mot de passe avec vérification de l&#x27;ancien — invalide les autres sessions.</p></div>
+    <div class="wf-col"><div class="wf-label">SCÉNARIO UTILISATEUR</div><p>L&#x27;utilisateur ouvre « Changer MDP » depuis la navigation de l&#x27;app, prend connaissance des informations affichées puis lance « Valider ». Le système vérifie les données (solde, KYC, PIN) : en cas de blocage, un message explicite indique la marche à suivre ; en cas de succès, une confirmation est affichée et l&#x27;utilisateur est redirigé vers l&#x27;écran suivant.</p></div>
+  </div>
+</section>
+</body></html>

@@ -33,6 +33,7 @@ export default function PaybidDashboard() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
+  const [walletBal, setWalletBal] = useState<{ balance: number; currency: string } | null>(null);
   const [available, setAvailable] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -53,14 +54,16 @@ export default function PaybidDashboard() {
     setRefreshing(true);
     setLoadError(null);
     try {
-      const [{ data: d }, { data: f }] = await Promise.all([
+      const [{ data: d }, { data: f }, { data: me }] = await Promise.all([
         api.get("/agent/dashboard"),
         api.get("/agent/float").catch(() => ({ data: { items: [] } })),
+        api.get("/agent/me").catch(() => ({ data: null })),
       ]);
       setData(d);
       setAvailable(d.agent?.available !== false);
       const first = (f.items || [])[0];
       if (first) setFloat({ balance: first.balance || 0, currency: first.currency || "XOF" });
+      if (me?.wallet) setWalletBal({ balance: me.wallet.balance || 0, currency: me.wallet.currency || "EUR" });
     } catch (e: any) {
       setLoadError(e?.response?.data?.detail || "Impossible de charger le tableau. Tirez pour réessayer.");
     }
@@ -149,6 +152,17 @@ export default function PaybidDashboard() {
             </TText>
             <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 6 }}>
               {float?.currency || "XOF"}
+            </TText>
+          </View>
+
+          {/* Deuxième solde — wallet électronique de l'agent (distinct du float caisse) */}
+          <View style={styles.walletRow}>
+            <Ionicons name="wallet-outline" size={13} color="rgba(255,255,255,0.8)" />
+            <TText variant="label" color="rgba(255,255,255,0.8)" style={{ marginLeft: 6 }}>
+              Solde wallet
+            </TText>
+            <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 8 }}>
+              {showBalance ? (walletBal ? `${Number(walletBal.balance).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${walletBal.currency}` : "—") : "••••••"}
             </TText>
           </View>
 
@@ -304,6 +318,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   balanceLabelRow: { flexDirection: "row", alignItems: "center", marginTop: 10 },
   balanceRow: { flexDirection: "row", alignItems: "baseline", marginTop: 2 },
   balanceHuge: { fontSize: 30, lineHeight: 36, includeFontPadding: false },
+  walletRow: { flexDirection: "row", alignItems: "center", marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.15)" },
   eyeBtn: { marginLeft: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
   kpiRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: radii.lg, padding: 10, marginTop: 12 },
   kpiCol: { flex: 1, alignItems: "center" },

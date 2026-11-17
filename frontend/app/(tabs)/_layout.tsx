@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fontFamily } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { t, useLocale } from "../../src/i18n";
-import FirstLoginVerificationGuard from "../../src/components/FirstLoginVerificationGuard";
 
 export default function TabsLayout() {
   useLocale((s) => s.locale);
@@ -56,10 +55,10 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-      {/* v7 — Procédure de vérification post-1ère-connexion (popup + bannière de rappel) */}
-      <FirstLoginVerificationGuard />
-      {/* Note : VerificationReminder (rappel quotidien) est monté dans app/_layout.tsx
-          pour être visible sur TOUTES les pages (tabs + stack). */}
+      {/* Les alertes de vérification ne sont plus des pop-ups automatiques :
+          elles s'affichent en bandeau en haut de l'accueil (VerificationBanners).
+          La popup OTP reste disponible via VerificationReminder (app/_layout.tsx)
+          et s'ouvre au clic sur le bandeau. */}
     </View>
   );
 }

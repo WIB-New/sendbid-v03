@@ -21,7 +21,6 @@ const QUICK = [
   { key: "withdraw", icon: "arrow-down-circle" as const, labelKey: "home.withdraw", color: "#022a6b", route: "/wallet/withdraw" },
   { key: "send", icon: "paper-plane" as const, labelKey: "home.send", color: "#F59E0B", route: "/wallet/p2p" },
   { key: "request", icon: "qr-code" as const, labelKey: "home.request", color: "#0EA5E9", route: "/wallet/request" },
-  { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#8B5CF6", route: "/wallet/bank-transfer" },
 ];
 
 function tint(type: string) {
@@ -92,6 +91,11 @@ export default function WalletTab() {
     const days = period === "day" ? 1 : period === "week" ? 7 : period === "month" ? 30 : 90;
     const cutoff = Date.now() - days * 86400000;
     return txs.filter((t) => {
+      // L'historique du portefeuille ne montre que les mouvements wallet
+      // (recharges, retraits, envois P2P, remboursements) — les transferts
+      // ont leur propre écran dans l'onglet Transferts.
+      const ty = (t.type || "").toLowerCase();
+      if (ty.includes("transfer")) return false;
       const ts = new Date(t.created_at || t.date || 0).getTime();
       return ts >= cutoff;
     });
