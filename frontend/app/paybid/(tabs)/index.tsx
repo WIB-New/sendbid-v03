@@ -244,7 +244,7 @@ export default function PaybidDashboard() {
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t.destination_currency}</TText>
-                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain ~ {Number(t.fee_amount || 0).toFixed(2)} €</TText>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain selon votre offre</TText>
                 </View>
               </TouchableOpacity>
             ))

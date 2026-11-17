@@ -49,6 +49,7 @@ export default function WalletTab() {
   const [busy, setBusy] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [period, setPeriod] = useState<"day" | "week" | "month" | "quarter">("month");
+  const [typeFilter, setTypeFilter] = useState<"all" | "ajout" | "retrait" | "virement" | "envoi">("all");
   const [showAll, setShowAll] = useState(false);
   // Pagination serveur : page courante + has_more (backend /transactions?page=N)
   const [page, setPage] = useState(1);
@@ -96,10 +97,15 @@ export default function WalletTab() {
       // ont leur propre écran dans l'onglet Transferts.
       const ty = (t.type || "").toLowerCase();
       if (ty.includes("transfer")) return false;
+      // Filtre par vocabulaire métier : Ajout / Retrait / Virement / Envoi
+      if (typeFilter === "ajout" && !(ty.includes("recharge") || ty.includes("topup") || ty.includes("deposit"))) return false;
+      if (typeFilter === "retrait" && !(ty.includes("withdraw") && !ty.includes("bank"))) return false;
+      if (typeFilter === "virement" && !ty.includes("bank")) return false;
+      if (typeFilter === "envoi" && !ty.includes("p2p")) return false;
       const ts = new Date(t.created_at || t.date || 0).getTime();
       return ts >= cutoff;
     });
-  }, [txs, period]);
+  }, [txs, period, typeFilter]);
   const visible = showAll ? filtered : filtered.slice(0, 5);
 
   return (
@@ -163,6 +169,15 @@ export default function WalletTab() {
           {[{ k: "day", lk: "wallet.period.day" }, { k: "week", lk: "wallet.period.week" }, { k: "month", lk: "wallet.period.month" }, { k: "quarter", lk: "wallet.period.quarter" }].map((p) => (
             <TouchableOpacity key={p.k} testID={`wper-${p.k}`} onPress={() => { setPeriod(p.k as any); setShowAll(false); }} style={[styles.pChip, period === p.k && styles.pChipActive]}>
               <TText variant="label" weight="bold" color={period === p.k ? "white" : colors.neutrals.textPrimary}>{t(p.lk)}</TText>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Filtres par type d'opération — vocabulaire réunion : Ajout / Retrait / Virement / Envoi */}
+        <View style={[styles.periodRow, { marginTop: -4 }]}>
+          {[{ k: "all", l: "Tout" }, { k: "ajout", l: "Ajout" }, { k: "retrait", l: "Retrait" }, { k: "virement", l: "Virement" }, { k: "envoi", l: "Envoi" }].map((p) => (
+            <TouchableOpacity key={p.k} testID={`wtype-${p.k}`} onPress={() => { setTypeFilter(p.k as any); setShowAll(false); }} style={[styles.pChip, typeFilter === p.k && styles.pChipActive]}>
+              <TText variant="label" weight="bold" color={typeFilter === p.k ? "white" : colors.neutrals.textPrimary}>{p.l}</TText>
             </TouchableOpacity>
           ))}
         </View>

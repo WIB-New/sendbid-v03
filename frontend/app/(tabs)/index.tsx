@@ -187,6 +187,13 @@ export default function Home() {
               <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}</TText>
               <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]}</TText>
               <TText variant="label" color={colors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{user.profile_id}</TText>
+              {/* Solde visible mais discret — réunion : "le solde doit rester visible",
+                  sans ressusciter la carte bleue retirée. Tap → Wallet. */}
+              <TouchableOpacity onPress={() => router.push("/(tabs)/wallet" as any)} hitSlop={8}>
+                <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 3 }}>
+                  Solde · <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary}>{formatMoney(wallet?.balance || 0, walletCcy)}</TText>
+                </TText>
+              </TouchableOpacity>
             </View>
             <SendBidLogo size={40} />
           </View>
@@ -202,9 +209,6 @@ export default function Home() {
             ) : null}
           </TouchableOpacity>
         </View>
-
-        {/* Solde compact — wallet-first sans la carte bleue (retirée sur demande) */}
-
 
         {/* === Bannière "Transfert reçu" === */}
         {receivedTransfers.length > 0 ? (

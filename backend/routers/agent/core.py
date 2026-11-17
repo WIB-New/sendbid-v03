@@ -101,6 +101,19 @@ async def list_super_agents_public(country: Optional[str] = None):
     ]
 
 
+# Champs que l'agent ne doit JAMAIS voir : les frais fixés par l'expéditeur
+# (plafond de l'enchère descendante). S'ils fuyaient dans la réponse API,
+# n'importe quel agent lisant le réseau enchérirait juste en dessous du
+# plafond au lieu de proposer son vrai meilleur taux.
+AGENT_HIDDEN_FIELDS = {"fee_percent", "fee_amount", "total_amount"}
+
+
+def public_transfer_for_agent(t: dict) -> dict:
+    """Copie du transfert expurgée des frais expéditeur — pour toute réponse
+    destinée à un agent (liste d'enchères, transferts assignés, dashboard…)."""
+    return {k: v for k, v in t.items() if k not in AGENT_HIDDEN_FIELDS}
+
+
 async def _require_agent(user: dict) -> dict:
     if user.get("role") != "agent":
         raise HTTPException(status_code=403, detail="Réservé aux agents PAYBID")
@@ -183,8 +196,8 @@ async def dashboard(user: dict = Depends(get_current_user)):
             "total_earnings_eur": total_earnings,
             "week_earnings_eur": week_earnings,
         },
-        "active_transfers": active[:5],
-        "auctions_preview": same_city_pending[:5] if same_city_pending else pending[:3],
+        "active_transfers": [public_transfer_for_agent(t) for t in active[:5]],
+        "auctions_preview": [public_transfer_for_agent(t) for t in (same_city_pending[:5] if same_city_pending else pending[:3])],
     }
 
 

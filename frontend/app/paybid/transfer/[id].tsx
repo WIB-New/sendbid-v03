@@ -576,7 +576,9 @@ export default function PaybidTransferDetail() {
             />
             <Row
               label="Votre commission"
-              value={`+${Number(t.agent_commission || (t.fee_total || 0) * 0.6 || 0).toFixed(2)} ${t.commission_currency || t.destination_currency || "EUR"}`}
+              value={t.selected_bid?.bid_fee_percent != null
+                ? `+${(Number(t.send_amount || 0) * Number(t.selected_bid.bid_fee_percent) / 100).toFixed(2)} ${t.send_currency || "EUR"}`
+                : "—"}
               tint={paybidColors.primary.base}
             />
             <Row

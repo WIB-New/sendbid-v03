@@ -70,7 +70,7 @@ export default function PaybidAuctions() {
         title: "Offre acceptée",
         rows: [
           { label: "Statut", value: "Vous êtes assigné à cette remise" },
-          { label: "Taux de frais", value: `${Number(data?.fee_percent || bidOpen.fee_percent || 0).toFixed(2)} %` },
+          { label: "Taux de frais", value: `${Number(data?.fee_percent || 0).toFixed(2)} %` },
         ],
         note: "Retrouvez ce transfert dans l'onglet Transferts pour coordonner la remise.",
       });
@@ -161,17 +161,12 @@ export default function PaybidAuctions() {
   const submitBid = async () => {
     if (busyAct) return;
     setErr(null);
-    // === CAP DUR CÔTÉ CLIENT ===
-    // Spec : aucune offre supérieure au taux client (fee_percent du transfert).
-    const clientMax = parseFloat(String(bidOpen?.fee_percent ?? 99));
+    // Le plafond (taux fixé par l'expéditeur) n'est JAMAIS envoyé au client :
+    // la validation min/max se fait côté serveur, qui répond par un message
+    // générique sans révéler la valeur du plafond.
     const proposed = parseFloat(feePct);
     if (isNaN(proposed) || proposed <= 0) {
       setErr("Saisissez un pourcentage valide (> 0).");
-      return;
-    }
-    if (isNaN(clientMax) || proposed >= clientMax) {
-      // Plafond MASQUÉ — l'agent ne doit jamais voir le % fixé par l'expéditeur.
-      setErr("Offre refusée : votre proposition dépasse le plafond fixé pour ce transfert. Proposez moins.");
       return;
     }
     const etaNum = parseInt(eta, 10);

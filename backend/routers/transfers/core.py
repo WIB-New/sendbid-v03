@@ -459,6 +459,11 @@ async def get_transfer(transfer_id: str, user: dict = Depends(get_current_user))
     
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
+    # Un agent consultant le transfert ne doit jamais voir les frais fixés
+    # par l'expéditeur (plafond de l'enchère) — même après assignation.
+    if t.get("user_id") != user["id"] and not is_admin:
+        from routers.agent.core import public_transfer_for_agent
+        t = public_transfer_for_agent(t)
     # Alias rétrocompatibles pour le frontend : assigned_at == agent_assigned_at.
     # On expose aussi paid_at = created_at quand le statut est postérieur au paiement,
     # de sorte que la timeline de progression affiche TOUJOURS une date sous chaque

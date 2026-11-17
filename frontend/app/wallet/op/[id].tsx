@@ -63,6 +63,11 @@ export default function WalletOperationDetail() {
   }, [id]);
 
   const isIncoming = useMemo(() => tx ? INCOMING_TYPES.includes(tx.type) : false, [tx]);
+  const isRecharge = useMemo(() => tx ? (tx.type || "").startsWith("recharge") || (tx.type || "").includes("topup") : false, [tx]);
+  // Spec réunion : le « Calendrier » (mises à jour) n'existe que côté ÉMETTEUR.
+  // À la réception une seule action a eu lieu → détail seul, pas de timeline.
+  // Exception : l'ajout/recharge garde sa timeline (création → validation).
+  const hasTimeline = !isIncoming || isRecharge;
   const amount = Number(tx?.amount || 0);
   const txCcy = tx?.currency || transfer?.send_currency || transfer?.source_currency || "EUR";
   const counterpart = transfer?.beneficiary?.full_name || tx?.counterparty || tx?.counterpart_name || tx?.peer_name || (isIncoming ? "SENDBID" : "SENDBID");
@@ -78,24 +83,33 @@ export default function WalletOperationDetail() {
   const timeline = useMemo(() => {
     if (!tx) return [];
     const events: Array<{ label: string; date?: string; done: boolean }> = [];
+    const ccy = tx.currency || transfer?.send_currency || "EUR";
+    const ccyName = ccy === "EUR" ? "euros" : ccy;
+    const isBank = String(transfer?.delivery_mode || "").toLowerCase() === "bank";
     if (transfer) {
-      events.push({ label: "Vous avez créé ce transfert", date: transfer.created_at, done: true });
-      events.push({ label: "Fonds bloqués sur escrow", date: transfer.escrowed_at || transfer.created_at, done: !!transfer.escrowed_at || !!transfer.created_at });
+      events.push({ label: "Vous avez créé le transfert", date: transfer.created_at, done: true });
+      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: transfer.confirmed_at || transfer.created_at, done: true });
       if (transfer.status === "EXPIRED" || transfer.refunded) {
         events.push({ label: "Aucun agent disponible — enchère expirée", date: transfer.expired_at || transfer.refunded_at, done: true });
         events.push({ label: "Montant remboursé sur votre wallet", date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
       } else {
-        events.push({ label: "Agent sélectionné", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
-        events.push({ label: "Transfert envoyé au bénéficiaire", date: transfer.delivered_at, done: transfer.status === "COMPLETED" });
-        events.push({ label: "Transfert terminé", date: transfer.completed_at || transfer.delivered_at, done: transfer.status === "COMPLETED" });
+        if (!isBank) {
+          events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
+        }
+        events.push({
+          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : `Les fonds en ${ccyName} ont été envoyés`,
+          date: transfer.delivered_at || transfer.agent_assigned_at,
+          done: transfer.status === "COMPLETED" || !!transfer.agent_id,
+        });
+        events.push({ label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Remise effectuée au bénéficiaire", date: transfer.completed_at || transfer.delivered_at, done: transfer.status === "COMPLETED" });
       }
     } else {
-      events.push({ label: "Opération créée", date: tx.created_at, done: true });
+      events.push({ label: isRecharge ? "Vous avez créé l'ajout" : "Vous avez créé l'envoi", date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
       // "non validée" que pour les statuts explicitement non finaux — un
       // status absent/null ne doit plus laisser l'étape décochée.
       const st = String(tx.status || "COMPLETED").toUpperCase();
-      events.push({ label: "Opération validée", date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
+      events.push({ label: isRecharge ? `Fonds crédités sur votre compte en ${ccyName}` : `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
     }
     return events;
   }, [tx, transfer]);
@@ -143,14 +157,6 @@ export default function WalletOperationDetail() {
     };
     setDraft(draft);
     router.push("/transfer/recap" as any);
-  };
-
-  const rateApp = () => {
-    const storeUrl = Platform.OS === "ios"
-      ? "https://apps.apple.com/app/sendbid/id0000000000"
-      : "https://play.google.com/store/apps/details?id=app.sendbid.sendfloo";
-    if (Platform.OS === "web" && typeof window !== "undefined") window.open(storeUrl, "_blank");
-    else Linking.openURL(storeUrl);
   };
 
   const shareWithBen = async () => {
@@ -201,25 +207,23 @@ export default function WalletOperationDetail() {
             <View style={styles.heroIcon}>
               <Ionicons name={isIncoming ? "arrow-down" : "arrow-up"} size={32} color="white" />
             </View>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 10 }}>
-              {isIncoming ? "Argent reçu" : "Envoyés"}
-            </TText>
-            <TText variant="display" weight="extraBold" color={isIncoming ? colors.accent.base : "white"} style={{ marginTop: 4 }}>
+            <TText variant="display" weight="extraBold" color={isIncoming ? colors.accent.base : "white"} style={{ marginTop: 14 }}>
               {isIncoming ? "+ " : "− "}{Math.abs(amount).toFixed(2)} {txCcy}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
               {isIncoming ? "Reçu de" : "Envoyé à"} {counterpart}
             </TText>
-            <View style={styles.pill}>
-              <Ionicons name={isIncoming ? "add-circle" : "apps"} size={12} color="white" />
-              <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{txCategory}</TText>
-            </View>
+            <TText variant="caption" color="rgba(255,255,255,0.75)" style={{ marginTop: 6 }}>
+              {txCategory}
+            </TText>
           </View>
         </SafeAreaView>
       </LinearGradient>
 
       <ScrollView style={styles.card} contentContainerStyle={styles.cardInner}>
-        {/* Tabs Mises à jour / Informations */}
+        {/* Tabs visibles uniquement côté émetteur (ou recharge) — à la réception
+            il n'y a ni « mises à jour » ni onglets, seulement le détail. */}
+        {hasTimeline ? (
         <View style={styles.tabsRow}>
           {(["updates", "info"] as const).map((t) => (
             <TouchableOpacity
@@ -234,11 +238,12 @@ export default function WalletOperationDetail() {
             </TouchableOpacity>
           ))}
         </View>
+        ) : null}
 
-        {tab === "updates" ? (
+        {hasTimeline && tab === "updates" ? (
           <View style={{ marginTop: spacing.md }}>
             <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>
-              Calendrier de transfert
+              Calendrier de l'envoi
             </TText>
             {/* v2 — alignement typographique sur l'onglet "Informations" :
                   même variant caption pour labels & dates, même séparateur ligne,
@@ -279,12 +284,13 @@ export default function WalletOperationDetail() {
                 <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Répéter ce transfert</TText>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity onPress={rateApp} style={styles.linkRow}>
-              <Ionicons name="star-outline" size={16} color={colors.accent.dark} />
-              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Noter l&apos;appli</TText>
+            <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
+              <Ionicons name="help-buoy-outline" size={16} color={colors.accent.dark} />
+              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Besoin d&apos;aide ?</TText>
             </TouchableOpacity>
           </View>
-        ) : (
+        ) : !hasTimeline ? null : null}
+        {!hasTimeline || tab === "info" ? (
           <View style={{ marginTop: spacing.md }}>
             <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>
               Détails de la transaction
@@ -303,9 +309,12 @@ export default function WalletOperationDetail() {
                 </>
               ) : (
               <>
-                <KV label="Frais SENDBID" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
-                <KV label={`${counterpart} a reçu`} value={`${Number(transfer.receive_amount || 0).toFixed(2)} ${transfer.destination_currency || ""}`} bold />
-                <KV label="Référence" value={transfer.id.slice(0, 8).toUpperCase()} />
+                <KV label="Montant envoyé" value={`${Number(transfer.send_amount || amount).toFixed(2)} ${txCcy}`} />
+                <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
+                <KV label="Bénéficiaire" value={transfer.beneficiary?.full_name || counterpart} />
+                <KV label="A reçu" value={`${Number(transfer.receive_amount || 0).toFixed(2)} ${transfer.destination_currency || ""}`} bold />
+                <KV label="Référence" value={transfer.reference || transfer.id.slice(0, 8).toUpperCase()} />
+                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
                 <KV label="Date" value={fmtDate(transfer.created_at)} />
 
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
@@ -319,17 +328,27 @@ export default function WalletOperationDetail() {
                 {transfer.beneficiary?.phone ? <KV label="Téléphone" value={transfer.beneficiary.phone} /> : null}
               </>
               )
+            ) : isRecharge ? (
+              <>
+                <KV label="Montant ajouté" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label="Montant payé" value={`${(Math.abs(amount) + Number(tx.fee || 0)).toFixed(2)} ${txCcy}`} />
+                <KV label="Frais" value={`${Number(tx.fee || 0).toFixed(2)} ${txCcy}`} />
+                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} />
+                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
+                <KV label="Date" value={fmtDate(tx.created_at)} />
+              </>
             ) : (
               <>
-                <KV label="Type" value={txCategory} />
-                <KV label={isIncoming ? "Expéditeur" : "Destinataire"} value={counterpart} />
+                <KV label={isIncoming ? "Émetteur" : "Destinataire"} value={counterpart} />
+                <KV label={isIncoming ? "Montant reçu" : "Montant envoyé"} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                {isIncoming ? <KV label="Frais" value={`0.00 ${txCcy}`} /> : null}
                 {tx?.note ? <KV label="Note" value={tx.note} /> : null}
                 {tx?.counterpart_currency && tx?.counterpart_currency !== tx?.currency && tx?.counterpart_amount ? (
                   <KV label="Contrepartie reçue" value={`${Number(tx.counterpart_amount).toFixed(2)} ${tx.counterpart_currency}`} />
                 ) : null}
-                <KV label="Référence" value={tx.id.slice(0, 8).toUpperCase()} />
-                <KV label="Date" value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={{ COMPLETED: "Complété", SUCCESS: "Complété", PENDING: "En cours", FAILED: "Échoué" }[String(tx.status || "").toUpperCase()] || "Complété"} />
+                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} />
+                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
+                <KV label={isIncoming ? "Reçu le" : "Date"} value={fmtDate(tx.created_at)} />
               </>
             )}
 
@@ -351,7 +370,7 @@ export default function WalletOperationDetail() {
               </TouchableOpacity>
             ) : null}
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );

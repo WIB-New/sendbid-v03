@@ -30,6 +30,7 @@ from core.security import gen_id, hash_password
 
 from . import router
 from .agency import _get_agent
+from .core import public_transfer_for_agent
 
 MONITOR_TYPES = {"super_agent", "controller", "agency"}
 
@@ -281,7 +282,7 @@ async def guichet_detail(guichet_id: str, limit: int = 50, user: Dict[str, Any] 
         "guichet": clean_doc(g),
         "float": f,
         "movements": [clean_doc(m) for m in movements],
-        "transfers": [clean_doc(t) for t in transfers],
+        "transfers": [public_transfer_for_agent(clean_doc(t)) for t in transfers],
     }
 
 

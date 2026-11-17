@@ -14,7 +14,7 @@ from core.security import gen_id
 from routers.notifications import create_notification
 
 from . import router
-from .core import _require_agent
+from .core import _require_agent, public_transfer_for_agent
 from .models import AgentSignupIn, BidIn, CompleteIn
 
 
@@ -37,7 +37,7 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
             sort=[("bid_fee_percent", 1)],
         )
         a["best_bid_fee"] = best.get("bid_fee_percent") if best else None
-        out.append(a)
+        out.append(public_transfer_for_agent(a))
     if only_same_city:
         out = [a for a in out if a["same_city"]]
     return out
@@ -106,10 +106,10 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     if payload.bid_fee_percent >= fee_max:
         raise HTTPException(
             status_code=400,
-            detail=f"Offre invalide : votre proposition doit être strictement inférieure à {fee_max:.2f}% (frais fixés par l'expéditeur).",
+            detail="Offre refusée : votre proposition dépasse le plafond fixé pour ce transfert. Proposez moins.",
         )
     if payload.bid_fee_percent < fee_min:
-        raise HTTPException(status_code=400, detail=f"Frais minimum : {fee_min:.2f}%")
+        raise HTTPException(status_code=400, detail="Offre refusée : votre proposition est inférieure au minimum autorisé pour ce transfert.")
     # DESCENDING-ONLY auction: each new bid must be strictly lower than the
     # current lowest bid on this transfer, AND lower than the agent's own
     # previous bid (if any). This prevents agents from raising the price.
