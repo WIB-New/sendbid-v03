@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments, useGlobalSearchParams } from "expo-router";
 import React, { useEffect } from "react";
 import { View, ActivityIndicator, Platform, LogBox } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -77,6 +77,8 @@ export default function RootLayout() {
   const user = useAuth((s) => s.user);
   const locale = useLocale((s) => s.locale);
   const segments = useSegments();
+  const linkParams = useGlobalSearchParams<{ id?: string }>();
+  const pendingPaymentRequest = React.useRef<string | null>(null);
   const router = useRouter();
   const [i18nReady, setI18nReady] = React.useState(false);
 
@@ -99,6 +101,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!hydrated) return;
+    if (segments[0] === "payreq" || (segments[0] === "wallet" && segments[1] === "pay-request")) {
+      const requestId = String(linkParams.id || "");
+      if (/^[A-Za-z0-9-]{1,80}$/.test(requestId)) {
+        pendingPaymentRequest.current = !user || (user as any).has_pin === false ? requestId : null;
+      }
+    }
     const inAuth = segments[0] === "(auth)";
     const inTabs = segments[0] === "(tabs)";
     const inPaybid = segments[0] === "paybid";
@@ -253,6 +261,12 @@ export default function RootLayout() {
         // l'accueil au lieu de le laisser recréer son code.
         return;
       }
+      if (!isAgent && pendingPaymentRequest.current) {
+        const id = pendingPaymentRequest.current;
+        pendingPaymentRequest.current = null;
+        router.replace({ pathname: "/wallet/pay-request/[id]", params: { id } } as any);
+        return;
+      }
       // Post-login routing basé sur le rôle
       const role = (user as any).role;
       if (isAgent) {
@@ -281,7 +295,7 @@ export default function RootLayout() {
         return;
       }
     }
-  }, [user, hydrated, segments, router, appVariant]);
+  }, [user, hydrated, segments, router, appVariant, linkParams.id]);
 
   // Register push token once user is authenticated
   useEffect(() => {

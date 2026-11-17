@@ -46,5 +46,13 @@
         <data android:scheme="${appScheme}"/>
       </intent-filter>
     </activity>
+    <activity-alias android:name=".PaymentLinkActivity" android:targetActivity=".MainActivity" android:exported="true" android:enabled="${paymentLinksEnabled}">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="${paymentLinkHost}" android:pathPrefix="/payreq/"/>
+      </intent-filter>
+    </activity-alias>
   </application>
 </manifest>

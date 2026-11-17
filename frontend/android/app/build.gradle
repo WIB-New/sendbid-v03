@@ -85,6 +85,16 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 def appVariant = System.getenv("APP_VARIANT") ?: "sendbid"
 def appId = appVariant == "paybid" ? "com.paybid.app" : "com.sendbid.app"
 def appLabel = appVariant == "paybid" ? "PAYBID" : "SENDBID"
+def paymentLinkUrl = System.getenv("SENDBID_APP_URL") ?: ""
+def paymentLinkHost = ""
+if (paymentLinkUrl) {
+    def uri = new java.net.URI(paymentLinkUrl)
+    if (uri.scheme != "https" || !uri.host || uri.userInfo || uri.query || uri.fragment || (uri.path && uri.path != "/") || uri.port != -1) {
+        throw new GradleException("SENDBID_APP_URL must be an HTTPS origin without a path or port")
+    }
+    paymentLinkHost = uri.host
+}
+def paymentLinksEnabled = appVariant == "sendbid" && !paymentLinkHost.isEmpty()
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -100,7 +110,7 @@ android {
         versionCode 1
         versionName "1.0.0"
         resValue "string", "app_name", appLabel
-        manifestPlaceholders = [appScheme: appVariant == "paybid" ? "paybid" : "sendbid"]
+        manifestPlaceholders = [appScheme: appVariant == "paybid" ? "paybid" : "sendbid", paymentLinkHost: paymentLinkHost, paymentLinksEnabled: paymentLinksEnabled.toString()]
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

@@ -54,21 +54,22 @@ export function VerificationBanners() {
       ) : null}
 
       {needsKyc ? (
-        <View style={[styles.banner, { backgroundColor: colors.overlays.primarySoft, borderColor: colors.primary.base + "44", marginTop: needsContactVerification ? 8 : 0 }]}>
-          <View style={[styles.iconWrap, { backgroundColor: colors.primary.base }]}>
-            <Ionicons name="id-card-outline" size={18} color="white" />
+        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border, borderWidth: 1, marginTop: needsContactVerification ? spacing.sm : 0 }]}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.overlays.primarySoft }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary.base} />
           </View>
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <TText weight="extraBold" color={colors.primary.base} style={{ fontSize: 13 }}>
-              Complétez votre identité (KYC)
+          <View style={{ flex: 1, marginLeft: spacing.sm }}>
+            <TText variant="caption" weight="bold" color={colors.neutrals.textPrimary}>
+              Vérification de votre identité
             </TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, lineHeight: 16 }}>
-              Augmentez vos plafonds — pièce d'identité + selfie, ~5 min.
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.xs, lineHeight: 18 }}>
+              Complétez votre dossier pour demander des plafonds adaptés à vos besoins.
             </TText>
+            <TouchableOpacity testID="banner-kyc" accessibilityRole="button" onPress={() => router.push("/kyc" as any)} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, marginTop: spacing.xs }}>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>Vérifier mon identité</TText>
+              <Ionicons name="chevron-forward" size={14} color={colors.primary.base} style={{ marginLeft: spacing.xs }} />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity testID="banner-kyc" onPress={() => router.push("/kyc" as any)} style={[styles.cta, { backgroundColor: colors.primary.base }]}>
-            <TText variant="label" weight="extraBold" color="white">KYC</TText>
-          </TouchableOpacity>
         </View>
       ) : null}
     </View>

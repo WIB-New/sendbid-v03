@@ -27,6 +27,7 @@ from core.deps import get_current_user, require_kyc_for_amount, require_transact
 from core.rate_limit import rate_limit
 from core.security import gen_id
 from routers.notifications import create_notification
+from routers.mobile_links import public_app_origin
 from services import fx
 
 from . import router
@@ -82,6 +83,10 @@ async def _resolve_user(identifier: str):
     ]})
 
 
+def payment_request_link(request_id: str) -> str:
+    return f"{public_app_origin()}/payreq/{request_id}"
+
+
 def _public(req: dict) -> dict:
     return {
         "id": req["id"], "amount": req["amount"], "currency": req["currency"],
@@ -90,7 +95,7 @@ def _public(req: dict) -> dict:
         "requester_name": req.get("requester_name"),
         "requester_profile_id": req.get("requester_profile_id"),
         "payer_name": req.get("payer_name"),
-        "pay_link": f"https://sendbid.app/payreq/{req['id']}",
+        "pay_link": payment_request_link(req["id"]),
     }
 
 
@@ -114,8 +119,9 @@ async def create_payment_request(payload: PaymentRequestIn, user: dict = Depends
         "created_at": iso(now_utc()),
         "expires_at": iso(now_utc() + timedelta(minutes=REQUEST_TTL_MIN)),
     }
+    public = _public(req)
     await db.payment_requests.insert_one(req)
-    return {**_public(req), "ttl_seconds": REQUEST_TTL_MIN * 60}
+    return {**public, "ttl_seconds": REQUEST_TTL_MIN * 60}
 
 
 @router.get("/payment-requests")

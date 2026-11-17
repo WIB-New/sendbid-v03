@@ -173,10 +173,6 @@ export default function Home() {
         // @ts-ignore — inset clavier auto (iOS 13+ / Android)
         automaticallyAdjustKeyboardInsets
       >
-        {/* Alertes de vérification — bandeaux en haut de page qui défilent
-            avec le contenu (remplacent les pop-ups automatiques). */}
-        <VerificationBanners />
-
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity testID="home-avatar" style={styles.avatar} onPress={() => router.push("/(tabs)/profile")}>
@@ -186,14 +182,6 @@ export default function Home() {
             <View style={{ flex: 1 }}>
               <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}</TText>
               <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]}</TText>
-              <TText variant="label" color={colors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{user.profile_id}</TText>
-              {/* Solde visible mais discret — réunion : "le solde doit rester visible",
-                  sans ressusciter la carte bleue retirée. Tap → Wallet. */}
-              <TouchableOpacity onPress={() => router.push("/(tabs)/wallet" as any)} hitSlop={8}>
-                <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 3 }}>
-                  Solde · <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary}>{formatMoney(wallet?.balance || 0, walletCcy)}</TText>
-                </TText>
-              </TouchableOpacity>
             </View>
             <SendBidLogo size={40} />
           </View>
@@ -208,6 +196,12 @@ export default function Home() {
               </View>
             ) : null}
           </TouchableOpacity>
+        </View>
+
+        {/* Alertes de vérification — bandeaux en haut de page qui défilent
+            avec le contenu (remplacent les pop-ups automatiques). */}
+        <View style={{ marginTop: spacing.md }}>
+          <VerificationBanners />
         </View>
 
         {/* === Bannière "Transfert reçu" === */}
@@ -317,28 +311,6 @@ export default function Home() {
             disabled={!country || sendAmt <= 0}
             style={{ marginTop: spacing.md }}
           />
-        </View>
-
-        {/* Actions secondaires compactes — recevoir / ajouter / retirer */}
-        <View style={styles.walletQuickRow}>
-          <TouchableOpacity testID="home-receive" onPress={() => router.push("/(tabs)/receive" as any)} style={styles.walletQuickBtn}>
-            <View style={[styles.walletQuickIcon, { backgroundColor: "#0EA5E9" }]}>
-              <Ionicons name="qr-code" size={20} color="white" />
-            </View>
-            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("tabs.receive")}</TText>
-          </TouchableOpacity>
-          <TouchableOpacity testID="home-recharge" onPress={() => router.push("/wallet/recharge" as any)} style={styles.walletQuickBtn}>
-            <View style={[styles.walletQuickIcon, { backgroundColor: colors.accent.base }]}>
-              <Ionicons name="add-circle" size={20} color="white" />
-            </View>
-            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.addMoney")}</TText>
-          </TouchableOpacity>
-          <TouchableOpacity testID="home-withdraw" onPress={() => router.push("/wallet/withdraw" as any)} style={styles.walletQuickBtn}>
-            <View style={[styles.walletQuickIcon, { backgroundColor: colors.primary.base }]}>
-              <Ionicons name="arrow-down-circle" size={20} color="white" />
-            </View>
-            <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t("home.withdraw")}</TText>
-          </TouchableOpacity>
         </View>
 
         {/* Dernières opérations */}

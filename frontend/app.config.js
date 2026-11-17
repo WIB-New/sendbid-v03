@@ -7,6 +7,15 @@
  */
 const variant = process.env.APP_VARIANT || "sendbid";
 const isPaybid = variant === "paybid";
+const appLinkUrl = process.env.SENDBID_APP_URL || "";
+let appLinkHost;
+if (appLinkUrl) {
+  const url = new URL(appLinkUrl);
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || url.pathname !== "/" || url.port) {
+    throw new Error("SENDBID_APP_URL must be an HTTPS origin without a path or port");
+  }
+  appLinkHost = url.hostname;
+}
 
 module.exports = ({ config }) => ({
   ...config,
@@ -27,6 +36,9 @@ module.exports = ({ config }) => ({
     //     "No matching client found for package name 'XXX'").
     //     Firebase Console enregistre com.sendbid.app et com.paybid.app — on s'aligne.
     bundleIdentifier: isPaybid ? "com.paybid.app" : "com.sendbid.app",
+    associatedDomains: !isPaybid && appLinkHost
+      ? [...new Set([...(config.ios?.associatedDomains || []), `applinks:${appLinkHost}`])]
+      : (config.ios?.associatedDomains || []),
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       NSCameraUsageDescription: isPaybid
@@ -52,6 +64,15 @@ module.exports = ({ config }) => ({
       backgroundColor: isPaybid ? "#994A26" : "#00147E",
     },
     package: isPaybid ? "com.paybid.app" : "com.sendbid.app",
+    intentFilters: [
+      ...(config.android?.intentFilters || []),
+      ...(!isPaybid && appLinkHost ? [{
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: appLinkHost, pathPrefix: "/payreq/" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      }] : []),
+    ],
     softwareKeyboardLayoutMode: "pan",
     // ⚠️ DOIT MATCHER les package_name déclarés dans google-services.json (sinon le
     //     task ':app:processReleaseGoogleServices' du build Android échoue avec

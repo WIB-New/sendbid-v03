@@ -16,6 +16,7 @@ from core.db import db, now_utc, iso
 from core.permissions import require_universe
 from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo, commissions as commissions_router, interface_contract as interface_router
 from seed import seed_demo_data
+from routers.mobile_links import router as mobile_links_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("sendbid")
@@ -39,6 +40,9 @@ app.add_middleware(CSRFMiddleware)
 # /api/web/* backend routes. Runs BEFORE CSRF so both work together.
 # Middleware order in Starlette is LIFO for requests (last added = first).
 app.add_middleware(PanelHostRewriteMiddleware)
+
+app.include_router(mobile_links_router)
+
 
 # Mount HTTP routers under /api
 api = APIRouter(prefix="/api")

@@ -141,16 +141,8 @@ export default function SignUp() {
       setErr("Email invalide");
       return;
     }
-    if (!country) {
-      setErr("Veuillez sélectionner votre pays de résidence");
-      return;
-    }
     if (!phoneField.validateNow() || !phoneField.e164) {
       setErr(phoneField.error || "Numéro de téléphone invalide");
-      return;
-    }
-    if (!city.trim()) {
-      setErr("Veuillez renseigner votre ville");
       return;
     }
     if (password.length < 8) {
@@ -173,8 +165,6 @@ export default function SignUp() {
         email: email.trim().toLowerCase(),
         phone: phoneField.e164,
         password,
-        country: country.country_code,
-        city: city.trim(),
         accept_terms: true,
       });
       if (data.token && data.user) {
@@ -215,16 +205,7 @@ export default function SignUp() {
       <Input testID="signup-email" label={t("auth2.email")} value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
 
       {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
-      <TouchableOpacity testID="signup-country" onPress={() => setShowCountry(true)} activeOpacity={0.8}
-        style={{ borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Ionicons name="globe-outline" size={20} color={colors.neutrals.textSecondary} />
-          <TText style={{ marginLeft: 10 }} color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-            {country ? `${country.flag || ""} ${country.country_name} (${country.country_code})` : t("auth2.country")}
-          </TText>
-        </View>
-        <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-      </TouchableOpacity>
+
 
       {/* === Téléphone : indicatif dérivé du pays + numéro formaté === */}
       <PhoneInput field={phoneField} testID="signup-phone" />
@@ -235,20 +216,7 @@ export default function SignUp() {
       ) : null}
 
       {/* Ville — liste filtrée selon le pays si disponible, sinon champ libre */}
-      {country && (country.cities?.length ?? 0) > 0 ? (
-        <TouchableOpacity testID="signup-city" onPress={() => setShowCity(true)} activeOpacity={0.8}
-          style={{ borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Ionicons name="location-outline" size={20} color={colors.neutrals.textSecondary} />
-            <TText style={{ marginLeft: 10 }} color={city ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-              {city || `Ville (${country.country_name})`}
-            </TText>
-          </View>
-          <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-        </TouchableOpacity>
-      ) : (
-        <Input testID="signup-city" label={t("paybid.city")} value={city} onChangeText={setCity} onBlur={() => setCityTouched(true)} icon="location-outline" placeholder={country ? `Ville (${country.country_name})` : "Ex: Paris"} />
-      )}
+
 
       <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
       <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />

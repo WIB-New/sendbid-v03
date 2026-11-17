@@ -80,7 +80,9 @@ def _should_rewrite(scope: Scope) -> bool:
         return False
     path = scope.get("path", "")
     # Never touch API routes or static assets
-    if path.startswith("/api/") or path.startswith("/static/"):
+    if (path.startswith("/api/") or path.startswith("/static/")
+            or path.startswith("/.well-known/") or path.startswith("/payreq/")
+            or path == "/apple-app-site-association"):
         return False
     host = _host(scope)
     if host in BARE_HOSTS:

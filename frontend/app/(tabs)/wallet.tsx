@@ -20,6 +20,7 @@ const QUICK = [
   { key: "recharge", icon: "add-circle" as const, labelKey: "home.addMoney", color: "#10B981", route: "/wallet/recharge" },
   { key: "withdraw", icon: "arrow-down-circle" as const, labelKey: "home.withdraw", color: "#022a6b", route: "/wallet/withdraw" },
   { key: "send", icon: "paper-plane" as const, labelKey: "home.send", color: "#F59E0B", route: "/wallet/p2p" },
+  { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#022a6b", route: "/wallet/bank-transfer" },
   { key: "request", icon: "qr-code" as const, labelKey: "home.request", color: "#0EA5E9", route: "/wallet/request" },
 ];
 
@@ -190,9 +191,22 @@ export default function WalletTab() {
             </View>
           ) : visible.map((tx: any, i: number) => {
             const amt = getAmount(tx);
+            const date = new Date(tx.created_at || tx.date || 0);
+            const previous = i > 0 ? new Date(visible[i - 1].created_at || visible[i - 1].date || 0) : null;
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            const dayLabel = date.toDateString() === today.toDateString() ? "Aujourd’hui"
+              : date.toDateString() === yesterday.toDateString() ? "Hier"
+              : date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
             return (
+            <React.Fragment key={tx.id}>
+            {!previous || previous.toDateString() !== date.toDateString() ? (
+              <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.neutrals.background }}>
+                <TText variant="caption" weight="bold" color={colors.neutrals.textSecondary}>{dayLabel}</TText>
+              </View>
+            ) : null}
             <TouchableOpacity
-              key={tx.id}
               testID={`wtx-${i}`}
               onPress={() => router.push({ pathname: "/wallet/op/[id]", params: { id: tx.id } })}
               style={[styles.tx, i < visible.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }]}
@@ -203,13 +217,14 @@ export default function WalletTab() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold">{formatLabel(tx)}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary}>
-                  {new Date(tx.created_at).toLocaleString("fr-FR")}
+                  {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                 </TText>
               </View>
               <TText variant="body" weight="extraBold" color={tint(tx.type)}>
                 {amt > 0 ? "+" : ""}{formatMoney(amt, wallet?.currency || "EUR", { withCurrency: false })} {wallet?.currency || "EUR"}
               </TText>
             </TouchableOpacity>
+            </React.Fragment>
             );
           })}
         </View>
