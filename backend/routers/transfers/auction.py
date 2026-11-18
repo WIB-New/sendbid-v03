@@ -549,8 +549,10 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
     # de relancer, sinon un agent remettrait du cash pour un transfert non payé.
     total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
     if transfer.get("refunded") and total > 0:
+        from services.wallets import primary_wallet as _pw
+        _w = await _pw(user["id"])
         debited = await db.wallets.find_one_and_update(
-            {"user_id": user["id"], "balance": {"$gte": total}},
+            {"id": (_w or {}).get("id"), "balance": {"$gte": total}},
             {"$inc": {"balance": -total}, "$set": {"updated_at": iso(now_utc())}},
             return_document=True,
         )

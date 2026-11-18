@@ -135,7 +135,8 @@ async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user))
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
 
-    wallet = await db.wallets.find_one({"user_id": client["id"]})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(client["id"])
     if not wallet:
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
 

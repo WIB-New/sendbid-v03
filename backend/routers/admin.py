@@ -260,7 +260,8 @@ async def get_user_detail(user_id: str, user: dict = Depends(get_current_user)):
     if u.get("role") == "agent" or u.get("agent_id"):
         q = {"id": u["agent_id"]} if u.get("agent_id") else {"user_id": user_id}
         agent = await db.agents.find_one(q, {"_id": 0})
-    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user_id)
     stats = {
         "transfers_sent": await db.transfers.count_documents({"user_id": user_id}),
         "transfers_completed": await db.transfers.count_documents({"user_id": user_id, "status": "COMPLETED"}),
@@ -482,8 +483,10 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
         raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
     refund = round(float(upd.get("amount") or 0) + float(upd.get("fee") or 0), 2)
     if refund > 0:
+        from services.wallets import primary_wallet
+        _w = await primary_wallet(upd["user_id"])
         await db.wallets.find_one_and_update(
-            {"user_id": upd["user_id"]},
+            {"id": (_w or {}).get("id")},
             {"$inc": {"balance": refund}, "$set": {"updated_at": iso(now_utc())}},
         )
         await db.wallet_tx.insert_one({

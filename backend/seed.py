@@ -134,7 +134,7 @@ async def seed_demo_data():
             "notif_prefs": {"push": True, "email": True, "sms": False},
             "created_at": iso(now_utc()),
         })
-        await db.wallets.insert_one({"id": gen_id(), "user_id": demo_id, "balance": 1250.50, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": demo_id, "balance": 1250.50, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
         await db.wallet_tx.insert_many([
             {"id": gen_id(), "user_id": demo_id, "type": "recharge", "amount": 500.0, "currency": "EUR", "counterparty": "Agent Paris 11", "note": "Recharge agent", "created_at": iso(now_utc() - timedelta(days=3))},
             {"id": gen_id(), "user_id": demo_id, "type": "transfer_escrow", "amount": -200.0, "currency": "EUR", "counterparty": "Mariam Diallo", "note": "Transfert vers Sénégal", "created_at": iso(now_utc() - timedelta(days=2))},
@@ -233,7 +233,7 @@ async def seed_demo_data():
             "created_at": iso(now_utc()),
         })
         # Wallet for agent earnings (FCFA)
-        await db.wallets.insert_one({"id": gen_id(), "user_id": agent_user_id, "balance": 4250.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": agent_user_id, "balance": 4250.0, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
 
     # ── NOUVEAUX comptes démo juin 2026 : agent mobile + client ──
     # Agent mobile "runner@paybid.app" — indépendant Dakar
@@ -272,7 +272,7 @@ async def seed_demo_data():
             "agent_type": "independent", "status": "approved",
             "phone": "+221770000123", "created_at": iso(now_utc()),
         })
-        await db.wallets.insert_one({"id": gen_id(), "user_id": runner_user_id, "balance": 850.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": runner_user_id, "balance": 850.0, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
 
     # ── Agence démo PAYBID : responsable + guichets + contrôleur ──
     # Le responsable = responsable@paybid.app — rôle "agent" obligatoire :
@@ -312,7 +312,7 @@ async def seed_demo_data():
             "balance": 500000.0, "declared_at": iso(now_utc()),
             "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
         })
-        await db.wallets.insert_one({"id": gen_id(), "user_id": resp_user_id, "balance": 0.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": resp_user_id, "balance": 0.0, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
         logger.info("[seed] Agence démo — responsable créé : responsable@paybid.app (super_agent)")
 
     hq_agent = await db.agents.find_one({"profile_id": "PBHQ01"}, {"id": 1})
@@ -361,7 +361,7 @@ async def seed_demo_data():
                         "created_at": iso(now_utc()), "updated_at": iso(now_utc()),
                     })
                 await db.wallets.insert_one({
-                    "id": gen_id(), "user_id": uid, "balance": 0.0, "currency": "EUR",
+                    "id": gen_id(), "user_id": uid, "balance": 0.0, "currency": "EUR", "is_primary": True,
                     "created_at": iso(now_utc()),
                 })
                 logger.info(f"[seed] Agence démo — compte créé : {g['email']} ({'contrôleur' if g.get('controller') else 'guichet'})")
@@ -384,7 +384,7 @@ async def seed_demo_data():
             "notif_prefs": {"push": True, "email": True, "sms": False},
             "role": "user", "created_at": iso(now_utc()),
         })
-        await db.wallets.insert_one({"id": gen_id(), "user_id": demo2_id, "balance": 500.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": demo2_id, "balance": 500.0, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
 
     # ── Compte test BOSS — Paris France, wallet 5000 EUR, KYC vérifié ──
     if not IS_PROD and not await db.users.find_one({"email": "test.boss@sendbid.app"}):
@@ -406,7 +406,7 @@ async def seed_demo_data():
             "default_currency": "EUR",
             "created_at": iso(now_utc()),
         })
-        await db.wallets.insert_one({"id": gen_id(), "user_id": boss_id, "balance": 5000.0, "currency": "EUR", "created_at": iso(now_utc())})
+        await db.wallets.insert_one({"id": gen_id(), "user_id": boss_id, "balance": 5000.0, "currency": "EUR", "is_primary": True, "created_at": iso(now_utc())})
         await db.wallet_tx.insert_many([
             {"id": gen_id(), "user_id": boss_id, "type": "recharge", "amount": 5000.0, "currency": "EUR", "counterparty": "Virement bancaire", "note": "Recharge initiale", "status": "completed", "created_at": iso(now_utc() - timedelta(days=2))},
         ])

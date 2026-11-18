@@ -255,12 +255,16 @@ async def admin_wallet_adjust(payload: BalanceAdjustIn, user: dict = Depends(get
     await _require_admin(user)
     currency = payload.currency
     if not currency:
-        existing = await db.wallets.find_one({"user_id": payload.user_id}, {"_id": 0, "currency": 1})
+        from services.wallets import primary_wallet
+        existing = await primary_wallet(payload.user_id, {"_id": 0, "currency": 1})
         currency = existing.get("currency") if existing else "EUR"
     wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": currency})
     if not wallet:
-        # Créer si absent
-        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": 0, "currency": currency, "created_at": iso(now_utc())})
+        # Créer si absent — principal seulement s'il n'y a aucun autre wallet
+        has_any = bool(await db.wallets.find_one({"user_id": payload.user_id}, {"_id": 0, "id": 1}))
+        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": 0,
+                                     "currency": currency, "is_primary": not has_any,
+                                     "created_at": iso(now_utc())})
         wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": currency})
     old_balance = float(wallet.get("balance", 0))
     new_balance = round(old_balance + payload.delta, 2)
@@ -668,7 +672,10 @@ async def superadmin_reset_wallet(payload: BalanceAdjustIn, user: dict = Depends
     await _require_super_admin(user)
     wallet = await db.wallets.find_one({"user_id": payload.user_id, "currency": payload.currency})
     if not wallet:
-        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": payload.delta, "currency": payload.currency, "created_at": iso(now_utc())})
+        has_any = bool(await db.wallets.find_one({"user_id": payload.user_id}, {"_id": 0, "id": 1}))
+        await db.wallets.insert_one({"id": gen_id(), "user_id": payload.user_id, "balance": payload.delta,
+                                     "currency": payload.currency, "is_primary": not has_any,
+                                     "created_at": iso(now_utc())})
         await _log_action(user, "wallet.reset", "wallet", payload.user_id, after={"balance": payload.delta}, reason=payload.reason)
         return {"ok": True, "new_balance": payload.delta}
     old = float(wallet.get("balance", 0))

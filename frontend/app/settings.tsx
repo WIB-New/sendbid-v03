@@ -39,7 +39,7 @@ export default function Settings() {
   const [smsNotif, setSmsNotif] = useState(user?.notif_prefs?.sms ?? false);
   const [bio, setBio] = useState(!!user?.biometric_enabled);
   const [theme, setThemeLocal] = useState<string>((user as any)?.theme || "light");
-  const [currency, setCurrencyLocal] = useState<string>((user as any)?.default_currency || "EUR");
+  const [currency, setCurrencyLocal] = useState<string>((user as any)?.secondary_currency || (user as any)?.default_currency || "EUR");
   const [showLang, setShowLang] = useState(false);
   const [showTheme, setShowTheme] = useState(false);
   const [showCur, setShowCur] = useState(false);
@@ -65,7 +65,9 @@ export default function Settings() {
 
   const switchCurrency = async (code: string) => {
     setCurrencyLocal(code);
-    try { await api.patch("/profile", { default_currency: code }); } catch {}
+    // "Devise secondaire" = devise d'affichage préférée (estimation dans le
+    // Wallet). Un seul champ de vérité : secondary_currency.
+    try { await api.put("/auth/me", { secondary_currency: code }); } catch {}
     await refreshMe();
     setShowCur(false);
   };

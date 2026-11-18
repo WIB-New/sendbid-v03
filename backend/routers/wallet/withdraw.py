@@ -10,6 +10,7 @@ from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
 from services import commissions
+from services.wallets import primary_wallet
 import math
 
 from . import router
@@ -19,7 +20,7 @@ from .models import P2PTransferIn, BankWithdrawIn
 @router.post("/withdraw")
 async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     require_kyc_for_amount(user, await fx.convert(payload.amount, wallet["currency"], "EUR"))
@@ -66,7 +67,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     total = round(payload.amount + fee, 2)
     # Atomic debit — fail if balance insufficient
     upd = await db.wallets.find_one_and_update(
-        {"user_id": user["id"], "balance": {"$gte": total}},
+        {"id": wallet["id"], "balance": {"$gte": total}},
         {"$inc": {"balance": -total}},
     )
     if not upd:
@@ -117,7 +118,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
             phone=str(details.get("phone")), amount=payload.amount,
             currency=wallet_ccy, tx_id=payout["id"])
         if not res.get("ok"):
-            await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": total}})
+            await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
             await db.wallet_tx.delete_one({"id": tx_id})
             await db.payout_requests.delete_one({"id": payout["id"]})
             raise HTTPException(
@@ -154,7 +155,7 @@ async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_u
     if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     require_kyc_for_amount(user, await fx.convert(amount, wallet["currency"], "EUR"))

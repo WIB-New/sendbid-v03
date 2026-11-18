@@ -29,6 +29,7 @@ from core.security import gen_id
 from routers.notifications import create_notification
 from routers.mobile_links import public_app_origin
 from services import fx
+from services.wallets import primary_wallet
 
 from . import router
 
@@ -104,7 +105,7 @@ async def create_payment_request(payload: PaymentRequestIn, user: dict = Depends
     """Le destinataire crée une demande de paiement (montant dans SA devise wallet)."""
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     rid = gen_id()
@@ -156,7 +157,7 @@ async def get_payment_request(rid: str, user: dict = Depends(get_current_user)):
     if out["is_owner"]:
         return out
     if req["status"] == "PENDING":
-        wallet = await db.wallets.find_one({"user_id": user["id"]})
+        wallet = await primary_wallet(user["id"])
         payer_ccy = (wallet or {}).get("currency") or req["currency"]
         debit = req["amount"]
         rate = 1.0
@@ -225,7 +226,7 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
     if req["status"] != "PENDING":
         raise HTTPException(status_code=409, detail="Cette demande a déjà été traitée ou annulée")
 
-    payer_wallet = await db.wallets.find_one({"user_id": user["id"]})
+    payer_wallet = await primary_wallet(user["id"])
     if not payer_wallet or not payer_wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     payer_ccy = payer_wallet["currency"]
@@ -257,7 +258,7 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
 
     # Débit conditionnel du payeur — échoue si solde insuffisant
     debited = await db.wallets.find_one_and_update(
-        {"user_id": user["id"], "balance": {"$gte": debit}},
+        {"id": payer_wallet["id"], "balance": {"$gte": debit}},
         {"$inc": {"balance": -debit}},
         return_document=True,
     )
@@ -265,18 +266,19 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
         await _revert()
         raise HTTPException(status_code=400, detail="Solde insuffisant — rechargez votre portefeuille pour payer cette demande.")
     if debited.get("currency") != payer_ccy:
-        await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": debit}})
+        await db.wallets.update_one({"id": payer_wallet["id"]}, {"$inc": {"balance": debit}})
         await _revert()
         raise HTTPException(status_code=409, detail="La devise du portefeuille a changé. Réessayez.")
 
     # Crédit du destinataire (montant demandé, dans SA devise)
+    recip_wallet = await primary_wallet(req["requester_id"])
     credited = await db.wallets.find_one_and_update(
-        {"user_id": req["requester_id"], "currency": req["currency"]},
+        {"id": (recip_wallet or {}).get("id"), "currency": req["currency"]},
         {"$inc": {"balance": req["amount"]}},
         return_document=True,
     )
     if not credited:
-        await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": debit}})
+        await db.wallets.update_one({"id": payer_wallet["id"]}, {"$inc": {"balance": debit}})
         await _revert()
         raise HTTPException(status_code=500, detail="Crédit destinataire échoué — débit annulé")
 

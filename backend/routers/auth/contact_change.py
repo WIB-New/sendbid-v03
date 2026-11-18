@@ -36,6 +36,19 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
     phone = (payload.phone or "").strip()
     if not phone or len(phone) < 6:
         raise HTTPException(status_code=400, detail="Numéro invalide")
+    # Normalisation E.164 + pays du numéro (pour garder phone_country cohérent).
+    # Sans "+", le pays du profil sert de contexte de parsing ; avec "+", on
+    # accepte un numéro d'un autre pays (l'utilisateur peut changer de numéro
+    # vers n'importe quel pays) — le pays du numéro est détecté, pas imposé.
+    from services.phone import validate_phone
+    try:
+        phone, phone_iso = validate_phone(phone, None if phone.startswith("+") else user.get("country"))
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=str(e) or "Numéro invalide")
+    # Unicité : le nouveau numéro ne doit pas être déjà attaché à un autre compte.
+    existing = await db.users.find_one({"phone": phone, "id": {"$ne": user["id"]}}, {"_id": 0, "id": 1})
+    if existing:
+        raise HTTPException(status_code=409, detail="Ce numéro est déjà utilisé par un autre compte")
     code = f"{__import__('secrets').randbelow(1_000_000):06d}"
     # Envoi AVANT la bascule : PhoneVerify (canal choisi + repli), SMS en secours.
     # sms_sender conserve le skip des numéros de test défini dans notify.send_sms.
@@ -51,6 +64,10 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
         {"user_id": user["id"]},
         {"$set": {
             "user_id": user["id"], "phone_code": code, "phone_used": False,
+            # Bascule différée : le nouveau numéro est mémorisé en attente et ne
+            # remplace l'actuel qu'APRÈS vérification du code (même logique que
+            # le changement d'email). L'ancien numéro reste valide entre temps.
+            "pending_phone": phone, "pending_phone_country": phone_iso,
             "expires_at": iso(now_utc() + timedelta(seconds=delivery["expires_in"])),
             "created_at": iso(now_utc()),
             "phone_channel": delivery["channel_used"],
@@ -58,7 +75,6 @@ async def request_phone_otp(payload: PhoneOtpIn, user: dict = Depends(get_curren
         }},
         upsert=True,
     )
-    await db.users.update_one({"id": user["id"]}, {"$set": {"phone": phone, "phone_verified": False}})
     return {"ok": True, "sent_to": phone[-4:], "phone_channel": delivery["channel_used"]}
 
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -36,16 +36,22 @@ export default function PreferencesScreen() {
   // garantissant un re-render à chaque changement effectif de la langue.
   const locale = useLocale((s) => s.locale);
   const user = useAuth((s) => s.user);
+  const wallet = useAuth((s) => s.wallet);
   const refreshMe = useAuth((s) => s.refreshMe);
   const themeCtx = useThemeTokens();
   const colors = themeCtx.tokens;
   const styles = makeStyles(themeCtx.tokens);
   const [theme, setTheme] = useState<string>(themeCtx.mode);
   const [secondary, setSecondary] = useState<string>(((user as any)?.secondary_currency as string) || "GBP");
+  // Resynchronise si le profil change (autre appareil, refreshMe).
+  useEffect(() => { setSecondary(((user as any)?.secondary_currency as string) || "GBP"); }, [(user as any)?.secondary_currency]);
   const [openLang, setOpenLang] = useState(false);
   const [openTheme, setOpenTheme] = useState(false);
   const [openCur, setOpenCur] = useState(false);
-  const primary = ((user as any)?.default_currency as string) || "EUR";
+  // Devise principale = devise RÉELLE du portefeuille (non modifiable) —
+  // jamais une préférence. Si le wallet n'est pas encore chargé, on retombe
+  // sur la devise déclarée par l'utilisateur, sans afficher un faux "EUR".
+  const primary = ((wallet as any)?.currency || (user as any)?.wallet_currency || "") as string;
 
   const saveTheme = async (k: string) => {
     setTheme(k);
@@ -97,7 +103,7 @@ export default function PreferencesScreen() {
             <TText variant="label" color={colors.neutrals.textSecondary}>Devise native, non modifiable</TText>
           </View>
           <View style={styles.activePill}>
-            <TText variant="label" weight="extraBold" color="white">{primary}</TText>
+            <TText variant="label" weight="extraBold" color="white">{primary || "—"}</TText>
           </View>
         </View>        <TouchableOpacity testID="pref-cur-trigger" style={styles.dropdownRow} onPress={() => setOpenCur(true)}>
           <View style={[styles.icon, { backgroundColor: colors.status.pending + "1A" }]}>

@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from services import fx
+from services.wallets import primary_wallet
 from html import escape
 from typing import Optional
 
@@ -132,7 +133,7 @@ async def fx_rate(from_currency: str = "EUR", to_currency: str = "XOF"):
 @router.post("/draft")
 async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML : T0 ≤100€, T1 ≤1000€, T2 ≤10000€, T3 illimité
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     send_currency = wallet["currency"].upper()
@@ -193,7 +194,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     candidate = await db.transfer_drafts.find_one({"id": payload.draft_id, "user_id": user["id"]})
     if not candidate:
         raise HTTPException(status_code=404, detail="Brouillon introuvable ou déjà utilisé")
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     if not wallet or wallet.get("currency") != candidate.get("send_currency"):
         raise HTTPException(status_code=409, detail="La devise du portefeuille a changé. Recréez le transfert.")
     if now_utc() - datetime.fromisoformat(candidate["created_at"]) > timedelta(minutes=5):
@@ -212,7 +213,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
 
     # Atomic conditional debit
     debited = await db.wallets.find_one_and_update(
-        {"user_id": user["id"], "balance": {"$gte": draft["total_amount"]}},
+        {"id": wallet["id"], "balance": {"$gte": draft["total_amount"]}},
         {"$inc": {"balance": -draft["total_amount"]}},
         return_document=True,
     )
@@ -272,7 +273,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     except Exception:
         # Rollback : recréditer le wallet si l'insert échoue après le débit.
         await db.wallets.update_one(
-            {"user_id": user["id"]},
+            {"id": wallet["id"]},
             {"$inc": {"balance": draft["total_amount"]}},
         )
         logger.exception(f"[transfer] insert failed after debit — wallet refunded user={user['id']}")
@@ -540,8 +541,9 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
     if not upd:
         raise HTTPException(status_code=409, detail="Le statut du transfert vient de changer — rechargez et réessayez.")
     if amount > 0:
+        _w = await primary_wallet(user["id"])
         await db.wallets.update_one(
-            {"user_id": user["id"]},
+            {"id": (_w or {}).get("id")},
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
         )
         await db.wallet_tx.insert_one({
@@ -578,8 +580,12 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
     draft = await db.transfer_drafts.find_one_and_delete({"id": draft_id, "user_id": user_id}, {"_id": 0})
     if not draft:
         return None
+    _pw = await primary_wallet(user_id)
+    if not _pw:
+        await db.transfer_drafts.update_one({"id": draft_id}, {"$setOnInsert": draft}, upsert=True)
+        return None
     debited = await db.wallets.find_one_and_update(
-        {"user_id": user_id, "balance": {"$gte": draft["total_amount"]}},
+        {"id": _pw["id"], "balance": {"$gte": draft["total_amount"]}},
         {"$inc": {"balance": -draft["total_amount"]}},
         return_document=True,
     )
@@ -624,7 +630,7 @@ async def transfer_pay_with_card(request: Request, body: dict, user: dict = Depe
     draft = await db.transfer_drafts.find_one({"id": body.get("draft_id"), "user_id": user["id"]})
     if not draft:
         raise HTTPException(status_code=404, detail="Brouillon introuvable ou expiré — recréez le transfert")
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    wallet = await primary_wallet(user["id"])
     wallet_ccy = (wallet or {}).get("currency", "EUR")
     # Montant manquant converti en EUR (la carte débite en EUR)
     from services.fx import convert

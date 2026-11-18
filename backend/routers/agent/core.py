@@ -68,7 +68,11 @@ async def agent_signup(payload: AgentSignupIn):
     # dans sa devise — converties depuis l'EUR des frais au moment du gain)
     await db.wallets.insert_one({
         "id": gen_id(), "user_id": user_id, "balance": 0.0,
-        "currency": payload.float_currency or "XOF", "created_at": iso(now_utc())
+        "currency": payload.float_currency or "XOF",
+        # Premier wallet de cet agent = principal (toutes les opérations
+        # financières s'y appliquent ; les devises additionnelles se créent
+        # par conversion interne).
+        "is_primary": True, "created_at": iso(now_utc())
     })
     return {"ok": True, "user_id": user_id, "agent_id": agent_id, "profile_id": profile_id, "role": "agent"}
 
@@ -129,7 +133,8 @@ async def _require_agent(user: dict) -> dict:
 @router.get("/me")
 async def agent_me(user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)
-    wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user["id"])
     return {"user": clean_doc(user), "agent": agent, "wallet": wallet}
 
 

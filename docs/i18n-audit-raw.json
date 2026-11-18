@@ -1,0 +1,5542 @@
+[
+ {
+  "file": "app\\(auth)\\create-pin.tsx",
+  "line": 62,
+  "str": "Les PIN ne correspondent pas. Veuillez réessayer."
+ },
+ {
+  "file": "app\\(auth)\\create-pin.tsx",
+  "line": 87,
+  "str": "Créer un PIN"
+ },
+ {
+  "file": "app\\(auth)\\create-pin.tsx",
+  "line": 89,
+  "str": "Créez votre PIN"
+ },
+ {
+  "file": "app\\(auth)\\create-pin.tsx",
+  "line": 89,
+  "str": "Confirmez votre PIN"
+ },
+ {
+  "file": "app\\(auth)\\forgot-password.tsx",
+  "line": 65,
+  "str": "Utiliser le lien (DEV)"
+ },
+ {
+  "file": "app\\(auth)\\forgot-password.tsx",
+  "line": 73,
+  "str": "Envoyer le lien"
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 128,
+  "str": "Déverrouillage rapide"
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 132,
+  "str": "Plus tard"
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 152,
+  "str": "Biométrie non configurée — Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Paramètres."
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 157,
+  "str": "Mot de passe"
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 279,
+  "str": "Confirmer votre identité"
+ },
+ {
+  "file": "app\\(auth)\\login.tsx",
+  "line": 280,
+  "str": "Entrez votre code PIN à 6 chiffres pour accéder à votre compte"
+ },
+ {
+  "file": "app\\(auth)\\reset-password.tsx",
+  "line": 24,
+  "str": "8 caractères minimum"
+ },
+ {
+  "file": "app\\(auth)\\reset-password.tsx",
+  "line": 45,
+  "str": "Mettre à jour"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 137,
+  "str": "Prénom et nom obligatoires"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 141,
+  "str": "Email invalide"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 145,
+  "str": "Numéro de téléphone invalide"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 149,
+  "str": "Mot de passe : 8 caractères minimum"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 153,
+  "str": "Les mots de passe ne correspondent pas"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 157,
+  "str": "Vous devez accepter les CGU et la politique de confidentialité"
+ },
+ {
+  "file": "app\\(auth)\\signup.tsx",
+  "line": 283,
+  "str": "Rechercher un pays..."
+ },
+ {
+  "file": "app\\(auth)\\verify-otp.tsx",
+  "line": 74,
+  "str": "Vérification"
+ },
+ {
+  "file": "app\\(auth)\\verify-otp.tsx",
+  "line": 111,
+  "str": " — envoyé via ${{ whatsapp: "
+ },
+ {
+  "file": "app\\(auth)\\verify-otp.tsx",
+  "line": 123,
+  "str": "Renvoyer dans ${mm}:${ss}"
+ },
+ {
+  "file": "app\\(auth)\\verify-otp.tsx",
+  "line": 123,
+  "str": "Renvoyer les codes"
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 84,
+  "str": "Transfert ${t.beneficiary?.full_name || "
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 137,
+  "str": "Sélectionnez un pays de destination."
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 138,
+  "str": "Taux de change indisponible. Réessayez."
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 139,
+  "str": "Saisissez un montant à envoyer."
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 140,
+  "str": "Le montant minimum d"
+ },
+ {
+  "file": "app\\(tabs)\\index.tsx",
+  "line": 141,
+  "str": "Solde insuffisant — rechargez votre portefeuille."
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 87,
+  "str": "Impossible de joindre le serveur. Vérifiez votre connexion."
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 126,
+  "str": "Gérer les transferts"
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 126,
+  "str": "Historique, bénéficiaires et plafonds"
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 127,
+  "str": "Cartes et moyens de paiement enregistrés"
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 130,
+  "str": "Informations légales & CGU"
+ },
+ {
+  "file": "app\\(tabs)\\profile.tsx",
+  "line": 130,
+  "str": "Conditions et documents légaux"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 23,
+  "str": "Demander un paiement"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 24,
+  "str": "Générez un QR Code ou envoyez une demande à un contact — il paie en un tap."
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 31,
+  "str": "Dépôt espèces chez un agent"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 32,
+  "str": "Scannez le QR affiché par l"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 39,
+  "str": "Retirer un transfert"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 40,
+  "str": "Montrez votre code de retrait à un agent pour toucher un transfert reçu."
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 112,
+  "str": "Un transfert vous attend"
+ },
+ {
+  "file": "app\\(tabs)\\receive.tsx",
+  "line": 148,
+  "str": "Expéditeur"
+ },
+ {
+  "file": "app\\(tabs)\\wallet.tsx",
+  "line": 246,
+  "str": "Chargement…"
+ },
+ {
+  "file": "app\\admin\\agents.tsx",
+  "line": 34,
+  "str": "Confirmer l"
+ },
+ {
+  "file": "app\\admin\\agents.tsx",
+  "line": 45,
+  "str": "En attente"
+ },
+ {
+  "file": "app\\admin\\agents.tsx",
+  "line": 46,
+  "str": "Approuvés"
+ },
+ {
+  "file": "app\\admin\\agents.tsx",
+  "line": 48,
+  "str": "Rejetés"
+ },
+ {
+  "file": "app\\admin\\agents.tsx",
+  "line": 52,
+  "str": "Gestion des agents"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 34,
+  "str": "Accès non autorisé"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 41,
+  "str": "Agents & réseau"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 41,
+  "str": "Modération, activation, float"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 43,
+  "str": "Clients, rôles, KYC"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 44,
+  "str": "Float & règlements"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 45,
+  "str": "Réclamations clients"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 48,
+  "str": "Système"
+ },
+ {
+  "file": "app\\admin\\index.tsx",
+  "line": 49,
+  "str": "Journal des actions"
+ },
+ {
+  "file": "app\\admin\\reconciliation.tsx",
+  "line": 11,
+  "str": "Déclarations float"
+ },
+ {
+  "file": "app\\admin\\reconciliation.tsx",
+  "line": 13,
+  "str": "Décaissements"
+ },
+ {
+  "file": "app\\admin\\reconciliation.tsx",
+  "line": 14,
+  "str": "Versements reçus"
+ },
+ {
+  "file": "app\\admin\\reconciliation.tsx",
+  "line": 88,
+  "str": "}{Number(v.total).toLocaleString("
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 18,
+  "str": "Assigné"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 19,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 20,
+  "str": "Terminés"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 21,
+  "str": "Échec"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 144,
+  "str": " · même ville"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 150,
+  "str": "${Number(b.commission.client_fee_amount).toFixed(2)}"
+ },
+ {
+  "file": "app\\admin\\transfers.tsx",
+  "line": 161,
+  "str": "ex : remise confirmée par téléphone"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 59,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 65,
+  "str": "Solde : ${data.old_balance} → ${data.new_balance} ${data.currency || "
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 91,
+  "str": "Réessayer"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 158,
+  "str": "Montant (+ crédit / − débit)"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 161,
+  "str": "Raison (journalisée)"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 198,
+  "str": "Réinit. PIN"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 202,
+  "str": "Réinitialisation PIN depuis la console admin"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 203,
+  "str": "PIN effacé — l"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 209,
+  "str": "Réinit. mot de passe"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 216,
+  "str": "Réinitialisation mot de passe depuis la console admin"
+ },
+ {
+  "file": "app\\admin\\user\\[id].tsx",
+  "line": 218,
+  "str": "Mot de passe réinitialisé — sessions révoquées"
+ },
+ {
+  "file": "app\\admin\\users.tsx",
+  "line": 38,
+  "str": "Rechercher par email, nom, téléphone…"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 35,
+  "str": "Accès non autorisé"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 41,
+  "str": "Mon réseau d"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 42,
+  "str": "Transferts réseau"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 42,
+  "str": "Vue consolidée"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 43,
+  "str": "Float & trésorerie"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 43,
+  "str": "Déclarations consolidées"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 44,
+  "str": "Identités & KYC"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 68,
+  "str": "Float réseau"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 70,
+  "str": "Complétés"
+ },
+ {
+  "file": "app\\agent\\index.tsx",
+  "line": 71,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\agent\\scan.tsx",
+  "line": 51,
+  "str": "Code invalide ou expiré"
+ },
+ {
+  "file": "app\\agent\\scan.tsx",
+  "line": 65,
+  "str": "Scanner QR client"
+ },
+ {
+  "file": "app\\agent\\scan.tsx",
+  "line": 98,
+  "str": "Saisir le code"
+ },
+ {
+  "file": "app\\agent\\scan.tsx",
+  "line": 110,
+  "str": "Lampe torche — Disponible avec PAYBID natif"
+ },
+ {
+  "file": "app\\agent\\scan.tsx",
+  "line": 167,
+  "str": "Vérifier"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 22,
+  "str": "Collègue"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 34,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 35,
+  "str": "Virement bancaire"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 117,
+  "str": "} identifié via son SBTag"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 155,
+  "str": "Impossible de charger le bénéficiaire"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 180,
+  "str": "Champs requis — Prénom, nom, pays et téléphone sont obligatoires."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 184,
+  "str": "Ville requise — Sélectionnez la ville du bénéficiaire."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 188,
+  "str": "Coordonnées bancaires — IBAN et nom de la banque sont requis pour un virement bancaire."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 192,
+  "str": "Mobile Money — Opérateur et numéro de téléphone sont requis."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 199,
+  "str": "Téléphone invalide — ${phoneErr}"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 205,
+  "str": "Numéro mobile money invalide — ${momoErr}"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 239,
+  "str": "« ${firstName} ${lastName} » est déjà dans vos bénéficiaires — sélectionné à la place du doublon."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 244,
+  "str": "Bénéficiaire « ${firstName} ${lastName} » mis à jour."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 244,
+  "str": "Bénéficiaire « ${firstName} ${lastName} » créé."
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 267,
+  "str": "Sélectionner un opérateur"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 270,
+  "str": "Modifier le bénéficiaire"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 270,
+  "str": "Nouveau bénéficiaire"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 398,
+  "str": "Numéro Mobile Money *"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 432,
+  "str": "Rechercher…"
+ },
+ {
+  "file": "app\\beneficiaries\\add.tsx",
+  "line": 467,
+  "str": "Rechercher une ville…"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 40,
+  "str": "Impossible de charger le bénéficiaire"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 51,
+  "str": "Échec de la mise à jour"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 61,
+  "str": "Échec de la suppression"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 64,
+  "str": "Supprimer ${b.full_name} de vos bénéficiaires ? Cette action est définitive."
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 67,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 93,
+  "str": "Nom complet"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 94,
+  "str": "Téléphone"
+ },
+ {
+  "file": "app\\beneficiaries\\[id].tsx",
+  "line": 105,
+  "str": "Téléphone"
+ },
+ {
+  "file": "app\\beneficiaries.tsx",
+  "line": 37,
+  "str": "Impossible de charger vos bénéficiaires. Réessayez."
+ },
+ {
+  "file": "app\\beneficiaries.tsx",
+  "line": 70,
+  "str": "Supprimer ce bénéficiaire ?"
+ },
+ {
+  "file": "app\\beneficiaries.tsx",
+  "line": 91,
+  "str": "Rechercher un bénéficiaire…"
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 25,
+  "str": "Au moins 8 caractères."
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 26,
+  "str": "Les deux nouveaux mots de passe ne correspondent pas."
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 30,
+  "str": "Mot de passe mis à jour. Reconnectez-vous sur vos autres appareils."
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 37,
+  "str": "Changer le mot de passe"
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 43,
+  "str": "Confirmer le nouveau mot de passe"
+ },
+ {
+  "file": "app\\change-password.tsx",
+  "line": 46,
+  "str": "Mettre à jour"
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 26,
+  "str": "Le nouveau PIN doit faire 6 chiffres."
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 27,
+  "str": "Les deux nouveaux PIN ne correspondent pas."
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 29,
+  "str": "PIN trop faible (séquentiel ou répétitif). Choisissez un code plus sécurisé."
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 39,
+  "str": "Code PIN mis à jour."
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 46,
+  "str": "Changer le code PIN"
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 51,
+  "str": "Confirmer le nouveau PIN"
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 54,
+  "str": "Mettre à jour"
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 57,
+  "str": "Confirmer votre identité"
+ },
+ {
+  "file": "app\\change-pin.tsx",
+  "line": 58,
+  "str": "Empreinte digitale, Face ID ou votre PIN actuel"
+ },
+ {
+  "file": "app\\chat\\[transferId].tsx",
+  "line": 45,
+  "str": "Expéditeur"
+ },
+ {
+  "file": "app\\chat\\[transferId].tsx",
+  "line": 47,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\chat\\[transferId].tsx",
+  "line": 49,
+  "str": "Système"
+ },
+ {
+  "file": "app\\chat\\[transferId].tsx",
+  "line": 355,
+  "str": "Écrire un message…"
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 18,
+  "str": "support@sendbid.app"
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 38,
+  "str": "Téléphone"
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 59,
+  "str": "Message envoyé — Nous vous répondrons sous 24h par email."
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 114,
+  "str": "Résumez votre demande"
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 122,
+  "str": "Envoyer le message"
+ },
+ {
+  "file": "app\\contact.tsx",
+  "line": 138,
+  "str": "Votre message détaillé…"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 98,
+  "str": "Coordonnées bancaires manquantes"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 99,
+  "str": "Aucun IBAN/RIB n"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 99,
+  "str": "écran de virement."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 128,
+  "str": "Signaler ce contact ?"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 132,
+  "str": "Comportement indélicat"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 133,
+  "str": "Signalement enregistré localement. Notre équipe sera notifiée."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 134,
+  "str": "Signalement envoyé"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 134,
+  "str": "Référence ticket : ${(data?.ticket_id || "
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 134,
+  "str": ").slice(0, 8).toUpperCase()}\\nNous vous tiendrons informé sous 24h par messagerie interne."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 149,
+  "str": "Supprimer ce contact ?"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 150,
+  "str": "${target.full_name} sera retiré de votre réseau. Vous pourrez le rajouter plus tard via son ID SENDBID."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 155,
+  "str": "Contact supprimé"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 155,
+  "str": "${target.full_name} a été retiré de vos contacts."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 167,
+  "str": "Nom requis"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 167,
+  "str": "Saisissez au moins le nom complet du contact."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 181,
+  "str": "Contact ajouté"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 181,
+  "str": "${data.full_name} fait partie de votre réseau."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 189,
+  "str": "Email à inviter :"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 193,
+  "str": "Invitation envoyée"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 193,
+  "str": "Une invitation SENDBID a été envoyée à ${email}."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 200,
+  "str": "Numéro à inviter :"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 204,
+  "str": "Invitation envoyée"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 204,
+  "str": "Une invitation SMS a été envoyée au ${phone}."
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 228,
+  "str": "Rechercher un contact…"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 279,
+  "str": "Nom complet *"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 280,
+  "str": "ID SENDBID (optionnel)"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 281,
+  "str": "Email (optionnel)"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 282,
+  "str": "Téléphone (optionnel)"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 283,
+  "str": "Ajouter à mes contacts"
+ },
+ {
+  "file": "app\\contacts.tsx",
+  "line": 288,
+  "str": "Scanner un QR contact"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 14,
+  "str": "Fonds non reçus"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 15,
+  "str": "Montant incorrect"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 17,
+  "str": "Délai dépassé"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 36,
+  "str": "Transfert requis — Sélectionnez le transfert concerné."
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 37,
+  "str": "Description trop courte — Décrivez le problème en au moins 10 caractères."
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 41,
+  "str": "Litige ouvert — Notre équipe vous répondra sous 24h."
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 49,
+  "str": "Ouvrir un litige"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 86,
+  "str": "Description du problème"
+ },
+ {
+  "file": "app\\disputes\\new.tsx",
+  "line": 89,
+  "str": "Envoyer le litige"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 16,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 17,
+  "str": "Résolu"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 32,
+  "str": "Impossible de charger vos litiges. Réessayez."
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 56,
+  "str": "Aucun litige ouvert"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 56,
+  "str": "${list.length} réclamation${list.length > 1 ? "
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 65,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 67,
+  "str": "Résolus"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 73,
+  "str": "Ouvrir un nouveau litige"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 78,
+  "str": "Chargement impossible"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 78,
+  "str": "Tout est en ordre"
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 80,
+  "str": "Vos transferts sont sécurisés. Contactez-nous si nécessaire."
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 111,
+  "str": "Aucun détail fourni."
+ },
+ {
+  "file": "app\\disputes.tsx",
+  "line": 121,
+  "str": "Contacter le support"
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 46,
+  "str": "Président"
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 59,
+  "str": "Champs requis — Raison sociale, numéro d"
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 72,
+  "str": "Documents requis — Kbis et statuts sont obligatoires."
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 84,
+  "str": "Champs requis — Nom, date de naissance, ID et selfie sont obligatoires."
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 94,
+  "str": "Dossier entreprise validé — plafond annuel : 500 000 €"
+ },
+ {
+  "file": "app\\kyc\\corporate.tsx",
+  "line": 100,
+  "str": "KYC Entreprise"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 42,
+  "str": "Illimité"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 43,
+  "str": ")} €/mois"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 44,
+  "str": ")} ${walletCcy}/mois (≈${eur.toLocaleString("
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 56,
+  "str": "Email vérifié"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 57,
+  "str": "Téléphone vérifié"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 60,
+  "str": "Pièce d"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 61,
+  "str": "Selfie vidéo (biométrie)"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 80,
+  "str": "Validé"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 80,
+  "str": "— en cours"
+ },
+ {
+  "file": "app\\kyc\\index.tsx",
+  "line": 120,
+  "str": "Demander Platinum (KYC entreprise)"
+ },
+ {
+  "file": "app\\kyc\\tier1.tsx",
+  "line": 57,
+  "str": "KYC validé — votre niveau est passé à Silver !"
+ },
+ {
+  "file": "app\\kyc\\tier1.tsx",
+  "line": 63,
+  "str": "KYC validé — niveau Silver débloqué !"
+ },
+ {
+  "file": "app\\kyc\\tier1.tsx",
+  "line": 78,
+  "str": "Nom complet"
+ },
+ {
+  "file": "app\\kyc\\tier1.tsx",
+  "line": 80,
+  "str": "Nationalité (code pays ex: CM)"
+ },
+ {
+  "file": "app\\kyc\\tier1.tsx",
+  "line": 104,
+  "str": "Numéro de pièce"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 54,
+  "str": "Vérification non aboutie. Réessayez plus tard."
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 62,
+  "str": "KYC validé — niveau Gold débloqué !"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 69,
+  "str": "Vérification refusée (${data.status})"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 86,
+  "str": "KYC validé — niveau Gold débloqué !"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 129,
+  "str": "Scanner votre pièce d"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 130,
+  "str": "Photo selfie liveness"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 138,
+  "str": "Vérification en cours…"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 138,
+  "str": "Démarrer la vérification"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 154,
+  "str": "Didit (mode démo)"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 174,
+  "str": "Mode démo Didit"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 174,
+  "str": "Ouvrez la vérification dans le navigateur"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 178,
+  "str": "Cliquez sur Valider pour simuler une vérification réussie."
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 179,
+  "str": "La WebView n"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 191,
+  "str": "Simuler la validation"
+ },
+ {
+  "file": "app\\kyc\\tier2.tsx",
+  "line": 191,
+  "str": "ai terminé — Vérifier le statut"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 11,
+  "str": "Conditions Générales d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 14,
+  "str": "Les présentes Conditions Générales d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 14,
+  "str": "accès et l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 14,
+  "str": "application mobile SENDBID, éditée par SENDBID SAS, service de transfert d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 14,
+  "str": "utilisateur accepte sans réserve les présentes conditions."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 15,
+  "str": "Article 2 — Éligibilité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 16,
+  "str": "utilisation de SENDBID est réservée aux personnes physiques âgées d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 16,
+  "str": "identité (KYC)."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 17,
+  "str": "Article 3 — Services proposés"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 18,
+  "str": "argent dans plus de 250 pays, (b) la sélection automatique du meilleur taux via le système d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 19,
+  "str": "Article 4 — Création de compte et vérification d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 20,
+  "str": "La création d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 20,
+  "str": "acceptation des présentes CGU, la création d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 20,
+  "str": "un code PIN à 6 chiffres. Conformément à la réglementation (Directive UE 2015/849 dite 5AMLD), une vérification d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 21,
+  "str": "Article 5 — Frais et taux de change"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 22,
+  "str": "Les frais de transfert sont calculés dynamiquement via le système d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 22,
+  "str": "une marge de 0,5 à 2% selon le corridor."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 24,
+  "str": "origine des fonds."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 25,
+  "str": "Article 7 — Droit de rétractation et annulation"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 26,
+  "str": "aucun agent n"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 27,
+  "str": "Article 8 — Responsabilité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 28,
+  "str": "erreurs imputables à l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 28,
+  "str": "indisponibilité d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 29,
+  "str": "Article 9 — Résiliation"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 32,
+  "str": "utilisateur peut saisir le médiateur de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 33,
+  "str": "Article 11 — Modification des CGU"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 38,
+  "str": "Politique de Confidentialité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 40,
+  "str": "1. Responsable de traitement"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 42,
+  "str": "2. Données collectées"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 43,
+  "str": "Nous collectons les catégories de données suivantes : (a) Données d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 43,
+  "str": "appareil, système d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 44,
+  "str": "3. Finalités et bases légales"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 45,
+  "str": "amélioration du service et l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 46,
+  "str": "4. Durées de conservation"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 47,
+  "str": "à désinscription + 3 ans. Logs de sécurité : 12 mois. Enregistrements d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 49,
+  "str": "Vos données sont partagées avec : (a) nos prestataires techniques (AWS EU-Ireland pour l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 49,
+  "str": "est vendue à des tiers à des fins marketing."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 51,
+  "str": "Conformément au RGPD, vous disposez des droits : (a) d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 51,
+  "str": "opposition — notamment au traitement marketing, (g) de retirer votre consentement à tout moment."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 52,
+  "str": "7. Exercice des droits"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 53,
+  "str": "Pour exercer vos droits, contactez dpo@sendbid.app en joignant une copie de votre pièce d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 53,
+  "str": "autorité de protection des données de votre pays."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 54,
+  "str": "8. Sécurité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 57,
+  "str": "authentification et à la sécurité de session sont utilisés. Aucun pixel de tracking marketing n"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 63,
+  "str": "Mentions Légales"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 65,
+  "str": "Éditeur"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 67,
+  "str": "Siège social"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 68,
+  "str": "10 rue de la Paix, 75002 Paris, France. Téléphone : +33 1 80 88 88 88. Email : contact@sendbid.app."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 69,
+  "str": "Directeur de publication"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 70,
+  "str": "Le Président de SENDBID SAS, Monsieur Albert Fasanya."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 71,
+  "str": "Hébergeur"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 73,
+  "str": "Agrément et supervision"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 74,
+  "str": "SENDBID agit en qualité d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 74,
+  "str": "établissement de paiement européen, sous le contrôle de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 74,
+  "str": "agrément : en cours d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 74,
+  "str": "article L522-17 du Code monétaire et financier."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 75,
+  "str": "Adhésion à un dispositif de médiation"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 76,
+  "str": "En cas de litige, l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 77,
+  "str": "Propriété intellectuelle"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 78,
+  "str": "Le nom SENDBID®, le logo, la charte graphique, le code source et l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 78,
+  "str": "application sont la propriété exclusive de SENDBID SAS et protégés par le droit d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 79,
+  "str": "Crédits"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 86,
+  "str": "1. Principe général"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 87,
+  "str": "ayant pas été exécuté conformément aux instructions de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 89,
+  "str": "a remporté l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 90,
+  "str": "3. Annulation après assignation d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 91,
+  "str": "Une fois un agent assigné (statut AGENT_ASSIGNED ou PROCESSING), l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 94,
+  "str": "5. Remboursement sur litige"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 95,
+  "str": "En cas de litige légitime (transfert non reçu, montant incorrect, bénéficiaire erroné par faute de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 97,
+  "str": "En cas de sanction internationale (OFAC, UE) empêchant la remise, SENDBID rembourse intégralement l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 99,
+  "str": "un dépôt de plainte officielle et d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 99,
+  "str": "enquête interne."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 100,
+  "str": "8. Modalités de demande"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 102,
+  "str": "9. Absence de droit de rétractation"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 103,
+  "str": "Conformément à l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 103,
+  "str": "applique pas aux services de paiement exécutés intégralement avant l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 110,
+  "str": "Action Financière (GAFI)."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 111,
+  "str": "2. Dispositif de conformité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 112,
+  "str": "Un Responsable de la Conformité (RCSI) dédié supervise l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 113,
+  "str": "3. Connaissance du client (KYC)"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 114,
+  "str": "Tout utilisateur doit justifier de son identité avant toute transaction selon trois niveaux : Tier 1 — pièce d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 115,
+  "str": "4. Surveillance des transactions"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 117,
+  "str": "5. Vigilance renforcée"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 119,
+  "str": "6. Signalement à TRACFIN"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 120,
+  "str": "Toute opération présentant des indices sérieux de blanchiment ou de financement du terrorisme fait l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 122,
+  "str": "Les comptes présentant des indices forts de fraude ou faisant l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 122,
+  "str": "une instruction judiciaire sont immédiatement gelés. Les fonds concernés sont placés sur un compte séquestre dans l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 124,
+  "str": "embauche puis annuellement. Un score de réussite >85% est exigé."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 125,
+  "str": "9. Coopération avec les autorités"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 126,
+  "str": "SENDBID coopère pleinement avec l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 128,
+  "str": "Tout manquement à la présente charte par un collaborateur fait l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 128,
+  "str": "au licenciement pour faute grave, sans préjudice des poursuites pénales."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 134,
+  "str": "Chapitre 1 — Créer votre compte"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 135,
+  "str": "1.1 Téléchargez SENDBID depuis le Play Store (Android) ou l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 136,
+  "str": "Chapitre 2 — Vérifier votre identité (KYC)"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 137,
+  "str": "La vérification d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 138,
+  "str": "Chapitre 3 — Recharger votre portefeuille Portefeuille"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 140,
+  "str": "Chapitre 4 — Envoyer de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 142,
+  "str": "Chapitre 5 — Suivre votre transfert"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 143,
+  "str": "agent via le chat intégré (messages + photos). 5.4 Appelez l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 143,
+  "str": "envoyer par message non chiffré)."
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 144,
+  "str": "Chapitre 6 — Recevoir de l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 145,
+  "str": "un transfert est en cours pour vous. 6.3 Pour retirer en cash : rendez-vous chez l"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 145,
+  "str": "app), présentez votre pièce d"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 148,
+  "str": "Chapitre 8 — Programme de fidélité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 150,
+  "str": "Chapitre 9 — Sécurité"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 152,
+  "str": "Chapitre 10 — Support"
+ },
+ {
+  "file": "app\\legal.tsx",
+  "line": 173,
+  "str": "Documents légaux"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 16,
+  "str": "Non vérifié"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 18,
+  "str": "Compte non vérifié — limites minimales"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 23,
+  "str": "Auto-déclaration validée instantanément"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 28,
+  "str": "Pièce d"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 33,
+  "str": "KYC renforcé — preuve d"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 54,
+  "str": "Confirmez-vous votre demande d"
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 55,
+  "str": "Votre demande a été prise en compte. Vous recevrez une réponse sous 48h par Email et messagerie interne."
+ },
+ {
+  "file": "app\\limits.tsx",
+  "line": 87,
+  "str": "Par transfert"
+ },
+ {
+  "file": "app\\loyalty.tsx",
+  "line": 24,
+  "str": "Frais réduits"
+ },
+ {
+  "file": "app\\loyalty.tsx",
+  "line": 25,
+  "str": "Support prioritaire"
+ },
+ {
+  "file": "app\\loyalty.tsx",
+  "line": 27,
+  "str": "Bonus offres"
+ },
+ {
+  "file": "app\\loyalty.tsx",
+  "line": 111,
+  "str": "Transfert validé"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 15,
+  "str": "Notifications push"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 15,
+  "str": "Alertes en temps réel sur votre appareil"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 16,
+  "str": "Notifications email"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 16,
+  "str": "Reçus par transfert, alertes sécurité"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 17,
+  "str": "Notifications SMS"
+ },
+ {
+  "file": "app\\notifications-settings.tsx",
+  "line": 47,
+  "str": "Réglage des notifications"
+ },
+ {
+  "file": "app\\notifications.tsx",
+  "line": 51,
+  "str": "Impossible de charger les notifications. Réessayez."
+ },
+ {
+  "file": "app\\notifications.tsx",
+  "line": 115,
+  "str": "Erreur réseau — réessayez."
+ },
+ {
+  "file": "app\\notifications.tsx",
+  "line": 144,
+  "str": "Aucune notification"
+ },
+ {
+  "file": "app\\operations.tsx",
+  "line": 71,
+  "str": "Transfert ${t.beneficiary?.full_name || "
+ },
+ {
+  "file": "app\\operations.tsx",
+  "line": 113,
+  "str": "Mes opérations"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 33,
+  "str": "Accès non autorisé"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 39,
+  "str": "Agents de la zone"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 39,
+  "str": "Réseau de distribution"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 40,
+  "str": "Transferts de la zone"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 40,
+  "str": "Supervision opérationnelle"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 41,
+  "str": "Clients de la zone"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 41,
+  "str": "Identités & KYC"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 42,
+  "str": "Commissions & règlements"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 42,
+  "str": "Répartition zone"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 47,
+  "str": "Console Partenaire"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 66,
+  "str": "Agents en attente"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 69,
+  "str": "Commission estimée"
+ },
+ {
+  "file": "app\\partner\\index.tsx",
+  "line": 70,
+  "str": "Float déclaré"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 92,
+  "str": "Mon agence"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 123,
+  "str": "Réapprovisionnement automatique — seuil 20 % atteint"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 132,
+  "str": "Impossible de charger les données de l"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 291,
+  "str": "paybid-guichet-${idx}"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 300,
+  "str": "Guichet ${idx + 1}"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 332,
+  "str": "Aucun mouvement récent"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 366,
+  "str": "Mes opérations"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 367,
+  "str": "Aucune opération récente"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\account.tsx",
+  "line": 373,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 20,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 70,
+  "str": "Offre acceptée"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 72,
+  "str": "Vous êtes assigné à cette remise"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 73,
+  "str": "Taux de frais"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 75,
+  "str": "Retrouvez ce transfert dans l"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 101,
+  "str": "Impossible de charger les offres. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 156,
+  "str": "Cette offre vient d"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 175,
+  "str": "Offre expirée — fermez et rouvrez la carte."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 185,
+  "str": "Offre envoyée"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 187,
+  "str": "Votre taux"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 188,
+  "str": "Délai annoncé"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 190,
+  "str": "Commission entreprise"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 191,
+  "str": "Votre gain net si sélectionné"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 194,
+  "str": "attribution finale a lieu à la fin du round selon les autres offres."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 229,
+  "str": "Aucune offre ouverte pour le moment.\\nLes enchères apparaissent dès qu"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 276,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 333,
+  "str": "Enchérir — envoyer mon offre"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 335,
+  "str": "Accepter au taux plafond"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\auctions.tsx",
+  "line": 347,
+  "str": "Décliner cette offre"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\earnings.tsx",
+  "line": 29,
+  "str": "Impossible de charger les gains. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\earnings.tsx",
+  "line": 39,
+  "str": "Chargement…"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 23,
+  "str": "Scanner QR"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 24,
+  "str": "Déclarer espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 25,
+  "str": "Ma caisse"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 26,
+  "str": "Mes gains"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 27,
+  "str": "Mon profil"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 68,
+  "str": "Impossible de charger le tableau. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 81,
+  "str": "Impossible de changer la disponibilité."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 89,
+  "str": "Chargement…"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 133,
+  "str": "Commerce indépendant"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 133,
+  "str": "Agence ${agent.city || "
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\index.tsx",
+  "line": 242,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 87,
+  "str": "PAYBID ${APP_VERSION} est à jour."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 90,
+  "str": "Impossible de joindre le serveur. Vérifiez votre connexion."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 102,
+  "str": "Impossible de charger le profil. Réessayez."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 151,
+  "str": "Chargement…"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 179,
+  "str": "Mes activités"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 180,
+  "str": "Missions, transferts et historique des opérations"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 187,
+  "str": "Caisse commune, guichets, encours et pilotage"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 194,
+  "str": "Solde, recharges et historique du portefeuille"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 200,
+  "str": "Mon compte"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 201,
+  "str": "Informations personnelles, ID profil, contact"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 207,
+  "str": "Paramètres"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 208,
+  "str": "Langue, thème, notifications, sécurité"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 214,
+  "str": "Niveau & récompenses"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 215,
+  "str": "Programme de fidélité agent (Bronze → Platine)"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 222,
+  "str": "Aide, conditions, signaler un problème"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 427,
+  "str": "MON AGENCE"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 453,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 459,
+  "str": "Solde wallet"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 598,
+  "str": "Se déconnecter de PAYBID"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 599,
+  "str": "Voulez-vous vraiment vous déconnecter ?"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 601,
+  "str": "Se déconnecter"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 684,
+  "str": "Déconnexion…"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\profile.tsx",
+  "line": 684,
+  "str": "Se déconnecter"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 16,
+  "str": "Terminés"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 19,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 20,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 24,
+  "str": "À démarrer"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 25,
+  "str": "Bénéficiaire notifié"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 26,
+  "str": "En attente de paiement"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 27,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 28,
+  "str": "Prêt pour retrait"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 30,
+  "str": "Terminé"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 31,
+  "str": "Annulé"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 32,
+  "str": "Échoué"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 33,
+  "str": "Expiré"
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\transfers.tsx",
+  "line": 52,
+  "str": "Impossible de charger les transferts. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\(tabs)\\wallet.tsx",
+  "line": 128,
+  "str": "Impossible de charger les opérations. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 62,
+  "str": "QR expiré — générez-en un nouveau."
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 125,
+  "str": "Opération annulée."
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 152,
+  "str": "Encaissement confirmé"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 153,
+  "str": "Validé par ${done} — espèces ajoutées à votre caisse."
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 170,
+  "str": "Finaliser la transaction"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 171,
+  "str": "Annuler l"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 203,
+  "str": "ID profil client (ex: SB-ABC123)"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 210,
+  "str": "Montant reçu en espèces"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 213,
+  "str": "Générer le QR de recharge"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 215,
+  "str": "Valider l"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 222,
+  "str": "Confirmer l"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashin.tsx",
+  "line": 223,
+  "str": "Créditer le compte ${clientId.trim().toUpperCase()} — espèces reçues"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashout.tsx",
+  "line": 41,
+  "str": "Retrait validé — remettez ${formatMoney(amt, cur)} au client."
+ },
+ {
+  "file": "app\\paybid\\agency\\cashout.tsx",
+  "line": 67,
+  "str": "Code de retrait (8 caractères)"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashout.tsx",
+  "line": 68,
+  "str": "Valider et décaisser"
+ },
+ {
+  "file": "app\\paybid\\agency\\cashout.tsx",
+  "line": 78,
+  "str": "Confirmer le décaissement"
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 61,
+  "str": "Impossible de charger les guichets."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 70,
+  "str": "Libellé, nom du collaborateur, email et mot de passe sont obligatoires."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 74,
+  "str": "Adresse email invalide — vérifiez le format."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 78,
+  "str": "Mot de passe trop court — 8 caractères minimum pour un compte financier."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 90,
+  "str": "Guichet « ${form.label} » créé — connexion possible avec ${form.email.trim()}."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 95,
+  "str": "Création impossible."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 105,
+  "str": "Réservé au responsable et au contrôleur de l"
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 163,
+  "str": " Touchez + pour en créer un."
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 187,
+  "str": "Encaissé ${formatMoney(g.today_in, g.currency)}"
+ },
+ {
+  "file": "app\\paybid\\agency\\guichets.tsx",
+  "line": 188,
+  "str": "Décaissé ${formatMoney(g.today_out, g.currency)}"
+ },
+ {
+  "file": "app\\paybid\\agency-ops.tsx",
+  "line": 34,
+  "str": "Vue réservée au responsable d"
+ },
+ {
+  "file": "app\\paybid\\agency-ops.tsx",
+  "line": 35,
+  "str": "Impossible de charger les opérations. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 41,
+  "str": "Besoin en caisse"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 45,
+  "str": "Votre partenaire de zone livre les espèces à votre agence dans l"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 45,
+  "str": "état de la demande ci-dessous."
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 52,
+  "str": "Impossible de charger — tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 59,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 71,
+  "str": "Demande de recharge wallet de ${formatMoney(n)} transmise à votre partenaire de zone."
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 72,
+  "str": "Demande de ${formatMoney(n)} en espèces transmise — livraison sous une heure."
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 99,
+  "str": "Montant (en devise locale)"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 101,
+  "str": "Note (optionnel)"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 101,
+  "str": "Préciser pour quelle raison"
+ },
+ {
+  "file": "app\\paybid\\cash-recharge.tsx",
+  "line": 103,
+  "str": "Envoyer au partenaire de zone"
+ },
+ {
+  "file": "app\\paybid\\cash.tsx",
+  "line": 88,
+  "str": "Impossible de charger la caisse. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\cash.tsx",
+  "line": 105,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\paybid\\cash.tsx",
+  "line": 117,
+  "str": "${v.toFixed(2)} ${data.currency} ajoutés à votre caisse."
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 61,
+  "str": "Impossible de charger la caisse. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 71,
+  "str": "Saisir un montant positif."
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 72,
+  "str": "Versement supérieur au solde de caisse (${balance.toLocaleString("
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 98,
+  "str": "Gestion des espèces"
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 173,
+  "str": "Montant en ${currency}"
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 174,
+  "str": "Référence (optionnel)"
+ },
+ {
+  "file": "app\\paybid\\float.tsx",
+  "line": 175,
+  "str": "Confirmer la déclaration"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 38,
+  "str": "Impossible de charger — tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 45,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 83,
+  "str": "Montant demandé"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 85,
+  "str": "Motif (optionnel)"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 87,
+  "str": "Soumettre la demande"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 95,
+  "str": "Aucune demande pour le moment"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 121,
+  "str": "Envoyée"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 122,
+  "str": "Accordée"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 123,
+  "str": "Remboursée"
+ },
+ {
+  "file": "app\\paybid\\loan-request.tsx",
+  "line": 124,
+  "str": "Rejetée"
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 49,
+  "str": "Renseignez votre email et votre mot de passe."
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 56,
+  "str": "Ce compte n"
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 91,
+  "str": "Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Sécurité."
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 97,
+  "str": "Mot de passe"
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 102,
+  "str": "Ce compte n"
+ },
+ {
+  "file": "app\\paybid\\login.tsx",
+  "line": 152,
+  "str": "Mot de passe"
+ },
+ {
+  "file": "app\\paybid\\movements.tsx",
+  "line": 52,
+  "str": "Impossible de charger les mouvements. Tirez pour réessayer."
+ },
+ {
+  "file": "app\\paybid\\movements.tsx",
+  "line": 76,
+  "str": "Entrées"
+ },
+ {
+  "file": "app\\paybid\\movements.tsx",
+  "line": 103,
+  "str": "opération"
+ },
+ {
+  "file": "app\\paybid\\movements.tsx",
+  "line": 133,
+  "str": "Référence"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 85,
+  "str": "Retrait remis — ${Number(result.amount).toFixed(2)} ${result.currency || "
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 85,
+  "str": "} débités du wallet client"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 86,
+  "str": "Dépôt encaissé — +${Number(result.amount).toFixed(2)} ${result.currency || "
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 86,
+  "str": "} crédités au client"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 92,
+  "str": "Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 92,
+  "str": "} gagnés"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 154,
+  "str": "Tenez le QR client à l"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 157,
+  "str": "Caméra indisponible sur le web — saisissez le code manuellement"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 166,
+  "str": "Saisir le code"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 175,
+  "str": "Autorisez la caméra pour utiliser la lampe"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 203,
+  "str": "Montant à remettre (espèces)"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 203,
+  "str": "Montant à encaisser"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 209,
+  "str": "Débité du wallet client"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 211,
+  "str": "Opération"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 211,
+  "str": "Retrait espèces (wallet)"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 211,
+  "str": "Dépôt espèces (wallet)"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 226,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 228,
+  "str": "Montant à remettre"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "À démarrer"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "Terminé"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "Expiré"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "Échoué"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 230,
+  "str": "Annulé"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 243,
+  "str": "Caisse insuffisante"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 244,
+  "str": "Remettre les espèces"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 244,
+  "str": "Encaisser les espèces"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 244,
+  "str": "Confirmer remise"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 279,
+  "str": "Caisse insuffisante"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 280,
+  "str": "}\\n\\nRechargez votre caisse auprès du partenaire pour pouvoir remettre les espèces."
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 281,
+  "str": "Gérer ma caisse"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 288,
+  "str": "Confirmer la remise"
+ },
+ {
+  "file": "app\\paybid\\scan.tsx",
+  "line": 289,
+  "str": "Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 28,
+  "str": "Agent indépendant"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 28,
+  "str": "Vous opérez seul (personne physique)"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 29,
+  "str": "Super-Agent (société)"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 29,
+  "str": "Vous dirigez une société qui supervise plusieurs agents"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 30,
+  "str": "Sub-Agent partenaire"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 30,
+  "str": "Vous opérez sous un Super-Agent existant"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 68,
+  "str": "Saisissez une adresse email valide (ex. nom@domaine.com)."
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 69,
+  "str": "Mot de passe trop court — 8 caractères minimum."
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 70,
+  "str": "Nom, téléphone et ville sont obligatoires."
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 71,
+  "str": "Le nom de la société est requis."
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 72,
+  "str": "Veuillez sélectionner votre Super-Agent parent."
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 184,
+  "str": "Nom complet"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 215,
+  "str": "Nom de la société"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 222,
+  "str": "Numéro d"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 265,
+  "str": "Mot de passe (8+ caractères)"
+ },
+ {
+  "file": "app\\paybid\\signup.tsx",
+  "line": 271,
+  "str": "Créer mon compte agent"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 41,
+  "str": "Adresse indisponible"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 41,
+  "str": "Numéro indisponible"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 85,
+  "str": " à "
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 93,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 101,
+  "str": "Enchères en cours"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 102,
+  "str": "Bénéficiaire notifié"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 103,
+  "str": "En attente de paiement"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 104,
+  "str": "À démarrer"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 105,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 106,
+  "str": "Prêt pour retrait"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 108,
+  "str": "Terminé"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 109,
+  "str": "Annulé"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 110,
+  "str": "Annulé"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 111,
+  "str": "Expiré"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 112,
+  "str": "Échoué"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 132,
+  "str": "Impossible de charger ce transfert."
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 180,
+  "str": "Transfert terminé — +${Number(data?.earned_eur ?? 0).toFixed(2)} ${data.currency || "
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 180,
+  "str": "} gagnés"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 196,
+  "str": "Transfert créé"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 197,
+  "str": "Agent assigné (vous)"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 199,
+  "str": "Livraison démarrée"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 204,
+  "str": "Remise effectuée"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 217,
+  "str": "Réessayer"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 359,
+  "str": "Démarrer la livraison"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 390,
+  "str": "Code à 10 chiffres"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 534,
+  "str": "En attente"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 551,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 556,
+  "str": "Téléphone"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 561,
+  "str": "Ville / Adresse"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 568,
+  "str": "Pays / Devise"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 573,
+  "str": "Montant à remettre"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 578,
+  "str": "Votre commission"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 585,
+  "str": "Code retrait"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 591,
+  "str": "Compte bancaire"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 603,
+  "str": "Référence"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 604,
+  "str": "Créé le"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 613,
+  "str": "Confirmer la remise"
+ },
+ {
+  "file": "app\\paybid\\transfer\\[id].tsx",
+  "line": 614,
+  "str": "Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+ },
+ {
+  "file": "app\\payment-caps.tsx",
+  "line": 16,
+  "str": "Paiement sécurisé Stripe — vérification 3DS obligatoire"
+ },
+ {
+  "file": "app\\payment-caps.tsx",
+  "line": 19,
+  "str": "Espèces auprès d"
+ },
+ {
+  "file": "app\\payment-caps.tsx",
+  "line": 56,
+  "str": " Montants affichés en ${walletCcy} (référence EUR)."
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 60,
+  "str": "Numéro de carte invalide"
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 61,
+  "str": "Titulaire requis"
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 66,
+  "str": "Mois invalide (01–12)"
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 68,
+  "str": "Carte expirée"
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 71,
+  "str": "CVC invalide (3–4 chiffres)"
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 87,
+  "str": "Carte ajoutée — ${brand.name} •••• ${last4} a bien été enregistrée."
+ },
+ {
+  "file": "app\\payment-methods\\add-card.tsx",
+  "line": 95,
+  "str": "Ajouter une carte bancaire"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 21,
+  "str": "Tous mes portefeuilles mobiles"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 21,
+  "str": "Aucun compte mobile money"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 22,
+  "str": "Tous mes comptes PayPal"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 22,
+  "str": "Aucun compte PayPal"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 52,
+  "str": "Supprimer ce moyen de paiement ?"
+ },
+ {
+  "file": "app\\payment-methods\\list.tsx",
+  "line": 53,
+  "str": "${m.label || m.provider || m.type} — cette action est irréversible."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 95,
+  "str": "Champ requis"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 95,
+  "str": "Renseignez votre nom & prénom, votre numéro et sélectionnez un opérateur."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 102,
+  "str": "Numéro invalide"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 131,
+  "str": "Portefeuille ajouté"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 131,
+  "str": "Votre portefeuille ${pickedProvider.name} a été enregistré avec succès."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 135,
+  "str": "PIN incorrect ou erreur serveur."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 146,
+  "str": "Email invalide"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 146,
+  "str": "Saisissez une adresse PayPal valide."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 152,
+  "str": "Compte PayPal ajouté."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 159,
+  "str": "Supprimer ce moyen de paiement ?"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 159,
+  "str": "${m.label || m.provider || m.type} sera retiré de votre compte."
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 320,
+  "str": "Ajouter une carte bancaire"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 321,
+  "str": "Aucune carte enregistrée"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 329,
+  "str": "Ajouter un portefeuille mobile"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 330,
+  "str": "Aucun portefeuille mobile enregistré"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 338,
+  "str": "Ajouter un compte Paypal"
+ },
+ {
+  "file": "app\\payment-methods.tsx",
+  "line": 339,
+  "str": "Aucun compte PayPal enregistré"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 103,
+  "str": "Aucun canal d"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 104,
+  "str": "Un code de vérification vous a été envoyé par email et SMS. Saisissez-le pour confirmer la modification."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 113,
+  "str": "Code requis — Saisissez le code reçu par email/SMS."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 128,
+  "str": "Vos informations ont été enregistrées."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 140,
+  "str": "Saisissez une nouvelle adresse email différente de l"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 148,
+  "str": "Email non envoyé (aucun service email configuré) — code de test : ${data.dev_otp}"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 149,
+  "str": "Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 156,
+  "str": "Code requis — Saisissez le code OTP reçu par email."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 164,
+  "str": "Adresse email mise à jour avec succès."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 175,
+  "str": "Téléphone invalide — Saisissez un nouveau numéro différent de l"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 183,
+  "str": "Un code OTP a été envoyé via ${ch} au ${trimmed}. Saisissez-le pour valider la modification."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 190,
+  "str": "Code requis — Saisissez le code OTP reçu par SMS."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 198,
+  "str": "Numéro de téléphone mis à jour avec succès."
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 213,
+  "str": "Prénom"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 230,
+  "str": "Numéro de téléphone"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 238,
+  "str": "Adresse postale"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 249,
+  "str": "Sélectionner un pays"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 310,
+  "str": "Code de vérification"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 311,
+  "str": "Confirmer la modification"
+ },
+ {
+  "file": "app\\personal-info.tsx",
+  "line": 358,
+  "str": "Rechercher un pays..."
+ },
+ {
+  "file": "app\\preferences.tsx",
+  "line": 13,
+  "str": "Français"
+ },
+ {
+  "file": "app\\preferences.tsx",
+  "line": 19,
+  "str": "Português"
+ },
+ {
+  "file": "app\\preferences.tsx",
+  "line": 24,
+  "str": "Système"
+ },
+ {
+  "file": "app\\preferences.tsx",
+  "line": 64,
+  "str": "Préférences"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 25,
+  "str": "Supprimer mon compte"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 30,
+  "str": "Demande de suppression enregistrée — votre compte sera supprimé sous 7 jours."
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 34,
+  "str": "La suppression a échoué — réessayez."
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 42,
+  "str": "Nom, email, téléphone, adresse"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 44,
+  "str": "Vérification KYC Entreprise"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 44,
+  "str": "Statuts, registre, bénéficiaires effectifs"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 45,
+  "str": "Vérification KYC"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 45,
+  "str": "Identité, justificatifs, niveaux KYC"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 46,
+  "str": "Notifications reçues"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 46,
+  "str": "Historique de vos notifications"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 47,
+  "str": "Supprimer mon compte"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 47,
+  "str": "Action irréversible — conformément au RGPD"
+ },
+ {
+  "file": "app\\profile-account.tsx",
+  "line": 50,
+  "str": "Mon compte"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 29,
+  "str": "Export des données"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 30,
+  "str": "Recevez une archive de toutes vos données par email"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 36,
+  "str": "Votre demande d"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 45,
+  "str": "Supprimer mon compte"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 46,
+  "str": "Action irréversible — toutes vos données seront supprimées"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 50,
+  "str": "Action irréversible. Tous les transferts en cours seront annulés. Confirmer ?"
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 55,
+  "str": "Votre demande de suppression a été enregistrée. Votre compte sera supprimé sous 7 jours conformément au RGPD."
+ },
+ {
+  "file": "app\\profile-rgpd.tsx",
+  "line": 63,
+  "str": "accès, de rectification et de suppression de vos données personnelles."
+ },
+ {
+  "file": "app\\profile-settings.tsx",
+  "line": 16,
+  "str": "Fidélité et récompenses"
+ },
+ {
+  "file": "app\\profile-settings.tsx",
+  "line": 16,
+  "str": "Niveau, points et avantages du compte"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 8,
+  "str": "Historique des transferts"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 8,
+  "str": "Transferts envoyés, reçus et en cours"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 9,
+  "str": "Bénéficiaires"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 9,
+  "str": "Consulter et gérer vos bénéficiaires"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 10,
+  "str": "Limites de transfert"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 10,
+  "str": "Consulter les limites applicables à votre compte"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 12,
+  "str": "Transferts programmés"
+ },
+ {
+  "file": "app\\profile-transfers.tsx",
+  "line": 14,
+  "str": "Gérer les transferts"
+ },
+ {
+  "file": "app\\receipts.tsx",
+  "line": 37,
+  "str": "Reçu copié — Le reçu a été copié dans le presse-papiers."
+ },
+ {
+  "file": "app\\receipts.tsx",
+  "line": 40,
+  "str": "Reçu ${ref}"
+ },
+ {
+  "file": "app\\receipts.tsx",
+  "line": 44,
+  "str": "Mes reçus"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 17,
+  "str": "Partagez votre code"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 17,
+  "str": "Envoyez-le à vos proches"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 19,
+  "str": "Premier transfert"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 19,
+  "str": "Ils effectuent un transfert validé"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 20,
+  "str": "5 € crédités sur votre Portefeuille"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 93,
+  "str": "Invités"
+ },
+ {
+  "file": "app\\referral.tsx",
+  "line": 95,
+  "str": "Gagnés"
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 64,
+  "str": "Copié — Le lien de paiement a été copié dans le presse-papiers."
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 72,
+  "str": "Impossible — Composant QR non prêt — réessayez dans 1 seconde."
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 76,
+  "str": "data:image/png;base64,${b64}"
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 95,
+  "str": "QR code ${TAG_SHORT} enregistré dans votre galerie."
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 99,
+  "str": "Enregistrer mon QR ${TAG_SHORT}"
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 101,
+  "str": "Permission refusée — Autorisez l"
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 105,
+  "str": "Enregistrer mon QR ${TAG_SHORT}"
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 110,
+  "str": "Téléchargement impossible — essayez le bouton Partager."
+ },
+ {
+  "file": "app\\sbtag.tsx",
+  "line": 183,
+  "str": "Télécharger"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 16,
+  "str": "Une fois"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 29,
+  "str": "Arrêter"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 29,
+  "str": "Arrêter le transfert programmé vers ${s.beneficiary_name || "
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 31,
+  "str": "Arrêter"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 65,
+  "str": "Créer un transfert programmé"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 74,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 100,
+  "str": "Mise en pause — Fonctionnalité bientôt disponible"
+ },
+ {
+  "file": "app\\scheduled-transfers.tsx",
+  "line": 101,
+  "str": "Arrêter"
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 53,
+  "str": "Activer la connexion biométrique"
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 54,
+  "str": "Utiliser le mot de passe"
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 60,
+  "str": "Token biométrique manquant côté serveur"
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 65,
+  "str": "Activée — Connexion biométrique activée. Vous pourrez vous connecter d"
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 69,
+  "str": "Désactivation distante échouée — la biométrie est coupée localement mais le token serveur reste actif."
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 76,
+  "str": "Biométrie indisponible sur cet appareil."
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 77,
+  "str": "Activation biométrique impossible."
+ },
+ {
+  "file": "app\\security.tsx",
+  "line": 82,
+  "str": "Sécurité"
+ },
+ {
+  "file": "app\\sessions.tsx",
+  "line": 38,
+  "str": "Tout déconnecter"
+ },
+ {
+  "file": "app\\sessions.tsx",
+  "line": 38,
+  "str": "Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici."
+ },
+ {
+  "file": "app\\sessions.tsx",
+  "line": 42,
+  "str": "Révocation distante échouée — vos autres appareils restent peut-être connectés. Réessayez."
+ },
+ {
+  "file": "app\\sessions.tsx",
+  "line": 95,
+  "str": "Biométrique • "
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 17,
+  "str": "Sombre (bientôt)"
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 18,
+  "str": "Système"
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 62,
+  "str": "Thème "
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 62,
+  "str": " enregistré. Le mode sombre sera visible dans une prochaine mise à jour."
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 89,
+  "str": "Biométrie indisponible — Configurez Face ID / Touch ID dans les réglages de l"
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 92,
+  "str": "Activer la biométrie SENDBID"
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 110,
+  "str": "Paramètres"
+ },
+ {
+  "file": "app\\settings.tsx",
+  "line": 113,
+  "str": "Connexion biométrique"
+ },
+ {
+  "file": "app\\support-chat.tsx",
+  "line": 92,
+  "str": "Votre demande est urgente — un conseiller vous rejoint ou appelez-nous directement."
+ },
+ {
+  "file": "app\\support-chat.tsx",
+  "line": 93,
+  "str": "Votre demande a été remontée en priorité — un superviseur est notifié."
+ },
+ {
+  "file": "app\\support-chat.tsx",
+  "line": 119,
+  "str": "Écrivez votre message..."
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 126,
+  "str": "Un agent PAYBID a été assigné à votre transfert"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 163,
+  "str": "Traitement de votre transfert"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 169,
+  "str": "Traitement de votre transfert"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 246,
+  "str": "La recherche prend plus de temps que prévu"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 246,
+  "str": "Traitement en cours…"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 250,
+  "str": "Aucun agent disponible n"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 250,
+  "str": "autres agents à proximité."
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 251,
+  "str": "Les agents disponibles dans le pays du bénéficiaire reçoivent votre demande.\\nVous serez notifié dès qu"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 388,
+  "str": "Frais à payer"
+ },
+ {
+  "file": "app\\transfer\\auction.tsx",
+  "line": 393,
+  "str": "Téléphone"
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 59,
+  "str": "Transfert introuvable."
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 64,
+  "str": "Appel en cours — SENDBID vous appelle puis vous connecte à l"
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 70,
+  "str": "non configuré"
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 74,
+  "str": "appel pour le moment"
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 79,
+  "str": "Numéro indisponible — Aucun numéro n"
+ },
+ {
+  "file": "app\\transfer\\call.tsx",
+  "line": 82,
+  "str": "Appel indisponible sur le web — Sur téléphone, cette action ouvrira directement votre composeur."
+ },
+ {
+  "file": "app\\transfer\\chat.tsx",
+  "line": 14,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\chat.tsx",
+  "line": 15,
+  "str": "Système"
+ },
+ {
+  "file": "app\\transfer\\chat.tsx",
+  "line": 101,
+  "str": "Votre message…"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 15,
+  "str": "Aide familiale"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 15,
+  "str": "Aide familiale"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 16,
+  "str": "Épargne"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 16,
+  "str": "Épargne"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 17,
+  "str": "Éducation"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 17,
+  "str": "Éducation"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 24,
+  "str": "Économies"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 24,
+  "str": "Économies"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 26,
+  "str": "Emprunts et découverts bancaires"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 26,
+  "str": "Emprunts / découverts bancaires"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 85,
+  "str": "Ville du bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 86,
+  "str": "Numéro de téléphone du bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 160,
+  "str": "Opérateur (Wave, Orange Money…)"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 161,
+  "str": "Numéro"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 209,
+  "str": "Précisez le motif"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 214,
+  "str": "Précisez l"
+ },
+ {
+  "file": "app\\transfer\\details.tsx",
+  "line": 219,
+  "str": "Voir le récapitulatif"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 23,
+  "str": "Espèces"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 24,
+  "str": "Virement bancaire"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 27,
+  "str": "Aide familiale"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 27,
+  "str": "Épargne"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 27,
+  "str": "Éducation"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 28,
+  "str": "Économies"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 28,
+  "str": "Emprunts et découverts bancaires"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 161,
+  "str": "Coordonnées bancaires manquantes (IBAN/RIB) pour un virement bancaire."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 165,
+  "str": "Opérateur Mobile Money et numéro manquants pour un transfert vers portefeuille mobile."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 168,
+  "str": "Numéro de téléphone manquant — requis pour notifier le bénéficiaire du retrait en agence."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 204,
+  "str": "Taux de change indisponible. Réessayez avant de poursuivre le transfert."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 245,
+  "str": "Sélectionnez un pays."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 246,
+  "str": "Taux de change indisponible. Réessayez avant de poursuivre."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 247,
+  "str": "Saisissez un montant valide."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 249,
+  "str": "Le montant minimum d"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 250,
+  "str": "Sélectionnez un bénéficiaire."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 251,
+  "str": "Le pourcentage de frais doit être compris entre 0,5 % et 10 %."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 253,
+  "str": " indisponible pour ${country.country_name}."
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 285,
+  "str": "Nouveau transfert"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 352,
+  "str": "Chargement du taux…"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 353,
+  "str": "Sélectionnez un pays pour afficher le taux"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 446,
+  "str": "Tapez le nom ou prénom du bénéficiaire…"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 620,
+  "str": "Rechercher…"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 655,
+  "str": "Aucun bénéficiaire enregistré en ${country.country_name}"
+ },
+ {
+  "file": "app\\transfer\\new.tsx",
+  "line": 655,
+  "str": "Aucun bénéficiaire enregistré"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 163,
+  "str": "Suivre le transfert"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 164,
+  "str": "Retour à l"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 266,
+  "str": "Confirmer le paiement"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 275,
+  "str": "Recharger mon portefeuille pour continuer"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 285,
+  "str": "Confirmer le paiement"
+ },
+ {
+  "file": "app\\transfer\\recap.tsx",
+  "line": 286,
+  "str": "Confirmez avec votre empreinte digitale ou votre code PIN"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 43,
+  "str": "Terminé"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 43,
+  "str": "Échec"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 43,
+  "str": "En cours"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 117,
+  "str": "EXPÉDITEUR"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 133,
+  "str": "Montant envoyé"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 134,
+  "str": "Taux de change"
+ },
+ {
+  "file": "app\\transfer\\receipt.tsx",
+  "line": 136,
+  "str": "Total débité"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 58,
+  "str": "Code envoyé par SMS"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 73,
+  "str": "Numéro vérifié — votre code de retrait est disponible"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 84,
+  "str": "Transferts reçus"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 118,
+  "str": "un expéditeur"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 139,
+  "str": "Code copié"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 143,
+  "str": "Code copié"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 174,
+  "str": "Vérifier mon numéro"
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 185,
+  "str": "Prise en charge par la plateforme — un agent vous contactera pour la remise."
+ },
+ {
+  "file": "app\\transfer\\received.tsx",
+  "line": 186,
+  "str": "Le code de retrait n"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 92,
+  "str": "Code copié dans le presse-papiers"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 104,
+  "str": "Transfert SENDBID"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 155,
+  "str": "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 157,
+  "str": "Aucun agent n"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 159,
+  "str": "Aucun agent n"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 160,
+  "str": "Votre transfert a été pris en charge par un agent PAYBID."
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 184,
+  "str": "Montant envoyé"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 186,
+  "str": "Bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 198,
+  "str": "Aucun agent trouvé — enchère expirée"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 198,
+  "str": "Transfert pris en charge par la plateforme"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 198,
+  "str": "Transfert annulé"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 201,
+  "str": "Vos fonds ont été remboursés automatiquement sur votre wallet."
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 201,
+  "str": "Vous pouvez suivre ce transfert depuis l"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 212,
+  "str": "Ajuster mes frais"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 227,
+  "str": "votre bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 251,
+  "str": "Bonjour ${t.beneficiary?.full_name || "
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 253,
+  "str": "} vous a envoyé ${fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} ${t.destination_currency || "
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 255,
+  "str": "Votre code de retrait : ${t.withdrawal_code}"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 256,
+  "str": "Référence : #${(t.reference || t.id).slice(-8).toUpperCase()}"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 258,
+  "str": "Pour retirer vos espèces chez un agent PAYBID :"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 259,
+  "str": "1. Téléchargez l"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 260,
+  "str": "2. Ou présentez directement ce code à l"
+ },
+ {
+  "file": "app\\transfer\\success.tsx",
+  "line": 262,
+  "str": "Votre QR de retrait : ${pickupUrl}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 105,
+  "str": "Transfert créé"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 105,
+  "str": "Référence ${ref}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 107,
+  "str": "Fonds envoyés"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 107,
+  "str": "expéditeur a payé le transfert"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 108,
+  "str": "Fonds reçus"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 108,
+  "str": "Le montant a été débité de votre compte"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 109,
+  "str": "Transfert confié à un agent"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 109,
+  "str": "${agentId}\\n${agentLoc} a accepté ${v === "
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 109,
+  "str": "le transfert"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 111,
+  "str": "Vous avez retiré l"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 111,
+  "str": "En attente de votre retrait auprès de l"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 112,
+  "str": "Fonds retirés par le bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 112,
+  "str": "Argent récupéré par ${benName}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 112,
+  "str": "En attente du retrait par le bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 138,
+  "str": "Transfert créé"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 138,
+  "str": "Référence ${ref}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 139,
+  "str": "Fonds reçus"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 139,
+  "str": "Le montant a été débité de votre compte"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 140,
+  "str": "Transfert confié à un agent"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 140,
+  "str": "${agentId}\\n${agentLoc} a accepté le transfert"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 140,
+  "str": "En attente de la sélection d"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 141,
+  "str": "Fonds en cours de remise"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 141,
+  "str": "agent se prépare"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 142,
+  "str": "Transfert terminé"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 142,
+  "str": "Argent récupéré par ${benName}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 161,
+  "str": "Transfert créé"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 161,
+  "str": "Référence ${ref}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 163,
+  "str": "Fonds envoyés"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 163,
+  "str": "expéditeur a payé le transfert"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 164,
+  "str": "Fonds reçus"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 164,
+  "str": "Le montant a été débité de votre compte"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 165,
+  "str": "Envoyé sur votre compte"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 165,
+  "str": "Envoyé à la banque du bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 165,
+  "str": "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 184,
+  "str": "Transfert créé"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 184,
+  "str": "Référence ${ref}"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 186,
+  "str": "Fonds envoyés"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 186,
+  "str": "expéditeur a payé le transfert"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 187,
+  "str": "Fonds reçus"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 187,
+  "str": "Le montant a été débité de votre compte"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 188,
+  "str": "Envoyé sur votre téléphone"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 188,
+  "str": "Envoyé sur le téléphone du bénéficiaire"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 188,
+  "str": "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 194,
+  "str": "TERMINÉ"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 195,
+  "str": "ÉCHEC"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 196,
+  "str": "EXPIRÉ"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 197,
+  "str": "ANNULÉ"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 198,
+  "str": "ENCHÈRE"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 200,
+  "str": "EN COURS"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 201,
+  "str": "EN ATTENTE"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 244,
+  "str": "Transfert annulé — remboursement crédité. Ajustez le montant et renvoyez."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 246,
+  "str": "Annulation impossible — réessayez."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 252,
+  "str": "Frais invalide — entrez un pourcentage entre 0,1 et 15."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 258,
+  "str": "Offre relancée à ${fee.toFixed(1)} % — recherche d"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 262,
+  "str": "Relance impossible pour le moment."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 268,
+  "str": "Annuler le transfert ?"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 269,
+  "str": "Le montant et les frais seront intégralement remboursés sur votre wallet."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 274,
+  "str": "Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 277,
+  "str": "Annulation impossible pour le moment."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 280,
+  "str": "Oui, annuler"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 281,
+  "str": "Non, garder"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 287,
+  "str": "Identifiant de transfert manquant."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 301,
+  "str": "Transfert introuvable."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 304,
+  "str": "Impossible de charger le transfert. Réessayez."
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 339,
+  "str": "Réessayer"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 361,
+  "str": "Téléchargement — Impossible d"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 490,
+  "str": "Envoyé le"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 491,
+  "str": "Agent assigné"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 492,
+  "str": "Livré le"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 493,
+  "str": "ESPÈCES"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 493,
+  "str": "VIREMENT BANCAIRE"
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 504,
+  "str": "a accepté ce transfert. Le montant total (envoi + frais) a été recrédité automatiquement{tx.expired_at ? "
+ },
+ {
+  "file": "app\\transfer\\[id].tsx",
+  "line": 615,
+  "str": "Annuler le transfert"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 22,
+  "str": "Référence requise — Saisissez la référence ou l"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 41,
+  "str": "Introuvable — Aucun transfert trouvé avec cette référence dans votre compte."
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 44,
+  "str": "Vérification impossible"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 51,
+  "str": "Vérifier un transfert"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 57,
+  "str": "Référence ou ID"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 62,
+  "str": "SB-XXXXXX ou ID complet"
+ },
+ {
+  "file": "app\\verify-transfer.tsx",
+  "line": 64,
+  "str": "Vérifier"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 45,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 46,
+  "str": "IBAN et titulaire requis"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 47,
+  "str": "Solde insuffisant"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 92,
+  "str": "Montant à virer (${wallet?.currency || "
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 93,
+  "str": "Titulaire du compte"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 95,
+  "str": "Nom de la banque"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 96,
+  "str": "BIC / SWIFT (optionnel)"
+ },
+ {
+  "file": "app\\wallet\\bank-transfer.tsx",
+  "line": 116,
+  "str": "Confirmez votre PIN pour valider le virement de ${amount || "
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 70,
+  "str": "Validé — l"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 90,
+  "str": "Validation envoyée"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 91,
+  "str": "agent reçoit une notification pour finaliser — votre wallet sera crédité dès sa confirmation."
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 110,
+  "str": "Valider et recevoir"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 127,
+  "str": "Collez le code affiché par l"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 130,
+  "str": "Autoriser la caméra"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 134,
+  "str": "Vérifier le code"
+ },
+ {
+  "file": "app\\wallet\\cashin-agent.tsx",
+  "line": 141,
+  "str": "Valider le dépôt"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 30,
+  "str": " à "
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 52,
+  "str": "Opération introuvable"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 60,
+  "str": "Erreur de chargement"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 75,
+  "str": "Général"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 78,
+  "str": "Argent ajouté"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 90,
+  "str": "Vous avez créé le transfert"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 91,
+  "str": "Fonds débités de votre compte en ${ccyName}"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 93,
+  "str": "Aucun agent disponible — enchère expirée"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 94,
+  "str": "Montant remboursé sur votre wallet"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 97,
+  "str": "Agent sélectionné pour la remise"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 100,
+  "str": "Transfert envoyé à la banque du bénéficiaire"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 100,
+  "str": "Les fonds en ${ccyName} ont été envoyés"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 104,
+  "str": "Fonds reçus par la banque du bénéficiaire"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 104,
+  "str": "Remise effectuée au bénéficiaire"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 107,
+  "str": "Vous avez créé l"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 112,
+  "str": "Fonds crédités sur votre compte en ${ccyName}"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 112,
+  "str": "Fonds débités de votre compte en ${ccyName}"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 164,
+  "str": "Bonjour ${counterpart},\\n\\nJe viens de t"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 164,
+  "str": "argent sera disponible sous peu."
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 167,
+  "str": "Transfert SENDBID"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 169,
+  "str": "Transfert SENDBID"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 201,
+  "str": "Détail de la réception"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 201,
+  "str": "Détail de l"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 214,
+  "str": "Reçu de"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 214,
+  "str": "Envoyé à"
+ },
+ {
+  "file": "app\\wallet\\op\\[id].tsx",
+  "line": 236,
+  "str": "Mises à jour"
+ },
+ {
+  "file": "app\\wallet\\p2p.tsx",
+  "line": 129,
+  "str": "Virement P2P gratuit"
+ },
+ {
+  "file": "app\\wallet\\p2p.tsx",
+  "line": 189,
+  "str": "Numéro de téléphone du destinataire"
+ },
+ {
+  "file": "app\\wallet\\p2p.tsx",
+  "line": 238,
+  "str": "Montant (${walletCcy})"
+ },
+ {
+  "file": "app\\wallet\\p2p.tsx",
+  "line": 253,
+  "str": "Note ou message (optionnel)"
+ },
+ {
+  "file": "app\\wallet\\p2p.tsx",
+  "line": 257,
+  "str": "ex: Remboursement dîner"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 49,
+  "str": "Cette demande a expiré (validité 15 minutes) — demandez un nouveau lien à l"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 50,
+  "str": "Cette demande a été annulée par l"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 51,
+  "str": "Cette demande a déjà été payée."
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 88,
+  "str": "${done.requester_name} ajouté à vos contacts"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 148,
+  "str": "Ajouter aux contacts"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 162,
+  "str": "Confirmer le paiement"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 233,
+  "str": "Payer ${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)}"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 245,
+  "str": "Confirmer le paiement"
+ },
+ {
+  "file": "app\\wallet\\pay-request\\[id].tsx",
+  "line": 246,
+  "str": "${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)} à ${req.requester_name}"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 53,
+  "str": "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 54,
+  "str": "Recharge sécurisée via PayPal"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 150,
+  "str": "La collecte mobile money a échoué — réessayez ou changez de moyen de paiement."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 191,
+  "str": "Le paiement par carte n"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 204,
+  "str": "Vérification expirée"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 208,
+  "str": "Session expirée"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 216,
+  "str": "Paiement annulé."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 236,
+  "str": "Confirmez le paiement sur votre téléphone."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 249,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 260,
+  "str": "Paiement PayPal annulé"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 299,
+  "str": "+${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} crédités par l"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 302,
+  "str": "QR expiré — générez-en un nouveau."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 319,
+  "str": "Montant invalide"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 333,
+  "str": "Ajouter de l"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 473,
+  "str": "Numéro mobile"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 474,
+  "str": "Montant (${walletCcy})"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 482,
+  "str": "Paiement en cours — confirmez sur la page du provider."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 482,
+  "str": "Confirmez le paiement sur votre téléphone (push USSD)."
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 495,
+  "str": "Ouvrir la page de paiement"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 626,
+  "str": "Continuer vers Stripe"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 690,
+  "str": "Confirmer la recharge PayPal"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 691,
+  "str": "Confirmez avec votre empreinte digitale ou votre code PIN"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 714,
+  "str": "Confirmer la recharge mobile"
+ },
+ {
+  "file": "app\\wallet\\recharge.tsx",
+  "line": 715,
+  "str": "Confirmez la recharge de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber})"
+ },
+ {
+  "file": "app\\wallet\\request.tsx",
+  "line": 82,
+  "str": "Saisissez un montant valide."
+ },
+ {
+  "file": "app\\wallet\\request.tsx",
+  "line": 95,
+  "str": "Demande envoyée à ${data.shared_with}"
+ },
+ {
+  "file": "app\\wallet\\request.tsx",
+  "line": 119,
+  "str": "Lien de la demande copié"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 203,
+  "str": "Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours — la confirmation arrive par notification."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 205,
+  "str": "Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1 à 3 minutes."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 206,
+  "str": "Virement de ${amount} ${walletCcy} vers ${bankName || "
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 206,
+  "str": "} programmé. Délai 1–2 jours ouvrés."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 249,
+  "str": "Présentez le QR code à un agent pour recevoir votre argent. Code PIN requis."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 250,
+  "str": "Virement SEPA / international vers votre compte bancaire. Délai 1-2 jours ouvrés."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 251,
+  "str": "Crédit instantané sur votre compte PayPal. Délai 1-3 minutes"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 252,
+  "str": "Crédit sur votre portefeuille mobile"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 256,
+  "str": "Montant à retirer (${walletCcy})"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 260,
+  "str": "Nom de la banque"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 300,
+  "str": "Compte mobile"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 324,
+  "str": "Numéro mobile"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 401,
+  "str": "Espèces remises"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 403,
+  "str": "Voir mes opérations"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 404,
+  "str": "Nouveau retrait"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 411,
+  "str": "Retrait non effectué"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 412,
+  "str": "Le QR a expiré ou l"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 412,
+  "str": "a pas pu remettre les espèces. Aucun débit — régénérez un nouveau code."
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 413,
+  "str": "Régénérer un QR"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 424,
+  "str": "Demande enregistrée"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 426,
+  "str": "Voir mes opérations"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 433,
+  "str": "Confirmer le retrait"
+ },
+ {
+  "file": "app\\wallet\\withdraw.tsx",
+  "line": 434,
+  "str": "Confirmez le retrait de ${amount} ${walletCcy} avec votre empreinte ou votre PIN"
+ },
+ {
+  "file": "app\\_layout.tsx",
+  "line": 16,
+  "str": "[expo-notifications] Listening to push token changes is not yet fully supported"
+ },
+ {
+  "file": "src\\components\\AppLockGate.tsx",
+  "line": 87,
+  "str": "App verrouillée"
+ },
+ {
+  "file": "src\\components\\AppLockGate.tsx",
+  "line": 88,
+  "str": "Entrez votre code PIN pour reprendre"
+ },
+ {
+  "file": "src\\components\\AppLockGate.tsx",
+  "line": 91,
+  "str": "Code PIN oublié ?"
+ },
+ {
+  "file": "src\\components\\AuctionAlert.tsx",
+  "line": 181,
+  "str": "Montant à remettre"
+ },
+ {
+  "file": "src\\components\\AuctionAlert.tsx",
+  "line": 186,
+  "str": "Gain net estimé (80 %)"
+ },
+ {
+  "file": "src\\components\\KycPopup.tsx",
+  "line": 23,
+  "str": "Date de naissance, nationalité, email & téléphone vérifiés. 2 min."
+ },
+ {
+  "file": "src\\components\\KycPopup.tsx",
+  "line": 32,
+  "str": "Pièce d"
+ },
+ {
+  "file": "src\\components\\KycPopup.tsx",
+  "line": 32,
+  "str": "à 10 000 €. 5 min."
+ },
+ {
+  "file": "src\\components\\KycPopup.tsx",
+  "line": 41,
+  "str": "Entreprises, ONG, associations. Registre + représentant légal."
+ },
+ {
+  "file": "src\\components\\PhoneFieldSplit.tsx",
+  "line": 47,
+  "str": "Numéro de téléphone"
+ },
+ {
+  "file": "src\\components\\PhoneInput.tsx",
+  "line": 20,
+  "str": "Téléphone"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 76,
+  "str": "Confirmer votre identité"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 77,
+  "str": "Entrez votre code PIN à 6 chiffres"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 135,
+  "str": "Utiliser le PIN"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 211,
+  "str": "Code PIN incorrect"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 275,
+  "str": "Créer mon code PIN"
+ },
+ {
+  "file": "src\\components\\PinGate.tsx",
+  "line": 289,
+  "str": "Vérification…"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 49,
+  "str": "votre email"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 65,
+  "str": "Les deux codes PIN ne correspondent pas"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 69,
+  "str": "Code PIN réinitialisé — entrez votre nouveau code pour déverrouiller"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 75,
+  "str": "PIN oublié"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 75,
+  "str": "Code de vérification"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 75,
+  "str": "Nouveau code PIN"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 93,
+  "str": "Envoyer le code par email"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 101,
+  "str": "Code expiré — renvoyez-en un nouveau"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 105,
+  "str": "Code à 6 chiffres"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 108,
+  "str": "Vérifier le code"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 111,
+  "str": "Renvoyer le code (${resendIn}s)"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 111,
+  "str": "Renvoyer le code"
+ },
+ {
+  "file": "src\\components\\PinRecovery.tsx",
+  "line": 122,
+  "str": "Réinitialiser mon PIN"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 9,
+  "str": "En attente de paiement"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 11,
+  "str": "Confirmé"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 12,
+  "str": "Contre-enchères"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 14,
+  "str": "Agent assigné"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 16,
+  "str": "En cours"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 17,
+  "str": "Virement en cours"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 18,
+  "str": "Mobile Money en cours"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 19,
+  "str": "Prêt à retirer"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 21,
+  "str": "Finalisé"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 22,
+  "str": "Expiré"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 23,
+  "str": "Annulé"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 24,
+  "str": "Annulé par vous"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 25,
+  "str": "Échec"
+ },
+ {
+  "file": "src\\components\\StatusChip.tsx",
+  "line": 26,
+  "str": "Remboursé"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 133,
+  "str": "Code envoyé à ${user?.email}. (DEV : ${devCode})"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 134,
+  "str": "Code envoyé à ${user?.email}. Vérifiez votre boîte de réception."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 145,
+  "str": "Saisissez le code reçu par email."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 153,
+  "str": "✓ Email vérifié avec succès."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 179,
+  "str": "Code envoyé via ${channelLabel(used)} au ${user?.phone}. (DEV : ${devCode})"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 180,
+  "str": "Code envoyé via ${channelLabel(used)} au ${user?.phone}."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 192,
+  "str": "Saisissez le code reçu par SMS."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 200,
+  "str": "✓ Numéro de téléphone vérifié avec succès."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 235,
+  "str": "Coordonnée modifiée. Code envoyé. (DEV : ${data.dev_otp})"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 236,
+  "str": "Coordonnée modifiée. Un nouveau code de vérification a été envoyé."
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 291,
+  "str": "Modifier l"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 376,
+  "str": "Modifier le numéro de téléphone"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 399,
+  "str": "Envoyer code"
+ },
+ {
+  "file": "src\\components\\VerificationPopup.tsx",
+  "line": 424,
+  "str": "Recevoir le code via ${c.label}${c.available ? "
+ }
+]

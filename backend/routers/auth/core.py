@@ -96,7 +96,7 @@ async def register(payload: RegisterIn, request: Request):
     await db.users.insert_one(user)
     # Devise du portefeuille = devise du pays de résidence (corridors), fallback EUR
     wallet_currency = await currency_for_country(country)
-    await db.wallets.insert_one({"id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": wallet_currency, "created_at": iso(now_utc())})
+    await db.wallets.insert_one({"id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": wallet_currency, "is_primary": True, "created_at": iso(now_utc())})
 
     email_code = gen_otp()
     phone_code = gen_otp()
@@ -200,7 +200,13 @@ async def login(payload: LoginIn, request: Request):
 
 @router.get("/me")
 async def me(user: dict = Depends(get_current_user)):
-    wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0})
+    from services.wallets import primary_wallet, list_wallets
+    wallet = await primary_wallet(user["id"])
+    if wallet is not None:
+        try:
+            wallet["wallets"] = await list_wallets(user["id"])
+        except Exception:
+            wallet["wallets"] = [wallet]
     # Spec v7 : exposer has_pin (booléen dérivé du hash) sans leaker le hash lui-même.
     # NB: get_current_user strip déjà pin_hash de `user` → on requête séparément.
     pin_doc = await db.users.find_one({"id": user["id"]}, {"_id": 0, "pin_hash": 1})
@@ -241,6 +247,11 @@ async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user))
     patch["updated_at"] = iso(now_utc())
     if "country" in patch and patch["country"]:
         patch["country"] = patch["country"].strip().upper()[:2]
+    if "secondary_currency" in patch and patch["secondary_currency"]:
+        ccy = str(patch["secondary_currency"]).strip().upper()
+        if len(ccy) != 3 or not ccy.isalpha():
+            raise HTTPException(status_code=400, detail="Code devise invalide")
+        patch["secondary_currency"] = ccy
     await db.users.update_one({"id": user["id"]}, {"$set": patch})
     # Propagation AGENT : la zone (ville/pays) du profil agent pilote
     # l'éligibilité aux enchères — sans sync, un agent qui déménage
@@ -252,7 +263,24 @@ async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user))
         q = {"id": agent_id} if agent_id else {"user_id": user["id"]}
         await db.agents.update_one(q, {"$set": agent_patch})
     fresh = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0, "pin_hash": 0})
-    return {"ok": True, "user": clean_doc(fresh)}
+    resp = {"ok": True, "user": clean_doc(fresh)}
+    # Logique métier : le pays de résidence ne détermine JAMAIS la devise du
+    # solde. Si le nouveau pays implique une autre devise que celle du wallet
+    # existant, on le signale au frontend pour informer l'utilisateur —
+    # sans toucher au solde (conversion = action explicite séparée).
+    if patch.get("country"):
+        from services.wallets import primary_wallet
+        wallet = await primary_wallet(user["id"], {"_id": 0, "currency": 1})
+        try:
+            country_ccy = await currency_for_country(patch["country"])
+        except Exception:
+            country_ccy = None
+        if wallet and country_ccy and wallet.get("currency") != country_ccy:
+            resp["wallet_notice"] = {
+                "wallet_currency": wallet.get("currency"),
+                "country_currency": country_ccy,
+            }
+    return resp
 
 
 class BeneficiaryPrefillIn(BaseModel):

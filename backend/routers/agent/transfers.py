@@ -139,14 +139,15 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     # Credit agent earnings — converti en devise locale du wallet agent
     fee_pct = (t.get("selected_bid") or {}).get("bid_fee_percent", 0)
     earned_eur = round((fee_pct / 100.0) * t.get("send_amount", 0), 2)
-    agent_wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1})
+    from services.wallets import primary_wallet
+    agent_wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
     wallet_ccy = (agent_wallet or {}).get("currency", "EUR")
     if wallet_ccy != "EUR":
         from services import fx
         earned = round(earned_eur * await fx.cross_rate("EUR", wallet_ccy), 2)
     else:
         earned = earned_eur
-    await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": earned}})
+    await db.wallets.update_one({"id": (agent_wallet or {}).get("id")}, {"$inc": {"balance": earned}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": user["id"], "type": "agent_earnings",
         "amount": earned, "currency": wallet_ccy,

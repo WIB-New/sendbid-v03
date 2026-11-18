@@ -121,7 +121,8 @@ async def stripe_webhook(request: Request):
             )
             if marker:
                 from services import fx
-                wallet = await db.wallets.find_one({"user_id": tx["user_id"]}, {"_id": 0, "currency": 1})
+                from services.wallets import primary_wallet
+                wallet = await primary_wallet(tx["user_id"], {"_id": 0, "id": 1, "currency": 1})
                 wallet_ccy = (wallet or {}).get("currency", "EUR")
                 credit_amount = tx["amount"]
                 if wallet_ccy != "EUR":
@@ -130,7 +131,7 @@ async def stripe_webhook(request: Request):
                     except Exception:
                         pass
                 await db.wallets.update_one(
-                    {"user_id": tx["user_id"]},
+                    {"id": (wallet or {}).get("id")},
                     {"$inc": {"balance": credit_amount}},
                 )
                 await db.wallet_tx.insert_one({
@@ -310,6 +311,13 @@ async def on_startup():
         await _ensure_indexes()
     except Exception:
         logger.exception("[indexes] création au démarrage impossible")
+    try:
+        from services.wallets import ensure_primary_flags
+        marked = await ensure_primary_flags()
+        if marked:
+            logger.info(f"[wallets] {marked} portefeuille(s) marqué(s) principal(aux)")
+    except Exception:
+        logger.exception("[wallets] migration is_primary impossible")
     try:
         lock = await db.seed_state.find_one_and_update(
             {"_id": "seed_lock"},

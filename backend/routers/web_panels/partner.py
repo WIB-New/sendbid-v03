@@ -313,7 +313,9 @@ async def partner_create_agency(
     })
     await db.wallets.insert_one({
         "id": gen_id(), "user_id": user_id, "balance": 0.0,
-        "currency": float_currency.strip().upper() or "XOF", "created_at": iso(now_utc()),
+        "currency": float_currency.strip().upper() or "XOF",
+        # Premier wallet du compte agence = principal
+        "is_primary": True, "created_at": iso(now_utc()),
     })
     await _log_partner_action(user, "agency.create", agent_id, {"agency_name": agency_name, "country": cc})
     return RedirectResponse(url=_u(request, "/partner/agencies?ok=Agence%20cr%C3%A9%C3%A9e"), status_code=303)

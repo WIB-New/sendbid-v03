@@ -278,16 +278,28 @@ async def verify_email_otp(payload: ChannelOtpIn, user: dict = Depends(get_curre
 async def verify_phone_otp(payload: ChannelOtpIn, user: dict = Depends(get_current_user)):
     """Vérifie UNIQUEMENT le code OTP SMS pour l'utilisateur authentifié."""
     from datetime import datetime
-    if user.get("phone_verified"):
-        return {"ok": True, "already_verified": True, "phone_verified": True}
     rec = await db.otp_codes.find_one({"user_id": user["id"]})
+    pending_phone = (rec or {}).get("pending_phone")
+    if user.get("phone_verified") and not pending_phone:
+        return {"ok": True, "already_verified": True, "phone_verified": True}
     if not rec:
         raise HTTPException(status_code=400, detail="Aucun code en attente — demandez l'envoi d'un nouveau code")
     if datetime.fromisoformat(rec["expires_at"]) < now_utc():
         raise HTTPException(status_code=400, detail="Code expiré — demandez un nouvel envoi")
     await _check_phone_code(rec, payload.code)
-    await db.users.update_one({"id": user["id"]}, {"$set": {"phone_verified": True}})
-    if rec.get("email_used") or user.get("email_verified"):
+    if pending_phone:
+        # Changement de numéro : la bascule n'a lieu qu'ici, après vérification.
+        # Re-contrôle d'unicité au moment de l'application (comme l'email).
+        clash = await db.users.find_one({"phone": pending_phone, "id": {"$ne": user["id"]}}, {"_id": 0, "id": 1})
+        if clash:
+            raise HTTPException(status_code=409, detail="Ce numéro est déjà utilisé par un autre compte")
+        patch = {"phone": pending_phone, "phone_verified": True}
+        if rec.get("pending_phone_country"):
+            patch["phone_country"] = rec["pending_phone_country"]
+        await db.users.update_one({"id": user["id"]}, {"$set": patch})
+    else:
+        await db.users.update_one({"id": user["id"]}, {"$set": {"phone_verified": True}})
+    if rec.get("email_used") or user.get("email_verified") or pending_phone:
         await db.otp_codes.delete_one({"user_id": user["id"]})
     else:
         await db.otp_codes.update_one({"user_id": user["id"]}, {"$set": {"phone_used": True}})

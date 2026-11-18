@@ -34,6 +34,8 @@ WALLET_LABELS = {
     "admin_adjustment": "Ajustement administrateur",
     "admin_credit": "Crédit administrateur",
     "admin_debit": "Débit administrateur",
+    "convert_out": "Conversion de devise",
+    "convert_in": "Conversion de devise",
     "fee": "Frais de service",
     "commission": "Commission",
     "bonus": "Bonus",
@@ -99,6 +101,13 @@ def tx_description(tx: Dict[str, Any]) -> str:
         return f"Retrait de {amount} effectué en agence" + (f" — {note}" if note else "")
     if t in ("transfer", "transfer_debit", "escrow_debit"):
         return f"Transfert de {amount} en cours de traitement"
+    if t in ("convert_out", "convert_in"):
+        cp_amt = tx.get("counterpart_amount")
+        cp_ccy = tx.get("counterpart_currency")
+        if cp_amt and cp_ccy:
+            return f"Conversion de {_fmt_amount(cp_amt, cp_ccy)} en {amount}" if t == "convert_in" \
+                else f"Conversion de {amount} en {_fmt_amount(cp_amt, cp_ccy)}"
+        return f"Conversion de {amount}"
     if t == "refund":
         return f"Remboursement de {amount} sur votre transfert"
     if t in ("recharge", "recharge_paypal", "recharge_cinetpay", "recharge_momo"):

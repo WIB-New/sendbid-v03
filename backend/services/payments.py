@@ -225,11 +225,12 @@ async def credit_wallet_if_paid(
             # La carte est débitée en EUR ; le wallet est crédité dans SA devise
             # locale (conversion pivot EUR via corridors — ex. EUR → XAF).
             from services.fx import convert
-            wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+            from services.wallets import primary_wallet
+            wallet = await primary_wallet(user_id, {"_id": 0, "id": 1, "currency": 1})
             wallet_ccy = (wallet or {}).get("currency", "EUR")
             credit_amount = await convert(tx["amount"], "EUR", wallet_ccy)
             await db.wallets.update_one(
-                {"user_id": user_id},
+                {"id": (wallet or {}).get("id")},
                 {"$inc": {"balance": credit_amount}},
             )
             await db.wallet_tx.insert_one({

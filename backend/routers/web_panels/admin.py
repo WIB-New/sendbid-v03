@@ -81,7 +81,8 @@ async def admin_user_detail(request: Request, user_id: str):
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
     if isinstance(target.get("created_at"), _dt.datetime):
         target["created_at"] = target["created_at"].isoformat()
-    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user_id)
     transfers = await db.transfers.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
     notifs = await db.notifications.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
     ctx = _panel_base_ctx(
@@ -160,7 +161,8 @@ async def admin_credit_page(request: Request, user_id: str = Query(..., descript
     target = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
     if not target:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
-    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user_id)
     if not wallet:
         wallet = {"balance": 0.0, "currency": "EUR"}
     ctx = _panel_base_ctx(request, "admin", user, section="users", target=target, wallet=wallet, sidebar_role_path="admin")
@@ -183,15 +185,18 @@ async def admin_credit_submit(request: Request, user_id: str = Form(...), amount
     if delta <= 0:
         raise HTTPException(status_code=400, detail="Le montant doit être positif")
 
-    # Détermine la devise du wallet existant (ou EUR par défaut)
-    existing = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+    # Détermine la devise du wallet principal (ou EUR par défaut)
+    from services.wallets import primary_wallet
+    existing = await primary_wallet(user_id, {"_id": 0, "currency": 1})
     currency = existing.get("currency") if existing else "EUR"
 
     wallet = await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0})
     if not wallet:
         await db.wallets.insert_one({
             "id": gen_id(), "user_id": user_id, "balance": 0.0,
-            "currency": currency, "created_at": iso(now_utc()),
+            # is_primary seulement si c'est le premier wallet de l'utilisateur
+            "is_primary": not bool(existing), "currency": currency,
+            "created_at": iso(now_utc()),
         })
         wallet = await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0})
 

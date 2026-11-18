@@ -45,7 +45,8 @@ async def momo_recharge(payload: RechargeIn, user: dict = Depends(require_verifi
     if payload.amount <= 0 or not payload.phone:
         raise HTTPException(status_code=400, detail="Montant ou numéro invalide")
 
-    wallet = await db.wallets.find_one({"user_id": user["id"]})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user["id"])
     ccy = (wallet or {}).get("currency", "XOF")
     tx_id = gen_id()
     intent = {
@@ -117,8 +118,10 @@ async def momo_callback(request: Request):
         if intent.get("status") == "COMPLETED":
             return {"ok": True}  # idempotent
         if ok_status:
+            from services.wallets import primary_wallet
+            _w = await primary_wallet(intent["user_id"])
             await db.wallets.update_one(
-                {"user_id": intent["user_id"]},
+                {"id": (_w or {}).get("id")},
                 {"$inc": {"balance": float(intent["amount"])},
                  "$set": {"updated_at": iso(now_utc())}},
                 upsert=True)
@@ -165,8 +168,10 @@ async def momo_callback(request: Request):
                 "a été crédité sur votre compte mobile money.", "wallet")
         elif fail_status:
             # Rembourser le client — le payout a échoué
+            from services.wallets import primary_wallet
+            _w = await primary_wallet(payout["user_id"])
             await db.wallets.update_one(
-                {"user_id": payout["user_id"]},
+                {"id": (_w or {}).get("id")},
                 {"$inc": {"balance": float(payout["amount"]) + float(payout.get("fee") or 0)}})
             await db.payout_requests.update_one(
                 {"id": tx_id}, {"$set": {"status": "FAILED", "callback": body}})

@@ -223,14 +223,15 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
     if amount <= 0 or not client_id:
         raise HTTPException(status_code=400, detail="QR invalide")
 
-    wallet = await db.wallets.find_one({"user_id": client_id})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(client_id)
     if not wallet:
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
 
     if qtype == "withdraw":
         # Débit atomique du wallet client — échoue si solde insuffisant
         upd = await db.wallets.find_one_and_update(
-            {"user_id": client_id, "balance": {"$gte": amount}},
+            {"id": wallet["id"], "balance": {"$gte": amount}},
             {"$inc": {"balance": -amount}, "$set": {"updated_at": iso(now_utc())}},
         )
         if not upd:
@@ -250,7 +251,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
         )
         if not fupd:
             await db.wallets.update_one(
-                {"user_id": client_id},
+                {"id": wallet["id"]},
                 {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
             )
             cur = await _get_or_create_float(agent["id"], float_ccy)
@@ -273,12 +274,14 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             await central_credit(agency_root_id(agent), float_ccy, float_amount,
                 f"Retrait espèces client {client_id}", actor_agent_id=agent["id"])
         else:
-            agent_wallet_ccy = (await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1}) or {}).get("currency", currency)
+            agent_wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
+            agent_wallet_ccy = (agent_wallet or {}).get("currency", currency)
             earned = amount if agent_wallet_ccy == currency else round(amount * await _fx.cross_rate(currency, agent_wallet_ccy), 2)
             await db.wallets.find_one_and_update(
-                {"user_id": user["id"]},
+                {"id": (agent_wallet or {}).get("id")},
                 {"$inc": {"balance": earned}, "$set": {"updated_at": iso(now_utc())},
-                 "$setOnInsert": {"id": gen_id(), "user_id": user["id"], "currency": agent_wallet_ccy, "created_at": iso(now_utc())}},
+                 "$setOnInsert": {"id": gen_id(), "user_id": user["id"], "currency": agent_wallet_ccy,
+                                  "is_primary": True, "created_at": iso(now_utc())}},
                 upsert=True, return_document=True,
             )
             await db.wallet_tx.insert_one({
@@ -332,18 +335,18 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 raise HTTPException(status_code=400,
                     detail=f"Wallet central agence insuffisant : {bal_c:.2f} {agent_ccy} disponibles, {agent_debit:.2f} requis. Réapprovisionnement requis.")
         else:
-            agent_wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0})
+            agent_wallet = await primary_wallet(user["id"])
             if not agent_wallet:
                 raise HTTPException(status_code=400, detail="Portefeuille agent introuvable — contactez le support.")
             agent_ccy = agent_wallet.get("currency", wallet_ccy)
             agent_debit = amount if agent_ccy == wallet_ccy else round(amount * await _fx.cross_rate(wallet_ccy, agent_ccy), 2)
             adeb = await db.wallets.find_one_and_update(
-                {"user_id": user["id"], "currency": agent_ccy, "balance": {"$gte": agent_debit}},
+                {"id": agent_wallet["id"], "balance": {"$gte": agent_debit}},
                 {"$inc": {"balance": -agent_debit}, "$set": {"updated_at": iso(now_utc())}},
                 return_document=True,
             )
             if not adeb:
-                cur = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "balance": 1, "currency": 1})
+                cur = await primary_wallet(user["id"], {"_id": 0, "balance": 1, "currency": 1})
                 raise HTTPException(
                     status_code=400,
                     detail=f"Solde wallet insuffisant : {(cur or {}).get('balance', 0):.2f} {agent_ccy} disponibles, {agent_debit:.2f} requis. Rechargez votre portefeuille auprès du partenaire.",
@@ -359,7 +362,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 await central_credit(agency_root_id(agent), agent_ccy, agent_debit,
                     "Rollback crédit client échoué", actor_agent_id=agent["id"])
             else:
-                await db.wallets.update_one({"user_id": user["id"]}, {"$inc": {"balance": agent_debit}})
+                await db.wallets.update_one({"id": agent_wallet["id"]}, {"$inc": {"balance": agent_debit}})
             raise
         if not is_agency:
             await db.wallet_tx.insert_one({
@@ -511,7 +514,8 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     if not it:
         raise HTTPException(status_code=409, detail="Opération non validée par le client ou déjà finalisée.")
     amount = float(it["amount"]); currency = it["currency"]; client_id = it["client_id"]
-    wallet = await db.wallets.find_one({"user_id": client_id}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(client_id)
     if not wallet:
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
     credit = amount
@@ -530,7 +534,7 @@ async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)
     if not ok_c:
         raise HTTPException(status_code=400,
             detail=f"Wallet central agence insuffisant ({bal_c:.0f} {currency}) — réapprovisionnement requis.")
-    await db.wallets.update_one({"user_id": client_id}, {"$inc": {"balance": credit}, "$set": {"updated_at": iso(now_utc())}})
+    await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": credit}, "$set": {"updated_at": iso(now_utc())}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": client_id, "wallet_id": wallet.get("id"),
         "type": "cashin_agent", "amount": credit, "currency": wallet.get("currency", currency),

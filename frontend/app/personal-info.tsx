@@ -115,7 +115,7 @@ export default function PersonalInfo() {
     }
     setBusy(true);
     try {
-      await api.put("/auth/me", {
+      const { data } = await api.put("/auth/me", {
         full_name: `${firstName} ${lastName}`.trim(),
         address,
         city: city.trim() || undefined,
@@ -125,7 +125,10 @@ export default function PersonalInfo() {
       await refreshMe();
       setShowProfileOtp(false);
       setMsgType("success");
-      setMsg("Vos informations ont été enregistrées.");
+      const notice = data?.wallet_notice;
+      setMsg(notice
+        ? `Informations enregistrées. Votre solde reste en ${notice.wallet_currency} : changer de pays ne convertit pas votre argent. Vous pouvez choisir votre devise d'affichage dans les paramètres.`
+        : "Vos informations ont été enregistrées.");
     } catch (e: any) {
       setMsgType("info");
       setMsg(apiError(e));
@@ -252,6 +255,11 @@ export default function PersonalInfo() {
       </TouchableOpacity>
 
       <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, marginTop: 4 }}>Ville</TText>
+      {selectedCountry && !city ? (
+        <TText variant="caption" color="#92400E" style={{ marginTop: -4, marginBottom: 6 }}>
+          Choisissez votre ville en {selectedCountry.country_name}.
+        </TText>
+      ) : null}
       {selectedCountry && (selectedCountry.cities?.length ?? 0) > 0 ? (
         <TouchableOpacity
           testID="pi-city"
@@ -379,7 +387,15 @@ export default function PersonalInfo() {
             renderItem={({ item }) => (
               <TouchableOpacity
                 testID={`pi-country-item-${item.country_code}`}
-                onPress={() => { setCountry(item.country_code); setShowCountry(false); }}
+                onPress={() => {
+                  const changed = item.country_code !== country.trim().toUpperCase();
+                  setCountry(item.country_code);
+                  // Cohérence pays/ville/adresse : la ville et l'adresse
+                  // appartiennent au pays précédent, elles ne peuvent pas être
+                  // conservées après un changement de pays.
+                  if (changed) { setCity(""); setAddress(""); }
+                  setShowCountry(false);
+                }}
                 style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
               >
                 <TText style={{ fontSize: 22 }}>{item.flag}</TText>

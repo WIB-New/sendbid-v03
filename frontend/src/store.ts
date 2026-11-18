@@ -3,6 +3,17 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { api, apiError } from "./api";
+import { i18n, setLocale, SUPPORTED_LOCALES } from "./i18n";
+
+/** Applique la langue enregistrée sur le compte (profil = source de vérité
+ * multi-appareils). Ne s'applique que si le code est supporté et différent
+ * de la locale active pour éviter les re-renders inutiles. */
+async function applyProfileLanguage(user: any) {
+  const code = user?.language;
+  if (code && SUPPORTED_LOCALES.some((l) => l.code === code) && i18n.locale !== code) {
+    try { await setLocale(code); } catch {}
+  }
+}
 
 const isWeb = Platform.OS === "web";
 const secureSet = async (k: string, v: string) =>
@@ -77,6 +88,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       try {
         const { data } = await api.get("/auth/me");
         set({ token, user: data.user, wallet: data.wallet, hydrated: true });
+        applyProfileLanguage(data.user);
         return;
       } catch (e: any) {
         // Ne JAMAIS déconnecter sur une erreur réseau/timeout/5xx :
@@ -103,6 +115,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     try {
       const { data } = await api.get("/auth/me");
       set({ user: data.user, wallet: data.wallet });
+      applyProfileLanguage(data.user);
     } catch (e) {
       console.warn("refreshMe", apiError(e));
     }

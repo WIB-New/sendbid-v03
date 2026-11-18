@@ -156,12 +156,13 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
     # Credit wallet — la commande PayPal est en EUR ; le wallet est crédité
     # dans sa devise locale (conversion pivot EUR via corridors).
     from services.fx import convert
-    wallet = await db.wallets.find_one({"user_id": user["id"]}, {"_id": 0, "currency": 1})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
     wallet_ccy = (wallet or {}).get("currency", "EUR")
     amount = order_doc["amount"]
     credit_amount = await convert(amount, "EUR", wallet_ccy)
     credited = await db.wallets.find_one_and_update(
-        {"user_id": user["id"]},
+        {"id": (wallet or {}).get("id")},
         {"$inc": {"balance": credit_amount}},
         return_document=True,
     )

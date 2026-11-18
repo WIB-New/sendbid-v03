@@ -120,7 +120,8 @@ async def _create_agent_user(
     await db.wallets.insert_one({
         "id": gen_id(), "user_id": user_id, "balance": 0.0,
         "currency": parent.get("float_currency", "XOF"),
-        "created_at": iso(now_utc()),
+        # Premier wallet du collaborateur = principal
+        "is_primary": True, "created_at": iso(now_utc()),
     })
     return {"user_id": user_id, "agent_id": agent_id, "profile_id": profile_id}
 

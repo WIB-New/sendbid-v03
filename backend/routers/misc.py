@@ -276,6 +276,7 @@ async def payments_availability(user: dict = Depends(get_current_user)):
     enabled = _settings.get_str("paypal_enabled") == "1"
     countries = {c.strip().upper() for c in _settings.get_str("paypal_countries").split(",") if c.strip()}
     user_cc = (user.get("country") or user.get("country_code") or "").upper()
-    wallet_ccy = ((await db.wallets.find_one({"user_id": user["id"]})) or {}).get("currency", "EUR")
+    from services.wallets import primary_wallet
+    wallet_ccy = ((await primary_wallet(user["id"])) or {}).get("currency", "EUR")
     paypal_ok = enabled and (user_cc in countries or wallet_ccy in {"EUR", "USD", "GBP", "CAD", "AUD", "CHF"})
     return {"paypal": paypal_ok}

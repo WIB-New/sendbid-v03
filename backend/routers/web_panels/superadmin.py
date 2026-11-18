@@ -53,7 +53,8 @@ async def superadmin_user_detail(request: Request, user_id: str):
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
     if isinstance(target.get("created_at"), _dt.datetime):
         target["created_at"] = target["created_at"].isoformat()
-    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0})
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user_id)
     transfers = await db.transfers.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
     notifs = await db.notifications.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
     ctx = _panel_base_ctx(
@@ -211,7 +212,8 @@ async def superadmin_credit_page(request: Request, user_id: str = Query(..., des
     target = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0, "pin_hash": 0, "biometric_token": 0})
     if not target:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
-    wallet = await db.wallets.find_one({"user_id": user_id}, {"_id": 0}) or {"balance": 0.0, "currency": "EUR"}
+    from services.wallets import primary_wallet
+    wallet = await primary_wallet(user_id) or {"balance": 0.0, "currency": "EUR"}
     ctx = _panel_base_ctx(request, "superadmin", user, section="wallets", target=target, wallet=wallet, sidebar_role_path="superadmin")
     return templates.TemplateResponse("panels/credit.html", ctx)
 
@@ -231,16 +233,18 @@ async def superadmin_credit_submit(request: Request, user_id: str = Form(...), a
         raise HTTPException(status_code=400, detail="Montant invalide")
     if delta <= 0:
         raise HTTPException(status_code=400, detail="Le montant doit être positif")
-    existing = await db.wallets.find_one({"user_id": user_id}, {"_id": 0, "currency": 1})
+    from services.wallets import primary_wallet
+    existing = await primary_wallet(user_id)
     currency = existing.get("currency") if existing else "EUR"
     if not existing:
         await db.wallets.insert_one({
             "id": gen_id(), "user_id": user_id, "balance": 0.0,
-            "currency": currency, "created_at": iso(now_utc()),
+            "currency": currency, "is_primary": True, "created_at": iso(now_utc()),
         })
+        existing = {"id": (await db.wallets.find_one({"user_id": user_id, "currency": currency}, {"_id": 0, "id": 1}) or {}).get("id")}
     old_balance = float((existing or {}).get("balance", 0))
     upd = await db.wallets.find_one_and_update(
-        {"user_id": user_id, "currency": currency},
+        {"id": existing.get("id")},
         {"$inc": {"balance": delta}, "$set": {"updated_at": iso(now_utc())}},
         return_document=True,
     )
