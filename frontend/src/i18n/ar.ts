@@ -134,6 +134,7 @@ export default {
     register: "تسجيل",
   },
   settings: {
+    toast: { language: "تم تحديث اللغة: %{label}", theme: "تم حفظ السمة: %{label}", currency: "العملة الثانوية: %{code}", bioOn: "تم تفعيل الدخول بالبصمة", bioOff: "تم تعطيل الدخول بالبصمة", notif: "تم حفظ تفضيلات الإشعارات" },
     language: "اللغة",
     theme: "السمة",
     notifications: "الإشعارات",
@@ -543,5 +544,13 @@ export default {
     vipDelivery: "توصيل VIP", completed: "مكتمل", expired: "منتهي الصلاحية",
     cancelled: "ملغى", cancelledUser: "ألغيته", failed: "فشل",
     refunded: "مُسترد", unknown: "غير معروف",
+  },
+  verifyBanner: {
+    title: "تحقق من حسابك",
+    subtitle: "البريد الإلكتروني والهاتف مطلوبان لإرسال الأموال.",
+    cta: "تحقق",
+    kycTitle: "التحقق من هويتك",
+    kycSubtitle: "أكمل ملفك لطلب حدود تناسب احتياجاتك.",
+    kycCta: "التحقق من هويتي",
   },
 };

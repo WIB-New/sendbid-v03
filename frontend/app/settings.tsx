@@ -10,7 +10,7 @@ import { api, apiError } from "../src/api";
 import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
-import { i18n, setLocale, SUPPORTED_LOCALES } from "../src/i18n";
+import { i18n, setLocale, SUPPORTED_LOCALES, t } from "../src/i18n";
 
 const THEMES = [
   { code: "light", label: "Clair", icon: "sunny-outline" as const },
@@ -49,6 +49,8 @@ export default function Settings() {
     await setLocale(code);
     try { await api.patch("/profile", { language: code }); } catch {}
     await refreshMe();
+    const label = SUPPORTED_LOCALES.find((l) => l.code === code)?.label || String(code).toUpperCase();
+    showToast(t("settings.toast.language", { label }), "success");
     force((n) => n + 1);
     setShowLang(false);
   };
@@ -57,6 +59,8 @@ export default function Settings() {
     setThemeLocal(code);
     try { await api.patch("/profile", { theme: code }); } catch {}
     await refreshMe();
+    const label = THEMES.find((x) => x.code === code)?.label || code;
+    showToast(t("settings.toast.theme", { label }), "success");
     setShowTheme(false);
     if (Platform.OS === "web") {
       try { (window as any).alert(`Thème "${code}" enregistré. Le mode sombre sera visible dans une prochaine mise à jour.`); } catch {}
@@ -69,6 +73,7 @@ export default function Settings() {
     // Wallet). Un seul champ de vérité : secondary_currency.
     try { await api.put("/auth/me", { secondary_currency: code }); } catch {}
     await refreshMe();
+    showToast(t("settings.toast.currency", { code }), "success");
     setShowCur(false);
   };
 
@@ -77,8 +82,11 @@ export default function Settings() {
   const curCurrency = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
 
   const updatePrefs = async (next: any) => {
-    await api.patch("/profile", { notif_prefs: next });
-    await refreshMe();
+    try {
+      await api.patch("/profile", { notif_prefs: next });
+      await refreshMe();
+      showToast(t("settings.toast.notif"), "success");
+    } catch {}
   };
 
   const toggleBio = async (val: boolean) => {
@@ -97,6 +105,7 @@ export default function Settings() {
         const { data } = await api.post("/auth/biometric-enable");
         await saveBio(data.biometric_token);
         setBio(true);
+        showToast(t("settings.toast.bioOn"), "success");
       } catch (e: any) {
         showToast(apiError(e), "error");
       }
@@ -104,6 +113,7 @@ export default function Settings() {
       await api.post("/auth/biometric-disable");
       await clearBio();
       setBio(false);
+      showToast(t("settings.toast.bioOff"), "success");
     }
     refreshMe();
   };

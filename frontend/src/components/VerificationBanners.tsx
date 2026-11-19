@@ -7,9 +7,14 @@
  * interrompu, et lance la vérification en un clic.
  *  - Compte non vérifié (email/téléphone) → bandeau orange + bouton OTP.
  *  - KYC incomplet (tier < 2) → bandeau bleu + bouton /kyc.
+ *
+ * Les bandeaux ALERTENT mais ne bloquent pas : chacun est fermable via ✕,
+ * puis réapparaît après 24 h si le problème persiste (persistance
+ * AsyncStorage par utilisateur et par type d'alerte).
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { TText } from "./TText";
@@ -18,6 +23,11 @@ import { useVerifPopup } from "../uiState";
 import { isFullyVerified } from "../utils/verification";
 import { colors, spacing, radii } from "../theme";
 import { useThemedColors } from "../themeContext";
+import { t } from "../i18n";
+
+/** Un bandeau fermé réapparaît au bout de 24 h si le problème persiste. */
+const DISMISS_HOURS = 24;
+const dismissKey = (userId: string, kind: string) => `sb_banner_dismissed:${userId}:${kind}`;
 
 export function VerificationBanners() {
   const colors = useThemedColors();
@@ -25,11 +35,36 @@ export function VerificationBanners() {
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const showPopup = useVerifPopup((s) => s.show);
+  const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    (async () => {
+      const now = Date.now();
+      const map: Record<string, boolean> = {};
+      for (const kind of ["contact", "kyc"]) {
+        try {
+          const ts = Number((await AsyncStorage.getItem(dismissKey(user.id, kind))) || 0);
+          map[kind] = ts > 0 && now - ts < DISMISS_HOURS * 3600 * 1000;
+        } catch { map[kind] = false; }
+      }
+      if (alive) setDismissed(map);
+    })();
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  const dismiss = async (kind: string) => {
+    setDismissed((d) => ({ ...d, [kind]: true }));
+    if (user?.id) {
+      try { await AsyncStorage.setItem(dismissKey(user.id, kind), String(Date.now())); } catch {}
+    }
+  };
 
   if (!user) return null;
-  const needsContactVerification = !isFullyVerified(user);
+  const needsContactVerification = !isFullyVerified(user) && !dismissed.contact;
   const kycTier = user.kyc_tier ?? 0;
-  const needsKyc = kycTier < 2;
+  const needsKyc = kycTier < 2 && !dismissed.kyc;
   if (!needsContactVerification && !needsKyc) return null;
 
   return (
@@ -41,14 +76,17 @@ export function VerificationBanners() {
           </View>
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText weight="extraBold" color="#92400E" style={{ fontSize: 13 }}>
-              Vérifiez votre compte
+              {t("verifyBanner.title")}
             </TText>
             <TText variant="caption" color="#92400E" style={{ marginTop: 2, lineHeight: 16 }}>
-              Email et téléphone requis pour envoyer de l'argent.
+              {t("verifyBanner.subtitle")}
             </TText>
           </View>
           <TouchableOpacity testID="banner-verify" onPress={showPopup} style={[styles.cta, { backgroundColor: "#F59E0B" }]}>
-            <TText variant="label" weight="extraBold" color="white">Vérifier</TText>
+            <TText variant="label" weight="extraBold" color="white">{t("verifyBanner.cta")}</TText>
+          </TouchableOpacity>
+          <TouchableOpacity testID="banner-close-contact" accessibilityLabel="Fermer" onPress={() => dismiss("contact")} style={styles.closeBtn} hitSlop={8}>
+            <Ionicons name="close" size={16} color="#92400E" />
           </TouchableOpacity>
         </View>
       ) : null}
@@ -60,16 +98,19 @@ export function VerificationBanners() {
           </View>
           <View style={{ flex: 1, marginLeft: spacing.sm }}>
             <TText variant="caption" weight="bold" color={colors.neutrals.textPrimary}>
-              Vérification de votre identité
+              {t("verifyBanner.kycTitle")}
             </TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.xs, lineHeight: 18 }}>
-              Complétez votre dossier pour demander des plafonds adaptés à vos besoins.
+              {t("verifyBanner.kycSubtitle")}
             </TText>
             <TouchableOpacity testID="banner-kyc" accessibilityRole="button" onPress={() => router.push("/kyc" as any)} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, marginTop: spacing.xs }}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>Vérifier mon identité</TText>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>{t("verifyBanner.kycCta")}</TText>
               <Ionicons name="chevron-forward" size={14} color={colors.primary.base} style={{ marginLeft: spacing.xs }} />
             </TouchableOpacity>
           </View>
+          <TouchableOpacity testID="banner-close-kyc" accessibilityLabel="Fermer" onPress={() => dismiss("kyc")} style={styles.closeBtn} hitSlop={8}>
+            <Ionicons name="close" size={16} color={colors.neutrals.textSecondary} />
+          </TouchableOpacity>
         </View>
       ) : null}
     </View>
@@ -84,4 +125,5 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   },
   iconWrap: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   cta: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.full, marginLeft: 8 },
+  closeBtn: { marginLeft: 6, padding: 4 },
 });

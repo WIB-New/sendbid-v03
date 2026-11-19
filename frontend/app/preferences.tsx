@@ -3,7 +3,8 @@ import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from "react-nat
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
-import { useLocale, setLocale } from "../src/i18n";
+import { useLocale, setLocale, t } from "../src/i18n";
+import { showToast } from "../src/toastBus";
 import { useAuth } from "../src/store";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
@@ -59,9 +60,11 @@ export default function PreferencesScreen() {
     // Application IMMÉDIATE via le context (AsyncStorage + sync backend)
     await themeCtx.setMode(k as ThemeMode);
     try { refreshMe(); } catch {}
+    const label = THEMES.find((x) => x.key === k)?.label || k;
+    showToast(t("settings.toast.theme", { label }), "success");
   };
-  const saveCurrency = async (c: string) => { setSecondary(c); try { await api.put("/auth/me", { secondary_currency: c }); refreshMe(); } catch {} };
-  const saveLang = async (l: string) => { setLocale(l as any); setOpenLang(false); try { await api.put("/auth/me", { language: l }); refreshMe(); } catch {} };
+  const saveCurrency = async (c: string) => { setSecondary(c); try { await api.put("/auth/me", { secondary_currency: c }); refreshMe(); showToast(t("settings.toast.currency", { code: c }), "success"); } catch {} };
+  const saveLang = async (l: string) => { setLocale(l as any); setOpenLang(false); try { await api.put("/auth/me", { language: l }); refreshMe(); const label = LANGUAGES.find((x) => x.code === l)?.label || l.toUpperCase(); showToast(t("settings.toast.language", { label }), "success"); } catch {} };
 
   const currentLang = LANGUAGES.find((l) => l.code === locale) || LANGUAGES[0];
   const currentTheme = THEMES.find((t) => t.key === theme) || THEMES[2];

@@ -194,14 +194,20 @@ export default function WalletTab() {
           </View>
           {/* Sélecteur multi-devises : un chip par portefeuille + ajout/conversion */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.ccyRow} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
-            {wallets.map((w: any) => (
+            {wallets.map((w: any) => {
+              const on = selCcy === w.currency;
+              const fg = on ? "#022a6b" : "white";
+              const dim = on ? "rgba(2,42,107,0.65)" : "rgba(255,255,255,0.75)";
+              return (
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
-                style={[styles.ccyChip, selCcy === w.currency && styles.ccyChipActive]}>
-                <TText variant="label" weight="extraBold" color={selCcy === w.currency ? "#022a6b" : "white"}>
-                  {w.currency} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+                style={[styles.ccyChip, on && styles.ccyChipActive]}>
+                <TText variant="label" weight="extraBold" color={fg}>{w.currency}</TText>
+                <TText variant="caption" weight="semiBold" color={dim} style={{ marginTop: 1 }}>
+                  {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                 </TText>
               </TouchableOpacity>
-            ))}
+              );
+            })}
             <TouchableOpacity testID="ccy-add" onPress={() => setAddCurModal(true)} style={styles.ccyChipGhost}>
               <Ionicons name="add" size={15} color="white" />
             </TouchableOpacity>
@@ -470,9 +476,9 @@ const styles = StyleSheet.create({
   tx: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   txIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
-  ccyChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.16)" },
+  ccyChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.lg, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center" },
   ccyChipActive: { backgroundColor: "white" },
-  ccyChipGhost: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center" },
+  ccyChipGhost: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center", alignSelf: "center" },
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "75%" },
   optRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },

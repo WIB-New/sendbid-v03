@@ -132,6 +132,7 @@ export default {
     register: "Registo",
   },
   settings: {
+    toast: { language: "Idioma atualizado: %{label}", theme: "Tema guardado: %{label}", currency: "Moeda secundária: %{code}", bioOn: "Início de sessão biométrico ativado", bioOff: "Início de sessão biométrico desativado", notif: "Preferências de notificação guardadas" },
     language: "Idioma",
     theme: "Tema",
     notifications: "Notificações",
@@ -522,5 +523,13 @@ export default {
     vipDelivery: "Entrega VIP", completed: "Concluído", expired: "Expirado",
     cancelled: "Cancelado", cancelledUser: "Cancelado por ti", failed: "Falhou",
     refunded: "Reembolsado", unknown: "Desconhecido",
+  },
+  verifyBanner: {
+    title: "Verifica a tua conta",
+    subtitle: "Email e telefone necessários para enviar dinheiro.",
+    cta: "Verificar",
+    kycTitle: "Verificação da tua identidade",
+    kycSubtitle: "Completa o teu dossier para pedir limites adequados às tuas necessidades.",
+    kycCta: "Verificar a minha identidade",
   },
 };

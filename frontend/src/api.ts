@@ -19,6 +19,8 @@ export const api: AxiosInstance = axios.create({
 api.interceptors.request.use(async (config) => {
   const token = await AsyncStorage.getItem("sb_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Langue de l'app → le serveur traduit labels/messages pour CET utilisateur
+  try { config.headers["Accept-Language"] = i18n.locale || "fr"; } catch {}
   return config;
 });
 
