@@ -35,6 +35,14 @@ type Corridor = {
   agents_count: number;
 };
 
+/** Police adaptative des boîtes de montant (~150px de large) : réduit la
+ * taille quand le nombre de caractères grandit — les gros montants CEMAC
+ * (9+ chiffres) ne doivent jamais être tronqués. */
+const amountFontSize = (v: string): number => {
+  const n = v.length;
+  return n > 11 ? 14 : n > 8 ? 16 : n > 6 ? 18 : 20;
+};
+
 const MIN_SEND_AMOUNTS: Record<string, number> = {
   EUR: 5, USD: 5, GBP: 5, CHF: 5, CAD: 5,
   XAF: 500, XOF: 500, NGN: 2000, GHS: 50,
@@ -263,7 +271,7 @@ export default function Home() {
                   keyboardType="decimal-pad"
                   placeholder="0,00"
                   placeholderTextColor={colors.neutrals.textTertiary}
-                  style={[styles.amountInput, { color: insufficient ? colors.status.error : colors.neutrals.textPrimary }]}
+                  style={[styles.amountInput, { fontSize: amountFontSize(sendAmountStr), color: insufficient ? colors.status.error : colors.neutrals.textPrimary }]}
                 />
                 {/* flexShrink:0 — le champ ne doit pas pousser le drapeau
                     hors de la carte (min-width intrinsèque de <input> sur web) */}
@@ -288,7 +296,7 @@ export default function Home() {
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
                 <TText weight="extraBold" numberOfLines={1}
                   color={receiveAmt > 0 ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}
-                  style={{ flex: 1, fontSize: 20 }}>
+                  style={{ flex: 1, fontSize: amountFontSize(String(Math.round(receiveAmt))) }}>
                   {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
                 </TText>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
