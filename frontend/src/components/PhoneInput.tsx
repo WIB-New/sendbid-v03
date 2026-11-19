@@ -1,25 +1,44 @@
 import React from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
 import { useThemedColors } from "../themeContext";
 import { radii, spacing } from "../theme";
 import type { PhoneField } from "../hooks/usePhoneField";
+import { CountryFlag } from "./CountryFlag";
 
 type Props = {
   field: PhoneField;
   label?: string;
   placeholder?: string;
   testID?: string;
+  /** Rend l'indicatif cliquable (ouvre le sélecteur de pays) — requis quand
+   * le formulaire n'a pas de champ pays dédié (ex : inscription). */
+  onDialPress?: () => void;
 };
 
 /**
- * Champ téléphone : indicatif (lecture seule, dérivé du pays) + numéro national
- * formaté AsYouType, erreur sous le champ.
+ * Champ téléphone : indicatif + numéro national formaté AsYouType, erreur
+ * sous le champ. Si `onDialPress` est fourni, la pastille indicatif devient
+ * un sélecteur de pays (drapeau + chevron).
  */
-export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 34 56 78", testID }: Props) {
+export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 34 56 78", testID, onDialPress }: Props) {
   const colors = useThemedColors();
   const hasError = !!field.error;
+
+  const dialContent = (
+    <>
+      {field.countryIso ? (
+        <CountryFlag code={field.countryIso} size={18} />
+      ) : (
+        <Ionicons name="call-outline" size={16} color={colors.neutrals.textSecondary} />
+      )}
+      <TText weight="semiBold" style={{ marginLeft: 6 }} color={field.countryIso ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+        {field.dialCode}
+      </TText>
+      {onDialPress ? <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} /> : null}
+    </>
+  );
 
   return (
     <View style={{ marginBottom: spacing.md }}>
@@ -27,12 +46,19 @@ export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 3
         {label}
       </TText>
       <View style={[styles.row, hasError && { borderColor: colors.status.error }]}>
-        <View style={[styles.dialBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
-          <Ionicons name="call-outline" size={16} color={colors.neutrals.textSecondary} />
-          <TText weight="semiBold" style={{ marginLeft: 6 }} color={field.countryIso ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-            {field.dialCode}
-          </TText>
-        </View>
+        {onDialPress ? (
+          <TouchableOpacity
+            onPress={onDialPress}
+            activeOpacity={0.7}
+            style={[styles.dialBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}
+          >
+            {dialContent}
+          </TouchableOpacity>
+        ) : (
+          <View style={[styles.dialBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
+            {dialContent}
+          </View>
+        )}
         <TextInput
           testID={testID}
           value={field.displayValue}

@@ -207,13 +207,19 @@ export default function SignUp() {
       {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
 
 
-      {/* === Téléphone : indicatif dérivé du pays + numéro formaté === */}
-      <PhoneInput field={phoneField} testID="signup-phone" />
-      {countryAutoDetected && country ? (
+      {/* === Téléphone : indicatif cliquable → sélecteur de pays (le champ
+          pays dédié a été retiré du formulaire, l'indicatif sert de porte
+          d'entrée au même choix) === */}
+      <PhoneInput field={phoneField} testID="signup-phone" onDialPress={() => setShowCountry(true)} />
+      {country ? (
         <TText variant="label" color={colors.status.success} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
-          {flagEmoji(country.country_code)} Pays détecté : {country.country_name}
+          Pays : {country.country_name} · {phoneField.dialCode}
         </TText>
-      ) : null}
+      ) : (
+        <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
+          Touchez l&apos;indicatif pour choisir votre pays
+        </TText>
+      )}
 
       {/* Ville — liste filtrée selon le pays si disponible, sinon champ libre */}
 
