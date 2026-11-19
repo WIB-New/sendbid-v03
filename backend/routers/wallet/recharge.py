@@ -1,4 +1,5 @@
 """Wallet operations module."""
+import math
 from datetime import timedelta
 from typing import Optional
 
@@ -20,10 +21,13 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
     PIN obligatoire pour confirmer l'intention de dépôt côté client.
     L'agent scannera ce QR depuis PAYBID puis encaissera les fonds en présence.
     """
-    amount = float(body.get("amount", 0))
-    await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
-    if amount <= 0:
+    try:
+        amount = float(body.get("amount", 0))
+    except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="Montant invalide")
+    if not math.isfinite(amount) or amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     wallet = await primary_wallet(user["id"])
     wallet_ccy = (wallet or {}).get("currency", "EUR")
     deposit_id = gen_id()

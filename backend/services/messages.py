@@ -141,6 +141,14 @@ _MESSAGES = {
         "en": "Amount too small after conversion", "es": "Importe demasiado bajo tras la conversión",
         "ar": "المبلغ صغير جدًا بعد التحويل", "de": "Betrag nach Umrechnung zu klein",
         "it": "Importo troppo basso dopo la conversione", "pt": "Montante demasiado baixo após conversão"},
+    "Cet élément existe déjà": {
+        "en": "This item already exists", "es": "Este elemento ya existe",
+        "ar": "هذا العنصر موجود بالفعل", "de": "Dieses Element existiert bereits",
+        "it": "Questo elemento esiste già", "pt": "Este elemento já existe"},
+    "Une erreur interne est survenue. Réessayez.": {
+        "en": "An internal error occurred. Please retry.", "es": "Ocurrió un error interno. Reintenta.",
+        "ar": "حدث خطأ داخلي. حاول مجددًا.", "de": "Ein interner Fehler ist aufgetreten. Erneut versuchen.",
+        "it": "Si è verificato un errore interno. Riprova.", "pt": "Ocorreu um erro interno. Tenta de novo."},
     "La devise du portefeuille a changé. Réessayez.": {
         "en": "Wallet currency has changed. Please retry.", "es": "La divisa de la billetera cambió. Reintenta.",
         "ar": "تغيرت عملة المحفظة. حاول مجددًا.", "de": "Wallet-Währung hat sich geändert. Erneut versuchen.",

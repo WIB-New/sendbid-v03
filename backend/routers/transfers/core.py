@@ -222,16 +222,21 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         raise HTTPException(status_code=400, detail="Solde Floo Money insuffisant. Rechargez votre wallet.")
 
     transfer_id = gen_id()
-    await db.wallet_tx.insert_one({
-        "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
-        "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
-        "counterparty": draft["beneficiary"].get("full_name"),
-        "transfer_id": transfer_id,
-        "status": "COMPLETED",
-        "label": "Fonds bloqués — transfert",
-        "note": f"Transfert vers {draft['destination_country']}",
-        "created_at": iso(now_utc()),
-    })
+    try:
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
+            "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
+            "counterparty": draft["beneficiary"].get("full_name"),
+            "transfer_id": transfer_id,
+            "status": "COMPLETED",
+            "label": "Fonds bloqués — transfert",
+            "note": f"Transfert vers {draft['destination_country']}",
+            "created_at": iso(now_utc()),
+        })
+    except Exception:
+        # Journal manquant — le débit existe déjà, on le garde (le transfert
+        # sera inséré ensuite) mais on trace l'anomalie pour réconciliation.
+        logger.exception(f"[transfer] JOURNAL MANQUANT user={user['id']} amount={draft['total_amount']} transfer={transfer_id}")
     withdrawal_code = gen_withdrawal_code()
     qr_payload = {
         "type": "transfer_pickup", "transfer_id": transfer_id,

@@ -58,6 +58,26 @@ async def localized_http_exception_handler(request: Request, exc: HTTPException)
     return JSONResponse(status_code=exc.status_code, content={"detail": detail}, headers=exc.headers or {})
 
 
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Filet de sécurité global — aucune fuite interne vers le client.
+
+    - DuplicateKeyError (courses check-then-insert, index uniques) → 409 propre
+    - Tout le reste → 500 avec message générique + traceback logué côté serveur
+      (au lieu du 500 muet de Starlette, on garde la trace dans les logs uvicorn).
+    """
+    from fastapi.responses import JSONResponse
+    from pymongo.errors import DuplicateKeyError
+    from services.messages import tr
+
+    if isinstance(exc, DuplicateKeyError):
+        return JSONResponse(status_code=409,
+                            content={"detail": tr("Cet élément existe déjà", request.headers.get("accept-language"))})
+    logger.exception(f"[unhandled] {request.method} {request.url.path}: {exc!r}")
+    return JSONResponse(status_code=500,
+                        content={"detail": tr("Une erreur interne est survenue. Réessayez.", request.headers.get("accept-language"))})
+
+
 app.include_router(mobile_links_router)
 
 

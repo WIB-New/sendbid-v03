@@ -11,6 +11,7 @@ POST /agent/wallet-qr/complete → exécute le dépôt/retrait wallet
 Anti-rejeu : chaque token scanné est enregistré dans used_qr_tokens — un QR
 ne peut être honoré qu'une seule fois.
 """
+import math
 from datetime import datetime
 from typing import Any, Dict, Optional
 
@@ -428,8 +429,11 @@ async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_
     from core.security import sign_qr_payload
     from datetime import timedelta
     agent = await _get_agent(user)
-    amount = float(payload.get("amount") or 0)
-    if amount <= 0:
+    try:
+        amount = float(payload.get("amount") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     currency = agent.get("float_currency") or agent.get("currency") or "XOF"
     from routers.agency_wallet import agency_root_id, central_reserve, central_release

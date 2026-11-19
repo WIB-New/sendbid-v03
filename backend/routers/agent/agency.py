@@ -1,6 +1,8 @@
 """Endpoints opérations agence — 12/06/2026 (items 1, 5 du lot).
 
 Fournit les routes backend pour les nouvelles pages frontend :
+
+Fournit les routes backend pour les nouvelles pages frontend :
 - POST /agent/cash-recharge       → demande de recharge de caisse (item 1)
 - POST /agent/loan-request        → demande d'encours (item 1)
 - POST /agent/agency/cashin       → encaissement client (recharge wallet)
@@ -27,6 +29,20 @@ from services.labels import enrich_movement
 from . import router
 
 
+import math
+
+
+def _parse_amount(payload: Dict[str, Any], field: str = "amount") -> float:
+    """Montant saisi par l'agent — 400 propre au lieu de ValueError/500."""
+    try:
+        v = float(payload.get(field) or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if not math.isfinite(v) or v <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    return v
+
+
 async def _get_agent(user: Dict[str, Any]) -> Dict[str, Any]:
     agent = await db.agents.find_one({"user_id": user.get("id")})
     if not agent:
@@ -48,9 +64,7 @@ async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_curren
     Statuts : pending (envoyée) → in_progress → delivered → verified.
     """
     agent = await _get_agent(user)
-    amount = float(payload.get("amount") or 0)
-    if amount <= 0:
-        raise HTTPException(status_code=400, detail="Montant invalide")
+    amount = _parse_amount(payload)
     method = (payload.get("method") or "cash").lower()
     if method not in ("bank", "cash", "momo"):
         raise HTTPException(status_code=400, detail="Méthode invalide")
@@ -101,9 +115,7 @@ async def list_loan_requests(user=Depends(get_current_user)):
 @router.post("/loan-request")
 async def loan_request(payload: Dict[str, Any], user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    amount = float(payload.get("amount") or 0)
-    if amount <= 0:
-        raise HTTPException(status_code=400, detail="Montant invalide")
+    amount = _parse_amount(payload)
     doc = {
         "id": gen_id(),
         "agent_id": agent["id"],
@@ -125,11 +137,9 @@ async def loan_request(payload: Dict[str, Any], user=Depends(get_current_user)):
 async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user)):
     agent = await _get_agent(user)
     profile_id = (payload.get("profile_id") or "").strip().upper()
-    amount = float(payload.get("amount") or 0)
+    amount = _parse_amount(payload)
     if not profile_id:
         raise HTTPException(status_code=400, detail="ID client requis")
-    if amount <= 0:
-        raise HTTPException(status_code=400, detail="Montant invalide")
 
     client = await db.users.find_one({"profile_id": profile_id})
     if not client:
@@ -159,29 +169,42 @@ async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user))
     await db.wallets.update_one(
         {"id": wallet["id"]}, {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}}
     )
-    await db.wallet_tx.insert_one({
-        "id": gen_id(), "user_id": client["id"], "wallet_id": wallet["id"],
-        "type": "agency_cashin", "amount": amount, "currency": wallet.get("currency", "EUR"),
-        "counterparty": agent.get("full_name") or agent.get("legal_name") or "Agent PAYBID",
-        "agent_id": agent["id"], "note": f"Encaissement par {agent.get('full_name') or 'agent'}",
-        "created_at": iso(now_utc()),
-    })
+    # Le client est crédité — les écritures de traçabilité sont best-effort :
+    # un échec ne doit pas masquer l'opération réussie, on loggue pour
+    # réconciliation comptable.
+    try:
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": client["id"], "wallet_id": wallet["id"],
+            "type": "agency_cashin", "amount": amount, "currency": wallet.get("currency", "EUR"),
+            "counterparty": agent.get("full_name") or agent.get("legal_name") or "Agent PAYBID",
+            "agent_id": agent["id"], "note": f"Encaissement par {agent.get('full_name') or 'agent'}",
+            "created_at": iso(now_utc()),
+        })
+    except Exception:
+        import logging
+        logging.getLogger("sendbid.agency").exception(
+            f"[cashin] JOURNAL MANQUANT client={client['id']} amount={amount} agent={agent['id']}")
 
     # L'agent a REÇU les espèces → sa caisse augmente (ledger canonique agent_floats)
-    from routers.agent_float import record_float_movement, _get_or_create_float
-    currency = agent.get("float_currency") or agent.get("currency") or "XOF"
-    await _get_or_create_float(agent["id"], currency)
-    fupd = await db.agent_floats.find_one_and_update(
-        {"agent_id": agent["id"], "currency": currency},
-        {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
-        return_document=True,
-    )
-    await record_float_movement(
-        agent_id=agent["id"], movement_type="agency_cashin",
-        amount_signed=amount, currency=currency,
-        reason=f"Encaissement client {profile_id}",
-        balance_after=(fupd or {}).get("balance"),
-    )
+    try:
+        from routers.agent_float import record_float_movement, _get_or_create_float
+        currency = agent.get("float_currency") or agent.get("currency") or "XOF"
+        await _get_or_create_float(agent["id"], currency)
+        fupd = await db.agent_floats.find_one_and_update(
+            {"agent_id": agent["id"], "currency": currency},
+            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+        await record_float_movement(
+            agent_id=agent["id"], movement_type="agency_cashin",
+            amount_signed=amount, currency=currency,
+            reason=f"Encaissement client {profile_id}",
+            balance_after=(fupd or {}).get("balance"),
+        )
+    except Exception:
+        import logging
+        logging.getLogger("sendbid.agency").exception(
+            f"[cashin] FLOAT NON INCRÉMENTÉ agent={agent['id']} amount={amount}")
     return {"ok": True, "client_profile_id": profile_id, "amount": amount}
 
 
@@ -378,9 +401,7 @@ async def agency_central_fund(payload: Dict[str, Any], user=Depends(get_current_
     agent = await _get_agent(user)
     if agent.get("agent_type") != "super_agent":
         raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
-    amount = float(payload.get("amount") or 0)
-    if amount <= 0:
-        raise HTTPException(status_code=400, detail="Montant invalide")
+    amount = _parse_amount(payload)
     currency = (payload.get("currency") or agent.get("float_currency") or agent.get("currency") or "XOF").upper()
     from routers.agency_wallet import agency_root_id, central_credit
     bal = await central_credit(agency_root_id(agent), currency, amount,
