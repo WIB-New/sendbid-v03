@@ -169,7 +169,7 @@ export default function Operations() {
               <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
                 {Number(op.amount || 0) >= 0 ? "+" : ""}{formatMoney(op.amount, op.currency, { withCurrency: false })} {op.currency}
               </TText>
-              <TText variant="label" color={colors.neutrals.textTertiary}>
+              <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 4 }}>
                 {new Date(op.ts).toLocaleDateString("fr-FR")} {new Date(op.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
               </TText>
             </View>
