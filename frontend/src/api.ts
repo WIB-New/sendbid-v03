@@ -71,7 +71,16 @@ export function apiError(e: any): string {
   }
   if (status === 409) return typeof detail === "string" ? detail : messages.conflict;
   if (status === 429) return messages.limited;
-  if (Array.isArray(detail)) return messages.invalid;
+  // 422 Pydantic : detail = [{loc: ["body","champ"], msg: "..."}] — on nomme
+  // le(s) champ(s) fautif(s) au lieu du générique "informations incorrectes".
+  if (Array.isArray(detail)) {
+    const items = detail.slice(0, 2).map((d: any) => {
+      const field = Array.isArray(d?.loc) ? d.loc[d.loc.length - 1] : null;
+      const msg = typeof d?.msg === "string" ? d.msg : "";
+      return field ? `${field}: ${msg}` : msg;
+    }).filter(Boolean);
+    return items.length ? `${messages.invalid} — ${items.join(" · ")}` : messages.invalid;
+  }
   if (typeof detail === "string" && detail.trim()) return detail;
   return status === 422 ? messages.invalid : messages.unknown;
 }

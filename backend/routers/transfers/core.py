@@ -637,9 +637,13 @@ async def transfer_pay_with_card(request: Request, body: dict, user: dict = Depe
         raise HTTPException(status_code=404, detail="Brouillon introuvable ou expiré — recréez le transfert")
     wallet = await primary_wallet(user["id"])
     wallet_ccy = (wallet or {}).get("currency", "EUR")
-    # Montant manquant converti en EUR (la carte débite en EUR)
+    # Montant manquant converti en EUR (la carte débite en EUR).
+    # Solde suffisant → paiement carte direct du total ; sinon on ne facture
+    # QUE le complément (le reste vient du wallet existant).
+    balance = (wallet or {}).get("balance") or 0
+    charge = draft["total_amount"] if balance >= draft["total_amount"] else draft["total_amount"] - balance
     from services.fx import convert
-    missing_eur = await convert(max(draft["total_amount"] - ((wallet or {}).get("balance") or 0), draft["total_amount"]), wallet_ccy, "EUR")
+    missing_eur = await convert(charge, wallet_ccy, "EUR")
     from services.payments import create_recharge_session
     session = await create_recharge_session(
         user, package_id=None, custom_amount=missing_eur,

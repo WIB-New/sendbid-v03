@@ -7,9 +7,12 @@ class TransferDraftIn(BaseModel):
     destination_country: str
     destination_currency: str
     send_currency: Optional[str] = None  # Devise du wallet expéditeur (ex. EUR, XAF)
-    send_amount: float = Field(gt=0, le=1_000_000)
-    receive_amount: float = Field(gt=0, le=1_000_000)
-    fx_rate: float = Field(gt=0, le=10_000)
+    # Plafonds volontairement larges : le contrôle réel des limites passe par
+    # les seuils KYC (require_kyc_for_amount) — un cap fixe à 1 M bloquait les
+    # transferts légitimes en devises à gros chiffres (XAF, XOF, NGN…).
+    send_amount: float = Field(gt=0, le=1_000_000_000)
+    receive_amount: float = Field(gt=0, le=1_000_000_000)
+    fx_rate: float = Field(gt=0, le=100_000)
     fee_percent: float = Field(ge=0, le=10)
     delivery_mode: str
     beneficiary: dict
