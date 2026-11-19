@@ -240,6 +240,17 @@ export default function Home() {
         <View style={styles.sendCard}>
           <TText variant="body" weight="extraBold">Envoyer de l'argent</TText>
 
+          {/* Pays de destination — sélecteur dédié au-dessus des montants */}
+          <TouchableOpacity testID="home-send-country" style={styles.countrySelector} onPress={() => setShowCountry(true)}>
+            <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+              {country ? <CountryFlag code={country.country_code} size={20} /> : null}
+              <TText weight="semiBold" color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary} style={{ marginLeft: country ? 8 : 0 }}>
+                {country ? country.country_name : "Pays de destination"}
+              </TText>
+            </View>
+            <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
+          </TouchableOpacity>
+
           {/* Deux boîtes côte à côte : envoi ↔ réception (maquette V3) */}
           <View style={{ flexDirection: "row", alignItems: "stretch", marginTop: spacing.sm }}>
             {/* Vous envoyez — devise du wallet */}
@@ -278,8 +289,8 @@ export default function Home() {
               onPress={() => setShowCountry(true)}
               activeOpacity={0.75}
             >
-              <TText variant="label" color={country ? colors.neutrals.textSecondary : colors.primary.base} numberOfLines={1}>
-                {country ? `Bénéficiaire · ${country.country_name}` : "Pays de destination ▾"}
+              <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                Bénéficiaire · {country?.currency || "—"}
               </TText>
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
                 <TText weight="extraBold" numberOfLines={1}
