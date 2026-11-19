@@ -15,6 +15,7 @@ import { VerificationBanners } from "../../src/components/VerificationBanners";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
 import { flagEmoji } from "../../src/utils/dialCodes";
+import { CountryFlag } from "../../src/components/CountryFlag";
 import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
@@ -239,50 +240,64 @@ export default function Home() {
         <View style={styles.sendCard}>
           <TText variant="body" weight="extraBold">Envoyer de l'argent</TText>
 
-          {/* Pays de destination */}
-          <TouchableOpacity testID="home-send-country" style={styles.countrySelector} onPress={() => setShowCountry(true)}>
-            <TText weight="semiBold" color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-              {country ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}` : "Pays de destination"}
-            </TText>
-            <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-          </TouchableOpacity>
-
-          {/* Montant envoyé → reçu */}
-          <View style={styles.amountBox}>
-            <TText variant="label" color={colors.neutrals.textSecondary}>Vous envoyez</TText>
-            <View style={styles.amountRow}>
-              <TextInput
-                testID="home-send-amount"
-                value={sendAmountStr}
-                onChangeText={setSendAmountStr}
-                keyboardType="decimal-pad"
-                placeholder="0,00"
-                placeholderTextColor={colors.neutrals.textTertiary}
-                style={[styles.amountInput, { color: insufficient ? colors.status.error : colors.neutrals.textPrimary }]}
-              />
-              <TText variant="body" weight="extraBold" color={colors.primary.base}>{walletCcy}</TText>
-            </View>
-          </View>
-
-          <View style={styles.swapIconRow}>
-            <View style={styles.swapIcon}>
-              <Ionicons name="arrow-down" size={14} color="white" />
-            </View>
-          </View>
-
-          <View style={styles.amountBox}>
-            <TText variant="label" color={colors.neutrals.textSecondary}>Le bénéficiaire reçoit</TText>
-            <View style={styles.amountRow}>
-              <TText weight="extraBold" style={styles.receiveValue} color={receiveAmt > 0 ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-                {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
+          {/* Deux boîtes côte à côte : envoi ↔ réception (maquette V3) */}
+          <View style={{ flexDirection: "row", alignItems: "stretch", marginTop: spacing.sm }}>
+            {/* Vous envoyez — devise du wallet */}
+            <View style={[styles.amountCard, { flex: 1 }]}>
+              <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                Vous envoyez · {walletCcy}
               </TText>
-              <TText variant="body" weight="extraBold" color={colors.primary.base}>{country?.currency || "—"}</TText>
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
+                <TextInput
+                  testID="home-send-amount"
+                  value={sendAmountStr}
+                  onChangeText={setSendAmountStr}
+                  keyboardType="decimal-pad"
+                  placeholder="0,00"
+                  placeholderTextColor={colors.neutrals.textTertiary}
+                  style={[styles.amountInput, { color: insufficient ? colors.status.error : colors.neutrals.textPrimary }]}
+                />
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <CountryFlag currency={walletCcy} size={20} />
+                  <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} />
+                </View>
+              </View>
             </View>
+
+            {/* Swap central */}
+            <View style={{ width: 40, alignItems: "center", justifyContent: "center" }}>
+              <View style={styles.swapIcon}>
+                <Ionicons name="swap-vertical" size={16} color="white" />
+              </View>
+            </View>
+
+            {/* Bénéficiaire — pays + devise destination */}
+            <TouchableOpacity
+              testID="home-send-country"
+              style={[styles.amountCard, { flex: 1 }]}
+              onPress={() => setShowCountry(true)}
+              activeOpacity={0.75}
+            >
+              <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                Bénéficiaire · {country?.currency || "—"}
+              </TText>
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
+                <TText weight="extraBold" numberOfLines={1}
+                  color={receiveAmt > 0 ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}
+                  style={{ flex: 1, fontSize: 20 }}>
+                  {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
+                </TText>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  {country ? <CountryFlag code={country.country_code} size={20} /> : null}
+                  <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} />
+                </View>
+              </View>
+            </TouchableOpacity>
           </View>
 
           {/* Taux de change */}
           <View style={styles.fxBox}>
-            <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
+            <Ionicons name="refresh" size={14} color={colors.primary.base} />
             <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
               {country
                 ? fxLoading
@@ -290,7 +305,7 @@ export default function Home() {
                   : fxRate
                     ? `1 ${walletCcy} = ${fmtRate(fxRate)} ${country.currency}${country.fx_fixed ? " • parité fixe" : ""}`
                     : "Taux indisponible"
-                : "Sélectionnez un pays"}
+                : "Sélectionnez un pays de destination"}
             </TText>
           </View>
 
@@ -308,11 +323,11 @@ export default function Home() {
 
           <Button
             testID="home-send-cta"
-            title="Envoyer"
+            title="Envoyer de l'argent"
             icon="paper-plane"
             onPress={goSend}
             disabled={!country || sendAmt <= 0}
-            style={{ marginTop: spacing.md }}
+            style={{ marginTop: spacing.md, borderRadius: radii.xl }}
           />
         </View>
 
@@ -380,7 +395,7 @@ export default function Home() {
                   style={styles.countryRow}
                   onPress={() => { setCountry(c); setShowCountry(false); setCountrySearch(""); }}
                 >
-                  <TText style={{ fontSize: 20 }}>{c.flag || flagEmoji(c.country_code)}</TText>
+                  <CountryFlag code={c.country_code} size={22} />
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <TText weight="semiBold">{c.country_name}</TText>
                     <TText variant="label" color={colors.neutrals.textSecondary}>{c.currency}</TText>
@@ -424,6 +439,11 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     borderColor: c.neutrals.border,
     padding: spacing.lg,
   },
+  amountCard: {
+    backgroundColor: c.neutrals.surface,
+    borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm + 2,
+  },
   countrySelector: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     borderWidth: 1.5, borderColor: c.neutrals.border, borderRadius: radii.lg,
@@ -437,7 +457,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   amountInput: { flex: 1, fontSize: 22, fontWeight: "800", paddingVertical: 2 },
   receiveValue: { flex: 1, fontSize: 22 },
   swapIconRow: { alignItems: "center", marginVertical: -8, zIndex: 2 },
-  swapIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.neutrals.surface },
+  swapIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.neutrals.surface },
   fxBox: { flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
   insufficientRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
 
