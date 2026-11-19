@@ -241,8 +241,7 @@ export default function Home() {
           {/* Pays de destination — sélecteur dédié au-dessus des montants */}
           <TouchableOpacity testID="home-send-country" style={styles.countrySelector} onPress={() => setShowCountry(true)}>
             <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-              {country ? <CountryFlag code={country.country_code} size={20} /> : null}
-              <TText weight="semiBold" color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary} style={{ marginLeft: country ? 8 : 0 }}>
+              <TText weight="semiBold" color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
                 {country ? country.country_name : "Pays de destination"}
               </TText>
             </View>
