@@ -281,7 +281,11 @@ async def _ensure_indexes():
         ("users", [("email", 1)], {"unique": True}),
         ("users", [("phone", 1)], {"unique": True}),
         # wallet + ledger
-        ("wallets", [("user_id", 1)], {"unique": True}),
+        # NB: PAS d'index unique sur wallets.user_id — le modèle
+        # multi-devises autorise plusieurs wallets par utilisateur.
+        # La contrainte réelle (user_id, currency) UNIQUE est gérée par
+        # services.wallets.ensure_wallet_indexes() au démarrage.
+        ("wallets", [("user_id", 1)], {}),
         ("wallet_tx", [("user_id", 1), ("created_at", -1)], {}),
         # transferts — listes client, file agent, enchères, codes retrait
         ("transfers", [("user_id", 1), ("created_at", -1)], {}),

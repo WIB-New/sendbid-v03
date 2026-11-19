@@ -70,8 +70,13 @@ async def ensure_wallet_indexes() -> None:
     Idempotent, appelé au démarrage."""
     try:
         existing = {idx["name"]: idx async for idx in db.wallets.list_indexes()}
-        if "user_id_1" in existing and "user_id_currency_1" not in existing:
-            await db.wallets.drop_index("user_id_1")
+        if "user_id_1" in existing:
+            # Cet index legacy bloque tout second wallet — on le retire
+            # même si la création du composé échoue ensuite.
+            try:
+                await db.wallets.drop_index("user_id_1")
+            except Exception:
+                pass
         await db.wallets.create_index(
             [("user_id", 1), ("currency", 1)], unique=True, name="user_id_currency_1"
         )
