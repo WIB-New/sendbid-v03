@@ -76,6 +76,18 @@ export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 3
           {field.error}
         </TText>
       ) : null}
+      {/* Prévisualisation E.164 : l'utilisateur voit le numéro FINAL complet
+          (indicatif + national) — s'il a choisi le mauvais pays, il le repère
+          immédiatement. Filet contre les numéros à même longueur qu'un autre
+          pays ; la vérification OTP reste la validation définitive. */}
+      {!hasError && field.valid && field.e164 ? (
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6, marginLeft: 4 }}>
+          <Ionicons name="checkmark-circle" size={14} color={colors.status.success} />
+          <TText variant="caption" color={colors.status.success} style={{ marginLeft: 5 }}>
+            Sera enregistré : {field.e164}
+          </TText>
+        </View>
+      ) : null}
     </View>
   );
 }
