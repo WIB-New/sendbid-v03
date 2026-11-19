@@ -106,7 +106,10 @@ export default function Home() {
       setUnread((nRes.data || []).filter((x: any) => !x.read).length);
       const list: Corridor[] = cRes.data?.corridors || [];
       setCorridors(list);
-      if (!country && list.length) setCountry(list[0]);
+      // Mise à jour fonctionnelle : ne présélectionne le 1er pays que si
+      // l'utilisateur n'en a pas déjà choisi un (évite le reset à chaque
+      // auto-refresh — la closure lisait `country` figé à null).
+      if (list.length) setCountry((prev) => prev ?? list[0]);
       api.get("/transfers/for-me").then((r) => setReceivedTransfers(r.data || [])).catch(() => {});
     } catch {}
     setRefreshing(false);
