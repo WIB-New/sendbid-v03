@@ -91,6 +91,9 @@ services:
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-}
       FOREX_API_BASE: ${FOREX_API_BASE:-}
       FOREX_API_KEY: ${FOREX_API_KEY:-}
+      # Microservice FX propriétaire (api-forexplatform.sendbid.app) — lu par services/fx.py
+      FXP_API_URL: ${FXP_API_URL:-https://api-forexplatform.sendbid.app}
+      FXP_API_KEY: ${FXP_API_KEY:-}
       CINETPAY_API_KEY: ${CINETPAY_API_KEY:-}
       CINETPAY_SITE_ID: ${CINETPAY_SITE_ID:-}
       CINETPAY_MODE: ${CINETPAY_MODE:-TEST}
