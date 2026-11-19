@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, InteractionManager } from "react-native";
+import { View, StyleSheet, TouchableOpacity, InteractionManager, Modal, ActivityIndicator, Platform } from "react-native";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -28,6 +29,16 @@ export default function TransferStep3() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmedTx, setConfirmedTx] = useState<any>(null);
+  // ── Paiement par carte intégré (solde insuffisant) ──────────────────
+  // Étapes visibles : débit carte → crédit wallet → finalisation transfert.
+  const [cardPay, setCardPay] = useState<null | {
+    sessionId: string;
+    stage: "card" | "credit" | "transfer" | "done";
+    creditedAmount?: number;
+    creditedCurrency?: string;
+  }>(null);
+  const cardPollRef = useRef<any>(null);
+  useEffect(() => () => { if (cardPollRef.current) clearTimeout(cardPollRef.current); }, []);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
 
@@ -133,6 +144,96 @@ export default function TransferStep3() {
     }
   };
 
+  // ── Solde insuffisant → recharge carte + poursuite du transfert ──────
+  // Flux : draft serveur → session Stripe (metadata transfer_payment) →
+  // le webhook crédite le wallet PUIS finalise le transfert. Le client ne
+  // fait que suivre la progression via /payments/checkout/status.
+  const ensureServerDraft = async (): Promise<string> => {
+    if (!draftIdRef.current) {
+      const draftRes = await api.post("/transfers/draft", {
+        destination_country: draft.destination_country,
+        destination_currency: draft.destination_currency,
+        send_currency: wallet?.currency || "EUR",
+        send_amount: draft.send_amount,
+        receive_amount: draft.receive_amount,
+        fx_rate: draft.fx_rate,
+        fee_percent: draft.fee_percent,
+        delivery_mode: draft.delivery_mode,
+        beneficiary: draft.beneficiary,
+        delivery_details: draft.delivery_details,
+        purpose: draft.purpose,
+        source_of_funds: draft.source_of_funds,
+      });
+      draftIdRef.current = draftRes.data.id;
+    }
+    return draftIdRef.current as string;
+  };
+
+  const pollCardSession = (sessionId: string, draftId: string, attempts = 0) => {
+    if (attempts > 60) { setCardPay(null); setErr("Vérification du paiement expirée — si votre carte a été débitée, le transfert sera finalisé automatiquement."); return; }
+    (async () => {
+      try {
+        const { data } = await api.get(`/payments/checkout/status/${sessionId}`);
+        if (data.payment_status === "paid" && !data.credited) {
+          setCardPay((s) => s && { ...s, stage: "credit" });
+        }
+        if (data.credited) {
+          setCardPay((s) => s && { ...s, stage: "transfer", creditedAmount: data.amount, creditedCurrency: data.currency });
+          // Le serveur finalise le transfert — on le retrouve par draft_id.
+          try {
+            const recent = await api.get("/transfers", { params: { limit: 10 } });
+            const rows = recent.data?.items || (Array.isArray(recent.data) ? recent.data : []);
+            const match = rows.find((x: any) => x.draft_id === draftId);
+            if (match) {
+              setCardPay((s) => s && { ...s, stage: "done" });
+              useDraft.getState().clear();
+              setTimeout(() => {
+                setCardPay(null);
+                InteractionManager.runAfterInteractions(() => {
+                  router.replace({ pathname: "/transfer/success", params: { transfer_id: match.id } });
+                  refreshMe();
+                });
+              }, 1200);
+              return;
+            }
+          } catch {}
+        }
+        if (data.status === "expired") { setCardPay(null); setErr("Session de paiement expirée — réessayez."); return; }
+      } catch {}
+      cardPollRef.current = setTimeout(() => pollCardSession(sessionId, draftId, attempts + 1), 2000);
+    })();
+  };
+
+  const payByCard = async () => {
+    if (loading) return;
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    setLoading(true);
+    setErr(null);
+    try {
+      const draftId = await ensureServerDraft();
+      const origin = Platform.OS === "web" && typeof window !== "undefined"
+        ? window.location.origin
+        : (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
+      const { data } = await api.post("/transfers/pay-with-card", { draft_id: draftId, origin_url: origin });
+      setCardPay({ sessionId: data.session_id, stage: "card" });
+      if (data.url) {
+        try { await WebBrowser.openBrowserAsync(data.url); } catch {}
+      }
+      pollCardSession(data.session_id, draftId);
+    } catch (e: any) {
+      setErr(apiError(e));
+      if ([404, 409].includes(e?.response?.status)) draftIdRef.current = null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const cancelCardPay = () => {
+    if (cardPollRef.current) clearTimeout(cardPollRef.current);
+    setCardPay(null);
+    setErr("Paiement par carte interrompu — si votre carte a été débitée, le transfert se finalisera automatiquement.");
+  };
+
   // Fallback inline : si la navigation vers /transfer/success n'a pas pu se
   // faire (routeur indisponible), l'utilisateur a quand même un écran succès.
   if (confirmedTx) {
@@ -230,9 +331,23 @@ export default function TransferStep3() {
         {wallet && wallet.balance < total ? (
           <View style={{ marginTop: 6 }}>
             <TText variant="caption" color={colors.status.error} style={{ marginBottom: 6 }}>
-              Solde insuffisant pour effectuer cette opération.
+              Solde insuffisant — il vous manque {(total - wallet.balance).toFixed(2)} {sendCcy}.
             </TText>
-            <Button testID="recap-recharge" title="Recharger mon portefeuille" icon="add-circle-outline" variant="outline" onPress={() => router.push("/wallet/recharge" as any)} />
+            <Button
+              testID="recap-pay-card"
+              title="Payer par carte et continuer"
+              icon="card-outline"
+              onPress={payByCard}
+              loading={loading}
+            />
+            <Button
+              testID="recap-recharge"
+              title="Recharger mon portefeuille"
+              icon="add-circle-outline"
+              variant="outline"
+              onPress={() => router.push("/wallet/recharge" as any)}
+              style={{ marginTop: 8 }}
+            />
           </View>
         ) : null}
       </View>
@@ -290,7 +405,62 @@ export default function TransferStep3() {
         onCancel={() => setPinModal(false)}
         allowBiometric
       />
+
+      {/* Progression du paiement carte : débit carte → crédit wallet →
+          finalisation automatique du transfert */}
+      <Modal visible={!!cardPay} transparent animationType="fade" onRequestClose={cancelCardPay}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.cardPaySheet}>
+            <TText variant="title" weight="extraBold" align="center">Paiement en cours</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.lg }}>
+              Votre transfert reprendra automatiquement une fois le portefeuille rechargé.
+            </TText>
+            <PayStep
+              done={!!cardPay && ["credit", "transfer", "done"].includes(cardPay.stage)}
+              active={cardPay?.stage === "card"}
+              label="Débit de votre carte bancaire"
+            />
+            <PayStep
+              done={!!cardPay && ["transfer", "done"].includes(cardPay.stage)}
+              active={cardPay?.stage === "credit"}
+              label={cardPay?.creditedAmount
+                ? `Portefeuille crédité : +${Number(cardPay.creditedAmount).toFixed(2)} ${cardPay.creditedCurrency || sendCcy}`
+                : "Crédit de votre portefeuille"}
+            />
+            <PayStep
+              done={cardPay?.stage === "done"}
+              active={cardPay?.stage === "transfer"}
+              label="Finalisation du transfert"
+            />
+            {cardPay?.stage !== "done" ? (
+              <TouchableOpacity onPress={cancelCardPay} style={{ marginTop: spacing.lg, alignSelf: "center" }}>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>Masquer — le paiement continue en arrière-plan</TText>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </Screen>
+  );
+}
+
+function PayStep({ done, active, label }: { done: boolean; active: boolean; label: string }) {
+  const colors = useThemedColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10 }}>
+      {done ? (
+        <Ionicons name="checkmark-circle" size={22} color={colors.status.success} />
+      ) : active ? (
+        <ActivityIndicator size="small" color={colors.primary.base} />
+      ) : (
+        <Ionicons name="ellipse-outline" size={20} color={colors.neutrals.border} />
+      )}
+      <TText variant="body" weight={done || active ? "semiBold" : "regular"}
+        color={done ? colors.status.success : active ? colors.neutrals.textPrimary : colors.neutrals.textSecondary}
+        style={{ marginLeft: 10, flex: 1 }}>
+        {label}
+      </TText>
+    </View>
   );
 }
 
@@ -323,5 +493,12 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     backgroundColor: c.neutrals.surface,
     borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl,
     padding: spacing.lg, paddingBottom: spacing.xl,
+  },
+  cardPaySheet: {
+    backgroundColor: c.neutrals.surface,
+    borderRadius: radii.xxl,
+    padding: spacing.xl,
+    marginHorizontal: spacing.lg,
+    borderWidth: 1, borderColor: c.neutrals.border,
   },
 });
