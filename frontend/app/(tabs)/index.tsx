@@ -104,7 +104,8 @@ export default function Home() {
         id: w.id || `${w.created_at}-${w.amount}`,
         kind: "wallet",
         title: txLabel(w),
-        subtitle: w.method || w.note || w.status || "Portefeuille",
+        subtitle: w.counterparty || w.note || w.method || "Portefeuille",
+        status: w.status || "COMPLETED",
         amount: Number(w.amount || 0),
         currency: w.currency || "EUR",
         ts: w.created_at || Date.now(),
@@ -370,7 +371,7 @@ export default function Home() {
                   <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
                     {op.amount >= 0 ? "+" : ""}{formatMoney(op.amount, op.currency, { withCurrency: false })} {op.currency}
                   </TText>
-                  <TText variant="label" color={colors.neutrals.textTertiary}>{new Date(op.ts).toLocaleDateString("fr-FR")}</TText>
+                  <TText variant="label" color={colors.neutrals.textTertiary}>{new Date(op.ts).toLocaleDateString("fr-FR")} {new Date(op.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</TText>
                 </View>
               </TouchableOpacity>
             ))

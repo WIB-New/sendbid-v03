@@ -8,6 +8,7 @@ import { TText } from "../src/components/TText";
 import { StatusChip } from "../src/components/StatusChip";
 import { api } from "../src/api";
 import { txLabel, modeLabel } from "../src/txLabels";
+import { formatMoney } from "../src/utils/money";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 
@@ -47,8 +48,12 @@ export default function Operations() {
     id: w.id || `${w.created_at}-${w.amount}`,
     kind: "wallet" as const,
     title: txLabel(w),
-    subtitle: w.description || w.note || w.method || w.status || "Portefeuille",
-    status: w.status,
+    // Bénéficiaire/expéditeur en priorité (P2P, retraits…) — le nom de la
+    // contrepartie compte plus pour l'utilisateur que la note technique.
+    subtitle: w.counterparty || w.description || w.note || w.method || "Portefeuille",
+    // Les écritures instantanées (p2p, recharge…) n'ont pas de status en base :
+    // l'entrée journal n'existe que si le mouvement est commité → COMPLETED.
+    status: w.status || "COMPLETED",
     amount: Number(w.amount || 0),
     currency: w.currency || "EUR",
     ts: w.created_at || Date.now(),
@@ -162,10 +167,10 @@ export default function Operations() {
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
-                {Number(op.amount || 0) >= 0 ? "+" : ""}{Number(op.amount || 0).toFixed(2)} {op.currency}
+                {Number(op.amount || 0) >= 0 ? "+" : ""}{formatMoney(op.amount, op.currency, { withCurrency: false })} {op.currency}
               </TText>
               <TText variant="label" color={colors.neutrals.textTertiary}>
-                {new Date(op.ts).toLocaleDateString("fr-FR")}
+                {new Date(op.ts).toLocaleDateString("fr-FR")} {new Date(op.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
               </TText>
             </View>
           </TouchableOpacity>

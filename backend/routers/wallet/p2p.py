@@ -94,11 +94,11 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
             {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -payload.amount,
              "currency": sender_ccy, "counterparty": recipient["full_name"], "note": payload.note,
              "fx_rate": rate, "counterpart_amount": credited_amount, "counterpart_currency": recip_ccy,
-             "created_at": iso(now_utc())},
+             "status": "COMPLETED", "created_at": iso(now_utc())},
             {"id": tx_id + "-r", "user_id": recipient["id"], "type": "p2p_in", "amount": credited_amount,
              "currency": recip_ccy, "counterparty": user["full_name"], "note": payload.note,
              "fx_rate": rate, "counterpart_amount": payload.amount, "counterpart_currency": sender_ccy,
-             "created_at": iso(now_utc())},
+             "status": "COMPLETED", "created_at": iso(now_utc())},
         ]),
         f"p2p journal sender={user['id']} recipient={recipient['id']} tx={tx_id}",
     )

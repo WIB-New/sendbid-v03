@@ -14,6 +14,7 @@ import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { useAuth } from "../../src/store";
 import { txLabel } from "../../src/txLabels";
+import { StatusChip } from "../../src/components/StatusChip";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { formatMoney } from "../../src/utils/money";
@@ -325,8 +326,9 @@ export default function WalletTab() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold">{formatLabel(tx)}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary}>
-                  {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {tx.counterparty ? `${tx.counterparty} • ` : ""}{date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                 </TText>
+                <View style={{ marginTop: 4, alignSelf: "flex-start" }}><StatusChip status={tx.status || "COMPLETED"} /></View>
               </View>
               <TText variant="body" weight="extraBold" color={tint(tx.type)}>
                 {amt > 0 ? "+" : ""}{formatMoney(amt, tx.currency || wallet?.currency || "EUR", { withCurrency: false })} {tx.currency || wallet?.currency || "EUR"}

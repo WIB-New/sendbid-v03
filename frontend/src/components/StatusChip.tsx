@@ -35,8 +35,11 @@ const MAP: Record<string, { key: string; bg: string; fg: string; icon: keyof typ
 };
 
 export function StatusChip({ status, testID }: { status: string; testID?: string }) {
-  const s = MAP[status];
-  const label = s ? t(s.key) : (status || t("status.unknown"));
+  // Certains statuts arrivent en minuscules depuis le journal wallet —
+  // on normalise pour toujours tomber sur un libellé traduit.
+  const key = String(status || "").toUpperCase();
+  const s = MAP[key];
+  const label = s ? t(s.key) : (key || t("status.unknown"));
   const bg = s?.bg || colors.neutrals.border;
   const fg = s?.fg || colors.neutrals.textSecondary;
   const icon = s?.icon || ("ellipse-outline" as const);
