@@ -678,3 +678,168 @@ async def cashin_cancel(intent_id: str, user: dict = Depends(get_current_user)):
         await create_notification(notify_to, "Dépôt annulé",
             "L'agent a annulé l'opération de dépôt.", "wallet")
     return {"ok": True, "status": "CANCELLED"}
+
+
+# ────────────────────────────────────────────────────────────────────
+# Canal direct — code de confirmation envoyé au téléphone du client.
+# Scénario alternatif de la spec : téléphone basique ou app indisponible,
+# le client lit le code à l'agent qui le saisit ici. Le code tient lieu
+# de signature client (mêmes contrôles AML que la validation PIN in-app).
+# ────────────────────────────────────────────────────────────────────
+OTP_RESEND_COOLDOWN_S = 60
+
+
+@router.post("/cashin/{intent_id}/send-otp",
+             dependencies=[Depends(rate_limit("agent:cashin_otp", 10, 300))])
+async def cashin_send_otp(intent_id: str, user: dict = Depends(get_current_user)):
+    """Envoie un code de confirmation au numéro du client ciblé.
+
+    1) PhoneVerify (Telegram/WhatsApp/Signal/SMS) — le service génère,
+       envoie et vérifie le code lui-même.
+    2) Repli : code local envoyé par SMS (Twilio) — hash stocké, 5 essais."""
+    from datetime import datetime, timedelta
+    agent = await _get_agent(user)
+    it = await db.cashin_intents.find_one(
+        {"id": intent_id, "agent_id": agent["id"], "channel": "direct"}, {"_id": 0})
+    if not it:
+        raise HTTPException(status_code=404, detail="Opération introuvable")
+    if it.get("status") != "PENDING":
+        raise HTTPException(status_code=409, detail="Opération déjà validée ou clôturée.")
+    if it.get("expires_at") and it["expires_at"] < iso(now_utc()):
+        raise HTTPException(status_code=410, detail="Opération expirée")
+    sent_at = it.get("otp_sent_at")
+    if sent_at:
+        try:
+            last = datetime.fromisoformat(str(sent_at).replace("Z", "+00:00"))
+            if (now_utc() - last).total_seconds() < OTP_RESEND_COOLDOWN_S:
+                raise HTTPException(status_code=429,
+                    detail="Code déjà envoyé — patientez une minute avant de renvoyer.")
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+    client = await db.users.find_one({"id": it.get("intended_client_id")},
+        {"_id": 0, "id": 1, "full_name": 1, "phone": 1})
+    if not client or not client.get("phone"):
+        raise HTTPException(status_code=400,
+            detail="Aucun numéro de téléphone sur le compte client — utilisez le QR ou la validation dans l'app.")
+    phone = client["phone"]
+    masked = (phone[:4] + "••••" + phone[-2:]) if len(phone) > 6 else "••••"
+
+    # 1) PhoneVerify — envoi + vérification délégués au micro-service.
+    from services.phoneverify import pv_send_otp, PVError, CHANNEL_LABELS
+    try:
+        res = await pv_send_otp(phone)
+        channel = res.get("channel_used") or "sms"
+        await db.cashin_intents.update_one({"id": intent_id}, {"$set": {
+            "otp_pv_request_id": res.get("request_id"),
+            "otp_channel_used": channel, "otp_sent_at": iso(now_utc()),
+            "otp_hash": None, "otp_attempts": 0,
+        }})
+        return {"ok": True, "channel": channel,
+                "channel_label": CHANNEL_LABELS.get(channel, channel), "phone_masked": masked}
+    except PVError as e:
+        if e.status in ("rate_limited", "resend_cooldown"):
+            raise HTTPException(status_code=429,
+                detail=e.detail or "Renvoi trop rapproché — patientez.")
+        if e.status == "invalid_phone":
+            raise HTTPException(status_code=400,
+                detail="Numéro du client invalide — vérifiez son compte.")
+        if e.status == "quota_exceeded":
+            raise HTTPException(status_code=503,
+                detail="Quota de vérification épuisé — réessayez plus tard.")
+        # disabled / unavailable / send_failed → repli SMS ci-dessous.
+
+    # 2) Repli : code local envoyé par SMS — hash stocké, jamais en clair.
+    import hashlib
+    import secrets
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    body = (f"SENDBID — Code de confirmation de dépôt : {code}\n"
+            f"{float(it['amount']):.0f} {it['currency']} chez l'agent "
+            f"{agent.get('full_name') or 'PAYBID'}.\n"
+            "Ne communiquez ce code que si vous avez remis les espèces.")
+    from services.twilio_service import send_sms
+    if not await send_sms(phone, body):
+        raise HTTPException(status_code=503,
+            detail="Service de codes indisponible — utilisez le QR ou la validation dans l'app.")
+    await db.cashin_intents.update_one({"id": intent_id}, {"$set": {
+        "otp_pv_request_id": None,
+        "otp_hash": hashlib.sha256(f"{intent_id}:{code}".encode()).hexdigest(),
+        "otp_attempts": 0,
+        "otp_expires_at": iso(now_utc() + timedelta(minutes=10)),
+        "otp_channel_used": "sms", "otp_sent_at": iso(now_utc()),
+    }})
+    return {"ok": True, "channel": "sms", "channel_label": "SMS", "phone_masked": masked}
+
+
+@router.post("/cashin/{intent_id}/verify-otp")
+async def cashin_verify_otp(intent_id: str, payload: Dict[str, Any] = Body(default={}),
+                            user: dict = Depends(get_current_user)):
+    """L'agent saisit le code lu par le client → signature client enregistrée
+    (VALIDATED). L'agent finalise ensuite par son PIN — double signature
+    conservée, le code remplace uniquement le PIN du client."""
+    agent = await _get_agent(user)
+    code = str((payload or {}).get("code") or "").strip()
+    if not (4 <= len(code) <= 8):
+        raise HTTPException(status_code=400, detail="Code invalide")
+    it = await db.cashin_intents.find_one(
+        {"id": intent_id, "agent_id": agent["id"], "channel": "direct"}, {"_id": 0})
+    if not it:
+        raise HTTPException(status_code=404, detail="Opération introuvable")
+    if it.get("status") != "PENDING":
+        raise HTTPException(status_code=409, detail="Opération déjà validée ou clôturée.")
+    if it.get("expires_at") and it["expires_at"] < iso(now_utc()):
+        raise HTTPException(status_code=410, detail="Opération expirée")
+
+    if it.get("otp_pv_request_id"):
+        from services.phoneverify import pv_verify_otp, PVError
+        try:
+            d = await pv_verify_otp(it["otp_pv_request_id"], code)
+        except PVError:
+            raise HTTPException(status_code=503,
+                detail="Service de vérification injoignable — réessayez.")
+        st = d.get("status")
+        if st == "invalid_code":
+            rem = d.get("attempts_remaining")
+            raise HTTPException(status_code=400,
+                detail="Code incorrect" + (f" — {rem} essai(s) restant(s)." if rem is not None else "."))
+        if st == "expired":
+            raise HTTPException(status_code=410, detail="Code expiré — renvoyez-en un nouveau.")
+        if st == "locked":
+            raise HTTPException(status_code=429, detail="Trop de tentatives — renvoyez un nouveau code.")
+        if st != "verified":
+            raise HTTPException(status_code=502, detail=f"Réponse de vérification inattendue : {st}")
+    elif it.get("otp_hash"):
+        if it.get("otp_expires_at") and it["otp_expires_at"] < iso(now_utc()):
+            raise HTTPException(status_code=410, detail="Code expiré — renvoyez-en un nouveau.")
+        if int(it.get("otp_attempts") or 0) >= 5:
+            raise HTTPException(status_code=429, detail="Trop de tentatives — renvoyez un nouveau code.")
+        import hashlib
+        import hmac
+        candidate = hashlib.sha256(f"{intent_id}:{code}".encode()).hexdigest()
+        if not hmac.compare_digest(candidate, it["otp_hash"]):
+            await db.cashin_intents.update_one({"id": intent_id}, {"$inc": {"otp_attempts": 1}})
+            raise HTTPException(status_code=400, detail="Code incorrect.")
+    else:
+        raise HTTPException(status_code=400,
+            detail="Aucun code envoyé pour cette opération — envoyez-en un d'abord.")
+
+    # Signature client enregistrée — mêmes contrôles AML que le PIN in-app.
+    client = await db.users.find_one({"id": it.get("intended_client_id")}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable")
+    from services.cashin_aml import cashin_aml_alert, cashin_aml_precheck
+    amount_eur, day_eur = await cashin_aml_precheck(client, it)
+    claimed = await db.cashin_intents.find_one_and_update(
+        {"id": intent_id, "status": "PENDING"},
+        {"$set": {"status": "VALIDATED", "client_id": client["id"],
+                  "client_name": client.get("full_name"),
+                  "client_profile_id": client.get("profile_id"),
+                  "validated_at": iso(now_utc()), "validated_via": "otp"}},
+    )
+    if not claimed:
+        raise HTTPException(status_code=409, detail="Opération déjà validée ou clôturée.")
+    await cashin_aml_alert(client, claimed, amount_eur, day_eur)
+    return {"ok": True, "status": "VALIDATED",
+            "client_name": client.get("full_name"),
+            "client_profile_id": client.get("profile_id")}

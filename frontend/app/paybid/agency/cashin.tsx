@@ -41,6 +41,12 @@ export default function PaybidAgencyCashin() {
   const [clientProfileId, setClientProfileId] = useState<string | null>(null);
   const [validatedHint, setValidatedHint] = useState<string | null>(null);
   const [source, setSource] = useState("Espèces");
+  // Canal direct — code de confirmation envoyé au téléphone du client
+  // (téléphone basique / app indisponible) : l'agent saisit le code lu par
+  // le client, qui tient lieu de validation.
+  const [otpInfo, setOtpInfo] = useState<{ channel: string; phone: string } | null>(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
@@ -131,6 +137,34 @@ export default function PaybidAgencyCashin() {
     } finally { setBusy(false); }
   };
 
+  // Envoie le code de confirmation au téléphone du client (PhoneVerify
+  // d'abord — Telegram/WhatsApp/Signal/SMS — puis repli SMS).
+  const sendOtp = async () => {
+    if (!intent || otpBusy) return;
+    setOtpBusy(true); setErr(null);
+    try {
+      const r = await api.post(`/agent/cashin/${intent.id}/send-otp`);
+      setOtpInfo({ channel: r.data.channel_label || r.data.channel, phone: r.data.phone_masked });
+      showToast(`Code envoyé par ${r.data.channel_label || "SMS"} au ${r.data.phone_masked}`, "success");
+    } catch (e: any) {
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
+    } finally { setOtpBusy(false); }
+  };
+
+  // Le client lit le code à l'agent — il tient lieu de validation PIN.
+  const verifyOtp = async () => {
+    if (!intent || otpBusy || !otpCode.trim()) return;
+    setOtpBusy(true); setErr(null);
+    try {
+      const r = await api.post(`/agent/cashin/${intent.id}/verify-otp`, { code: otpCode.trim() });
+      setValidatedBy(r.data.client_name || "Client");
+      setClientProfileId(r.data.client_profile_id || clientProfileId);
+      paymentFeedback();
+    } catch (e: any) {
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
+    } finally { setOtpBusy(false); }
+  };
+
   const cancel = async () => {
     if (!intent) { reset(); return; }
     try { await api.post(`/agent/cashin/${intent.id}/cancel`, {}); } catch { /* déjà clôturé */ }
@@ -138,7 +172,7 @@ export default function PaybidAgencyCashin() {
     reset();
   };
 
-  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setValidatedHint(null); setAmount(""); setClientId(""); };
+  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setValidatedHint(null); setAmount(""); setClientId(""); setOtpInfo(null); setOtpCode(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -224,6 +258,24 @@ export default function PaybidAgencyCashin() {
                   <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
                     En attente de la validation client… (valide 15 min)
                   </TText>
+                </View>
+                {/* Secours : client sans app — code par SMS/WhatsApp/etc. */}
+                <View style={{ width: "100%", marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: paybidColors.neutrals.border }}>
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center">
+                    Client sans application ? Envoyez-lui un code de confirmation.
+                  </TText>
+                  {!otpInfo ? (
+                    <Button title="Envoyer un code au client" icon="chatbubble-ellipses-outline" loading={otpBusy} onPress={sendOtp} style={{ marginTop: 8 }} />
+                  ) : (
+                    <>
+                      <TText variant="caption" color={paybidColors.status.success} align="center" style={{ marginTop: 8 }}>
+                        Code envoyé par {otpInfo.channel} au {otpInfo.phone} — saisissez le code lu par le client.
+                      </TText>
+                      <Input label="Code de confirmation" value={otpCode} onChangeText={setOtpCode} icon="keypad" keyboardType="number-pad" placeholder="000000" />
+                      <Button title="Valider le code" icon="checkmark-circle" loading={otpBusy} disabled={!otpCode.trim()} onPress={verifyOtp} style={{ marginTop: 8, backgroundColor: paybidColors.status.success }} />
+                      <Button title="Renvoyer le code" variant="ghost" loading={otpBusy} onPress={sendOtp} style={{ marginTop: 4 }} />
+                    </>
+                  )}
                 </View>
               </>
             )}

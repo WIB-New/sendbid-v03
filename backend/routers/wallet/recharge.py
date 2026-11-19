@@ -148,24 +148,13 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
             raise HTTPException(status_code=410, detail="QR expiré")
         intent_id = decoded["intent_id"]
     # Contrôle AML avant PIN : plafond journalier de dépôts espèces par palier
-    # KYC (paliers pays L4) + cumul des dépôts déjà validés aujourd'hui.
-    from services import countries as _countries, fx as _fx
+    # KYC + cumul des dépôts déjà validés aujourd'hui (helper partagé — le
+    # canal OTP agent applique les mêmes règles).
+    from services.cashin_aml import cashin_aml_precheck
     it0 = await db.cashin_intents.find_one({"id": intent_id}, {"_id": 0})
     if not it0:
         raise HTTPException(status_code=404, detail="Opération introuvable")
-    amount_eur = await _fx.convert(float(it0["amount"]), it0["currency"], "EUR")
-    cap = _countries.kyc_cap_eur(user.get("country"), int(user.get("kyc_tier") or 0))
-    day_eur = amount_eur
-    since = iso(now_utc())[:10]
-    async for r in db.cashin_intents.aggregate([
-        {"$match": {"client_id": user["id"], "status": {"$in": ["VALIDATED", "COMPLETED"]},
-                    "validated_at": {"$gte": since}}},
-        {"$group": {"_id": "$currency", "t": {"$sum": "$amount"}}},
-    ]):
-        day_eur += await _fx.convert(float(r["t"] or 0), r["_id"] or it0["currency"], "EUR")
-    if cap is not None and day_eur > cap:
-        raise HTTPException(status_code=403,
-            detail=f"Plafond de dépôts espèces atteint pour votre niveau de vérification ({cap:,.0f} EUR/jour) — complétez votre KYC ou revenez demain.".replace(",", " "))
+    amount_eur, day_eur = await cashin_aml_precheck(user, it0)
 
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     # PIN validé → VALIDATED : l'agent est notifié et FINALISE (crédit effectif)
@@ -181,21 +170,7 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
     if agent_user and agent_user.get("user_id"):
         await create_notification(agent_user["user_id"], "Encaissement à finaliser",
             f"{user.get('full_name') or 'Un client'} a validé {it['amount']} {it['currency']} — confirmez pour créditer.", "agent")
-    # Alerte AML : dépôt espèces unitaire ≥ 1 000 EUR eq. ou cumul journalier ≥ 3 000 EUR eq.
-    if amount_eur >= 1000 or day_eur >= 3000:
-        await db.compliance_alerts.insert_one({
-            "id": gen_id(), "type": "cash_deposit", "status": "open",
-            "client_id": user["id"], "client_name": user.get("full_name"),
-            "client_profile_id": user.get("profile_id"),
-            "amount": it["amount"], "currency": it["currency"],
-            "amount_eur": round(amount_eur, 2), "day_total_eur": round(day_eur, 2),
-            "agent_id": it["agent_id"], "intent_id": it["id"],
-            "reason": ("Dépôt espèces unitaire ≥ 1 000 EUR" if amount_eur >= 1000
-                       else "Cumul dépôts espèces ≥ 3 000 EUR/jour"),
-            "created_at": iso(now_utc()),
-        })
-        async for comp in db.users.find({"role": "compliance"}, {"_id": 0, "id": 1}):
-            await create_notification(comp["id"], "Alerte AML — dépôt espèces",
-                f"{user.get('full_name') or user['id']} : {it['amount']} {it['currency']} "
-                f"({amount_eur:.0f} EUR, cumul jour {day_eur:.0f} EUR)", "compliance")
+    # Alerte AML : dépôt unitaire ≥ 1 000 EUR eq. ou cumul ≥ 3 000 EUR/jour.
+    from services.cashin_aml import cashin_aml_alert
+    await cashin_aml_alert(user, it, amount_eur, day_eur)
     return {"ok": True, "status": "VALIDATED", "amount": it["amount"], "currency": it["currency"]}
