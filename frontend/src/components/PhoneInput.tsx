@@ -67,7 +67,7 @@ export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 3
           keyboardType="phone-pad"
           placeholder={placeholder}
           placeholderTextColor={colors.neutrals.textTertiary}
-          style={[styles.numInput, { color: colors.neutrals.textPrimary }]}
+          style={[styles.numInput, { color: colors.neutrals.textPrimary, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}
           autoComplete="tel"
         />
       </View>

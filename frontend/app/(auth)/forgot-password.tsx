@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { t, useLocale } from "../../src/i18n";
 import { View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -72,6 +73,33 @@ export default function ForgotPassword() {
       ) : (
         <Button testID="forgot-submit" title="Envoyer le lien" onPress={submit} loading={loading} disabled={!email} />
       )}
+
+      {/* Comment ça marche — étapes numérotées (maquette) */}
+      <View style={{ marginTop: spacing.xl, backgroundColor: colors.neutrals.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md }}>
+        <TText variant="label" weight="extraBold" style={{ marginBottom: spacing.sm }}>Comment ça marche</TText>
+        {[
+          "Saisissez l'email de votre compte.",
+          "Ouvrez le lien reçu, valide 10 minutes.",
+          "Choisissez un nouveau mot de passe.",
+        ].map((s, i) => (
+          <View key={i} style={{ flexDirection: "row", alignItems: "center", marginVertical: 5 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.overlays.successSoft, alignItems: "center", justifyContent: "center", marginRight: 10 }}>
+              <TText variant="caption" weight="extraBold" color={colors.status.success}>{i + 1}</TText>
+            </View>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1 }}>{s}</TText>
+          </View>
+        ))}
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.neutrals.border }}>
+          <Ionicons name="information-circle-outline" size={15} color={colors.neutrals.textTertiary} />
+          <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginLeft: 6, flex: 1 }}>
+            Rien reçu ? Vérifiez vos courriers indésirables.
+          </TText>
+        </View>
+      </View>
+
+      <View style={{ marginTop: spacing.xl, alignItems: "center" }}>
+        <Button title="Retour à la connexion" icon="chevron-back" variant="outline" onPress={() => router.replace("/(auth)/login")} />
+      </View>
     </Screen>
   );
 }
