@@ -45,10 +45,11 @@ const OP_BRANDS: Record<string, { color: string; icon: string }> = {
 };
 type Pkg = { id: string; amount: number; label: string };
 
-// Refonte D1-09 : la recharge espèces est retirée de SendBid — « Créditer un
-// compte client » vit dans PayBid. Le client ne fait que scanner le QR généré
-// par l'agent (flux réciproque) via /wallet/cashin-agent.
+// Canaux de recharge : l'espèces via agent/agence est le canal PRINCIPAL
+// (modèle SENDBID — encaissement réciproque QR avec PAYBID), complété par
+// les canaux digitaux quand ils sont configurés.
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
+  { key: "cash", label: "Agent", icon: "storefront-outline", desc: "Déposez des espèces chez un agent ou une agence — présentez votre QR ou scannez le sien.", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
   { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
@@ -111,7 +112,7 @@ export default function Recharge() {
       .then((r) => setFxRate(Number(r.data?.rate) || null))
       .catch(() => setFxRate(null));
   }, [walletCcy]);
-  const [method, setMethod] = useState<Method>("card");
+  const [method, setMethod] = useState<Method>("cash");
   const [amount, setAmount] = useState("100");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -548,7 +549,22 @@ export default function Recharge() {
                 </>
               ) : method === "cash" ? (
                 <>
-                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                  {/* Flux réciproque (spec métier) : l'AGENT génère le QR après
+                      encaissement des espèces, le client scanne + valide par PIN,
+                      l'agent finalise → crédit instantané. */}
+                  <View style={[styles.info, { marginBottom: 12 }]}>
+                    <Ionicons name="people-outline" size={18} color={colors.primary.base} />
+                    <TText variant="caption" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
+                      Chez un agent ou une agence : remettez les espèces, l'agent génère un QR — scannez-le et validez par PIN.
+                    </TText>
+                  </View>
+                  <Button
+                    testID="recharge-cash-scan"
+                    title="Scanner le QR de l'agent"
+                    icon="scan"
+                    onPress={() => router.push("/wallet/cashin-agent" as any)}
+                  />
+                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" style={{ marginTop: 12 }} />
                   {cashQrToken ? (
                     <View style={styles.qrBox}>
                       <QRCode value={cashQrToken} size={200} color={colors.primary.base} backgroundColor="white" />
@@ -566,23 +582,14 @@ export default function Recharge() {
                       <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); }} style={{ marginTop: 12 }} />
                     </View>
                   ) : (
-                    <>
-                      <Button
-                        testID="recharge-cash-qr"
-                        title="Générer le QR de dépôt"
-                        icon="qr-code"
-                        onPress={startCashQr}
-                        disabled={parseFloat(amount) <= 0}
-                      />
-                      <Button
-                        testID="recharge-cash-scan"
-                        title="Scanner le QR de l'agent"
-                        icon="scan"
-                        variant="outline"
-                        onPress={() => router.push("/wallet/cashin-agent" as any)}
-                        style={{ marginTop: 10 }}
-                      />
-                    </>
+                    <Button
+                      testID="recharge-cash-qr"
+                      title="Ou présentez votre QR à l'agent"
+                      icon="qr-code"
+                      variant="outline"
+                      onPress={startCashQr}
+                      disabled={parseFloat(amount) <= 0}
+                    />
                   )}
                 </>
               ) : null}
