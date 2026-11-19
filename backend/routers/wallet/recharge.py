@@ -126,7 +126,8 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
     it = await db.cashin_intents.find_one_and_update(
         {"id": decoded["intent_id"], "status": "PENDING"},
         {"$set": {"status": "VALIDATED", "client_id": user["id"],
-                  "client_name": user.get("full_name"), "validated_at": iso(now_utc())}},
+                  "client_name": user.get("full_name"), "client_profile_id": user.get("profile_id"),
+                  "validated_at": iso(now_utc())}},
     )
     if not it:
         raise HTTPException(status_code=409, detail="Ce QR a déjà été utilisé ou annulé.")

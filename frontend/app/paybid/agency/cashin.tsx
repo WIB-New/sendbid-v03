@@ -33,11 +33,14 @@ export default function PaybidAgencyCashin() {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [pinModal, setPinModal] = useState(false);
+  const [finPinModal, setFinPinModal] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Flux QR : intent généré + polling de validation client
   const [intent, setIntent] = useState<{ id: string; qr_token: string; amount: number; currency: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [validatedBy, setValidatedBy] = useState<string | null>(null);
+  const [clientProfileId, setClientProfileId] = useState<string | null>(null);
+  const [source, setSource] = useState("Espèces");
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
@@ -52,6 +55,7 @@ export default function PaybidAgencyCashin() {
         if (r.data?.status === "VALIDATED") {
           stopPoll();
           setValidatedBy(r.data?.client_name || "Client");
+          setClientProfileId(r.data?.client_profile_id || null);
           paymentFeedback();
         } else if (r.data?.status === "COMPLETED") {
           stopPoll();
@@ -72,7 +76,7 @@ export default function PaybidAgencyCashin() {
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true); setErr(null);
     try {
-      const r = await api.post("/agent/cashin/init", { amount: n });
+      const r = await api.post("/agent/cashin/init", { amount: n, payment_source: source.trim() || "Espèces" });
       setIntent({ id: r.data.intent_id, qr_token: r.data.qr_token, amount: r.data.amount, currency: r.data.currency });
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
@@ -105,11 +109,13 @@ export default function PaybidAgencyCashin() {
     setErr(null); setPinModal(true);
   };
 
-  const finalize = async () => {
+  const finalize = async (pin: string, transactionToken?: string) => {
     if (!intent || busy) return;
     setBusy(true); setErr(null);
     try {
-      await api.post(`/agent/cashin/${intent.id}/finalize`, {});
+      await api.post(`/agent/cashin/${intent.id}/finalize`, {
+        pin: pin || undefined, transaction_token: transactionToken,
+      });
       setDone(validatedBy || "Client");
       setValidatedBy(null);
       paymentFeedback();
@@ -126,7 +132,7 @@ export default function PaybidAgencyCashin() {
     reset();
   };
 
-  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setAmount(""); };
+  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setAmount(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -161,13 +167,25 @@ export default function PaybidAgencyCashin() {
             colors={paybidColors}
           />
         ) : intent && validatedBy ? (
-          <View style={[styles.formCard, { alignItems: "center" }]}>
-            <Ionicons name="person-circle" size={52} color={paybidColors.primary.base} />
-            <TText variant="subtitle" weight="extraBold" style={{ marginTop: 10 }}>{validatedBy} a validé</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
-              {formatMoney(intent.amount)} {intent.currency} — vérifiez les espèces reçues puis finalisez.
-            </TText>
-            <Button title="Finaliser la transaction" icon="checkmark-circle" loading={busy} onPress={finalize} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
+          <View style={styles.formCard}>
+            <View style={{ alignItems: "center", marginBottom: 12 }}>
+              <Ionicons name="person-circle" size={44} color={paybidColors.primary.base} />
+              <TText variant="subtitle" weight="extraBold" style={{ marginTop: 6 }}>Récapitulatif</TText>
+            </View>
+            {/* Récap complet (spec) : montant, client + compte, moyen de
+                paiement, guichet — puis PIN agent pour finaliser. */}
+            {[
+              { l: "Montant à créditer", v: `${formatMoney(intent.amount)} ${intent.currency}` },
+              { l: "Client", v: validatedBy },
+              { l: "Compte client", v: clientProfileId || "—" },
+              { l: "Moyen de paiement", v: source || "Espèces" },
+            ].map((r) => (
+              <View key={r.l} style={styles.recapRow}>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{r.l}</TText>
+                <TText variant="body" weight="bold" color={paybidColors.neutrals.textPrimary}>{r.v}</TText>
+              </View>
+            ))}
+            <Button title="Finaliser la transaction" icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
             <Button title="Annuler l'opération" variant="ghost" onPress={cancel} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
@@ -210,6 +228,9 @@ export default function PaybidAgencyCashin() {
               <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
             </View>
             {mode === "qr" ? (
+              <Input label="Source de paiement" value={source} onChangeText={setSource} icon="receipt-outline" placeholder="Espèces" />
+            ) : null}
+            {mode === "qr" ? (
               <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
             ) : (
               <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={openPin} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
@@ -227,6 +248,17 @@ export default function PaybidAgencyCashin() {
         onCancel={() => setPinModal(false)}
         allowBiometric
       />
+      {/* PIN agent — signature de la finalisation (double validation spec) */}
+      <PinGate
+        visible={finPinModal}
+        title="Finaliser l'encaissement"
+        subtitle={`${formatMoney(intent?.amount || 0)} ${intent?.currency || ""} → ${validatedBy || "client"}`}
+        onSuccess={() => {}}
+        returnPinToCaller={(pin, token) => { setFinPinModal(false); finalize(pin, token); }}
+        submitError={err}
+        onCancel={() => setFinPinModal(false)}
+        allowBiometric
+      />
     </SafeAreaView>
   );
 }
@@ -241,4 +273,5 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   modeBtnOn: { backgroundColor: c.primary.base },
   qrBox: { backgroundColor: "white", padding: 16, borderRadius: radii.lg, marginTop: 14, alignSelf: "center" },
   waitRow: { flexDirection: "row", alignItems: "center", marginTop: 14 },
+  recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
 });

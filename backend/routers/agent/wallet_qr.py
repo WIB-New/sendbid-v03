@@ -15,7 +15,7 @@ import math
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from fastapi import Depends, HTTPException
+from fastapi import Body, Depends, HTTPException
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
@@ -435,6 +435,7 @@ async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_
         raise HTTPException(status_code=400, detail="Montant invalide")
     if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
+    payment_source = str(payload.get("payment_source") or "Espèces").strip()[:60]
     currency = agent.get("float_currency") or agent.get("currency") or "XOF"
     from routers.agency_wallet import agency_root_id, central_reserve, central_release
     root_id = agency_root_id(agent)
@@ -461,6 +462,7 @@ async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_
     await db.cashin_intents.insert_one({
         "id": intent_id, "agent_id": agent["id"], "amount": amount,
         "currency": currency, "status": "PENDING", "client_id": None,
+        "payment_source": payment_source,
         "reserved": True,
         "created_at": iso(now_utc()), "expires_at": exp,
     })
@@ -492,14 +494,22 @@ async def cashin_status(intent_id: str, user: dict = Depends(get_current_user)):
                 "L'opération de dépôt a expiré avant finalisation par l'agent.", "wallet")
         it["status"] = "EXPIRED"
     return {"status": it.get("status"), "amount": it.get("amount"),
-            "currency": it.get("currency"), "client_name": it.get("client_name")}
+            "currency": it.get("currency"), "client_name": it.get("client_name"),
+            "client_profile_id": it.get("client_profile_id"),
+            "payment_source": it.get("payment_source")}
 
 
 @router.post("/cashin/{intent_id}/finalize")
-async def cashin_finalize(intent_id: str, user: dict = Depends(get_current_user)):
+async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default={}), user: dict = Depends(get_current_user)):
     """Étape 7 métier : l'agent finalise après validation PIN du client —
-    crédit wallet client + espèces en caisse agent + notifications."""
+    crédit wallet client + espèces en caisse agent + notifications.
+
+    Spec : la finalisation exige le PIN (ou biométrie) de l'AGENT —
+    double signature agent+client, aucune session compromise ne peut
+    créditer seule."""
     agent = await _get_agent(user)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], (payload or {}).get("pin"), (payload or {}).get("transaction_token"))
     cur = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
     if cur and cur.get("expires_at") and cur["expires_at"] < iso(now_utc()):
         await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
