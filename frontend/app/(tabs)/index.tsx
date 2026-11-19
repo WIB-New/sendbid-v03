@@ -35,12 +35,13 @@ type Corridor = {
   agents_count: number;
 };
 
-/** Police adaptative des boîtes de montant (~150px de large) : réduit la
- * taille quand le nombre de caractères grandit — les gros montants CEMAC
- * (9+ chiffres) ne doivent jamais être tronqués. */
+/** Police adaptative des boîtes de montant : réduit la taille quand le
+ * nombre de caractères grandit — les gros montants CEMAC (9+ chiffres)
+ * ne doivent jamais être tronqués. (Paliers relevés depuis le passage
+ * des boîtes en pleine largeur.) */
 const amountFontSize = (v: string): number => {
   const n = v.length;
-  return n > 11 ? 14 : n > 8 ? 16 : n > 6 ? 18 : 20;
+  return n > 13 ? 18 : n > 10 ? 20 : n > 7 ? 22 : 24;
 };
 
 const MIN_SEND_AMOUNTS: Record<string, number> = {
@@ -256,10 +257,11 @@ export default function Home() {
             <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
 
-          {/* Deux boîtes côte à côte : envoi ↔ réception (maquette V3) */}
-          <View style={{ flexDirection: "row", alignItems: "stretch", marginTop: spacing.sm }}>
+          {/* Deux boîtes empilées : envoi ↔ réception (pattern remittance
+              standard — pleine largeur, plus de montants tronqués) */}
+          <View style={{ marginTop: spacing.sm }}>
             {/* Vous envoyez — devise du wallet */}
-            <View style={[styles.amountCard, { flex: 1 }]}>
+            <View style={styles.amountCard}>
               <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
                 Vous envoyez · {walletCcy}
               </TText>
@@ -276,20 +278,20 @@ export default function Home() {
                 {/* flexShrink:0 — le champ ne doit pas pousser le drapeau
                     hors de la carte (min-width intrinsèque de <input> sur web) */}
                 <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, marginLeft: 6 }}>
-                  <CountryFlag currency={walletCcy} size={20} />
+                  <CountryFlag currency={walletCcy} size={22} />
                 </View>
               </View>
             </View>
 
-            {/* Swap central */}
-            <View style={{ width: 40, alignItems: "center", justifyContent: "center" }}>
+            {/* Swap — chevauche la jonction des deux boîtes */}
+            <View style={styles.swapIconRow}>
               <View style={styles.swapIcon}>
                 <Ionicons name="swap-vertical" size={16} color="white" />
               </View>
             </View>
 
             {/* Bénéficiaire — pays + devise destination */}
-            <View style={[styles.amountCard, { flex: 1 }]}>
+            <View style={styles.amountCard}>
               <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
                 Bénéficiaire · {country?.currency || "—"}
               </TText>
@@ -299,7 +301,7 @@ export default function Home() {
                   style={{ flex: 1, fontSize: amountFontSize(String(Math.round(receiveAmt))) }}>
                   {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
                 </TText>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, marginLeft: 6 }}>
                   {country ? <CountryFlag code={country.country_code} size={22} /> : null}
                 </View>
               </View>
