@@ -268,7 +268,6 @@ export default function Home() {
                 />
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <CountryFlag currency={walletCcy} size={20} />
-                  <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} />
                 </View>
               </View>
             </View>
