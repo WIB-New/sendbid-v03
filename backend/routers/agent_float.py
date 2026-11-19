@@ -25,6 +25,7 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id
 from services.labels import enrich_movement
+from services.safe import best_effort
 
 router = APIRouter(prefix="/agent/float", tags=["agent-float"])
 
@@ -61,15 +62,20 @@ async def record_float_movement(
     ref_transfer_id: Optional[str] = None, balance_after: Optional[float] = None,
 ) -> str:
     mid = gen_id()
-    await db.agent_float_movements.insert_one({
-        "id": mid, "agent_id": agent_id,
-        "type": movement_type,  # declare | payout | cashin | settlement | adjustment
-        "amount_signed": amount_signed,  # >0 crédit, <0 débit
-        "currency": currency, "reason": reason,
-        "ref_transfer_id": ref_transfer_id,
-        "balance_after": balance_after,
-        "created_at": iso(now_utc()),
-    })
+    # Best-effort : appelé après que le float a bougé — ne casse jamais
+    # l'opération, logué critical pour réconciliation.
+    await best_effort(
+        db.agent_float_movements.insert_one({
+            "id": mid, "agent_id": agent_id,
+            "type": movement_type,  # declare | payout | cashin | settlement | adjustment
+            "amount_signed": amount_signed,  # >0 crédit, <0 débit
+            "currency": currency, "reason": reason,
+            "ref_transfer_id": ref_transfer_id,
+            "balance_after": balance_after,
+            "created_at": iso(now_utc()),
+        }),
+        f"float_movement agent={agent_id} type={movement_type} {amount_signed} {currency} ref={ref_transfer_id}",
+    )
     return mid
 
 

@@ -13,6 +13,7 @@ from core.deps import get_current_user, get_user_from_token
 from core.manager import manager
 from core.security import gen_id
 from routers.notifications import create_notification
+from services.safe import best_effort
 
 from . import router
 from .models import BidIn, RelaunchIn
@@ -558,19 +559,32 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
         )
         if not debited:
             raise HTTPException(status_code=400, detail="Solde insuffisant — le montant vous avait été remboursé. Rechargez votre wallet pour relancer.")
-        await db.wallet_tx.insert_one({
-            "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
-            "amount": -total, "currency": debited.get("currency", "EUR"),
-            "counterparty": (transfer.get("beneficiary") or {}).get("full_name"),
-            "transfer_id": transfer_id, "status": "COMPLETED",
-            "label": "Fonds bloqués — relance de l'enchère",
-            "note": f"Relance transfert vers {transfer.get('destination_country', '')}",
-            "created_at": iso(now_utc()),
-        })
-    await db.bids.delete_many({"transfer_id": transfer_id})
-    await db.transfers.update_one({"id": transfer_id}, {"$set": {
-        "status": "BIDDING", "auction_round": 0, "refunded": False,
-    }})
+        await best_effort(
+            db.wallet_tx.insert_one({
+                "id": gen_id(), "user_id": user["id"], "type": "transfer_escrow",
+                "amount": -total, "currency": debited.get("currency", "EUR"),
+                "counterparty": (transfer.get("beneficiary") or {}).get("full_name"),
+                "transfer_id": transfer_id, "status": "COMPLETED",
+                "label": "Fonds bloqués — relance de l'enchère",
+                "note": f"Relance transfert vers {transfer.get('destination_country', '')}",
+                "created_at": iso(now_utc()),
+            }),
+            f"retry-auction journal transfer={transfer_id} user={user['id']} amount={total}",
+        )
+    try:
+        await db.bids.delete_many({"transfer_id": transfer_id})
+        await db.transfers.update_one({"id": transfer_id}, {"$set": {
+            "status": "BIDDING", "auction_round": 0, "refunded": False,
+        }})
+    except Exception:
+        # Fonds re-bloqués mais enchère non relancée → recrédit pour ne pas
+        # laisser l'argent gelé sans transfert actif.
+        if transfer.get("refunded") and total > 0:
+            from services.wallets import primary_wallet as _pw
+            _w = await _pw(user["id"], {"_id": 0, "id": 1})
+            if _w:
+                await db.wallets.update_one({"id": _w["id"]}, {"$inc": {"balance": total}})
+        raise
     await start_auction(transfer_id)
     return {"ok": True}
 

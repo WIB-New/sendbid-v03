@@ -28,6 +28,7 @@ from core.rate_limit import rate_limit
 from core.security import gen_id
 from routers.notifications import create_notification
 from routers.mobile_links import public_app_origin
+from services.safe import best_effort
 from services import fx
 from services.wallets import primary_wallet
 
@@ -284,21 +285,32 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
 
     tx_id = gen_id()
     note = f"Demande de paiement — {req.get('note')}" if req.get("note") else "Demande de paiement"
-    await db.wallet_tx.insert_many([
-        {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -debit,
-         "currency": payer_ccy, "counterparty": req.get("requester_name"), "note": note,
-         "fx_rate": rate, "counterpart_amount": req["amount"], "counterpart_currency": req["currency"],
-         "pay_request_id": rid, "created_at": iso(now_utc())},
-        {"id": tx_id + "-r", "user_id": req["requester_id"], "type": "p2p_in", "amount": req["amount"],
-         "currency": req["currency"], "counterparty": user.get("full_name"), "note": note,
-         "fx_rate": rate, "counterpart_amount": debit, "counterpart_currency": payer_ccy,
-         "pay_request_id": rid, "created_at": iso(now_utc())},
-    ])
-    await db.payment_requests.update_one(
-        {"id": rid},
-        {"$set": {"status": "PAID", "payer_name": user.get("full_name"),
-                  "paid_amount": debit, "paid_currency": payer_ccy, "paid_at": iso(now_utc())}},
+    await best_effort(
+        db.wallet_tx.insert_many([
+            {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -debit,
+             "currency": payer_ccy, "counterparty": req.get("requester_name"), "note": note,
+             "fx_rate": rate, "counterpart_amount": req["amount"], "counterpart_currency": req["currency"],
+             "pay_request_id": rid, "created_at": iso(now_utc())},
+            {"id": tx_id + "-r", "user_id": req["requester_id"], "type": "p2p_in", "amount": req["amount"],
+             "currency": req["currency"], "counterparty": user.get("full_name"), "note": note,
+             "fx_rate": rate, "counterpart_amount": debit, "counterpart_currency": payer_ccy,
+             "pay_request_id": rid, "created_at": iso(now_utc())},
+        ]),
+        f"payreq journal payer={user['id']} requester={req['requester_id']} tx={tx_id}",
     )
+    # Passage PAID : l'argent a bougé — si cette écriture échoue la demande
+    # reste PROCESSING et serait bloquée ; on logue critical pour forcer la
+    # réconciliation plutôt que de rendre un 500 mensonger.
+    try:
+        await db.payment_requests.update_one(
+            {"id": rid},
+            {"$set": {"status": "PAID", "payer_name": user.get("full_name"),
+                      "paid_amount": debit, "paid_currency": payer_ccy, "paid_at": iso(now_utc())}},
+        )
+    except Exception:
+        import logging
+        logging.getLogger("sendbid.payreq").critical(
+            f"[payreq] STATUT PAID MANQUANT request={rid} payer={user['id']} debit={debit} {payer_ccy}")
     await create_notification(
         req["requester_id"], "Paiement reçu",
         f"{user.get('full_name')} a payé votre demande de {req['amount']:.2f} {req['currency']}",

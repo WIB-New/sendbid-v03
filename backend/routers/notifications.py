@@ -1,4 +1,5 @@
 """Notifications router (also exposes create_notification helper used by other routers)."""
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -22,24 +23,33 @@ class RegisterTokenIn(BaseModel):
 
 
 async def create_notification(user_id: str, title: str, body: str, type_: str = "info", data: Optional[dict] = None):
-    """Persist an in-app notification AND dispatch a push notification (best-effort)."""
-    # Dédup globale : le même événement appelé 2× (race accept/bid, retry
-    # client, double transition de statut) ne produit qu'une seule notif.
-    # Fenêtre 60 s sur (user_id, title, body) strictement identiques —
-    # les vrais événements distincts (montant/code différents) passent.
-    recent = await db.notifications.find_one(
-        {"user_id": user_id, "title": title, "body": body,
-         "created_at": {"$gte": iso(now_utc() - timedelta(seconds=60))}},
-        {"_id": 0, "id": 1},
-    )
-    if recent:
-        return recent["id"]
-    await db.notifications.insert_one({
-        "id": gen_id(), "user_id": user_id,
-        "title": title, "body": body, "type": type_,
-        "data": data or {},
-        "read": False, "created_at": iso(now_utc()),
-    })
+    """Persist an in-app notification AND dispatch a push notification (best-effort).
+
+    Jamais d'exception propagée : une notification ne doit pas transformer
+    une opération financière réussie en erreur 500 mensongère."""
+    try:
+        # Dédup globale : le même événement appelé 2× (race accept/bid, retry
+        # client, double transition de statut) ne produit qu'une seule notif.
+        # Fenêtre 60 s sur (user_id, title, body) strictement identiques —
+        # les vrais événements distincts (montant/code différents) passent.
+        recent = await db.notifications.find_one(
+            {"user_id": user_id, "title": title, "body": body,
+             "created_at": {"$gte": iso(now_utc() - timedelta(seconds=60))}},
+            {"_id": 0, "id": 1},
+        )
+        if recent:
+            return recent["id"]
+        nid = gen_id()
+        await db.notifications.insert_one({
+            "id": nid, "user_id": user_id,
+            "title": title, "body": body, "type": type_,
+            "data": data or {},
+            "read": False, "created_at": iso(now_utc()),
+        })
+    except Exception:  # noqa: BLE001
+        logging.getLogger("sendbid.notifications").critical(
+            f"[notif] ÉCRITURE MANQUANTE user={user_id} title={title!r}")
+        return None
     try:
         await push_service.send_to_user(db, user_id, title, body, data or {"type": type_})
     except Exception:  # noqa: BLE001

@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from services import fx
+from services.safe import best_effort
 from services.wallets import primary_wallet
 from html import escape
 from typing import Optional
@@ -551,14 +552,17 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
             {"id": (_w or {}).get("id")},
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
         )
-        await db.wallet_tx.insert_one({
-            "id": gen_id(), "user_id": user["id"], "type": "refund",
-            "amount": amount, "currency": t.get("send_currency") or "EUR",
-            "status": "completed", "source": "sender_cancel",
-            "transfer_id": transfer_id,
-            "note": f"Remboursement transfert {t.get('reference') or transfer_id[:8]} — annulé par vous",
-            "created_at": iso(now_utc()),
-        })
+        await best_effort(
+            db.wallet_tx.insert_one({
+                "id": gen_id(), "user_id": user["id"], "type": "refund",
+                "amount": amount, "currency": t.get("send_currency") or "EUR",
+                "status": "completed", "source": "sender_cancel",
+                "transfer_id": transfer_id,
+                "note": f"Remboursement transfert {t.get('reference') or transfer_id[:8]} — annulé par vous",
+                "created_at": iso(now_utc()),
+            }),
+            f"refund journal user={user['id']} transfer={transfer_id} amount={amount}",
+        )
     await db.bids.delete_many({"transfer_id": transfer_id})
     try:
         await create_notification(
@@ -598,15 +602,27 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
         await db.transfer_drafts.update_one({"id": draft_id}, {"$setOnInsert": draft}, upsert=True)
         return None
     transfer_id = gen_id()
-    await db.wallet_tx.insert_one({
-        "id": gen_id(), "user_id": user_id, "type": "transfer_escrow",
-        "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
-        "counterparty": draft["beneficiary"].get("full_name"),
-        "transfer_id": transfer_id, "status": "COMPLETED",
-        "label": "Fonds bloqués — transfert",
-        "note": f"Transfert vers {draft['destination_country']}",
-        "created_at": iso(now_utc()),
-    })
+
+    async def _undo_debit():
+        """Recrédit + restauration du draft si une écriture échoue après débit —
+        sinon le paiement carte aurait prélevé sans créer le transfert."""
+        await db.wallets.update_one({"id": _pw["id"]}, {"$inc": {"balance": draft["total_amount"]}})
+        await db.transfer_drafts.update_one({"id": draft_id}, {"$setOnInsert": draft}, upsert=True)
+
+    try:
+        await db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user_id, "type": "transfer_escrow",
+            "amount": -draft["total_amount"], "currency": debited.get("currency", "EUR"),
+            "counterparty": draft["beneficiary"].get("full_name"),
+            "transfer_id": transfer_id, "status": "COMPLETED",
+            "label": "Fonds bloqués — transfert",
+            "note": f"Transfert vers {draft['destination_country']}",
+            "created_at": iso(now_utc()),
+        })
+    except Exception:
+        await _undo_debit()
+        logger.exception(f"[transfer] journal escrow failed after debit — refunded user={user_id} draft={draft_id}")
+        raise
     withdrawal_code = gen_withdrawal_code()
     qr_token = sign_qr_payload({
         "type": "transfer_pickup", "transfer_id": transfer_id,
@@ -621,7 +637,12 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
         "auction_round": 0, "confirmed_at": iso(now_utc()),
         "created_at": iso(now_utc()), "paid_by_card": True,
     }
-    await db.transfers.insert_one(transfer)
+    try:
+        await db.transfers.insert_one(transfer)
+    except Exception:
+        await _undo_debit()
+        logger.exception(f"[transfer] insert failed after debit — refunded user={user_id} draft={draft_id}")
+        raise
     transfer.pop("_id", None)
     await create_notification(user_id, "Transfert payé par carte",
         f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {draft['destination_country']} est confirmé.")

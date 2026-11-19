@@ -1,4 +1,5 @@
 """Wallet operations module."""
+import logging
 from datetime import timedelta
 from typing import Optional
 
@@ -9,7 +10,10 @@ from core.deps import get_current_user, require_kyc_for_amount, require_transact
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
+from services.safe import best_effort
 from services.wallets import primary_wallet
+
+logger = logging.getLogger("sendbid.p2p")
 
 from . import router
 from .models import P2PTransferIn
@@ -72,6 +76,12 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
             return_document=True,
         )
     except Exception:
+        # État INCERTAIN : le débit est commité, le crédit a peut-être réussi
+        # ou non. On ne rollback PAS (risque de double dépense) — log critical
+        # pour réconciliation manuelle et message honnête à l'utilisateur.
+        logger.critical(
+            f"[p2p] CRÉDIT INCERTAIN sender={user['id']} wallet={sender_wallet['id']} "
+            f"-{payload.amount} {sender_ccy} → recipient={recipient['id']} +{credited_amount} {recip_ccy}")
         raise HTTPException(status_code=503, detail="Résultat du virement incertain. Ne renvoyez pas le paiement ; contactez le support.")
     if not credited:
         # Rollback sender
@@ -79,16 +89,19 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
         raise HTTPException(status_code=500, detail="Crédit destinataire échoué — débit annulé")
 
     tx_id = gen_id()
-    await db.wallet_tx.insert_many([
-        {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -payload.amount,
-         "currency": sender_ccy, "counterparty": recipient["full_name"], "note": payload.note,
-         "fx_rate": rate, "counterpart_amount": credited_amount, "counterpart_currency": recip_ccy,
-         "created_at": iso(now_utc())},
-        {"id": tx_id + "-r", "user_id": recipient["id"], "type": "p2p_in", "amount": credited_amount,
-         "currency": recip_ccy, "counterparty": user["full_name"], "note": payload.note,
-         "fx_rate": rate, "counterpart_amount": payload.amount, "counterpart_currency": sender_ccy,
-         "created_at": iso(now_utc())},
-    ])
+    await best_effort(
+        db.wallet_tx.insert_many([
+            {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -payload.amount,
+             "currency": sender_ccy, "counterparty": recipient["full_name"], "note": payload.note,
+             "fx_rate": rate, "counterpart_amount": credited_amount, "counterpart_currency": recip_ccy,
+             "created_at": iso(now_utc())},
+            {"id": tx_id + "-r", "user_id": recipient["id"], "type": "p2p_in", "amount": credited_amount,
+             "currency": recip_ccy, "counterparty": user["full_name"], "note": payload.note,
+             "fx_rate": rate, "counterpart_amount": payload.amount, "counterpart_currency": sender_ccy,
+             "created_at": iso(now_utc())},
+        ]),
+        f"p2p journal sender={user['id']} recipient={recipient['id']} tx={tx_id}",
+    )
     await create_notification(recipient["id"], "Virement P2P reçu",
                               f"{user['full_name']} vous a envoyé {credited_amount:.2f} {recip_ccy}")
     new_balance = debited.get("balance", 0)  # find_one_and_update returns AFTER document

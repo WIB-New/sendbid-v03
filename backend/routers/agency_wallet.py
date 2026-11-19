@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 
 from core.db import db, now_utc, iso
 from core.security import gen_id
+from services.safe import best_effort
 
 
 def agency_root_id(agent: Dict[str, Any]) -> str:
@@ -39,12 +40,18 @@ async def get_or_create_central(root_id: str, currency: str) -> Dict[str, Any]:
 async def _log(root_id: str, movement_type: str, amount_signed: float, currency: str,
                reason: str, balance_after: Optional[float] = None,
                actor_agent_id: Optional[str] = None, ref_id: Optional[str] = None):
-    await db.agency_wallet_movements.insert_one({
-        "id": gen_id(), "agency_id": root_id, "type": movement_type,
-        "amount_signed": amount_signed, "currency": currency, "reason": reason,
-        "balance_after": balance_after, "actor_agent_id": actor_agent_id,
-        "ref_id": ref_id, "created_at": iso(now_utc()),
-    })
+    # Best-effort : l'argent a déjà bougé quand _log est appelé — un échec
+    # d'insert ne doit pas casser l'opération, mais il est logué critical
+    # pour la réconciliation (piste d'audit trouée = incident).
+    await best_effort(
+        db.agency_wallet_movements.insert_one({
+            "id": gen_id(), "agency_id": root_id, "type": movement_type,
+            "amount_signed": amount_signed, "currency": currency, "reason": reason,
+            "balance_after": balance_after, "actor_agent_id": actor_agent_id,
+            "ref_id": ref_id, "created_at": iso(now_utc()),
+        }),
+        f"agency_movement agency={root_id} type={movement_type} {amount_signed} {currency} ref={ref_id}",
+    )
 
 
 async def central_debit(root_id: str, currency: str, amount: float,

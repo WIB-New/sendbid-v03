@@ -233,22 +233,29 @@ async def credit_wallet_if_paid(
                 {"id": (wallet or {}).get("id")},
                 {"$inc": {"balance": credit_amount}},
             )
-            await db.wallet_tx.insert_one({
-                "id": gen_id(),
-                "user_id": user_id,
-                "type": "recharge_card",
-                "amount": credit_amount,
-                "currency": wallet_ccy,
-                "counterparty": "Carte bancaire (Stripe)",
-                "note": tx.get("label"),
-                "session_id": session_id,
-                "charged_amount": tx["amount"],
-                "charged_currency": "EUR",
-                "created_at": iso(now_utc()),
-            })
-            await db.payment_transactions.update_one(
-                {"session_id": session_id},
-                {"$set": {"credit_amount": credit_amount, "credit_currency": wallet_ccy}},
+            from services.safe import best_effort
+            await best_effort(
+                db.wallet_tx.insert_one({
+                    "id": gen_id(),
+                    "user_id": user_id,
+                    "type": "recharge_card",
+                    "amount": credit_amount,
+                    "currency": wallet_ccy,
+                    "counterparty": "Carte bancaire (Stripe)",
+                    "note": tx.get("label"),
+                    "session_id": session_id,
+                    "charged_amount": tx["amount"],
+                    "charged_currency": "EUR",
+                    "created_at": iso(now_utc()),
+                }),
+                f"stripe recharge journal user={user_id} session={session_id}",
+            )
+            await best_effort(
+                db.payment_transactions.update_one(
+                    {"session_id": session_id},
+                    {"$set": {"credit_amount": credit_amount, "credit_currency": wallet_ccy}},
+                ),
+                f"stripe tx meta user={user_id} session={session_id}",
             )
             credited_now = True
             logger.info(

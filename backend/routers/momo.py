@@ -15,6 +15,10 @@ from core.deps import get_current_user, require_transaction_auth, require_verifi
 from core.security import gen_id
 from routers.notifications import create_notification
 from services import momo as momo_svc
+from services.safe import best_effort
+
+import logging
+logger = logging.getLogger("sendbid.momo")
 
 router = APIRouter(prefix="/momo", tags=["momo"])
 
@@ -118,25 +122,40 @@ async def momo_callback(request: Request):
         if intent.get("status") == "COMPLETED":
             return {"ok": True}  # idempotent
         if ok_status:
+            # Claim atomique AVANT le crédit : si le crédit ou le journal
+            # plante ensuite, le provider re-tente le webhook — le claim
+            # status=COMPLETED garantit qu'on ne crédite JAMAIS deux fois.
+            claimed = await db.momo_intents.find_one_and_update(
+                {"id": tx_id, "status": {"$ne": "COMPLETED"}},
+                {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}},
+            )
+            if not claimed:
+                return {"ok": True}  # déjà crédité par un appel concurrent
             from services.wallets import primary_wallet
             _w = await primary_wallet(intent["user_id"])
-            await db.wallets.update_one(
-                {"id": (_w or {}).get("id")},
-                {"$inc": {"balance": float(intent["amount"])},
-                 "$set": {"updated_at": iso(now_utc())}},
-                upsert=True)
-            await db.wallet_tx.insert_one({
-                "id": gen_id(), "user_id": intent["user_id"],
-                "type": "recharge_momo",
-                "amount": float(intent["amount"]), "amount_signed": float(intent["amount"]),
-                "currency": intent["currency"],
-                "label": f"Recharge {intent.get('operator') or 'Mobile Money'} ({intent.get('phone')})",
-                "status": "completed", "created_at": iso(now_utc()),
-                "meta": {"provider": provider, "provider_ref": tx_id},
-            })
-            await db.momo_intents.update_one(
-                {"id": tx_id},
-                {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}})
+            try:
+                await db.wallets.update_one(
+                    {"id": (_w or {}).get("id")},
+                    {"$inc": {"balance": float(intent["amount"])},
+                     "$set": {"updated_at": iso(now_utc())}},
+                    upsert=True)
+            except Exception:
+                logger.critical(
+                    f"[momo] CRÉDIT RECHARGE MANQUANT user={intent['user_id']} "
+                    f"amount={intent['amount']} {intent['currency']} intent={tx_id} — réconciliation requise")
+                raise
+            await best_effort(
+                db.wallet_tx.insert_one({
+                    "id": gen_id(), "user_id": intent["user_id"],
+                    "type": "recharge_momo",
+                    "amount": float(intent["amount"]), "amount_signed": float(intent["amount"]),
+                    "currency": intent["currency"],
+                    "label": f"Recharge {intent.get('operator') or 'Mobile Money'} ({intent.get('phone')})",
+                    "status": "completed", "created_at": iso(now_utc()),
+                    "meta": {"provider": provider, "provider_ref": tx_id},
+                }),
+                f"momo recharge journal user={intent['user_id']} intent={tx_id}",
+            )
             await create_notification(
                 intent["user_id"], "Recharge confirmée",
                 f"Votre recharge de {float(intent['amount']):.2f} {intent['currency']} "
@@ -159,22 +178,36 @@ async def momo_callback(request: Request):
             await db.payout_requests.update_one(
                 {"id": tx_id},
                 {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}})
-            await db.wallet_tx.update_one(
-                {"id": payout.get("wallet_tx_id")},
-                {"$set": {"status": "COMPLETED"}})
+            await best_effort(
+                db.wallet_tx.update_one(
+                    {"id": payout.get("wallet_tx_id")},
+                    {"$set": {"status": "COMPLETED"}}),
+                f"momo payout tx status payout={tx_id}",
+            )
             await create_notification(
                 payout["user_id"], "Retrait effectué",
                 f"Votre retrait de {float(payout['amount']):.2f} {payout.get('currency','')} "
                 "a été crédité sur votre compte mobile money.", "wallet")
         elif fail_status:
-            # Rembourser le client — le payout a échoué
+            # Rembourser le client — le payout a échoué. Claim atomique
+            # d'abord : un retry webhook ne doit pas rembourser deux fois.
+            claimed = await db.payout_requests.find_one_and_update(
+                {"id": tx_id, "status": {"$nin": ["FAILED", "REFUNDED"]}},
+                {"$set": {"status": "FAILED", "callback": body}},
+            )
+            if not claimed:
+                return {"ok": True}  # remboursement déjà traité
             from services.wallets import primary_wallet
             _w = await primary_wallet(payout["user_id"])
-            await db.wallets.update_one(
-                {"id": (_w or {}).get("id")},
-                {"$inc": {"balance": float(payout["amount"]) + float(payout.get("fee") or 0)}})
-            await db.payout_requests.update_one(
-                {"id": tx_id}, {"$set": {"status": "FAILED", "callback": body}})
+            try:
+                await db.wallets.update_one(
+                    {"id": (_w or {}).get("id")},
+                    {"$inc": {"balance": float(payout["amount"]) + float(payout.get("fee") or 0)}})
+            except Exception:
+                logger.critical(
+                    f"[momo] REMBOURSEMENT PAYOUT MANQUANT user={payout['user_id']} "
+                    f"payout={tx_id} — réconciliation requise")
+                raise
             await create_notification(
                 payout["user_id"], "Retrait échoué",
                 "Votre retrait mobile money a échoué — le montant a été recrédité "

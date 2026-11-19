@@ -13,6 +13,9 @@ from core.manager import manager
 from core.rate_limit import rate_limit
 from core.security import gen_id
 from routers.notifications import create_notification
+from services.safe import best_effort
+
+logger = logging.getLogger("sendbid.agent.transfers")
 
 from . import router
 from .core import _require_agent, public_transfer_for_agent
@@ -147,20 +150,36 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
         earned = round(earned_eur * await fx.cross_rate("EUR", wallet_ccy), 2)
     else:
         earned = earned_eur
-    await db.wallets.update_one({"id": (agent_wallet or {}).get("id")}, {"$inc": {"balance": earned}})
-    await db.wallet_tx.insert_one({
-        "id": gen_id(), "user_id": user["id"], "type": "agent_earnings",
-        "amount": earned, "currency": wallet_ccy,
-        "counterpart_amount": earned_eur, "counterpart_currency": "EUR",
-        "counterparty": t.get("beneficiary", {}).get("full_name", "Bénéficiaire"),
-        "note": f"Commission transfert {transfer_id[:8].upper()}",
-        "transfer_id": transfer_id,
-        "method": "transfer",
-        "status": "completed",
-        "created_at": iso(now_utc()),
-    })
-    # Bump rating count
-    await db.agents.update_one({"id": agent["id"]}, {"$inc": {"transfers_count": 1}})
-    await manager.broadcast(transfer_id, {"event": "completed"})
+    # Commission : le transfert est COMPLETED et le float débité — un échec
+    # de crédit agent est un incident de réconciliation, pas un 500 mensonger.
+    try:
+        await db.wallets.update_one({"id": (agent_wallet or {}).get("id")}, {"$inc": {"balance": earned}})
+    except Exception:
+        logger.critical(
+            f"[agent-earnings] CRÉDIT COMMISSION MANQUANT transfer={transfer_id} "
+            f"agent={agent['id']} earned={earned} {wallet_ccy} — réconciliation requise")
+    await best_effort(
+        db.wallet_tx.insert_one({
+            "id": gen_id(), "user_id": user["id"], "type": "agent_earnings",
+            "amount": earned, "currency": wallet_ccy,
+            "counterpart_amount": earned_eur, "counterpart_currency": "EUR",
+            "counterparty": t.get("beneficiary", {}).get("full_name", "Bénéficiaire"),
+            "note": f"Commission transfert {transfer_id[:8].upper()}",
+            "transfer_id": transfer_id,
+            "method": "transfer",
+            "status": "completed",
+            "created_at": iso(now_utc()),
+        }),
+        f"agent_earnings journal transfer={transfer_id} agent={agent['id']}",
+    )
+    # Bump rating count + broadcast : cosmétique, best-effort.
+    await best_effort(
+        db.agents.update_one({"id": agent["id"]}, {"$inc": {"transfers_count": 1}}),
+        f"transfers_count agent={agent['id']}",
+    )
+    await best_effort(
+        manager.broadcast(transfer_id, {"event": "completed"}),
+        f"broadcast completed transfer={transfer_id}",
+    )
     return {"ok": True, "earned_eur": earned_eur, "earned": earned, "currency": wallet_ccy}
 

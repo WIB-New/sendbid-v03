@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id
+from services.safe import best_effort
 
 load_dotenv()
 
@@ -170,14 +171,17 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         raise HTTPException(status_code=500, detail="Crédit wallet échoué")
 
     tx_id = gen_id()
-    await db.wallet_tx.insert_one({
-        "id": tx_id, "user_id": user["id"], "type": "recharge_paypal",
-        "amount": credit_amount, "currency": wallet_ccy,
-        "fee": order_doc.get("fee", 0),
-        "charged_amount": amount, "charged_currency": "EUR",
-        "counterparty": "PayPal", "note": f"Recharge PayPal #{payload.order_id[:8]}",
-        "created_at": iso(now_utc()),
-    })
+    await best_effort(
+        db.wallet_tx.insert_one({
+            "id": tx_id, "user_id": user["id"], "type": "recharge_paypal",
+            "amount": credit_amount, "currency": wallet_ccy,
+            "fee": order_doc.get("fee", 0),
+            "charged_amount": amount, "charged_currency": "EUR",
+            "counterparty": "PayPal", "note": f"Recharge PayPal #{payload.order_id[:8]}",
+            "created_at": iso(now_utc()),
+        }),
+        f"paypal recharge journal user={user['id']} order={payload.order_id}",
+    )
     try:
         from routers.notifications import create_notification
         await create_notification(
@@ -185,10 +189,16 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
             f"+{credit_amount:.2f} {wallet_ccy} crédités sur votre wallet via PayPal.", "wallet")
     except Exception:
         pass
-    await db.paypal_orders.update_one(
-        {"id": payload.order_id},
-        {"$set": {"status": "CAPTURED", "captured_at": iso(now_utc())}},
-    )
+    try:
+        await db.paypal_orders.update_one(
+            {"id": payload.order_id},
+            {"$set": {"status": "CAPTURED", "captured_at": iso(now_utc())}},
+        )
+    except Exception:
+        # Le wallet est crédité mais l'ordre reste non-CAPTURED : une recapture
+        # serait rejetée par PayPal mais l'état interne doit être réconcilié.
+        logging.getLogger("sendbid.paypal").critical(
+            f"[paypal] STATUT CAPTURED MANQUANT order={payload.order_id} user={user['id']}")
     return {"ok": True, "tx_id": tx_id, "amount": credit_amount, "currency": wallet_ccy, "charged_amount": amount, "charged_currency": "EUR", "new_balance": credited["balance"]}
 
 

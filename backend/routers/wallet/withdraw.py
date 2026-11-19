@@ -91,7 +91,13 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         "status": "PROCESSING",
         "created_at": iso(now_utc()),
     }
-    await db.wallet_tx.insert_one(tx)
+    try:
+        await db.wallet_tx.insert_one(tx)
+    except Exception:
+        # Débit commité mais aucune trace → recrédit + erreur honnête
+        # (mieux vaut annuler que de débiter sans enregistrement).
+        await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
+        raise HTTPException(status_code=503, detail="Le retrait n'a pas pu être enregistré — aucun montant débité. Réessayez.")
     payout = {
         "id": gen_id(),
         "user_id": user["id"],
@@ -108,7 +114,14 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
            ({"email": details.get("email")} if is_paypal else
             {"iban": details.get("iban"), "holder": details.get("holder"), "bank": details.get("bank"), "bic": details.get("bic")})),
     }
-    await db.payout_requests.insert_one(payout)
+    try:
+        await db.payout_requests.insert_one(payout)
+    except Exception:
+        # Sans enregistrement payout, le retrait est introuvable → annulation
+        # complète (recrédit + suppression du journal) plutôt qu'un débit orphelin.
+        await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
+        await db.wallet_tx.delete_one({"id": tx_id})
+        raise HTTPException(status_code=503, detail="Le retrait n'a pas pu être enregistré — aucun montant débité. Réessayez.")
 
     # Payout momo réel — appel immédiat à l'agrégateur. Refus → rollback du
     # débit wallet (le client n'est jamais débité pour un payout impossible).
