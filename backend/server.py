@@ -41,6 +41,23 @@ app.add_middleware(CSRFMiddleware)
 # Middleware order in Starlette is LIFO for requests (last added = first).
 app.add_middleware(PanelHostRewriteMiddleware)
 
+
+@app.exception_handler(HTTPException)
+async def localized_http_exception_handler(request: Request, exc: HTTPException):
+    """Traduit le `detail` métier selon Accept-Language envoyé par l'app.
+
+    Les messages inconnus passent inchangés (dégradé = français, comme
+    aujourd'hui). Les details non-textuels (listes de validation…) passent
+    aussi inchangés."""
+    from fastapi.responses import JSONResponse
+    from services.messages import tr
+
+    detail = exc.detail
+    if isinstance(detail, str):
+        detail = tr(detail, request.headers.get("accept-language"))
+    return JSONResponse(status_code=exc.status_code, content={"detail": detail}, headers=exc.headers or {})
+
+
 app.include_router(mobile_links_router)
 
 
@@ -312,7 +329,8 @@ async def on_startup():
     except Exception:
         logger.exception("[indexes] création au démarrage impossible")
     try:
-        from services.wallets import ensure_primary_flags
+        from services.wallets import ensure_primary_flags, ensure_wallet_indexes
+        await ensure_wallet_indexes()
         marked = await ensure_primary_flags()
         if marked:
             logger.info(f"[wallets] {marked} portefeuille(s) marqué(s) principal(aux)")

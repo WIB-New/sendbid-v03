@@ -60,6 +60,27 @@ async def open_wallet(user_id: str, currency: str, is_primary: bool = False) -> 
     return doc
 
 
+async def ensure_wallet_indexes() -> None:
+    """Aligne les index `wallets` avec le modèle multi-devises.
+
+    L'ancien schéma imposait `user_id` UNIQUE (un seul wallet par
+    utilisateur) — chaque insertion d'un second wallet provoquait un
+    DuplicateKeyError (500). Le nouvel index est (user_id, currency)
+    UNIQUE : un wallet par devise, plusieurs devises par utilisateur.
+    Idempotent, appelé au démarrage."""
+    try:
+        existing = {idx["name"]: idx async for idx in db.wallets.list_indexes()}
+        if "user_id_1" in existing and "user_id_currency_1" not in existing:
+            await db.wallets.drop_index("user_id_1")
+        await db.wallets.create_index(
+            [("user_id", 1), ("currency", 1)], unique=True, name="user_id_currency_1"
+        )
+    except Exception as e:
+        # Non bloquant : on loggue, l'app démarre quand même.
+        import logging
+        logging.getLogger("sendbid.wallets").warning("[wallets] migration index impossible: %s", e)
+
+
 async def ensure_primary_flags() -> int:
     """Marque le wallet le plus ancien de chaque utilisateur comme principal.
 
