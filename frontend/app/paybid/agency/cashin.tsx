@@ -32,7 +32,6 @@ export default function PaybidAgencyCashin() {
   const [clientId, setClientId] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pinModal, setPinModal] = useState(false);
   const [finPinModal, setFinPinModal] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Flux QR : intent généré + polling de validation client
@@ -40,6 +39,7 @@ export default function PaybidAgencyCashin() {
   const [done, setDone] = useState<string | null>(null);
   const [validatedBy, setValidatedBy] = useState<string | null>(null);
   const [clientProfileId, setClientProfileId] = useState<string | null>(null);
+  const [validatedHint, setValidatedHint] = useState<string | null>(null);
   const [source, setSource] = useState("Espèces");
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -83,30 +83,36 @@ export default function PaybidAgencyCashin() {
     } finally { setBusy(false); }
   };
 
-  // Mode direct (ID client) — le client ne scanne pas : PIN agent requis
-  const submitDirect = async (pin: string, transactionToken?: string) => {
+  // Mode direct (ID client) — le client ne scanne pas : il reçoit une
+  // notification et doit VALIDER dans SENDBID par son PIN (double signature
+  // conservée — plus de crédit immédiat agent-seul).
+  const submitDirect = async () => {
     if (busy) return;
     const n = parseFloat(amount.replace(",", "."));
     setBusy(true); setErr(null);
     try {
-      await api.post("/agent/agency/cashin", {
+      const r = await api.post("/agent/cashin/init-direct", {
         profile_id: clientId.trim().toUpperCase(), amount: n,
-        pin: pin || undefined, transaction_token: transactionToken,
+        payment_source: source.trim() || "Espèces",
       });
-      setPinModal(false);
-      paymentFeedback();
-      showToast(`${formatMoney(n)} crédité sur le compte ${clientId.toUpperCase()}.`, "success");
-      router.back();
+      setIntent({ id: r.data.intent_id, qr_token: null as any, amount: r.data.amount, currency: r.data.currency });
+      setValidatedBy(null);
+      // Le nom du client identifié est connu dès l'init — on l'affiche dans
+      // l'attente ET dans le récap si le poll ne le renvoie pas.
+      setClientProfileId(r.data.client_profile_id || null);
+      setDone(null);
+      setValidatedHint(r.data.client_name || null);
+      showToast(`Notification envoyée à ${r.data.client_name || "au client"} — en attente de sa validation.`, "success");
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
     } finally { setBusy(false); }
   };
 
-  const openPin = () => {
+  const openDirect = () => {
     const n = parseFloat(amount.replace(",", "."));
     if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
-    setErr(null); setPinModal(true);
+    setErr(null); submitDirect();
   };
 
   const finalize = async (pin: string, transactionToken?: string) => {
@@ -132,7 +138,7 @@ export default function PaybidAgencyCashin() {
     reset();
   };
 
-  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setAmount(""); };
+  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setValidatedHint(null); setAmount(""); setClientId(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -191,18 +197,36 @@ export default function PaybidAgencyCashin() {
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
             <TText variant="subtitle" weight="extraBold">{formatMoney(intent.amount)} {intent.currency}</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-              Présentez ce QR au client — il le scanne et valide par son PIN.
-            </TText>
-            <View style={styles.qrBox}>
-              <QRCode value={intent.qr_token} size={210} />
-            </View>
-            <View style={styles.waitRow}>
-              <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
-                En attente de la validation client… (valide 5 min)
-              </TText>
-            </View>
+            {intent.qr_token ? (
+              <>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+                  Présentez ce QR au client — il le scanne et valide par son PIN.
+                </TText>
+                <View style={styles.qrBox}>
+                  <QRCode value={intent.qr_token} size={210} />
+                </View>
+                <View style={styles.waitRow}>
+                  <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+                    En attente de la validation client… (valide 5 min)
+                  </TText>
+                </View>
+              </>
+            ) : (
+              <>
+                {/* Canal direct : pas de QR — le client valide dans son app. */}
+                <Ionicons name="paper-plane" size={40} color={paybidColors.primary.base} style={{ marginTop: 10 }} />
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+                  Notification envoyée{validatedHint ? ` à ${validatedHint}` : " au client"} — il doit valider le dépôt dans SENDBID par son PIN.
+                </TText>
+                <View style={styles.waitRow}>
+                  <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+                    En attente de la validation client… (valide 15 min)
+                  </TText>
+                </View>
+              </>
+            )}
             <Button title="Annuler" variant="ghost" onPress={cancel} style={{ marginTop: 10 }} />
           </View>
         ) : (
@@ -227,27 +251,15 @@ export default function PaybidAgencyCashin() {
             <View style={{ marginTop: mode === "id" ? 10 : 0 }}>
               <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
             </View>
-            {mode === "qr" ? (
-              <Input label="Source de paiement" value={source} onChangeText={setSource} icon="receipt-outline" placeholder="Espèces" />
-            ) : null}
+            <Input label="Source de paiement" value={source} onChangeText={setSource} icon="receipt-outline" placeholder="Espèces" />
             {mode === "qr" ? (
               <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
             ) : (
-              <Button title="Valider l'encaissement" icon="checkmark-circle" loading={busy} disabled={!clientId || !amount} onPress={openPin} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
+              <Button title="Notifier le client" icon="paper-plane" loading={busy} disabled={!clientId || !amount} onPress={openDirect} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
             )}
           </View>
         )}
       </ScrollView>
-      <PinGate
-        visible={pinModal}
-        title="Confirmer l'encaissement"
-        subtitle={`Créditer le compte ${clientId.trim().toUpperCase()} — espèces reçues`}
-        onSuccess={() => {}}
-        returnPinToCaller={submitDirect}
-        submitError={err}
-        onCancel={() => setPinModal(false)}
-        allowBiometric
-      />
       {/* PIN agent — signature de la finalisation (double validation spec) */}
       <PinGate
         visible={finPinModal}

@@ -69,6 +69,35 @@ async def cash_deposit_status(deposit_id: str, user: dict = Depends(get_current_
 # ────────────────────────────────────────────────────────────────────
 # Côté CLIENT — scan du QR généré par l'agent, puis validation PIN.
 # ────────────────────────────────────────────────────────────────────
+@router.get("/cashin/pending")
+async def cashin_pending(user: dict = Depends(get_current_user)):
+    """Dépôts préparés par un agent en attente de validation client
+    (canal direct — le client n'a pas scanné de QR)."""
+    items = await db.cashin_intents.find(
+        {"intended_client_id": user["id"], "status": "PENDING"},
+        {"_id": 0, "id": 1, "amount": 1, "currency": 1, "agent_id": 1,
+         "payment_source": 1, "expires_at": 1, "created_at": 1,
+         "status": 1, "reserved": 1},
+    ).sort("created_at", -1).to_list(10)
+    out = []
+    now = iso(now_utc())
+    for it in items:
+        agent = await db.agents.find_one({"id": it.get("agent_id")}, {"_id": 0})
+        if it.get("expires_at") and it["expires_at"] < now:
+            # Balayage : libère la réservation si personne n'a jamais repolu.
+            if it.get("status") == "PENDING":
+                await db.cashin_intents.update_one({"id": it["id"], "status": "PENDING"},
+                    {"$set": {"status": "EXPIRED", "expired_at": now}})
+                if it.get("reserved") and agent:
+                    from routers.agency_wallet import agency_root_id, central_release
+                    await central_release(agency_root_id(agent), it["currency"], float(it["amount"]),
+                        "Libération réservation (dépôt expiré)", ref_id=it["id"])
+            continue
+        out.append({**it, "agent_name": (agent or {}).get("full_name"),
+                    "agency_name": (agent or {}).get("agency_name")})
+    return {"items": out}
+
+
 @router.post("/cashin/resolve")
 async def cashin_resolve(body: dict, user: dict = Depends(get_current_user)):
     """Le client scanne le QR agent → récap pré-rempli (montant, agent, guichet)."""
@@ -93,18 +122,35 @@ async def cashin_resolve(body: dict, user: dict = Depends(get_current_user)):
 
 @router.post("/cashin/confirm")
 async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)):
-    """Validation PIN du client → crédit wallet + espèces en caisse agent (atomique)."""
+    """Validation PIN du client → crédit wallet + espèces en caisse agent (atomique).
+
+    Deux entrées :
+    - `token` : QR signé scanné chez l'agent (canal nominal)
+    - `intent_id` : dépôt préparé par l'agent sur votre ID (canal direct —
+      la signature client est exigée pareil)."""
     from core.security import verify_qr_payload
-    decoded = verify_qr_payload((body.get("token") or "").strip())
-    if not decoded or decoded.get("type") != "agent_cashin":
-        raise HTTPException(status_code=400, detail="QR invalide")
-    exp = decoded.get("exp")
-    if exp and exp < iso(now_utc()):
-        raise HTTPException(status_code=410, detail="QR expiré")
+    intent_id = None
+    if body.get("intent_id"):
+        intent_id = str(body["intent_id"]).strip()
+        it0 = await db.cashin_intents.find_one(
+            {"id": intent_id, "intended_client_id": user["id"]}, {"_id": 0})
+        if not it0:
+            raise HTTPException(status_code=404, detail="Opération introuvable")
+        exp = it0.get("expires_at")
+        if exp and exp < iso(now_utc()):
+            raise HTTPException(status_code=410, detail="Opération expirée")
+    else:
+        decoded = verify_qr_payload((body.get("token") or "").strip())
+        if not decoded or decoded.get("type") != "agent_cashin":
+            raise HTTPException(status_code=400, detail="QR invalide")
+        exp = decoded.get("exp")
+        if exp and exp < iso(now_utc()):
+            raise HTTPException(status_code=410, detail="QR expiré")
+        intent_id = decoded["intent_id"]
     # Contrôle AML avant PIN : plafond journalier de dépôts espèces par palier
     # KYC (paliers pays L4) + cumul des dépôts déjà validés aujourd'hui.
     from services import countries as _countries, fx as _fx
-    it0 = await db.cashin_intents.find_one({"id": decoded["intent_id"]}, {"_id": 0})
+    it0 = await db.cashin_intents.find_one({"id": intent_id}, {"_id": 0})
     if not it0:
         raise HTTPException(status_code=404, detail="Opération introuvable")
     amount_eur = await _fx.convert(float(it0["amount"]), it0["currency"], "EUR")
@@ -124,7 +170,7 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     # PIN validé → VALIDATED : l'agent est notifié et FINALISE (crédit effectif)
     it = await db.cashin_intents.find_one_and_update(
-        {"id": decoded["intent_id"], "status": "PENDING"},
+        {"id": intent_id, "status": "PENDING"},
         {"$set": {"status": "VALIDATED", "client_id": user["id"],
                   "client_name": user.get("full_name"), "client_profile_id": user.get("profile_id"),
                   "validated_at": iso(now_utc())}},

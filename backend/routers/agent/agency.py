@@ -131,81 +131,18 @@ async def loan_request(payload: Dict[str, Any], user=Depends(get_current_user)):
 
 
 # ────────────────────────────────────────────────────────────────────
-# 3) Encaissement client (Agency CASH-IN)
+# 3) Encaissement client (Agency CASH-IN) — LEGACY
+# Délègue au flux « intent » sécurisé : l'ancien comportement créditait
+# le client sur simple PIN agent, ce qui contournait la double signature
+# agent+client exigée par la spec métier. Conservé pour rétro-compatibilité
+# des anciens builds : la réponse est identique en forme, mais le crédit
+# n'intervient qu'après validation PIN du client puis finalisation agent.
 # ────────────────────────────────────────────────────────────────────
 @router.post("/agency/cashin")
 async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user)):
-    agent = await _get_agent(user)
-    profile_id = (payload.get("profile_id") or "").strip().upper()
-    amount = _parse_amount(payload)
-    if not profile_id:
-        raise HTTPException(status_code=400, detail="ID client requis")
-
-    client = await db.users.find_one({"profile_id": profile_id})
-    if not client:
-        raise HTTPException(status_code=404, detail="Client introuvable")
-
-    from services.wallets import primary_wallet
-    wallet = await primary_wallet(client["id"])
-    if not wallet:
-        raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
-
-    # PIN de l'agent requis — créditer un wallet = opération financière
-    from core.deps import require_transaction_auth
-    await require_transaction_auth(user["id"], payload.get("pin"), payload.get("transaction_token"))
-
-    # Crédit du wallet client + log de transaction
-    # Agent d'agence : l'e-money vient du wallet CENTRAL partagé (atomic).
-    # Indépendant : il fournit depuis son propre wallet.
-    is_agency = bool(agent.get("parent_agent_id"))
-    if is_agency:
-        from routers.agency_wallet import agency_root_id, central_debit
-        ccy = agent.get("float_currency") or agent.get("currency") or wallet.get("currency", "XOF")
-        ok_c, bal_c = await central_debit(agency_root_id(agent), ccy, amount,
-            f"Encaissement client {profile_id}", actor_agent_id=agent["id"])
-        if not ok_c:
-            raise HTTPException(status_code=400,
-                detail=f"Wallet central agence insuffisant ({bal_c:.0f} {ccy}) — réapprovisionnement requis.")
-    await db.wallets.update_one(
-        {"id": wallet["id"]}, {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}}
-    )
-    # Le client est crédité — les écritures de traçabilité sont best-effort :
-    # un échec ne doit pas masquer l'opération réussie, on loggue pour
-    # réconciliation comptable.
-    try:
-        await db.wallet_tx.insert_one({
-            "id": gen_id(), "user_id": client["id"], "wallet_id": wallet["id"],
-            "type": "agency_cashin", "amount": amount, "currency": wallet.get("currency", "EUR"),
-            "counterparty": agent.get("full_name") or agent.get("legal_name") or "Agent PAYBID",
-            "agent_id": agent["id"], "note": f"Encaissement par {agent.get('full_name') or 'agent'}",
-            "created_at": iso(now_utc()),
-        })
-    except Exception:
-        import logging
-        logging.getLogger("sendbid.agency").exception(
-            f"[cashin] JOURNAL MANQUANT client={client['id']} amount={amount} agent={agent['id']}")
-
-    # L'agent a REÇU les espèces → sa caisse augmente (ledger canonique agent_floats)
-    try:
-        from routers.agent_float import record_float_movement, _get_or_create_float
-        currency = agent.get("float_currency") or agent.get("currency") or "XOF"
-        await _get_or_create_float(agent["id"], currency)
-        fupd = await db.agent_floats.find_one_and_update(
-            {"agent_id": agent["id"], "currency": currency},
-            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
-            return_document=True,
-        )
-        await record_float_movement(
-            agent_id=agent["id"], movement_type="agency_cashin",
-            amount_signed=amount, currency=currency,
-            reason=f"Encaissement client {profile_id}",
-            balance_after=(fupd or {}).get("balance"),
-        )
-    except Exception:
-        import logging
-        logging.getLogger("sendbid.agency").exception(
-            f"[cashin] FLOAT NON INCRÉMENTÉ agent={agent['id']} amount={amount}")
-    return {"ok": True, "client_profile_id": profile_id, "amount": amount}
+    from routers.agent.wallet_qr import cashin_init_direct
+    res = await cashin_init_direct(payload, user)
+    return {**res, "status": "PENDING", "requires_client_validation": True}
 
 
 # ────────────────────────────────────────────────────────────────────

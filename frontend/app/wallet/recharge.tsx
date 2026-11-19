@@ -176,6 +176,25 @@ export default function Recharge() {
   const [cashQrExpiresAt, setCashQrExpiresAt] = useState<string | null>(null);
   const [cashDepositId, setCashDepositId] = useState<string | null>(null);
   const [cashPinModal, setCashPinModal] = useState(false);
+  // Dépôts préparés par un agent sur mon ID (canal direct — pas de QR à
+  // scanner : la validation PIN reste exigée, double signature conservée).
+  const [pendingCashins, setPendingCashins] = useState<any[]>([]);
+  const [pendingPinFor, setPendingPinFor] = useState<string | null>(null);
+  useEffect(() => {
+    api.get("/wallet/cashin/pending").then((r) => setPendingCashins(r.data?.items || [])).catch(() => {});
+  }, [paid]);
+  const confirmPendingCashin = async (pin?: string, transactionToken?: string) => {
+    if (!pendingPinFor) return;
+    setErr(null); setLoading(true);
+    try {
+      const { data } = await api.post("/wallet/cashin/confirm", {
+        intent_id: pendingPinFor, pin: pin || undefined, transaction_token: transactionToken,
+      });
+      setPendingPinFor(null);
+      setPendingCashins((l) => l.filter((i) => i.id !== pendingPinFor));
+      showToast("Dépôt validé — l'agent finalise la remise.", "success");
+    } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
+  };
 
   useEffect(() => {
     api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
@@ -549,6 +568,27 @@ export default function Recharge() {
                 </>
               ) : method === "cash" ? (
                 <>
+                  {/* Dépôts préparés par un agent sur mon ID — validation
+                      PIN obligatoire (canal direct de la spec). */}
+                  {pendingCashins.length > 0 ? (
+                    <View style={{ marginBottom: 12 }}>
+                      <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+                        Dépôts en attente de votre validation
+                      </TText>
+                      {pendingCashins.map((i: any) => (
+                        <View key={i.id} style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays?.infoSoft || "#EFF6FF", borderRadius: radii.lg, padding: spacing.md, marginBottom: 6 }}>
+                          <Ionicons name="storefront" size={18} color={colors.primary.base} />
+                          <View style={{ flex: 1, marginLeft: 8 }}>
+                            <TText variant="body" weight="bold">{i.amount} {i.currency}</TText>
+                            <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                              {i.agent_name || "Agent"}{i.agency_name ? ` · ${i.agency_name}` : ""}{i.payment_source ? ` · ${i.payment_source}` : ""}
+                            </TText>
+                          </View>
+                          <Button title="Valider" onPress={() => setPendingPinFor(i.id)} style={{ paddingHorizontal: 14, paddingVertical: 6 }} />
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
                   {/* Flux réciproque (spec métier) : l'AGENT génère le QR après
                       encaissement des espèces, le client scanne + valide par PIN,
                       l'agent finalise → crédit instantané. */}
@@ -712,6 +752,18 @@ export default function Recharge() {
         returnPinToCaller={confirmCashQr}
         submitError={err}
         onCancel={() => setCashPinModal(false)}
+        allowBiometric
+      />
+
+      {/* PIN modal for agent-initiated direct cash-in */}
+      <PinGate
+        visible={!!pendingPinFor}
+        title="Confirmer le dépôt agent"
+        subtitle="Validez uniquement si vous avez remis les espèces à l'agent"
+        onSuccess={() => {}}
+        returnPinToCaller={confirmPendingCashin}
+        submitError={err}
+        onCancel={() => setPendingPinFor(null)}
         allowBiometric
       />
 
