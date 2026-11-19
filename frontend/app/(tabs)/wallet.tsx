@@ -76,12 +76,21 @@ export default function WalletTab() {
   const selWallet = wallets.find((w) => w.currency === selCcy) || wallets[0] || wallet;
   const [addCurModal, setAddCurModal] = useState(false);
   const [convModal, setConvModal] = useState(false);
+  const [convFrom, setConvFrom] = useState("");
   const [convTo, setConvTo] = useState("");
   const [convAmount, setConvAmount] = useState("");
   const [convQuote, setConvQuote] = useState<any>(null);
   const [convErr, setConvErr] = useState<string | null>(null);
   const [convPinModal, setConvPinModal] = useState(false);
   const [convBusy, setConvBusy] = useState(false);
+
+  const openConvert = () => {
+    // Présélectionne le wallet affiché comme source ; l'utilisateur peut
+    // en choisir un autre dans la modale (source explicite = sens clair).
+    setConvFrom(selWallet?.currency || "");
+    setConvTo(""); setConvQuote(null); setConvErr(null); setConvAmount("");
+    setConvModal(true);
+  };
 
   const openAddCurrency = async (ccy: string) => {
     try {
@@ -95,11 +104,11 @@ export default function WalletTab() {
 
   const fetchQuote = async () => {
     const amt = parseFloat(convAmount || "0");
-    if (!amt || !convTo || convTo === selWallet?.currency) { setConvQuote(null); return; }
+    if (!amt || !convTo || !convFrom || convTo === convFrom) { setConvQuote(null); return; }
     setConvBusy(true); setConvErr(null);
     try {
       const { data } = await api.get("/wallet/convert-quote", {
-        params: { from_: selWallet?.currency, to: convTo, amount: amt },
+        params: { from_: convFrom, to: convTo, amount: amt },
       });
       setConvQuote(data);
     } catch (e: any) { setConvQuote(null); setConvErr(apiError(e)); }
@@ -111,7 +120,7 @@ export default function WalletTab() {
     setConvErr(null);
     try {
       await api.post("/wallet/convert", {
-        from_currency: selWallet?.currency, to_currency: convTo,
+        from_currency: convFrom, to_currency: convTo,
         amount: amt, pin: pin || undefined, transaction_token: transactionToken,
       });
       await refreshMe();
@@ -211,7 +220,7 @@ export default function WalletTab() {
             <TouchableOpacity testID="ccy-add" onPress={() => setAddCurModal(true)} style={styles.ccyChipGhost}>
               <Ionicons name="add" size={15} color="white" />
             </TouchableOpacity>
-            <TouchableOpacity testID="ccy-convert" onPress={() => { setConvTo(""); setConvQuote(null); setConvErr(null); setConvModal(true); }} style={styles.ccyChipGhost}>
+            <TouchableOpacity testID="ccy-convert" onPress={openConvert} style={styles.ccyChipGhost}>
               <Ionicons name="swap-horizontal" size={15} color="white" />
             </TouchableOpacity>
           </ScrollView>
@@ -383,20 +392,31 @@ export default function WalletTab() {
       <Modal visible={convModal} transparent animationType="slide" onRequestClose={() => setConvModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setConvModal(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>{t("wallet.convert")}</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
-              {formatMoney(selWallet?.balance || 0, selWallet?.currency || "EUR")} →
-            </TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("wallet.convert")}</TText>
+            {/* Source : un chip par portefeuille existant, avec son solde —
+                le sens de la conversion est explicite (plus de wallet implicite). */}
+            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Depuis</TText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 4 }}>
+              {wallets.map((w: any) => (
+                <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
+                  onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); }}
+                  style={[styles.pChip, { flex: 0, paddingHorizontal: 12 }, convFrom === w.currency && styles.pChipActive]}>
+                  <TText variant="label" weight="bold" color={convFrom === w.currency ? "white" : colors.neutrals.textPrimary}>
+                    {w.currency} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+                  </TText>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
             <Input
               label={t("walletOps.amount")}
               value={convAmount}
               onChangeText={(v: string) => { setConvAmount(v); setConvQuote(null); }}
               keyboardType="decimal-pad"
-              placeholder={`0.00 ${selWallet?.currency || ""}`}
+              placeholder={`0.00 ${convFrom || ""}`}
             />
             <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginVertical: 8 }}>{t("wallet.convertTo")}</TText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {CURRENCIES.filter((c) => c !== selWallet?.currency).map((c) => (
+              {CURRENCIES.filter((c) => c !== convFrom).map((c) => (
                 <TouchableOpacity key={c} testID={`conv-to-${c}`} onPress={() => { setConvTo(c); setConvQuote(null); }}
                   style={[styles.pChip, { flex: 0, paddingHorizontal: 12 }, convTo === c && styles.pChipActive]}>
                   <TText variant="label" weight="bold" color={convTo === c ? "white" : colors.neutrals.textPrimary}>{c}</TText>
