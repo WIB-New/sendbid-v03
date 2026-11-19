@@ -281,12 +281,7 @@ export default function Home() {
             </View>
 
             {/* Bénéficiaire — pays + devise destination */}
-            <TouchableOpacity
-              testID="home-send-country"
-              style={[styles.amountCard, { flex: 1 }]}
-              onPress={() => setShowCountry(true)}
-              activeOpacity={0.75}
-            >
+            <View style={[styles.amountCard, { flex: 1 }]}>
               <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
                 Bénéficiaire · {country?.currency || "—"}
               </TText>
@@ -297,18 +292,10 @@ export default function Home() {
                   {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
                 </TText>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  {country ? (
-                    <>
-                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginRight: 4 }}>
-                        {country.currency}
-                      </TText>
-                      <CountryFlag code={country.country_code} size={20} />
-                    </>
-                  ) : null}
-                  <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} />
+                  {country ? <CountryFlag code={country.country_code} size={22} /> : null}
                 </View>
               </View>
-            </TouchableOpacity>
+            </View>
           </View>
 
           {/* Taux de change */}
