@@ -278,8 +278,8 @@ export default function Home() {
               onPress={() => setShowCountry(true)}
               activeOpacity={0.75}
             >
-              <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                Bénéficiaire · {country?.currency || "—"}
+              <TText variant="label" color={country ? colors.neutrals.textSecondary : colors.primary.base} numberOfLines={1}>
+                {country ? `Bénéficiaire · ${country.country_name}` : "Pays de destination ▾"}
               </TText>
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
                 <TText weight="extraBold" numberOfLines={1}
@@ -288,7 +288,14 @@ export default function Home() {
                   {receiveAmt > 0 ? formatMoney(receiveAmt, country?.currency || "", { withCurrency: false }) : "—"}
                 </TText>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  {country ? <CountryFlag code={country.country_code} size={20} /> : null}
+                  {country ? (
+                    <>
+                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginRight: 4 }}>
+                        {country.currency}
+                      </TText>
+                      <CountryFlag code={country.country_code} size={20} />
+                    </>
+                  ) : null}
                   <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }} />
                 </View>
               </View>
