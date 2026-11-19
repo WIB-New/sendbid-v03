@@ -515,4 +515,13 @@ export default {
     b4t: "Pagos seguros", b4d: "Conciliación automatizada cada fin de jornada. Sin impagos.",
     ctaTitle: "Únete a 500+ agentes", ctaSub: "Registro en 2 minutos. Validación en 48h.", ctaBtn: "Empezar ahora",
   },
+  status: {
+    draft: "Borrador", pendingPayment: "Esperando pago", bidding: "Confirmado",
+    counterBidding: "Contraofertas", absorbed: "A cargo", agentAssigned: "Agente asignado",
+    inDelivery: "En entrega", processing: "En curso", processingBank: "Transferencia en curso",
+    processingMomo: "Mobile Money en curso", readyForPickup: "Listo para retirar",
+    vipDelivery: "Entrega VIP", completed: "Finalizado", expired: "Expirado",
+    cancelled: "Cancelado", cancelledUser: "Cancelado por ti", failed: "Error",
+    refunded: "Reembolsado", unknown: "Desconocido",
+  },
 };

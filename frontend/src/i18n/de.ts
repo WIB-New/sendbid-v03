@@ -515,4 +515,13 @@ export default {
     b4t: "Sichere Zahlungen", b4d: "Automatischer Tagesabschluss. Keine ausstehenden Beträge.",
     ctaTitle: "Tritt 500+ Agenten bei", ctaSub: "Anmeldung in 2 Minuten. Validierung in 48h.", ctaBtn: "Jetzt starten",
   },
+  status: {
+    draft: "Entwurf", pendingPayment: "Zahlung ausstehend", bidding: "Bestätigt",
+    counterBidding: "Gegengebote", absorbed: "Übernommen", agentAssigned: "Agent zugewiesen",
+    inDelivery: "In Zustellung", processing: "In Bearbeitung", processingBank: "Überweisung läuft",
+    processingMomo: "Mobile Money läuft", readyForPickup: "Abholbereit",
+    vipDelivery: "VIP-Lieferung", completed: "Abgeschlossen", expired: "Abgelaufen",
+    cancelled: "Storniert", cancelledUser: "Von dir storniert", failed: "Fehlgeschlagen",
+    refunded: "Erstattet", unknown: "Unbekannt",
+  },
 };

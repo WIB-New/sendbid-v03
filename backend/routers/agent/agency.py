@@ -295,9 +295,10 @@ async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
     agent_names: Dict[str, str] = {}
     async for a in db.agents.find({"id": {"$in": sub_ids}}, {"id": 1, "full_name": 1, "legal_name": 1, "_id": 0}):
         agent_names[a["id"]] = a.get("legal_name") or a.get("full_name") or "—"
+    _lang = (user.get("language") or "fr") if isinstance(user, dict) else "fr"
     for it in items:
         it["agent_name"] = agent_names.get(it.get("agent_id"), "—")
-        enrich_movement(it)
+        enrich_movement(it, _lang)
     return {"items": items}
 
 
@@ -350,7 +351,7 @@ async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
     return {
         "cashbox": clean_doc(sa),
         "floats": [clean_doc(f) for f in floats],
-        "movements": [enrich_movement(clean_doc(m)) for m in movements],
+        "movements": [enrich_movement(clean_doc(m), (user.get("language") or "fr") if isinstance(user, dict) else "fr") for m in movements],
     }
 
 

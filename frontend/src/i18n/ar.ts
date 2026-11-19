@@ -535,4 +535,13 @@ export default {
     b4t: "مدفوعات آمنة", b4d: "تسوية آلية في نهاية كل يوم. لا مستحقات غير مدفوعة.",
     ctaTitle: "انضم إلى أكثر من 500 وكيل", ctaSub: "تسجيل في دقيقتين. تحقق خلال 48 ساعة.", ctaBtn: "ابدأ الآن",
   },
+  status: {
+    draft: "مسودة", pendingPayment: "بانتظار الدفع", bidding: "مؤكد",
+    counterBidding: "عروض مضادة", absorbed: "تم الاستلام", agentAssigned: "وكيل معيّن",
+    inDelivery: "قيد التسليم", processing: "قيد المعالجة", processingBank: "تحويل بنكي جارٍ",
+    processingMomo: "Mobile Money جارٍ", readyForPickup: "جاهز للاستلام",
+    vipDelivery: "توصيل VIP", completed: "مكتمل", expired: "منتهي الصلاحية",
+    cancelled: "ملغى", cancelledUser: "ألغيته", failed: "فشل",
+    refunded: "مُسترد", unknown: "غير معروف",
+  },
 };

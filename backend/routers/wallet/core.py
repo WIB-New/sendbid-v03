@@ -170,10 +170,12 @@ async def wallet_transactions(user: dict = Depends(get_current_user), limit: int
         total = await db.wallet_tx.count_documents({"user_id": user["id"]})
         items = await (db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0})
                        .sort("created_at", -1).skip((page - 1) * size).to_list(size))
-        return {"items": [enrich_tx(tx) for tx in items], "page": page,
+        lang = user.get("language") or "fr"
+        return {"items": [enrich_tx(tx, lang) for tx in items], "page": page,
                 "total": total, "has_more": page * size < total}
+    lang = user.get("language") or "fr"
     items = await db.wallet_tx.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(min(limit, 50))
-    return [enrich_tx(tx) for tx in items]
+    return [enrich_tx(tx, lang) for tx in items]
 
 
 @router.get("/transactions/{tx_id}")
@@ -192,6 +194,6 @@ async def wallet_transaction_detail(tx_id: str, user: dict = Depends(get_current
         tr = await db.transfers.find_one({"id": tx["transfer_id"]}, {"_id": 0})
         if tr:
             tx["transfer"] = tr
-    return enrich_tx(tx)
+    return enrich_tx(tx, user.get("language") or "fr")
 
 

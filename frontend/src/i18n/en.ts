@@ -527,4 +527,13 @@ export default {
     b4t: "Secure payments", b4d: "Automated end-of-day reconciliation. No unpaid balances.",
     ctaTitle: "Join 500+ agents", ctaSub: "Sign up in 2 minutes. Validation within 48h.", ctaBtn: "Start now",
   },
+  status: {
+    draft: "Draft", pendingPayment: "Awaiting payment", bidding: "Confirmed",
+    counterBidding: "Counter-bids", absorbed: "Taken over", agentAssigned: "Agent assigned",
+    inDelivery: "In delivery", processing: "Processing", processingBank: "Bank transfer processing",
+    processingMomo: "Mobile Money processing", readyForPickup: "Ready for pickup",
+    vipDelivery: "VIP delivery", completed: "Completed", expired: "Expired",
+    cancelled: "Cancelled", cancelledUser: "Cancelled by you", failed: "Failed",
+    refunded: "Refunded", unknown: "Unknown",
+  },
 };

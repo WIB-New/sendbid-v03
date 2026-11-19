@@ -221,4 +221,4 @@ async def list_movements(
     if currency:
         q["currency"] = currency
     items = await db.agent_float_movements.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
-    return {"items": [enrich_movement(m) for m in items]}
+    return {"items": [enrich_movement(m, user.get("language") or "fr") for m in items]}

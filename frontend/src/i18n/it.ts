@@ -514,4 +514,13 @@ export default {
     b4t: "Pagamenti sicuri", b4d: "Riconciliazione automatica a fine giornata. Nessun insoluto.",
     ctaTitle: "Unisciti a 500+ agenti", ctaSub: "Iscrizione in 2 minuti. Convalida entro 48 ore.", ctaBtn: "Inizia ora",
   },
+  status: {
+    draft: "Bozza", pendingPayment: "In attesa di pagamento", bidding: "Confermato",
+    counterBidding: "Controfferte", absorbed: "Preso in carico", agentAssigned: "Agente assegnato",
+    inDelivery: "In consegna", processing: "In corso", processingBank: "Bonifico in corso",
+    processingMomo: "Mobile Money in corso", readyForPickup: "Pronto per il ritiro",
+    vipDelivery: "Consegna VIP", completed: "Completato", expired: "Scaduto",
+    cancelled: "Annullato", cancelledUser: "Annullato da te", failed: "Fallito",
+    refunded: "Rimborsato", unknown: "Sconosciuto",
+  },
 };

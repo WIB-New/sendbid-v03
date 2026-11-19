@@ -1,47 +1,59 @@
 /**
- * Libellés FR parlants pour les types de transactions wallet.
- * Utilisé par l'accueil, l'historique et le détail d'opération pour que
- * l'utilisateur ne voie jamais un type technique brut (ex. "transfer_escrow").
+ * Libellés des types de transactions wallet.
+ *
+ * Source de vérité : le backend renvoie `tx.label`/`tx.description` déjà
+ * localisés dans la langue du compte (services/labels.py). Ce fichier ne
+ * sert que de SECOURS quand l'API n'en fournit pas — les libellés de
+ * secours sont en anglais neutre (lingua franca) plutôt qu'en français.
  */
+import { t } from "./i18n";
+
 const LABELS: Record<string, string> = {
-  recharge: "Recharge du wallet",
-  recharge_card: "Recharge par carte",
-  recharge_cash_agent: "Recharge en espèces (agent)",
-  recharge_paypal: "Recharge PayPal",
-  recharge_qr: "Recharge QR",
-  recharge_momo: "Recharge Mobile Money",
-  wallet_recharge: "Recharge du wallet",
-  topup: "Recharge du wallet",
-  transfer_escrow: "Fonds bloqués — transfert",
-  transfer_release: "Versement à l'agent",
-  transfer_pickup: "Retrait remis au bénéficiaire",
-  refund: "Remboursement",
-  withdraw: "Retrait",
-  withdraw_bank: "Retrait bancaire",
-  withdraw_cash_agent: "Retrait en espèces (agent)",
-  withdraw_momo: "Retrait Mobile Money",
-  withdraw_paypal: "Retrait PayPal",
-  wallet_withdraw: "Retrait du wallet",
-  p2p_in: "Virement reçu",
-  p2p_out: "Virement envoyé",
-  declare: "Déclaration de caisse",
-  payout: "Paiement bénéficiaire",
-  cashin: "Encaissement client",
-  settlement: "Versement au siège",
-  adjustment: "Régularisation",
-  transfer_payout: "Remise transfert",
-  fee: "Frais de service",
+  recharge: "Wallet top-up",
+  recharge_card: "Card top-up",
+  recharge_cash_agent: "Cash top-up (agent)",
+  recharge_paypal: "PayPal top-up",
+  recharge_qr: "QR top-up",
+  recharge_momo: "Mobile Money top-up",
+  wallet_recharge: "Wallet top-up",
+  topup: "Wallet top-up",
+  transfer_escrow: "Funds locked — transfer",
+  transfer_release: "Payout to agent",
+  transfer_pickup: "Cash handed to beneficiary",
+  refund: "Refund",
+  withdraw: "Withdrawal",
+  withdraw_bank: "Bank withdrawal",
+  withdraw_cash_agent: "Cash withdrawal (agent)",
+  withdraw_momo: "Mobile Money withdrawal",
+  withdraw_paypal: "PayPal withdrawal",
+  wallet_withdraw: "Wallet withdrawal",
+  p2p_in: "Transfer received",
+  p2p_out: "Transfer sent",
+  declare: "Cash declaration",
+  payout: "Beneficiary payout",
+  cashin: "Client collection",
+  cashin_agent: "Cash deposit (agent)",
+  settlement: "Head office settlement",
+  adjustment: "Adjustment",
+  transfer_payout: "Transfer payout",
+  fee: "Service fee",
   bonus: "Bonus",
-  agency_cashin: "Encaissement agence",
-  agent_earnings: "Gain agent",
-  admin_adjustment: "Ajustement manuel",
+  agency_cashin: "Agency deposit",
+  agent_earnings: "Agent earnings",
+  agent_cash_withdraw: "Client cash withdrawal",
+  agent_cash_recharge: "Client cash deposit",
+  convert_in: "Currency conversion",
+  convert_out: "Currency conversion",
+  admin_adjustment: "Manual adjustment",
+  admin_credit: "Administrator credit",
+  admin_debit: "Administrator debit",
 };
 
 export function txLabel(tx: any): string {
-  if (!tx) return "Opération";
+  if (!tx) return "Operation";
   if (tx.label) return tx.label;
   const type = String(tx.type || tx.kind || "").toLowerCase();
-  return LABELS[type] || tx.type || "Opération";
+  return LABELS[type] || tx.type || "Operation";
 }
 
 /** Devises sans centimes → 0 décimale, le reste → 2. */
@@ -60,12 +72,10 @@ export function fmtRate(r: number): string {
   return r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r.toFixed(6);
 }
 
-/** Libellés métier FR des modes de remise — jamais de CASH/BANK/MOMO brut. */
-const DELIVERY_MODE_LABELS: Record<string, string> = {
-  cash: "Espèces",
-  bank: "Virement bancaire",
-  momo: "Portefeuille mobile",
-};
+/** Modes de remise — libellés localisés (clés delivery.* du dictionnaire). */
 export function modeLabel(mode?: string): string {
-  return DELIVERY_MODE_LABELS[String(mode || "").toLowerCase()] || "Espèces";
+  const m = String(mode || "").toLowerCase();
+  const key = `delivery.${m}`;
+  const v = t(key);
+  return v === key ? t("delivery.cash") : v;
 }

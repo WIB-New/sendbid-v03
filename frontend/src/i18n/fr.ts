@@ -527,4 +527,13 @@ export default {
     b4t: "Paiements sécurisés", b4d: "Rapprochement automatisé chaque fin de journée. Aucun impayé.",
     ctaTitle: "Rejoignez 500+ agents", ctaSub: "Inscription en 2 minutes. Validation sous 48h.", ctaBtn: "Démarrer maintenant",
   },
+  status: {
+    draft: "Brouillon", pendingPayment: "En attente de paiement", bidding: "Confirmé",
+    counterBidding: "Contre-enchères", absorbed: "Pris en charge", agentAssigned: "Agent assigné",
+    inDelivery: "En remise", processing: "En cours", processingBank: "Virement en cours",
+    processingMomo: "Mobile Money en cours", readyForPickup: "Prêt à retirer",
+    vipDelivery: "Livraison VIP", completed: "Finalisé", expired: "Expiré",
+    cancelled: "Annulé", cancelledUser: "Annulé par vous", failed: "Échec",
+    refunded: "Remboursé", unknown: "Inconnu",
+  },
 };
