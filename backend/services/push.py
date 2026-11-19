@@ -129,6 +129,11 @@ async def send_to_user(db, user_id: str, title: str, body: str, data: Optional[d
     """Look up all registered push tokens for a user and send to each."""
     import json
     rows = await db.push_tokens.find({"user_id": user_id, "active": True}, {"_id": 0}).to_list(20)
+    if not rows:
+        # Silencieux jusqu'ici : l'utilisateur web/emulateur n'enregistre pas
+        # de token — logué pour diagnostiquer les "push non reçus".
+        logger.info("[push] no registered token user=%s title=%r (notif in-app only)", user_id, title)
+        return []
     results = []
     for row in rows:
         res = await send_to_token(row["token"], title, body, data)
