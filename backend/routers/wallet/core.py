@@ -1,8 +1,13 @@
 """Wallet operations module."""
+import logging
+import math
 from datetime import timedelta
 from typing import Optional
 
 from fastapi import Depends, HTTPException
+from pymongo.errors import DuplicateKeyError
+
+logger = logging.getLogger("sendbid.wallet")
 
 from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_verified_user, require_transaction_auth
@@ -69,7 +74,11 @@ async def open_currency_wallet(payload: dict, user: dict = Depends(get_current_u
         raise HTTPException(status_code=409, detail=f"Vous avez déjà un portefeuille en {ccy}")
     # Taux doit exister pour cette devise — sinon le wallet serait inutilisable
     await fx.rate_per_eur(ccy)
-    doc = await open_wallet(user["id"], ccy)
+    try:
+        doc = await open_wallet(user["id"], ccy)
+    except DuplicateKeyError:
+        # Course : une 2e requête /open simultanée a inséré entre le check et l'insert
+        raise HTTPException(status_code=409, detail=f"Vous avez déjà un portefeuille en {ccy}")
     return {"ok": True, "wallet": doc}
 
 
@@ -98,8 +107,11 @@ async def convert_between_wallets(payload: dict, user: dict = Depends(require_ve
     src, dst = _valid_currency(payload.get("from_currency")), _valid_currency(payload.get("to_currency"))
     if src == dst:
         raise HTTPException(status_code=400, detail="Choisissez deux devises différentes")
-    amount = float(payload.get("amount") or 0)
-    if amount <= 0:
+    try:
+        amount = float(payload.get("amount") or 0)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     await require_transaction_auth(user["id"], payload.get("pin"), payload.get("transaction_token"))
 
@@ -139,19 +151,27 @@ async def convert_between_wallets(payload: dict, user: dict = Depends(require_ve
             {"user_id": user["id"], "currency": src}, {"$inc": {"balance": amount}})
         raise HTTPException(status_code=500, detail="Crédit échoué — conversion annulée")
 
+    # À partir d'ici l'argent A bougé — journal et notification sont
+    # best-effort : un échec ne doit PAS renvoyer 500 (mensonger) mais être logué.
     tx_id = gen_id()
-    await db.wallet_tx.insert_many([
-        {"id": tx_id + "-o", "user_id": user["id"], "type": "convert_out", "amount": -amount,
-         "currency": src, "fx_rate": rate,
-         "counterpart_amount": credited_amount, "counterpart_currency": dst,
-         "created_at": iso(now_utc())},
-        {"id": tx_id + "-i", "user_id": user["id"], "type": "convert_in", "amount": credited_amount,
-         "currency": dst, "fx_rate": rate,
-         "counterpart_amount": amount, "counterpart_currency": src,
-         "created_at": iso(now_utc())},
-    ])
-    await create_notification(user["id"], "Conversion effectuée",
-                              f"{amount:.2f} {src} → {credited_amount:.2f} {dst} (taux {rate:g})")
+    try:
+        await db.wallet_tx.insert_many([
+            {"id": tx_id + "-o", "user_id": user["id"], "type": "convert_out", "amount": -amount,
+             "currency": src, "fx_rate": rate,
+             "counterpart_amount": credited_amount, "counterpart_currency": dst,
+             "created_at": iso(now_utc())},
+            {"id": tx_id + "-i", "user_id": user["id"], "type": "convert_in", "amount": credited_amount,
+             "currency": dst, "fx_rate": rate,
+             "counterpart_amount": amount, "counterpart_currency": src,
+             "created_at": iso(now_utc())},
+        ])
+    except Exception:
+        logger.exception(f"[convert] JOURNAL MANQUANT user={user['id']} {amount} {src} -> {credited_amount} {dst}")
+    try:
+        await create_notification(user["id"], "Conversion effectuée",
+                                  f"{amount:.2f} {src} → {credited_amount:.2f} {dst} (taux {rate:g})")
+    except Exception:
+        logger.exception(f"[convert] notification échouée user={user['id']}")
     return {"ok": True, "debited": {"amount": amount, "currency": src,
                                     "balance": debited.get("balance")},
             "credited": {"amount": credited_amount, "currency": dst,
