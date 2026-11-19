@@ -266,7 +266,9 @@ export default function Home() {
                   placeholderTextColor={colors.neutrals.textTertiary}
                   style={[styles.amountInput, { color: insufficient ? colors.status.error : colors.neutrals.textPrimary }]}
                 />
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                {/* flexShrink:0 — le champ ne doit pas pousser le drapeau
+                    hors de la carte (min-width intrinsèque de <input> sur web) */}
+                <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, marginLeft: 6 }}>
                   <CountryFlag currency={walletCcy} size={20} />
                 </View>
               </View>
@@ -456,7 +458,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     paddingVertical: 10, paddingHorizontal: 14,
   },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 2 },
-  amountInput: { flex: 1, fontSize: 22, fontWeight: "800", paddingVertical: 2 },
+  amountInput: { flex: 1, minWidth: 0, fontSize: 22, fontWeight: "800", paddingVertical: 2 },
   receiveValue: { flex: 1, fontSize: 22 },
   swapIconRow: { alignItems: "center", marginVertical: -8, zIndex: 2 },
   swapIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.neutrals.surface },
