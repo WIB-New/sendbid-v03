@@ -71,15 +71,42 @@ export function apiError(e: any): string {
   }
   if (status === 409) return typeof detail === "string" ? detail : messages.conflict;
   if (status === 429) return messages.limited;
-  // 422 Pydantic : detail = [{loc: ["body","champ"], msg: "..."}] — on nomme
-  // le(s) champ(s) fautif(s) au lieu du générique "informations incorrectes".
+  // 422 Pydantic : detail = [{loc: ["body","champ"], msg: "..."}] — on rend
+  // l'erreur lisible : nom de champ humain + contrainte traduite, jamais le
+  // texte technique brut ("Input should be less than or equal to 1000000").
   if (Array.isArray(detail)) {
-    const items = detail.slice(0, 2).map((d: any) => {
+    const isFr = (i18n.locale?.split("-")[0] || "fr") === "fr";
+    const FIELD_LABELS: Record<string, string> = isFr ? {
+      send_amount: "le montant envoyé", receive_amount: "le montant reçu",
+      amount: "le montant", fee_percent: "les frais", fx_rate: "le taux de change",
+      pin: "le code PIN", phone: "le numéro de téléphone", email: "l'email",
+      beneficiary: "le bénéficiaire", purpose: "le motif", currency: "la devise",
+      draft_id: "le brouillon", code: "le code", withdrawal_code: "le code de retrait",
+    } : {
+      send_amount: "the amount sent", receive_amount: "the amount received",
+      amount: "the amount", fee_percent: "the fee", fx_rate: "the exchange rate",
+      pin: "the PIN", phone: "the phone number", email: "the email",
+      beneficiary: "the beneficiary", purpose: "the purpose", currency: "the currency",
+      draft_id: "the draft", code: "the code", withdrawal_code: "the withdrawal code",
+    };
+    const humanize = (d: any): string => {
       const field = Array.isArray(d?.loc) ? d.loc[d.loc.length - 1] : null;
-      const msg = typeof d?.msg === "string" ? d.msg : "";
-      return field ? `${field}: ${msg}` : msg;
-    }).filter(Boolean);
-    return items.length ? `${messages.invalid} — ${items.join(" · ")}` : messages.invalid;
+      const name = FIELD_LABELS[String(field)] || (field ? `« ${field} »` : (isFr ? "un champ" : "a field"));
+      const msg = String(d?.msg || "");
+      let m: RegExpMatchArray | null;
+      if (/field required|missing/i.test(msg) || d?.type === "missing")
+        return isFr ? `${name} est requis` : `${name} is required`;
+      if ((m = msg.match(/less than or equal to ([\d._]+)/i)))
+        return isFr ? `${name} doit être inférieur ou égal à ${m[1].replace("_", "")}` : `${name} must be at most ${m[1].replace("_", "")}`;
+      if ((m = msg.match(/greater than or equal to ([\d._]+)/i)))
+        return isFr ? `${name} doit être supérieur ou égal à ${m[1].replace("_", "")}` : `${name} must be at least ${m[1].replace("_", "")}`;
+      if (/greater than 0|greater than\b/i.test(msg))
+        return isFr ? `${name} doit être supérieur à 0` : `${name} must be greater than 0`;
+      return isFr ? `${name} est incorrect` : `${name} is invalid`;
+    };
+    const items = detail.slice(0, 2).map(humanize).filter(Boolean);
+    if (items.length) return items.join(" · ");
+    return messages.invalid;
   }
   if (typeof detail === "string" && detail.trim()) return detail;
   return status === 422 ? messages.invalid : messages.unknown;
