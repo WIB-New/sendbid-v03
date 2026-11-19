@@ -538,15 +538,23 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
         raise HTTPException(status_code=409, detail=f"Annulation impossible à cette étape (statut : {st}). Contactez le support.")
 
     amount = float(t.get("send_amount") or 0) + float(t.get("fee_amount") or 0)
-    # Remboursement atomique wallet + transaction traçable
+    # Source de financement : un transfert payé par CARTE ne doit PAS être
+    # recrédité sur le wallet — sinon le client garde le crédit wallet ET
+    # peut faire un chargeback carte (double paiement). Le remboursement
+    # passe par le support (Stripe refund sur la carte).
+    paid_by_card = bool(t.get("paid_by_card"))
     upd = await db.transfers.find_one_and_update(
         {"id": transfer_id, "user_id": user["id"], "status": st},
         {"$set": {"status": "CANCELLED_USER", "cancelled_by": "sender",
-                  "cancelled_at": iso(now_utc()), "refunded": True, "refunded_at": iso(now_utc())}},
+                  "cancelled_at": iso(now_utc()),
+                  "refunded": not paid_by_card,
+                  "refunded_at": None if paid_by_card else iso(now_utc()),
+                  **({"refund_pending": True, "refund_via": "card_support"} if paid_by_card else {})}},
     )
     if not upd:
         raise HTTPException(status_code=409, detail="Le statut du transfert vient de changer — rechargez et réessayez.")
-    if amount > 0:
+    if amount > 0 and not paid_by_card:
+        # Remboursement wallet atomique + transaction traçable
         _w = await primary_wallet(user["id"])
         await db.wallets.update_one(
             {"id": (_w or {}).get("id")},
@@ -563,15 +571,36 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
             }),
             f"refund journal user={user['id']} transfer={transfer_id} amount={amount}",
         )
+    if paid_by_card:
+        # File de remboursement pour le support — traitement manuel du
+        # Stripe refund, jamais de crédit wallet automatique ici.
+        await best_effort(
+            db.refund_requests.insert_one({
+                "id": gen_id(), "transfer_id": transfer_id, "user_id": user["id"],
+                "user_name": user.get("full_name"), "user_profile_id": user.get("profile_id"),
+                "amount": amount, "currency": t.get("send_currency") or "EUR",
+                "method": "card", "status": "open",
+                "reason": "Annulation par le client — remboursement carte à traiter (Stripe refund, pas de crédit wallet : risque double-spend chargeback).",
+                "created_at": iso(now_utc()),
+            }),
+            f"refund_request insert failed transfer={transfer_id} user={user['id']} amount={amount}",
+        )
+        async for adm in db.users.find({"role": {"$in": ["admin", "support", "compliance"]}}, {"_id": 0, "id": 1}):
+            await create_notification(adm["id"], "Remboursement carte à traiter",
+                f"Transfert {t.get('reference') or transfer_id[:8]} annulé — {amount:.2f} {t.get('send_currency') or 'EUR'} payés par carte par {user.get('full_name') or 'un client'}. Traiter le Stripe refund.", "admin")
     await db.bids.delete_many({"transfer_id": transfer_id})
     try:
         await create_notification(
             user["id"], "Transfert annulé",
-            f"Votre transfert de {amount:.2f} {t.get('send_currency') or 'EUR'} a été annulé et remboursé sur votre wallet.",
+            f"Votre transfert de {amount:.2f} {t.get('send_currency') or 'EUR'} a été annulé"
+            + (" et remboursé sur votre wallet." if not paid_by_card
+               else ". Le remboursement vers votre carte est pris en charge par notre support — contactez-le si besoin."),
             "transfer")
     except Exception:
         pass
-    return {"ok": True, "status": "CANCELLED_USER", "refunded": amount}
+    return {"ok": True, "status": "CANCELLED_USER",
+            "refunded": 0 if paid_by_card else amount,
+            "refund_via": "card_support" if paid_by_card else "wallet"}
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -342,8 +342,12 @@ async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: di
 
     amount = float(tr.get("send_amount") or 0)
     user_id = tr.get("user_id")
-    # Remboursement atomique du wallet expéditeur + transaction traçable
-    if amount > 0 and user_id:
+    # Transfert payé par CARTE : pas de crédit wallet — le remboursement
+    # doit revenir sur la carte (Stripe refund manuel) sinon double-spend
+    # possible via chargeback. On marque refund_pending pour la file support.
+    paid_by_card = bool(tr.get("paid_by_card"))
+    if amount > 0 and user_id and not paid_by_card:
+        # Remboursement atomique du wallet expéditeur + transaction traçable
         await db.wallets.update_one(
             {"user_id": user_id},
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
@@ -356,23 +360,38 @@ async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: di
             "note": f"Remboursement transfert {tr.get('reference') or tr['id'][:8]} — annulé par admin",
             "created_at": iso(now_utc()),
         })
+    if paid_by_card and user_id:
+        await db.refund_requests.insert_one({
+            "id": gen_id(), "transfer_id": tr["id"], "user_id": user_id,
+            "amount": amount, "currency": tr.get("send_currency") or "EUR",
+            "method": "card", "status": "open",
+            "reason": f"Annulé par admin ({payload.reason}) — Stripe refund à traiter, pas de crédit wallet (chargeback).",
+            "created_at": iso(now_utc()),
+        })
     await db.transfers.update_one({"id": tr["id"]}, {"$set": {
         "status": "CANCELLED_ADMIN", "admin_override_at": iso(now_utc()),
-        "admin_override_reason": payload.reason, "refunded": True,
-        "refunded_at": iso(now_utc()),
+        "admin_override_reason": payload.reason,
+        "refunded": not paid_by_card,
+        "refunded_at": None if paid_by_card else iso(now_utc()),
+        **({"refund_pending": True, "refund_via": "card_support"} if paid_by_card else {}),
     }})
     # Nettoie l'enchère en cours si elle existait
     await db.bids.delete_many({"transfer_id": tr["id"]})
     await _log_action(user, "transfer.cancel_refund", "transfer", tr["id"],
-                      before={"status": tr.get("status")}, after={"status": "CANCELLED_ADMIN", "refunded": amount},
+                      before={"status": tr.get("status")}, after={"status": "CANCELLED_ADMIN", "refunded": 0 if paid_by_card else amount, "refund_via": "card_support" if paid_by_card else "wallet"},
                       reason=payload.reason)
     try:
         await create_notification(
             user_id, "Transfert annulé",
-            f"Votre transfert de {amount:.0f} {tr.get('send_currency') or 'EUR'} a été annulé et remboursé sur votre wallet.")
+            f"Votre transfert de {amount:.0f} {tr.get('send_currency') or 'EUR'} a été annulé"
+            + (" et remboursé sur votre wallet." if not paid_by_card
+               else ". Le remboursement vers votre carte est traité par notre support."))
     except Exception:
         pass
-    return {"ok": True, "status": "CANCELLED_ADMIN", "refunded": amount}
+    return {"ok": True, "status": "CANCELLED_ADMIN",
+            "refunded": 0 if paid_by_card else amount,
+            "refund_via": "card_support" if paid_by_card else "wallet",
+            "paid_by_card": paid_by_card}
 
 
 @router.post("/beneficiary/delete")
