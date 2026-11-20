@@ -51,7 +51,7 @@ async def start_auction(transfer_id: str):
         "$and": [
             {"$or": [{"country_code": target_country}, {"country": target_country}]} if target_country else {},
             {"$or": [{"available": True}, {"available": {"$exists": False}}]},  # default available
-            {"$or": [{"kyc_tier": {"$gte": 3}}, {"kyc_tier": {"$exists": False}}]},  # default OK for demo
+            {"kyc_tier": {"$gte": 3}},  # strict — un champ absent ne vaut pas vérification
             {"suspended": {"$ne": True}},
             {"has_overdue_transfer": {"$ne": True}},
         ],
@@ -67,7 +67,7 @@ async def start_auction(transfer_id: str):
         fallback_query = {
             "$and": [
                 {"$or": [{"available": True}, {"available": {"$exists": False}}]},
-                {"$or": [{"kyc_tier": {"$gte": 3}}, {"kyc_tier": {"$exists": False}}]},
+                {"kyc_tier": {"$gte": 3}},
                 {"suspended": {"$ne": True}},
                 {"has_overdue_transfer": {"$ne": True}},
             ],

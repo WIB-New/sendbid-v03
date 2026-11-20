@@ -6,6 +6,7 @@ The monolithic server.py was split into modular packages:
 """
 import asyncio
 import logging
+import os
 from fastapi import APIRouter, Depends, FastAPI, Request, HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
@@ -203,6 +204,24 @@ async def health():
     except Exception as e:
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=503, content={"status": "error", "mongo": "down", "detail": str(e)})
+
+
+@api.get("/health/providers")
+async def health_providers():
+    """État de configuration des services externes — aucune clé exposée,
+    seulement configuré oui/non. Permet de vérifier Didit/PhoneVerify/Twilio
+    sur le serveur déployé sans ouvrir les variables d'environnement."""
+    from services import didit
+    phoneverify = bool(os.getenv("PHONEVERIFY_API_KEY", "").strip())
+    twilio = bool(os.getenv("TWILIO_ACCOUNT_SID", "").strip() and os.getenv("TWILIO_AUTH_TOKEN", "").strip())
+    return {
+        "env": "prod" if IS_PROD else "dev",
+        "providers": {
+            "didit_kyc": {"configured": didit.is_configured(), "mode": "live" if didit.is_configured() else ("blocked" if IS_PROD else "mock")},
+            "phoneverify_otp": {"configured": phoneverify},
+            "twilio_sms": {"configured": twilio},
+        },
+    }
 
 
 app.include_router(api)

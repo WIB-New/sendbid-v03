@@ -18,6 +18,21 @@ from .core import _require_agent, public_transfer_for_agent
 from .models import AgentSignupIn, BidIn, CompleteIn
 
 
+def _require_eligible_agent(agent: dict) -> None:
+    """Mêmes règles que start_auction, appliquées AU MOMENT de l'action —
+    sinon un agent suspendu / non vérifié contourne le filtre d'éligibilité
+    en appelant l'endpoint directement."""
+    if agent.get("suspended"):
+        raise HTTPException(status_code=403, detail="Compte agent suspendu — contactez le support.")
+    if int(agent.get("kyc_tier") or 0) < 3:
+        raise HTTPException(
+            status_code=403,
+            detail="Vérification agent (KYC niveau 3) requise pour enchérir. Contactez votre agence.",
+        )
+    if agent.get("has_overdue_transfer"):
+        raise HTTPException(status_code=403, detail="Vous avez une remise en retard — régularisez avant d'enchérir.")
+
+
 @router.get("/auctions")
 async def list_auctions(user: dict = Depends(get_current_user), only_same_city: bool = False):
     agent = await _require_agent(user)
@@ -48,6 +63,7 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
 @router.post("/auctions/{transfer_id}/bid")
 async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)
+    _require_eligible_agent(agent)
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -201,6 +217,7 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
     """L'agent ACCEPTE l'offre telle quelle (taux max du client) → assignation
     immédiate sans attendre la fin du round. Atomique : une seule acceptation passe."""
     agent = await _require_agent(user)
+    _require_eligible_agent(agent)
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
