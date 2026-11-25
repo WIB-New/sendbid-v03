@@ -96,7 +96,12 @@ export default function WalletTab() {
     // Présélectionne le wallet affiché comme source ; l'utilisateur peut
     // en choisir un autre dans la modale (source explicite = sens clair).
     setConvFrom(selWallet?.currency || "");
-    setConvTo(""); setConvQuote(null); setConvErr(null); setConvAmount("");
+    // Avec exactement 2 portefeuilles, la destination est évidente →
+    // présélection automatique (UX : l'utilisateur n'a plus qu'à taper).
+    const others = wallets.filter((w: any) => w.currency !== (selWallet?.currency || ""));
+    setConvTo(others.length === 1 ? others[0].currency : "");
+    setConvQuote(null); setConvErr(null); setConvAmount("");
+    setShowFromPicker(false); setShowToPicker(false);
     setConvModal(true);
   };
 
@@ -492,13 +497,15 @@ export default function WalletTab() {
                 <Ionicons name={showToPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.neutrals.textSecondary} />
               </TouchableOpacity>
               {showToPicker && (
+                // Uniquement SES portefeuilles : impossible de convertir vers
+                // une devise non ouverte — zéro erreur possible.
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-                  {CURRENCIES.filter((c) => c !== convFrom && c !== convTo).map((c) => (
-                    <TouchableOpacity key={c} testID={`conv-to-${c}`}
-                      onPress={() => { setConvTo(c); setConvQuote(null); setShowToPicker(false); }}
+                  {wallets.filter((w: any) => w.currency !== convFrom && w.currency !== convTo).map((w: any) => (
+                    <TouchableOpacity key={w.currency} testID={`conv-to-${w.currency}`}
+                      onPress={() => { setConvTo(w.currency); setConvQuote(null); setShowToPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={c} size={16} />
-                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{c}</TText>
+                      <CountryFlag currency={w.currency} size={16} />
+                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{w.currency}</TText>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -517,6 +524,15 @@ export default function WalletTab() {
               </View>
             </View>
 
+            {wallets.length < 2 && (
+              <TouchableOpacity activeOpacity={0.8} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, padding: 10, borderRadius: radii.lg, backgroundColor: colors.overlays.primarySoft }}
+                onPress={() => { setConvModal(false); setAddCurModal(true); }}>
+                <Ionicons name="information-circle-outline" size={18} color={colors.accent.base} />
+                <TText variant="caption" color={colors.accent.base} style={{ flex: 1 }}>
+                  Il vous faut un 2ᵉ portefeuille pour convertir — touchez ici pour en ouvrir un
+                </TText>
+              </TouchableOpacity>
+            )}
             {convQuote ? (
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
                 1 {convQuote.from} = {convQuote.rate} {convQuote.to}
