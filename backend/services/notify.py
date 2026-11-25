@@ -83,11 +83,14 @@ async def send_sms(to: str, body: str) -> bool:
 
 # ---------------- Email ----------------
 async def send_email(to: str, subject: str, html: str, plain: Optional[str] = None) -> bool:
-    """Send email via SendGrid. Returns True on success / skip, False on error."""
+    """Send email via MailHub > SendGrid > SMTP. True on success / skip, False on error."""
     if _is_test_email(to):
         logger.info(f"[notify] EMAIL SKIPPED (test domain) to={to}: {subject}")
         # En prod un skip n'est PAS un succès : l'appelant doit savoir que rien n'est parti
         return not IS_PROD
+    from services.mailhub import mh_enabled, mh_send_email
+    if mh_enabled():
+        return await mh_send_email(to, subject, html, plain or _strip_html(html))
     if _sg:
         try:
             message = Mail(
