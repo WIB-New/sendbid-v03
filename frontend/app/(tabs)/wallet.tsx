@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager, Image } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager, Image, TextInput } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
@@ -79,6 +79,18 @@ export default function WalletTab() {
   const [convErr, setConvErr] = useState<string | null>(null);
   const [convPinModal, setConvPinModal] = useState(false);
   const [convBusy, setConvBusy] = useState(false);
+  const [showFromPicker, setShowFromPicker] = useState(false);
+  const [showToPicker, setShowToPicker] = useState(false);
+  const srcWallet = wallets.find((w: any) => w.currency === convFrom) || selWallet;
+
+  // Devises source/cible prêtes → calcul automatique du montant reçu
+  // (debounce 500 ms pour ne pas spammer l'API à chaque frappe).
+  useEffect(() => {
+    const amt = parseFloat(convAmount || "0");
+    if (!amt || !convTo || !convFrom || convTo === convFrom) { setConvQuote(null); return; }
+    const id = setTimeout(() => { void fetchQuote(); }, 500);
+    return () => clearTimeout(id);
+  }, [convAmount, convFrom, convTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openConvert = () => {
     // Présélectionne le wallet affiché comme source ; l'utilisateur peut
@@ -171,6 +183,9 @@ export default function WalletTab() {
       // ont leur propre écran dans l'onglet Transferts.
       const ty = (t.type || "").toLowerCase();
       if (ty.includes("transfer")) return false;
+      // La carte sélectionnée filtre la liste : on ne montre que les
+      // mouvements de CETTE devise (un portefeuille = une devise).
+      if (selWallet?.currency && t.currency && t.currency !== selWallet.currency) return false;
       // Filtre par vocabulaire métier : Ajout / Retrait / Virement / Envoi
       if (typeFilter === "ajout" && !(ty.includes("recharge") || ty.includes("topup") || ty.includes("deposit"))) return false;
       if (typeFilter === "retrait" && !(ty.includes("withdraw") && !ty.includes("bank"))) return false;
@@ -179,7 +194,7 @@ export default function WalletTab() {
       const ts = new Date(t.created_at || t.date || 0).getTime();
       return ts >= cutoff;
     });
-  }, [txs, period, typeFilter]);
+  }, [txs, period, typeFilter, selWallet?.currency]);
   const visible = showAll ? filtered : filtered.slice(0, 5);
 
   return (
@@ -401,8 +416,8 @@ export default function WalletTab() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Modal — convertir entre ses portefeuilles (flux vertical clair :
-          portefeuille source + montant → flèche → devise cible → résultat) */}
+      {/* Modal — convertir entre ses portefeuilles : 2 cartes empilées
+          (Vous convertissez ⇅ Vous recevez), devises repliées, calcul auto */}
       <Modal visible={convModal} transparent animationType="slide" onRequestClose={() => setConvModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setConvModal(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>
@@ -411,61 +426,107 @@ export default function WalletTab() {
               Échanger de l'argent entre vos portefeuilles
             </TText>
 
-            {/* Étape 1 — depuis quel portefeuille */}
-            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Depuis votre portefeuille</TText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 4, paddingHorizontal: 2 }}>
-              {wallets.map((w: any) => (
-                <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
-                  onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); }}
-                  style={[styles.pChip, { flex: 0, paddingHorizontal: 12 }, convFrom === w.currency && styles.pChipActive]}>
-                  <TText variant="label" weight="bold" color={convFrom === w.currency ? "white" : colors.neutrals.textPrimary}>
-                    {w.currency} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+            {/* Carte 1 — Vous convertissez */}
+            <View style={styles.convCard}>
+              <TouchableOpacity activeOpacity={0.8} style={styles.convCardHead}
+                onPress={() => { setShowFromPicker((v) => !v); setShowToPicker(false); }}>
+                <CountryFlag currency={convFrom} size={26} />
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <TText variant="label" weight="bold">{convFrom}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>
+                    Solde : {formatMoney(srcWallet?.balance || 0, convFrom)}
                   </TText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <Input
-              label={`Montant à convertir (${convFrom || "…"})`}
-              value={convAmount}
-              onChangeText={(v: string) => { setConvAmount(v); setConvQuote(null); }}
-              keyboardType="decimal-pad"
-              placeholder={convFrom ? `0,00 ${convFrom}` : "Choisissez d'abord un portefeuille"}
-            />
-
-            {/* Flèche de sens */}
-            <View style={{ alignItems: "center", marginVertical: 4 }}>
-              <Ionicons name="arrow-down" size={20} color={colors.accent.base} />
-            </View>
-
-            {/* Étape 2 — vers quelle devise */}
-            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Vers la devise</TText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {CURRENCIES.filter((c) => c !== convFrom).map((c) => (
-                <TouchableOpacity key={c} testID={`conv-to-${c}`} onPress={() => { setConvTo(c); setConvQuote(null); }}
-                  style={[styles.pChip, { flex: 0, paddingHorizontal: 12 }, convTo === c && styles.pChipActive]}>
-                  <TText variant="label" weight="bold" color={convTo === c ? "white" : colors.neutrals.textPrimary}>{c}</TText>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            {/* Résultat */}
-            {convQuote ? (
-              <View style={styles.quoteBox}>
-                <TText variant="body" weight="extraBold" color={colors.accent.base}>
-                  {convQuote.amount} {convQuote.from} = {formatMoney(convQuote.credited, convQuote.to)}
-                </TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>
-                  Taux : 1 {convQuote.from} = {convQuote.rate} {convQuote.to}
+                </View>
+                <Ionicons name={showFromPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.neutrals.textSecondary} />
+              </TouchableOpacity>
+              {showFromPicker && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                  {wallets.filter((w: any) => w.currency !== convFrom).map((w: any) => (
+                    <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
+                      onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); setShowFromPicker(false); }}
+                      style={styles.convPick}>
+                      <CountryFlag currency={w.currency} size={16} />
+                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
+                        {w.currency} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+                      </TText>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <View style={styles.convAmountRow}>
+                <TextInput
+                  testID="conv-amount"
+                  value={convAmount}
+                  onChangeText={(v: string) => setConvAmount(v.replace(",", "."))}
+                  keyboardType="decimal-pad"
+                  placeholder="0,00"
+                  placeholderTextColor={colors.neutrals.textSecondary}
+                  style={styles.convAmountInput}
+                />
+                <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textSecondary}>
+                  {CURRENCY_SYMBOLS[convFrom] || convFrom}
                 </TText>
               </View>
+            </View>
+
+            {/* Flèche de sens */}
+            <View style={{ alignItems: "center", marginVertical: 6 }}>
+              <View style={styles.convArrowCircle}>
+                <Ionicons name="arrow-down" size={16} color="white" />
+              </View>
+            </View>
+
+            {/* Carte 2 — Vous recevez */}
+            <View style={styles.convCard}>
+              <TouchableOpacity activeOpacity={0.8} style={styles.convCardHead}
+                onPress={() => { setShowToPicker((v) => !v); setShowFromPicker(false); }}>
+                {convTo
+                  ? <CountryFlag currency={convTo} size={26} />
+                  : <View style={styles.convToPlaceholder}><Ionicons name="globe-outline" size={16} color={colors.neutrals.textSecondary} /></View>}
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <TText variant="label" weight="bold" color={convTo ? colors.neutrals.textPrimary : colors.neutrals.textSecondary}>
+                    {convTo || "Choisir la devise"}
+                  </TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>Devise de réception</TText>
+                </View>
+                <Ionicons name={showToPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.neutrals.textSecondary} />
+              </TouchableOpacity>
+              {showToPicker && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                  {CURRENCIES.filter((c) => c !== convFrom && c !== convTo).map((c) => (
+                    <TouchableOpacity key={c} testID={`conv-to-${c}`}
+                      onPress={() => { setConvTo(c); setConvQuote(null); setShowToPicker(false); }}
+                      style={styles.convPick}>
+                      <CountryFlag currency={c} size={16} />
+                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{c}</TText>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <View style={styles.convAmountRow}>
+                {convBusy ? (
+                  <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textSecondary}>…</TText>
+                ) : (
+                  <TText variant="subtitle" weight="extraBold" color={convQuote ? colors.accent.base : colors.neutrals.textSecondary}>
+                    {convQuote ? formatMoney(convQuote.credited, convQuote.to, { withCurrency: false }) : "0,00"}
+                  </TText>
+                )}
+                <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textSecondary}>
+                  {convTo ? (CURRENCY_SYMBOLS[convTo] || convTo) : ""}
+                </TText>
+              </View>
+            </View>
+
+            {convQuote ? (
+              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+                1 {convQuote.from} = {convQuote.rate} {convQuote.to}
+              </TText>
             ) : null}
             {convErr ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{convErr}</TText> : null}
-            {convQuote ? (
-              <Button title={`Convertir en ${convQuote.to}`} icon="checkmark-circle" style={{ marginTop: 14 }} onPress={() => setConvPinModal(true)} />
-            ) : (
-              <Button title="Voir le montant reçu" icon="calculator" loading={convBusy} style={{ marginTop: 14 }}
-                disabled={!convTo || !(parseFloat(convAmount || "0") > 0)} onPress={fetchQuote} />
-            )}
+            <Button
+              title={convQuote ? `Convertir ${convQuote.amount} ${convQuote.from} en ${convQuote.to}` : "Convertir"}
+              icon="swap-horizontal" style={{ marginTop: 14 }}
+              disabled={!convQuote} onPress={() => setConvPinModal(true)} />
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
@@ -539,4 +600,11 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "75%" },
   optRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
   quoteBox: { marginTop: 12, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.accent.base + "12", borderWidth: 1, borderColor: colors.accent.base + "30" },
+  convCard: { borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface, padding: spacing.md },
+  convCardHead: { flexDirection: "row", alignItems: "center" },
+  convAmountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, borderTopWidth: 1, borderTopColor: colors.neutrals.border, paddingTop: 10 },
+  convAmountInput: { flex: 1, fontSize: 22, fontWeight: "800", color: colors.neutrals.textPrimary, padding: 0 },
+  convArrowCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent.base, alignItems: "center", justifyContent: "center" },
+  convToPlaceholder: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  convPick: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, borderWidth: 1, borderColor: colors.neutrals.border },
 });
