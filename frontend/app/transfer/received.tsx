@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocale } from "../../src/i18n";
 import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Modal, TextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import QRCode from "react-native-qrcode-svg";
@@ -27,7 +27,8 @@ export default function ReceivedTransfers() {
   const router = useRouter();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ expand?: string }>();
+  const [expanded, setExpanded] = useState<string | null>(params.expand || null);
   // Vérification téléphone — débloque le code de retrait (compte non vérifié)
   const [otpOpen, setOtpOpen] = useState(false);
   const [otpCode, setOtpCode] = useState("");

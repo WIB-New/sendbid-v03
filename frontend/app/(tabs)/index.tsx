@@ -124,7 +124,7 @@ export default function Home() {
           amount: Math.abs(t.receive_amount || t.send_amount || 0),
           currency: t.receive_currency || t.destination_currency || "XAF",
           ts: t.created_at || Date.now(),
-          route: "/transfer/received",
+          route: `/transfer/received?expand=${t.id}`,
         }));
         setOperations((prev) => [...prev.filter((o) => o.kind === "transfer" && !String(o.id).startsWith("r-")), ...recOps]
           .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime()).slice(0, 5));

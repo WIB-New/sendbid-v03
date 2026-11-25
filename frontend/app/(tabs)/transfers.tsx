@@ -206,7 +206,7 @@ export default function Transfers() {
             const amt = Math.abs(item.is_received ? (item.receive_amount || item.send_amount || 0) : (item.send_amount || 0));
             const ccy = item.is_received ? (item.receive_currency || item.destination_currency || "XAF") : (item.send_currency || item.source_currency || "EUR");
             return (
-              <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push(item.is_received ? ("/transfer/received" as any) : ({ pathname: "/transfer/[id]", params: { id: item.id } } as any))}>
+              <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push(item.is_received ? ({ pathname: "/transfer/received", params: { expand: item.id } } as any) : ({ pathname: "/transfer/[id]", params: { id: item.id } } as any))}>
                 <View style={styles.avatar}>
                   <TText variant="body" weight="medium" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
                 </View>
