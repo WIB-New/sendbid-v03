@@ -91,19 +91,16 @@ export default function Home() {
         api.get("/beneficiaries").catch(() => ({ data: [] })),
       ]);
       setBens(bRes.data || []);
-      // "Mes transferts" = transferts uniquement (le wallet a sa propre
-      // section dans l'onglet Portefeuille). Titre = nom du bénéficiaire,
-      // sous-titre = pays • mode de retrait.
+      // "Mes transferts" (maquette) : envoyés + reçus. Avatar = initiales,
+      // sous-titre = date, montant signé ±, chip statut.
       const tx = (tRes.data || []).map((t: any) => ({
         id: t.id,
         kind: "transfer",
         title: t.beneficiary?.full_name || `Transfert ${t.destination_country || ""}`.trim(),
-        subtitle: `${t.destination_country || ""} • ${modeLabel(t.delivery_mode)}`,
         status: t.status,
         amount: -Math.abs(t.send_amount || 0),
         currency: t.send_currency || wallet?.currency || "EUR",
         ts: t.created_at || Date.now(),
-        icon: "paper-plane-outline",
         route: `/transfer/${t.id}`,
       }));
       setOperations(tx.slice(0, 5));
@@ -112,7 +109,24 @@ export default function Home() {
       setCorridors(list);
       // Pas de présélection : le champ pays reste vide tant que
       // l'utilisateur n'a pas choisi de destination.
-      api.get("/transfers/for-me").then((r) => setReceivedTransfers(r.data || [])).catch(() => {});
+      api.get("/transfers/for-me").then((r) => {
+        const rec = r.data || [];
+        setReceivedTransfers(rec);
+        // Les transferts reçus apparaissent aussi dans "Mes transferts"
+        // (montant +vert, chip "Reçu") — fusionnés et triés par date.
+        const recOps = rec.map((t: any) => ({
+          id: `r-${t.id}`,
+          kind: "transfer",
+          title: t.sender?.full_name || t.beneficiary?.full_name || "Transfert reçu",
+          status: "RECEIVED",
+          amount: Math.abs(t.receive_amount || t.send_amount || 0),
+          currency: t.receive_currency || t.destination_currency || "XAF",
+          ts: t.created_at || Date.now(),
+          route: "/transfer/received",
+        }));
+        setOperations((prev) => [...prev.filter((o) => o.kind === "transfer" && !String(o.id).startsWith("r-")), ...recOps]
+          .sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime()).slice(0, 5));
+      }).catch(() => {});
     } catch {}
     setRefreshing(false);
   }, [refreshMe]);
@@ -375,7 +389,7 @@ export default function Home() {
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm }}>
             <TText variant="subtitle" weight="semiBold">Mes transferts</TText>
             <TouchableOpacity testID="home-see-all" onPress={() => router.push("/(tabs)/transfers" as any)}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>Tout voir</TText>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>Voir tout</TText>
             </TouchableOpacity>
           </View>
           {operations.length === 0 ? (
@@ -384,25 +398,29 @@ export default function Home() {
               <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune opération pour l&apos;instant</TText>
             </View>
           ) : (
-            <View style={styles.opsCard}>
-              {operations.slice(0, 3).map((op, i) => (
-                <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={[styles.txRow, i > 0 && styles.txRowSep]} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
-                  <View style={[styles.txIcon, { backgroundColor: op.amount >= 0 ? colors.overlays.successSoft : colors.overlays.primarySoft }]}>
-                    <Ionicons name={op.icon as any} size={18} color={op.amount >= 0 ? colors.status.success : colors.primary.base} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
-                    <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{op.subtitle}</TText>
-                  </View>
-                  <View style={{ alignItems: "flex-end" }}>
-                    <TText variant="body" weight="semiBold" color={op.amount >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
-                      {op.amount >= 0 ? "+" : "−"}{formatMoney(Math.abs(op.amount), op.currency, { withCurrency: false })} {op.currency}
-                    </TText>
-                    {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View>
-                      : <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 4 }}>{new Date(op.ts).toLocaleDateString("fr-FR")}</TText>}
-                  </View>
-                </TouchableOpacity>
-              ))}
+            <View style={{ gap: spacing.sm }}>
+              {operations.slice(0, 3).map((op) => {
+                const initials = (op.title || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
+                const d = new Date(op.ts);
+                const dateStr = `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+                return (
+                  <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={styles.txRow} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
+                    <View style={styles.txAvatar}>
+                      <TText variant="label" weight="extraBold" color={colors.primary.base}>{initials}</TText>
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
+                      <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{dateStr}</TText>
+                    </View>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                        {op.amount >= 0 ? "+" : "−"}{formatMoney(Math.abs(op.amount), op.currency, { withCurrency: false })} {op.currency}
+                      </TText>
+                      {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View> : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           )}
         </View>
@@ -515,9 +533,8 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   walletQuickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 
   empty: { alignItems: "center", paddingVertical: spacing.xxl, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginTop: 12 },
-  opsCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: 12, paddingVertical: 4 },
-  txRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
-  txRowSep: { borderTopWidth: 1, borderTopColor: c.neutrals.border },
+  txRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 12 },
+  txAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   txIcon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
 
   // Modal pays
