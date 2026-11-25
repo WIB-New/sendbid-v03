@@ -27,7 +27,7 @@ async def _post(path: str, payload: dict, timeout: float = 15.0) -> dict:
     ts = str(int(time.time()))
     sig = hmac.new(MAILHUB_SECRET.encode(), body + ts.encode(),
                    hashlib.sha256).hexdigest()
-    async with httpx.AsyncClient(timeout=timeout) as cx:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as cx:
         r = await cx.post(MAILHUB_URL + path, content=body, headers={
             "Content-Type": "application/json",
             "X-API-Key": MAILHUB_KEY,
