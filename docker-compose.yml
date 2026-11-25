@@ -65,23 +65,12 @@ services:
       STRIPE_API_KEY: ${STRIPE_API_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
 
-      # ── Twilio / SendGrid / SMTP / PayPal / DIDIT / Google / Forex / CinetPay / Emergent ──
+      # ── Twilio / MailHub (email) / PayPal / DIDIT / Google / Forex / CinetPay / Emergent ──
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM_PHONE: ${TWILIO_FROM_PHONE:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-${TWILIO_FROM_PHONE:-}}
-      SENDGRID_API_KEY: ${SENDGRID_API_KEY:-}
-      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL:-noreply@sendbid.app}
-      SENDGRID_FROM_NAME: ${SENDGRID_FROM_NAME:-SENDBID}
-      # Fallback email SMTP (Gmail…) — utilisé si SENDGRID_API_KEY absent
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-SENDBID}
-      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
-      # MailHub (mail.aiforge.world) — transport email prioritaire si configuré
+      # MailHub (mail.aiforge.world) — seul transport email
       MAILHUB_URL: ${MAILHUB_URL:-}
       MAILHUB_API_KEY: ${MAILHUB_API_KEY:-}
       MAILHUB_HMAC_SECRET: ${MAILHUB_HMAC_SECRET:-}

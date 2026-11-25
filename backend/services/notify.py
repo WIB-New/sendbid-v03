@@ -1,4 +1,4 @@
-"""Notification service: real SMS (Twilio) + Email (SendGrid) with French templates.
+"""Notification service: real SMS (Twilio) + Email (MailHub) with French templates.
 
 In development mode, codes are also logged to console for easier testing.
 Test domains/numbers (e.g. client@sendbid.app, +33000000000) are SKIPPED to avoid
@@ -13,8 +13,6 @@ from urllib.parse import urlsplit
 
 from twilio.rest import Client as TwilioClient
 from twilio.base.exceptions import TwilioRestException
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail, Email, To, Content
 
 from core.config import IS_PROD, _is_local_host
 
@@ -24,23 +22,8 @@ logger = logging.getLogger("sendbid.notify")
 TWILIO_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_FROM = os.getenv("TWILIO_FROM_NUMBER") or os.getenv("TWILIO_FROM_PHONE")
-SENDGRID_KEY = os.getenv("SENDGRID_API_KEY")
-SENDGRID_FROM = os.getenv("SENDGRID_FROM_EMAIL", "noreply@sendbid.app")
-SENDGRID_FROM_NAME = os.getenv("SENDGRID_FROM_NAME", "SENDBID")
-
-# SMTP fallback (Gmail or any SMTP relay) — used when SendGrid is not configured
-SMTP_HOST = os.getenv("SMTP_HOST")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER = os.getenv("SMTP_USER")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD")
-SMTP_FROM = os.getenv("SMTP_FROM") or SMTP_USER
-SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "SENDBID")
-SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "true").lower() in ("1", "true", "yes")
-
-_smtp_configured = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
 
 _twilio = TwilioClient(TWILIO_SID, TWILIO_TOKEN) if TWILIO_SID and TWILIO_TOKEN else None
-_sg = SendGridAPIClient(SENDGRID_KEY) if SENDGRID_KEY else None
 
 # --- Test guards: do NOT spam real services during dev/testing ---
 TEST_EMAIL_DOMAINS = {"sendbid.app", "example.com", "test.com"}
@@ -83,58 +66,16 @@ async def send_sms(to: str, body: str) -> bool:
 
 # ---------------- Email ----------------
 async def send_email(to: str, subject: str, html: str, plain: Optional[str] = None) -> bool:
-    """Send email via MailHub > SendGrid > SMTP. True on success / skip, False on error."""
+    """Send email via MailHub (mail.aiforge.world). True on success / skip, False on error."""
     if _is_test_email(to):
         logger.info(f"[notify] EMAIL SKIPPED (test domain) to={to}: {subject}")
         # En prod un skip n'est PAS un succès : l'appelant doit savoir que rien n'est parti
         return not IS_PROD
     from services.mailhub import mh_enabled, mh_send_email
-    if mh_enabled():
-        return await mh_send_email(to, subject, html, plain or _strip_html(html))
-    if _sg:
-        try:
-            message = Mail(
-                from_email=Email(SENDGRID_FROM, "PAYBID" if subject.startswith("PAYBID —") else SENDGRID_FROM_NAME),
-                to_emails=To(to),
-                subject=subject,
-                plain_text_content=Content("text/plain", plain or _strip_html(html)),
-                html_content=Content("text/html", html),
-            )
-            resp = await asyncio.wait_for(asyncio.to_thread(lambda: _sg.send(message)), timeout=20)
-            logger.info(f"[notify] Email sent to={to} status={resp.status_code}")
-            return resp.status_code in (200, 201, 202)
-        except Exception as e:
-            logger.error(f"[notify] SendGrid failed to={to}: {e}")
-            return False
-    if not _smtp_configured:
-        logger.warning("[notify] No email provider configured — email not sent")
+    if not mh_enabled():
+        logger.warning("[notify] MailHub not configured — email not sent")
         return False
-    try:
-        await asyncio.to_thread(_smtp_send, to, subject, html, plain or _strip_html(html))
-        logger.info(f"[notify] Email sent via SMTP to={to}")
-        return True
-    except Exception as e:
-        logger.error(f"[notify] SMTP email failed to={to}: {e}")
-        return False
-
-
-def _smtp_send(to: str, subject: str, html: str, plain: str) -> None:
-    import smtplib
-    from email.mime.multipart import MIMEMultipart
-    from email.mime.text import MIMEText
-    from email.utils import formataddr
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = formataddr(("PAYBID" if subject.startswith("PAYBID —") else SMTP_FROM_NAME, SMTP_FROM))
-    msg["To"] = to
-    msg.attach(MIMEText(plain, "plain", "utf-8"))
-    msg.attach(MIMEText(html, "html", "utf-8"))
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as server:
-        if SMTP_USE_TLS:
-            server.starttls()
-        server.login(SMTP_USER, SMTP_PASSWORD)
-        server.sendmail(SMTP_FROM, [to], msg.as_string())
+    return await mh_send_email(to, subject, html, plain or _strip_html(html))
 
 
 def _strip_html(s: str) -> str:
