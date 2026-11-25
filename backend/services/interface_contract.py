@@ -102,7 +102,7 @@ async def transition(session_id: str, to_state: str, *, actor_id: str) -> dict:
     if sess["state"] in TERMINAL_STATES or sess["state"] not in allowed.get(to_state, set()):
         raise HTTPException(
             status_code=409,
-            detail=f"Transition impossible : {sess['state']} → {to_state}",
+            detail="Changement d'état impossible pour cette opération.",
         )
     await db.interface_sessions.update_one(
         {"id": session_id, "state": sess["state"]},

@@ -5,6 +5,7 @@ import { confirmAction } from "../../src/confirm";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import * as LocalAuth from "expo-local-authentication";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -169,7 +170,7 @@ export default function Login() {
       <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.headerTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <TouchableOpacity onPress={() => goBack(router, "/welcome")} style={styles.backBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <View style={{ flex: 1 }} />
@@ -242,7 +243,8 @@ export default function Login() {
             onPress={submit}
             loading={loading}
             icon="arrow-forward"
-            style={{ backgroundColor: "#10B981" }}
+            fullWidth={false}
+            style={{ backgroundColor: "#10B981", alignSelf: "center", minWidth: "58%" }}
           />
 
           {/* Connexion biométrique — affichée si l'utilisateur a activé Face ID / empreinte */}

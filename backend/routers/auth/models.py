@@ -12,6 +12,7 @@ class RegisterIn(BaseModel):
     country: Optional[str] = None  # ISO 3166-1 alpha-2 (ex: "FR", "SN")
     city: Optional[str] = None
     accept_terms: Optional[bool] = True  # CGU acceptance
+    referral_code: Optional[str] = None  # Code de parrainage optionnel (SB-XXXXXX)
 
     @field_validator("phone")
     @classmethod

@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -177,7 +178,7 @@ export default function WalletOperationDetail() {
     return (
       <View style={{ flex: 1, backgroundColor: themed.neutrals.background }}>
         <SafeAreaView edges={["top"]} style={{ padding: spacing.lg }}>
-          <TouchableOpacity onPress={() => router.back()}><Ionicons name="chevron-back" size={24} color={themed.neutrals.textPrimary} /></TouchableOpacity>
+          <TouchableOpacity onPress={() => goBack(router)}><Ionicons name="chevron-back" size={24} color={themed.neutrals.textPrimary} /></TouchableOpacity>
           <TText style={{ marginTop: 12 }}>{err}</TText>
         </SafeAreaView>
       </View>
@@ -194,7 +195,7 @@ export default function WalletOperationDetail() {
       <LinearGradient colors={heroColors} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white" style={{ flex: 1 }} align="center">

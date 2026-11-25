@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { Platform } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { Input } from "../src/components/Input";
@@ -28,7 +29,7 @@ export default function ChangePassword() {
     try {
       await api.post("/auth/change-password", { current_password: cur, new_password: next });
       setOk("Mot de passe mis à jour. Reconnectez-vous sur vos autres appareils.");
-      if (Platform.OS === "web") setTimeout(() => router.back(), 1200);
+      if (Platform.OS === "web") setTimeout(() => goBack(router), 1200);
     } catch (e: any) { setErr(apiError(e)); }
     finally { setLoading(false); }
   };

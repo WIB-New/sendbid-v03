@@ -344,7 +344,7 @@ async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_curren
                 detail="Aucun transfert trouvé pour ce code — vérifiez qu'il s'agit du QR/code de retrait du transfert.",
             )
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}:
-        raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {t.get('status')})")
+        raise HTTPException(status_code=409, detail="Ce transfert n'est plus disponible.")
     # Strip out internal/sensitive fields
     ben = dict(t.get("beneficiary") or {})
     ben.pop("address", None)
@@ -535,7 +535,7 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
             detail="Un agent a déjà pris ce transfert en charge — l'annulation n'est plus possible depuis l'app. Contactez le support.",
         )
     if st not in CANCELLABLE_BY_SENDER:
-        raise HTTPException(status_code=409, detail=f"Annulation impossible à cette étape (statut : {st}). Contactez le support.")
+        raise HTTPException(status_code=409, detail="Annulation impossible à cette étape du transfert. Contactez le support.")
 
     amount = float(t.get("send_amount") or 0) + float(t.get("fee_amount") or 0)
     # Source de financement : un transfert payé par CARTE ne doit PAS être

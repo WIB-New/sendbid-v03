@@ -3,6 +3,7 @@ import { showToast } from "../src/toastBus";
 import { confirmAction } from "../src/confirm";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -36,7 +37,7 @@ export default function Scheduled() {
       <LinearGradient colors={["#022a6b", "#022a6b"]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">Transferts programmés</TText>

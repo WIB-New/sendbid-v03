@@ -11,6 +11,7 @@
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Modal } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../../src/components/Screen";
 import { TText } from "../../../src/components/TText";
@@ -108,7 +109,7 @@ export default function PayRequestScreen() {
           </View>
           <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>Demande indisponible</TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>{err || "Introuvable"}</TText>
-          <Button title="Retour" icon="arrow-back" onPress={() => router.back()} variant="outline" style={{ marginTop: spacing.lg }} />
+          <Button title="Retour" icon="arrow-back" onPress={() => goBack(router)} variant="outline" style={{ marginTop: spacing.lg }} />
         </View>
       </Screen>
     );
@@ -129,7 +130,7 @@ export default function PayRequestScreen() {
             <TText variant="caption" color={colors.status.success}>Nouveau solde</TText>
             <TText variant="title" weight="extraBold" color={colors.status.success}>{formatMoney(done.new_balance, done.paid_currency)}</TText>
           </View>
-          <Button title="Retour au wallet" icon="wallet" onPress={() => router.back()} style={{ marginTop: spacing.lg }} />
+          <Button title="Retour au wallet" icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
         </View>
 
         {/* Ajout automatique aux contacts (scénario alternatif de la story) */}

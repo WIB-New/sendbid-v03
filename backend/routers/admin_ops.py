@@ -336,7 +336,7 @@ async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: di
     if not tr:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if tr.get("status") in ("COMPLETED", "CANCELLED_USER", "CANCELLED_ADMIN", "EXPIRED"):
-        raise HTTPException(status_code=400, detail=f"Transfert déjà en état final ({tr.get('status')})")
+        raise HTTPException(status_code=400, detail="Ce transfert est déjà finalisé.")
     if tr.get("picked_up_at") or tr.get("pickup_confirmed"):
         raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
 

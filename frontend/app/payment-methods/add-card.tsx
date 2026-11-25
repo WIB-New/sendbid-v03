@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -85,7 +86,7 @@ export default function AddCard() {
         save,
       });
       showToast(`Carte ajoutée — ${brand.name} •••• ${last4} a bien été enregistrée.`, "success");
-      router.back();
+      goBack(router);
     } catch (e: any) {
       setErr(apiError(e));
     } finally { setBusy(false); }

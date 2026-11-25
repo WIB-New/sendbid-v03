@@ -136,7 +136,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
             await db.payout_requests.delete_one({"id": payout["id"]})
             raise HTTPException(
                 status_code=502,
-                detail=f"Payout mobile money refusé par le provider : {res.get('error', 'erreur inconnue')}",
+                detail="Le retrait mobile money a été refusé par l'opérateur. Réessayez ou contactez le support.",
             )
         # Payout accepté → statut PROCESSING, la confirmation finale arrive par
         # le webhook /api/momo/callback (marque COMPLETED + notif).

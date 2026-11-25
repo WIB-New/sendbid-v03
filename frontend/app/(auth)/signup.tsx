@@ -12,9 +12,10 @@ import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { flagEmoji } from "../../src/utils/dialCodes";
 import { usePhoneField } from "../../src/hooks/usePhoneField";
 import { PhoneInput } from "../../src/components/PhoneInput";
+import { CountryFlag } from "../../src/components/CountryFlag";
+import { dialCodeForCountry } from "../../src/utils/phone";
 
 type Country = { country_code: string; country_name: string; flag?: string; currency?: string; cities?: string[]; capital?: string };
 
@@ -32,8 +33,10 @@ export default function SignUp() {
   const [countryAutoDetected, setCountryAutoDetected] = useState(false);
   const [city, setCity] = useState("");
   const [cityTouched, setCityTouched] = useState(false);
+  const [referral, setReferral] = useState("");
   const [terms, setTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errLogin, setErrLogin] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [showCountry, setShowCountry] = useState(false);
@@ -72,7 +75,7 @@ export default function SignUp() {
   useEffect(() => {
     if (!phoneField.valid || !phoneField.e164) return;
     let cancelled = false;
-    api.post("/auth/beneficiary-prefill", { phone: phoneField.e164 })
+    api.post("/auth/beneficiary-prefill", { phone: phoneField.e164 }, { __silent: true } as any)
       .then((r) => {
         if (cancelled || !r.data?.found) return;
         const d = r.data;
@@ -117,15 +120,6 @@ export default function SignUp() {
     return q ? list.filter((c) => c.toLowerCase().includes(q)) : list;
   }, [country, citySearch]);
 
-  const strength = (() => {
-    let s = 0;
-    if (password.length >= 8) s++;
-    if (/[A-Z]/.test(password)) s++;
-    if (/[0-9]/.test(password)) s++;
-    if (/[^A-Za-z0-9]/.test(password)) s++;
-    return s;
-  })();
-
   // Bouton désactivé tant que : numéro invalide, mots de passe différents,
   // CGU non acceptées (ou mot de passe trop court).
   const passwordsMatch = password.length > 0 && password === confirmPwd;
@@ -133,6 +127,7 @@ export default function SignUp() {
 
   const submit = async () => {
     setErr(null);
+    setErrLogin(false);
     if (!firstName.trim() || !lastName.trim()) {
       setErr("Prénom et nom obligatoires");
       return;
@@ -166,19 +161,33 @@ export default function SignUp() {
         phone: phoneField.e164,
         password,
         accept_terms: true,
-      });
+        country: country?.country_code || null,
+        referral_code: referral.trim() || null,
+      }, { timeout: 60000 }); // enchaîne Twilio Lookup + PhoneVerify + email — >20s possible
       if (data.token && data.user) {
         await setSession(data.token, data.user);
       }
-      // v10 — Spec item 1 : utiliser REPLACE (pas push) pour interdire le retour arrière.
-      // La PIN-gate dans _layout.tsx redirigera de toute façon tant que has_pin=false,
-      // mais on évite déjà un flash de routing.
-      router.replace({
-        pathname: "/(auth)/create-pin",
-        params: { user_id: data.user_id, skip_otp: "1" },
+      // Flux maquette : vérification email → téléphone (choix du canal) → PIN.
+      // PUSH (pas replace) : les liens "Modifier email/numéro" de l'écran OTP
+      // ramènent ici avec le formulaire intact — la resoumission recrée le
+      // compte non finalisé (le backend nettoie automatiquement).
+      router.push({
+        pathname: "/(auth)/verify-otp",
+        params: {
+          user_id: data.user_id,
+          email: email.trim().toLowerCase(),
+          phone: phoneField.e164 || "",
+          phone_channel: data.delivery?.phone_channel || "",
+          dev_email_otp: data.dev_email_otp || "",
+          dev_phone_otp: data.dev_phone_otp || "",
+          from_signup: "1",
+        },
       });
     } catch (e: any) {
-      setErr(apiError(e));
+      const m = apiError(e);
+      setErr(m);
+      // Compte déjà existant → proposer la connexion directement.
+      setErrLogin(m.toLowerCase().includes("déjà"));
     } finally {
       setLoading(false);
     }
@@ -211,45 +220,62 @@ export default function SignUp() {
           pays dédié a été retiré du formulaire, l'indicatif sert de porte
           d'entrée au même choix) === */}
       <PhoneInput field={phoneField} testID="signup-phone" onDialPress={() => setShowCountry(true)} />
-      {country ? (
-        <TText variant="label" color={colors.status.success} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
-          Pays : {country.country_name} · {phoneField.dialCode}
-        </TText>
-      ) : (
-        <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: -8, marginBottom: spacing.md, marginLeft: 4 }}>
-          Touchez l&apos;indicatif pour choisir votre pays
-        </TText>
-      )}
-
-      {/* Ville — liste filtrée selon le pays si disponible, sinon champ libre */}
-
 
       <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
       <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />
-
-      <View style={{ flexDirection: "row", gap: 4, marginBottom: spacing.sm }}>
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < strength ? (strength <= 2 ? colors.status.pending : strength === 3 ? colors.status.info : colors.status.success) : colors.neutrals.border }} />
-        ))}
-      </View>
-      <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginBottom: spacing.lg }}>
+      <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginBottom: spacing.md }}>
         8+ caractères, majuscule, chiffre & symbole recommandés.
       </TText>
 
-      {/* CGU */}
-      <TouchableOpacity testID="signup-terms" onPress={() => setTerms(!terms)} activeOpacity={0.8}
-        style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.lg }}>
-        <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: terms ? colors.primary.base : colors.neutrals.border, backgroundColor: terms ? colors.primary.base : "transparent", alignItems: "center", justifyContent: "center", marginTop: 2 }}>
-          {terms ? <Ionicons name="checkmark" size={16} color="white" /> : null}
-        </View>
+      {/* Code de parrainage (optionnel) — consommé par /auth/register (referral_code) */}
+      <Input
+        testID="signup-referral"
+        label={t("auth2.referralCode")}
+        value={referral}
+        onChangeText={setReferral}
+        icon="gift-outline"
+        placeholder="Ex. SB-SB123456"
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+
+      {/* CGU — "conditions générales" est un lien cliquable vers /legal */}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.lg }}>
+        <TouchableOpacity testID="signup-terms" onPress={() => setTerms(!terms)} activeOpacity={0.8} hitSlop={8}>
+          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: terms ? colors.primary.base : colors.neutrals.border, backgroundColor: terms ? colors.primary.base : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+            {terms ? <Ionicons name="checkmark" size={16} color="white" /> : null}
+          </View>
+        </TouchableOpacity>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1, marginLeft: 10 }}>
-          {t("auth2.termsAccept")}
+          {t("auth2.termsPrefix")}{" "}
+          <TText variant="caption" weight="bold" color={colors.primary.base} style={{ textDecorationLine: "underline" }} onPress={() => router.push("/legal?doc=cgu" as any)}>
+            {t("auth2.termsLink")}
+          </TText>
         </TText>
-      </TouchableOpacity>
+      </View>
 
-      {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
+      {err ? (
+        <View style={{ marginBottom: spacing.sm }}>
+          <TText variant="caption" color={colors.status.error}>{err}</TText>
+          {errLogin ? (
+            <TouchableOpacity testID="signup-err-login" onPress={() => router.replace("/(auth)/login")} style={{ marginTop: 4 }}>
+              <TText variant="caption" weight="bold" color={colors.primary.base} style={{ textDecorationLine: "underline" }}>
+                Se connecter à ce compte →
+              </TText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
-      <Button testID="signup-submit" title={t("auth2.createAccount")} onPress={submit} loading={loading} disabled={!canSubmit} />
+      <Button
+        testID="signup-submit"
+        title={t("auth2.createAccount")}
+        onPress={submit}
+        loading={loading}
+        disabled={!canSubmit}
+        fullWidth={false}
+        style={{ alignSelf: "center", minWidth: "58%" }}
+      />
 
       <View style={{ flexDirection: "row", justifyContent: "center", marginTop: spacing.lg }}>
         <TText variant="caption" color={colors.neutrals.textSecondary}>{t("auth2.alreadyAccount")} </TText>
@@ -344,10 +370,10 @@ export default function SignUp() {
                 onPress={() => pickCountry(item)}
                 style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
               >
-                <TText style={{ fontSize: 22 }}>{item.flag}</TText>
+                <CountryFlag code={item.country_code} size={22} />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country_code} • {item.currency || ""}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{dialCodeForCountry(item.country_code)} • {item.currency || ""}</TText>
                 </View>
               </TouchableOpacity>
             )}

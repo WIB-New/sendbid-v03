@@ -37,15 +37,15 @@ async def get_current_user(
                 token = c
                 break
     if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise HTTPException(status_code=401, detail="Non authentifié")
     try:
         payload = decode_token(token)
     except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Token expired")
+        raise HTTPException(status_code=401, detail="Session expirée")
     except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Token invalide")
     if payload.get("type") != "access":
-        raise HTTPException(status_code=401, detail="Invalid token type")
+        raise HTTPException(status_code=401, detail="Session invalide")
     # v14 : révocation réelle — un token lié à une session révoquée est refusé.
     # Les anciens tokens sans `sid` (panels web, versions antérieures) passent
     # toujours : pas de rupture de compatibilité.
@@ -56,7 +56,7 @@ async def get_current_user(
             raise HTTPException(status_code=401, detail="Session expirée ou révoquée")
     user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
+        raise HTTPException(status_code=401, detail="Utilisateur introuvable")
     user.pop("password_hash", None)
     user.pop("pin_hash", None)
     # L1 refonte : univers + scope résolus côté serveur (cf. core/permissions.py)

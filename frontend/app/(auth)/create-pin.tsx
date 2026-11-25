@@ -1,16 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, BackHandler, Platform } from "react-native";
+import { View, BackHandler, Platform, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
-import { Screen } from "../../src/components/Screen";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
-import { PINPad } from "../../src/components/PINPad";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
-import { colors, spacing } from "../../src/theme";
+import { spacing } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "back"];
+
 export default function CreatePin() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
@@ -22,6 +26,9 @@ export default function CreatePin() {
   const [step, setStep] = useState<"create" | "confirm">("create");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const current = step === "create" ? pin : confirm;
+  const setCurrent = step === "create" ? setPin : setConfirm;
 
   // === Spec v7 : OBLIGATOIRE — empêche toute sortie tant que le PIN n'est pas créé ===
   // 1. Hardware back Android : bloqué
@@ -48,13 +55,23 @@ export default function CreatePin() {
     }, []),
   );
 
-  const onChange = (val: string) => {
-    if (step === "create") {
-      setPin(val);
-      if (val.length === 6) setTimeout(() => setStep("confirm"), 200);
-    } else {
-      setConfirm(val);
-    }
+  const press = (k: string) => {
+    setErr(null);
+    if (k === "back") setCurrent(current.slice(0, -1));
+    else if (k && current.length < 6) setCurrent(current + k);
+  };
+
+  const goConfirm = () => {
+    if (pin.length < 6) return;
+    setErr(null);
+    setStep("confirm");
+  };
+
+  const restart = () => {
+    setPin("");
+    setConfirm("");
+    setStep("create");
+    setErr(null);
   };
 
   const submit = async () => {
@@ -83,38 +100,167 @@ export default function CreatePin() {
     }
   };
 
+  const stepActive = step === "create" ? 1 : 2;
+
   return (
-    <Screen title="Créer un PIN" back={false}>
-      <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.lg }}>
-        {step === "create" ? "Créez votre PIN" : "Confirmez votre PIN"}
-      </TText>
-      <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.sm }}>
-        Code à 6 chiffres requis pour toute opération financière.
-      </TText>
-      <TText variant="caption" color={colors.status.pending} align="center" style={{ marginBottom: spacing.xl }}>
-        Étape obligatoire — vous ne pourrez pas continuer sans créer votre PIN.
-      </TText>
-
-      <View style={{ marginVertical: spacing.lg }}>
-        <PINPad pin={step === "create" ? pin : confirm} onChange={onChange} />
-      </View>
-
-      {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginVertical: spacing.sm }}>{err}</TText> : null}
-
-      {step === "confirm" && confirm.length === 6 ? (
-        <Button testID="pin-submit" title="Activer mon PIN" onPress={submit} loading={loading} />
-      ) : null}
-
-      {step === "confirm" ? (
-        <View style={{ alignItems: "center", marginTop: spacing.md }}>
-          <TText variant="caption" color={colors.neutrals.textSecondary}>
-            PIN incorrect ?{" "}
-            <TText variant="caption" weight="bold" color={colors.primary.base} onPress={() => { setConfirm(""); setPin(""); setStep("create"); setErr(null); }}>
-              Recommencer
+    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
+      <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
+        <SafeAreaView edges={["top"]}>
+          <View style={styles.headerTop}>
+            {/* Création PIN obligatoire — pas de sortie (spec v7) */}
+            <View style={{ width: 36 }} />
+            <View style={{ flex: 1 }} />
+          </View>
+          <View style={styles.headerBody}>
+            <View style={styles.iconChip}>
+              <Ionicons name="shield-checkmark" size={34} color="white" />
+            </View>
+            <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
+              {step === "create" ? "Créer un code PIN à 6 chiffres" : "Confirmez votre PIN"}
             </TText>
-          </TText>
+            <TText variant="caption" color="rgba(255,255,255,0.8)" align="center" style={{ marginTop: 4 }}>
+              {step === "create" ? "Ce PIN sera utilisé pour valider vos transactions" : "Saisissez à nouveau votre PIN pour confirmer"}
+            </TText>
+          </View>
+        </SafeAreaView>
+      </LinearGradient>
+
+      <View style={styles.card}>
+        {/* Stepper 1 Créer → 2 Confirmer */}
+        <View style={styles.stepper}>
+          <TouchableOpacity testID="pin-step-create" onPress={restart} style={styles.stepItem} activeOpacity={0.7}>
+            <View style={[styles.stepDot, stepActive >= 1 && styles.stepDotActive, step === "confirm" && styles.stepDotDone]}>
+              {step === "confirm" ? (
+                <Ionicons name="checkmark" size={13} color="white" />
+              ) : (
+                <TText variant="caption" weight="bold" color={stepActive >= 1 ? "white" : colors.neutrals.textTertiary}>1</TText>
+              )}
+            </View>
+            <TText variant="caption" weight={step === "create" ? "bold" : "semiBold"} color={step === "create" ? "#022a6b" : colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+              Créer
+            </TText>
+          </TouchableOpacity>
+          <View style={styles.stepSep} />
+          <View style={styles.stepItem}>
+            <View style={[styles.stepDot, stepActive >= 2 && styles.stepDotActive]}>
+              <TText variant="caption" weight="bold" color={stepActive >= 2 ? "white" : colors.neutrals.textTertiary}>2</TText>
+            </View>
+            <TText variant="caption" weight={step === "confirm" ? "bold" : "semiBold"} color={step === "confirm" ? "#022a6b" : colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+              Confirmer
+            </TText>
+          </View>
         </View>
-      ) : null}
-    </Screen>
+
+        {/* 6 cases PIN */}
+        <View style={styles.boxesRow}>
+          {Array.from({ length: 6 }).map((_, i) => {
+            const filled = i < current.length;
+            return (
+              <View
+                key={i}
+                testID={`pin-box-${i}`}
+                style={[styles.pinBox, filled && styles.pinBoxFilled]}
+              >
+                {filled ? <TText weight="extraBold" style={{ fontSize: 20 }} color="#022a6b">{current[i]}</TText> : null}
+              </View>
+            );
+          })}
+        </View>
+
+        {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginVertical: spacing.sm }}>{err}</TText> : null}
+
+        {/* Pavé numérique */}
+        <View style={styles.pad}>
+          {KEYS.map((k, idx) => (
+            <TouchableOpacity
+              key={idx}
+              testID={`pin-key-${k || (idx === 9 ? "empty" : "back")}`}
+              disabled={!k}
+              activeOpacity={0.6}
+              onPress={() => press(k)}
+              style={[styles.key, !k && { opacity: 0 }, k === "back" && styles.keyDelete]}
+            >
+              {k === "back" ? (
+                <Ionicons name="backspace-outline" size={24} color="#E11D48" />
+              ) : (
+                <TText weight="extraBold" style={{ fontSize: 22 }} color="#0F172A">{k}</TText>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
+          Votre PIN est chiffré et stocké en toute sécurité.
+        </TText>
+
+        <View style={{ marginTop: spacing.lg, alignItems: "center" }}>
+          {step === "create" ? (
+            <Button
+              testID="pin-continue"
+              title="Continuer"
+              onPress={goConfirm}
+              icon="arrow-forward"
+              fullWidth={false}
+              disabled={pin.length < 6}
+              style={{ backgroundColor: "#10B981", minWidth: "60%" }}
+            />
+          ) : (
+            <Button
+              testID="pin-submit"
+              title="Confirmer"
+              onPress={submit}
+              loading={loading}
+              icon="checkmark"
+              fullWidth={false}
+              disabled={confirm.length < 6}
+              style={{ backgroundColor: "#10B981", minWidth: "60%" }}
+            />
+          )}
+        </View>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { paddingBottom: 44 },
+  headerTop: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 6 },
+  headerBody: { alignItems: "center", paddingBottom: 8, paddingHorizontal: 24 },
+  iconChip: {
+    width: 74, height: 74, borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
+    alignItems: "center", justifyContent: "center",
+  },
+  card: {
+    flex: 1, backgroundColor: "#F8FAFC",
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24,
+    paddingHorizontal: 24, paddingTop: 24,
+  },
+  stepper: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: spacing.xl },
+  stepItem: { flexDirection: "row", alignItems: "center" },
+  stepDot: {
+    width: 24, height: 24, borderRadius: 12,
+    backgroundColor: "#E5E7EB", alignItems: "center", justifyContent: "center",
+  },
+  stepDotActive: { backgroundColor: "#022a6b" },
+  stepDotDone: { backgroundColor: "#10B981" },
+  stepSep: { width: 24, height: 1.5, backgroundColor: "#D1D5DB", marginHorizontal: 10 },
+  boxesRow: { flexDirection: "row", justifyContent: "center", gap: 10 },
+  pinBox: {
+    width: 46, height: 52, borderRadius: 10,
+    backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#E5E7EB",
+    alignItems: "center", justifyContent: "center",
+  },
+  pinBoxFilled: { borderColor: "#022a6b" },
+  pad: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: spacing.xl, gap: 12 },
+  key: {
+    width: "29%", height: 58, borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#F1F5F9",
+    shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  keyDelete: { backgroundColor: "#FFE4E6", borderColor: "#FECDD3" },
+});

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -66,7 +67,7 @@ export default function KycHome() {
       <LinearGradient colors={["#92400E", "#F59E0B", "#FCD34D"]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">Statut KYC</TText>

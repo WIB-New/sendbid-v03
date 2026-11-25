@@ -3,6 +3,7 @@ import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform, Linking, Animated } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -49,7 +50,7 @@ export default function Call() {
 
   const hangup = () => {
     setStatus("ended");
-    setTimeout(() => router.back(), 800);
+    setTimeout(() => goBack(router), 800);
   };
 
   // Appel interne : Twilio appelle le client puis bridge vers l'agent —
@@ -121,7 +122,7 @@ export default function Call() {
           <View style={styles.ctrlRow}>
             <CtrlBtn icon="chatbubble-ellipses" onPress={() => router.replace({ pathname: "/transfer/chat", params: { transfer_id: transfer_id! } } as any)} label="Chat" />
             <CtrlBtn icon="call" onPress={dialInternal} label="Rappeler" tint="#3B82F6" />
-            <CtrlBtn icon="arrow-back" onPress={() => router.back()} label="Retour" />
+            <CtrlBtn icon="arrow-back" onPress={() => goBack(router)} label="Retour" />
           </View>
 
           <TouchableOpacity testID="call-hangup" style={styles.hangup} onPress={hangup} activeOpacity={0.8}>

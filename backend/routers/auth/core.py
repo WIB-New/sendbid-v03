@@ -63,7 +63,18 @@ async def register(payload: RegisterIn, request: Request):
         is_verified = existing.get("email_verified") or existing.get("phone_verified") or existing.get("pin_hash")
         which = "email" if existing.get("email") == email else "téléphone"
         if is_verified:
-            raise HTTPException(status_code=400, detail=f"Ce {which} est déjà associé à un compte vérifié. Connectez-vous ou utilisez 'Mot de passe oublié'.")
+            # Chaînes statiques (traduites côté bord via services/messages.tr).
+            if which == "email":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Cet email est déjà associé à un compte vérifié. "
+                           "Connectez-vous ou utilisez 'Mot de passe oublié'.",
+                )
+            raise HTTPException(
+                status_code=400,
+                detail="Ce numéro de téléphone est déjà associé à un compte vérifié. "
+                       "Connectez-vous ou utilisez 'Mot de passe oublié'.",
+            )
         else:
             # Compte non finalisé : autoriser la reprise en supprimant l'ancien
             await db.users.delete_one({"id": existing["id"]})
@@ -97,6 +108,25 @@ async def register(payload: RegisterIn, request: Request):
     # Devise du portefeuille = devise du pays de résidence (corridors), fallback EUR
     wallet_currency = await currency_for_country(country)
     await db.wallets.insert_one({"id": gen_id(), "user_id": user_id, "balance": 0.0, "currency": wallet_currency, "is_primary": True, "created_at": iso(now_utc())})
+
+    # Code de parrainage optionnel (champ signup "Code de parrainage") —
+    # format partagé : "SB-{profile_id}" (profile_id ressemble à "SB123456").
+    # Un code invalide ou le sien propre ne bloque JAMAIS l'inscription.
+    try:
+        rc = (payload.referral_code or "").strip().upper()
+        if rc:
+            pid = rc[3:] if rc.startswith("SB-") else rc
+            referrer = await db.users.find_one({"profile_id": pid, "id": {"$ne": user_id}})
+            if referrer:
+                await db.referrals.insert_one({
+                    "id": gen_id(), "referrer_id": referrer["id"], "referred_id": user_id,
+                    "referred_name": payload.full_name, "code": rc, "created_at": iso(now_utc()),
+                })
+                logger.info(f"[register] referral applied: {referrer['id']} -> {user_id}")
+            else:
+                logger.warning(f"[register] unknown referral_code={rc} ignored")
+    except Exception as e:
+        logger.warning(f"[register] referral_code processing failed: {e}")
 
     email_code = gen_otp()
     phone_code = gen_otp()
@@ -233,7 +263,7 @@ async def update_me(payload: UpdateMeIn, user: dict = Depends(get_current_user))
         code = (payload.otp or "").strip()
         rec = await db.otp_codes.find_one({"user_id": user["id"]})
         if not code:
-            raise HTTPException(status_code=400, detail="OTP_REQUIRED")
+            raise HTTPException(status_code=400, detail="Un code de vérification est requis — demandez-en un nouveau.")
         if not rec or rec.get("profile_code") != code:
             raise HTTPException(status_code=400, detail="Code de vérification incorrect")
         exp = rec.get("profile_expires_at")

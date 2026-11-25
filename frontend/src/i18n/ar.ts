@@ -277,6 +277,9 @@ export default {
     changePasswordTitle: "تعديل كلمة المرور",
     currentPassword: "كلمة المرور الحالية",
     termsAccept: "أوافق على الشروط والأحكام",
+    termsPrefix: "أوافق على",
+    termsLink: "الشروط والأحكام",
+    referralCode: "رمز الإحالة (اختياري)",
     alreadyAccount: "لديك حساب بالفعل؟",
     createAccount: "إنشاء الحساب",
     sendCode: "إرسال الرمز",
@@ -495,6 +498,12 @@ export default {
     bRounds: "5 جولات", b60: "60s", bLive: "Live",
     openApp: "فتح SENDBID",
     previous: "السابق",
+  },
+  langPick: {
+    title: "اختر لغتك",
+    subtitle: "اختر اللغة التي تريد استخدامها في التطبيق.",
+    subtitleUnsupported: "لم نتمكن من اكتشاف لغة هاتفك.",
+    footerNote: "سيتم تطبيقها على كامل التطبيق. يمكنك تغييرها في الملف الشخصي > الإعدادات.",
   },
   ld: {
     navLogin: "تسجيل الدخول", navSignup: "إنشاء حساب",

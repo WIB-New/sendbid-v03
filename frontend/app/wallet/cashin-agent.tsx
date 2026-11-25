@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { TText } from "../../src/components/TText";
@@ -76,7 +77,7 @@ export default function CashinAgentScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.neutrals.background }} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+        <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={22} color={colors.neutrals.textPrimary} />
         </TouchableOpacity>
         <TText weight="extraBold">Recharger chez un agent</TText>
@@ -93,8 +94,8 @@ export default function CashinAgentScreen() {
             { label: "Montant", value: `${formatMoney(resolved.amount)} ${resolved.currency}` },
             { label: "Agent", value: resolved.agent_name || "—" },
           ] : undefined}
-          primaryAction={{ label: "Terminer", onPress: () => router.back() }}
-          onClose={() => router.back()}
+          primaryAction={{ label: "Terminer", onPress: () => goBack(router) }}
+          onClose={() => goBack(router)}
           colors={colors}
         />
       ) : resolved ? (

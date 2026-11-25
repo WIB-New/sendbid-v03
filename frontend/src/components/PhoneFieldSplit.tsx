@@ -25,6 +25,7 @@ import { View, TextInput, TouchableOpacity, StyleSheet, Modal, FlatList } from "
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
 import { countryToDial, dialToCountry, flagEmoji, COUNTRY_TO_DIAL } from "../utils/dialCodes";
+import { CountryFlag } from "./CountryFlag";
 import { radii } from "../theme";
 import { useThemedColors } from "../themeContext";
 
@@ -109,7 +110,6 @@ export function PhoneFieldSplit({
   };
 
   const currentISO = dialToCountry(dial) || "";
-  const currentFlag = currentISO ? flagEmoji(currentISO) : "🌐";
   const filtered = search.trim()
     ? countries.filter((c) => c.code.includes(search.toUpperCase()) || c.dial.includes(search))
     : countries;
@@ -126,7 +126,11 @@ export function PhoneFieldSplit({
           onPress={() => setPickerOpen(true)}
           style={[styles.dialBtn, { borderRightColor: colors.neutrals.border }]}
         >
-          <TText style={{ fontSize: 18 }}>{currentFlag}</TText>
+          {currentISO ? (
+            <CountryFlag code={currentISO} size={18} />
+          ) : (
+            <Ionicons name="globe-outline" size={18} color={colors.neutrals.textSecondary} />
+          )}
           <TText weight="bold" style={{ marginLeft: 6, color: colors.neutrals.textPrimary }}>
             {dial || "+?"}
           </TText>
@@ -171,9 +175,9 @@ export function PhoneFieldSplit({
                 onPress={() => { handleDial(item.dial); setPickerOpen(false); setSearch(""); }}
                 style={{ flexDirection: "row", alignItems: "center", padding: 14, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" }}
               >
-                <TText style={{ fontSize: 22 }}>{item.flag}</TText>
-                <TText weight="bold" style={{ marginLeft: 12, flex: 1 }}>{item.code}</TText>
-                <TText color="#6B7280">{item.dial}</TText>
+                <CountryFlag code={item.code} size={22} />
+                <TText weight="bold" style={{ marginLeft: 12, flex: 1 }}>{item.dial}</TText>
+                <TText color="#6B7280">{item.code}</TText>
               </TouchableOpacity>
             )}
           />

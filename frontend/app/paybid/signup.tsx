@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, P
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Input, isValidEmail } from "../../src/components/Input";
@@ -120,7 +121,7 @@ export default function PaybidSignup() {
       <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">PAYBID · Inscription</TText>

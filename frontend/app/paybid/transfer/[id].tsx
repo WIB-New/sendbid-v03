@@ -20,6 +20,7 @@ import {
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
@@ -180,7 +181,7 @@ export default function PaybidTransferDetail() {
         `Transfert terminé — +${Number(data?.earned_eur ?? 0).toFixed(2)} ${data.currency || "EUR"} gagnés`,
         "success"
       );
-      router.back();
+      goBack(router);
     } catch (e: any) {
       const msg = apiError(e);
       setErr(msg);
@@ -236,7 +237,7 @@ export default function PaybidTransferDetail() {
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity
-              onPress={() => router.back()}
+              onPress={() => goBack(router)}
               style={styles.iconBtn}
               testID="paybid-detail-back"
             >

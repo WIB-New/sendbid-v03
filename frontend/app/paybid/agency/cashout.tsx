@@ -6,6 +6,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { goBack } from "../../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
@@ -39,7 +40,7 @@ export default function PaybidAgencyCashout() {
       const cur = r.data?.currency || "EUR";
       setPinModal(false);
       showToast(`Retrait validé — remettez ${formatMoney(amt, cur)} au client.`, "success");
-      router.back();
+      goBack(router);
     } catch (e: any) {
       const msg = apiError(e);
       setErr(msg);
@@ -50,7 +51,7 @@ export default function PaybidAgencyCashout() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Décaisser</TText>

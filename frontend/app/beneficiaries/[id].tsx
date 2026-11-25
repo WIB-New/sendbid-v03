@@ -4,6 +4,7 @@ import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { confirmAction } from "../../src/confirm";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -56,7 +57,7 @@ export default function BeneficiaryDetail() {
     const exec = async () => {
       try {
         await api.delete(`/beneficiaries/${id}`);
-        router.back();
+        goBack(router);
       } catch (e: any) {
         showToast(e?.response?.data?.detail || "Échec de la suppression", "error");
       }

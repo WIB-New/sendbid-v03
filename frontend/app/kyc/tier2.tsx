@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, Modal, Platform, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -60,7 +61,7 @@ export default function KycTier2() {
         setPolling(false);
         await refreshMe();
         showToast("KYC validé — niveau Gold débloqué !", "success");
-        router.back();
+        goBack(router);
         return;
       }
       const status = (data.status || "").toLowerCase();
@@ -84,7 +85,7 @@ export default function KycTier2() {
         await refreshMe();
         setOpen(false);
         showToast("KYC validé — niveau Gold débloqué !", "success");
-        router.back();
+        goBack(router);
       } catch (e: any) {
         setError(apiError(e));
       }

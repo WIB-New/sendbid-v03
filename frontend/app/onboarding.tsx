@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, TouchableOpacity, Pressable, Image as RNImage } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Image as RNImage } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -132,40 +132,28 @@ export default function Onboarding() {
         </View>
 
         <View style={styles.content}>
-          {/* Illustrated circular hero with floating badges — faithful to v4.0 */}
+          {/* Hero circulaire : image plein cadre + anneau vert lumineux (maquette refonte) */}
           <View style={styles.heroWrap}>
-            <LinearGradient
-              colors={cur.heroGradient}
-              style={styles.heroCircle}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <View style={[styles.heroInner, { backgroundColor: cur.heroGradient[1] }]}>
-                <Image
-                  source={cur.heroImage}
-                  style={styles.heroImage as any}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  transition={0}
-                  priority="high"
-                  recyclingKey={cur.key}
-                  placeholderContentFit="cover"
-                  placeholder={{ blurhash: "L9AS}A%M9F-;~qIUM{xu00ay-;j[" }}
-                />
-              </View>
-              {/* Decorative rings */}
-              <View style={[styles.ring, styles.ringOuter]} />
-              <View style={[styles.ring, styles.ringMid]} />
-            </LinearGradient>
+            <View style={styles.halo} />
+            <View style={styles.heroRing}>
+              <Image
+                source={cur.heroImage}
+                style={styles.heroImage as any}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                transition={0}
+                priority="high"
+                recyclingKey={cur.key}
+                placeholderContentFit="cover"
+                placeholder={{ blurhash: "L9AS}A%M9F-;~qIUM{xu00ay-;j[" }}
+              />
+            </View>
 
             {/* Floating badges */}
             {cur.badges.map((b) => (
               <View
                 key={b.labelKey}
-                style={[
-                  styles.badge,
-                  { backgroundColor: colors.neutrals.surface, borderColor: b.color, ...b.pos },
-                ]}
+                style={[styles.badge, { ...b.pos }]}
               >
                 <Ionicons name={b.icon} size={12} color={b.color} />
                 <TText variant="label" weight="extraBold" style={{ marginLeft: 4, color: b.color }}>
@@ -184,22 +172,27 @@ export default function Onboarding() {
         </View>
 
         <View style={styles.cta}>
-          {!last ? (
-            <Button testID={`onboarding-next-${step}`} title={t("common.next")} onPress={next} icon="arrow-forward" style={styles.greenBtn} />
-          ) : (
+          <View style={styles.ctaRow}>
+            {step > 0 && (
+              <Button
+                testID="onboarding-prev"
+                title={t("ob.previous")}
+                onPress={() => setStep((s) => Math.max(0, s - 1))}
+                icon="arrow-back"
+                fullWidth={false}
+                textColor="#FFFFFF"
+                style={styles.prevBtn}
+              />
+            )}
             <Button
               testID={`onboarding-next-${step}`}
-              title={t("ob.openApp")}
+              title={last ? t("ob.openApp") : t("common.next")}
               onPress={next}
-              icon="rocket"
-              style={styles.greenBtn}
+              icon={last ? "rocket" : "arrow-forward"}
+              fullWidth={step === 0}
+              style={{ ...styles.greenBtn, ...(step > 0 ? { flex: 1 } : {}) }}
             />
-          )}
-          <Pressable onPress={() => setStep((s) => Math.max(0, s - 1))} style={styles.backRow} disabled={step === 0}>
-            <TText variant="caption" color={step === 0 ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.75)"} weight="semiBold" align="center">
-              {step > 0 ? t("ob.previous") : " "}
-            </TText>
-          </Pressable>
+          </View>
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -218,34 +211,39 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
-  heroCircle: {
-    width: 220, height: 220, borderRadius: 110,
+  // Anneau vert lumineux + halo (maquette refonte) — l'image remplit le cercle.
+  halo: {
+    position: "absolute",
+    width: 268, height: 268, borderRadius: 134,
+    backgroundColor: "rgba(4,212,111,0.16)",
+  },
+  heroRing: {
+    width: 236, height: 236, borderRadius: 118,
+    borderWidth: 5, borderColor: "#04d46f",
     alignItems: "center", justifyContent: "center",
     overflow: "hidden",
-  },
-  heroInner: {
-    width: 140, height: 140, borderRadius: 70,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center", justifyContent: "center",
-    overflow: "hidden",
-  },
-  heroImage: { width: 140, height: 140, borderRadius: 70 },
-  ring: { position: "absolute", borderRadius: 999, borderWidth: 1.5 },
-  ringOuter: { width: 210, height: 210, borderColor: "rgba(255,255,255,0.18)" },
-  ringMid: { width: 170, height: 170, borderColor: "rgba(255,255,255,0.08)" },
+    // Glow vert (iOS natif + web via boxShadow)
+    shadowColor: "#04d46f", shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 0 },
+    boxShadow: "0 0 46px rgba(4,212,111,0.45)",
+  } as any,
+  heroImage: { width: 222, height: 222, borderRadius: 111 },
   badge: {
     position: "absolute",
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 10, paddingVertical: 6,
     borderRadius: radii.full,
-    borderWidth: 1.5,
+    backgroundColor: "#FFFFFF",
     shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
   title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md },
   desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 22 },
   cta: { padding: spacing.lg, paddingBottom: spacing.xl },
-  finalBtn: { backgroundColor: c.accent.base },
+  ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  prevBtn: {
+    flex: 1,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.35)",
+  },
   greenBtn: { backgroundColor: c.accent.base },
-  backRow: { marginTop: 12 },
 });

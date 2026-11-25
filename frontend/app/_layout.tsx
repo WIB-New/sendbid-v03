@@ -92,7 +92,14 @@ export default function RootLayout() {
   useEffect(() => {
     installCrashHandler(); // capture les erreurs JS non gérées (montre l'erreur au lieu de fermer l'app)
     hydrate();
-    initLocale().then(() => setI18nReady(true)).catch(() => setI18nReady(true));
+    // Sécurité : si initLocale() rejette, on force quand même `settled` —
+    // sinon le splash attendrait i18nSettled indéfiniment (blocage démarrage).
+    initLocale()
+      .then(() => setI18nReady(true))
+      .catch(() => {
+        useLocale.setState({ settled: true, needsLangPick: false });
+        setI18nReady(true);
+      });
     // L7 — PWA : service worker (cache assets statiques uniquement, jamais l'API)
     if (Platform.OS === "web" && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -126,8 +133,11 @@ export default function RootLayout() {
     // ET on EMPÊCHE toute autre redirection (KYC, paybid, tabs, popup vérif, AppLock, etc).
     // Cette gate est active SEULEMENT pour les clients SendBid (pas les agents Paybid).
     if (user && (user as any).has_pin === false && !isAgent && appVariant !== "paybid") {
-      const onCreatePin = segments[0] === "(auth)" && segments[1] === "create-pin";
-      if (!onCreatePin) {
+      // verify-otp fait partie du tunnel d'inscription (vérification email →
+      // téléphone → PIN) : sans cette exemption, la gate expulsait l'utilisateur
+      // de l'écran OTP directement vers create-pin.
+      const onPinFlow = segments[0] === "(auth)" && (segments[1] === "create-pin" || segments[1] === "verify-otp");
+      if (!onPinFlow) {
         router.replace("/(auth)/create-pin" as any);
       }
       return; // ← bloque toute autre logique de redirection ci-dessous
@@ -140,7 +150,13 @@ export default function RootLayout() {
         // forgot/reset-password sont des écrans AUTH PARTAGÉS — sans eux,
         // "Mot de passe oublié ?" rebouclait en boucle vers /paybid/login.
         const onSharedAuth = inAuth && (segments[1] === "forgot-password" || segments[1] === "reset-password");
-        if (!onSharedAuth && (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup"))) {
+        // Écran de choix de langue (langue système non supportée) — accessible
+        // aussi en variante PAYBID, sinon il rebouclait vers /paybid/login.
+        const onLangPick = segments[0] === "language-select";
+        // Pages légales (CGU, confidentialité…) — consultables sans compte,
+        // sinon le lien "conditions générales" du signup rebouclait vers login.
+        const onLegal = segments[0] === "legal";
+        if (!onLegal && !onLangPick && !onSharedAuth && (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup"))) {
           router.replace("/paybid/login" as any);
         }
         return;
@@ -240,6 +256,10 @@ export default function RootLayout() {
       segments[0] === "landing" ||
       // QR de retrait public — bénéficiaire sans compte (lien reçu par SMS/email)
       (segments[0] as string) === "pickup" ||
+      // Choix de langue au premier lancement (langue système non supportée)
+      (segments[0] as string) === "language-select" ||
+      // Documents légaux — accessibles publiquement (CGU, RGPD, mentions…)
+      (segments[0] as string) === "legal" ||
       inAuth;
     if (!user && !isPublic) {
       router.replace("/welcome");
@@ -253,8 +273,9 @@ export default function RootLayout() {
       // Un utilisateur SANS PIN (typiquement un agent fraîchement inscrit) doit
       // pouvoir rester sur create-pin — sinon le reroutage par rôle le reboucle
       // vers /paybid/(tabs) et il ne peut jamais créer son code.
-      if (inAuth && segments[1] === "create-pin") {
-        // On laisse toujours un utilisateur CONNECTÉ rejoindre create-pin :
+      if (inAuth && (segments[1] === "create-pin" || segments[1] === "verify-otp")) {
+        // On laisse toujours un utilisateur CONNECTÉ rejoindre create-pin et
+        // verify-otp (tunnel de vérification post-inscription) :
         // le store peut avoir un has_pin périmé (ex. PIN réinitialisé par
         // l'admin → pin_hash supprimé côté serveur mais has_pin=true en
         // local) — vérifier has_pin ici rebouclait l'utilisateur vers

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { View, StyleSheet, Animated, Easing } from "react-native";
+import { View, StyleSheet, Animated, Easing, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { TText } from "../src/components/TText";
@@ -15,6 +15,8 @@ import { t, useLocale } from "../src/i18n";
  */
 export default function Splash() {
   useLocale((st) => st.locale);
+  const i18nSettled = useLocale((st) => st.settled);
+  const needsLangPick = useLocale((st) => st.needsLangPick);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -42,13 +44,24 @@ export default function Splash() {
   }, [d1, d2, d3, progress]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !i18nSettled) return;
     const t = setTimeout(() => {
       const isAgent = (user as any)?.role === "agent";
-      router.replace(user ? (isAgent ? ("/paybid/(tabs)" as any) : "/(tabs)") : "/onboarding");
+      if (user) {
+        router.replace(isAgent ? ("/paybid/(tabs)" as any) : "/(tabs)");
+        return;
+      }
+      // Premier lancement (aucun choix mémorisé) → écran de choix AVANT l'onboarding,
+      // langue système pré-cochée si supportée, sinon message "non détectée".
+      // ?forceLangPick=1 (web) permet de démontrer l'écran sans changer la langue du device.
+      const forcePick =
+        Platform.OS === "web" &&
+        typeof window !== "undefined" &&
+        /[?&]forceLangPick=1/.test(window.location.search);
+      router.replace(needsLangPick || forcePick ? ("/language-select" as any) : "/onboarding");
     }, 1700);
     return () => clearTimeout(t);
-  }, [hydrated, user, router]);
+  }, [hydrated, i18nSettled, needsLangPick, user, router]);
 
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 

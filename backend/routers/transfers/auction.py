@@ -707,7 +707,7 @@ async def relaunch_auction(transfer_id: str, payload: RelaunchIn, user: dict = D
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("status") != "AWAITING_ADJUSTMENT":
-        raise HTTPException(status_code=409, detail=f"Relance impossible — statut actuel : {t.get('status')}")
+        raise HTTPException(status_code=409, detail="Relance impossible à cette étape du transfert.")
     if not (0.5 <= payload.fee_percent <= 15):
         raise HTTPException(status_code=400, detail="Frais attendus entre 0,5 % et 15 %.")
 

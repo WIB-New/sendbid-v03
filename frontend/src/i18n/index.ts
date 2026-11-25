@@ -38,8 +38,22 @@ import { I18nManager } from "react-native";
  * quand la langue change. À utiliser au niveau du root layout en clé du Stack
  * pour propager le changement à l'ensemble de l'arbre.
  */
-export const useLocale = create<{ locale: LocaleCode; setLocale: (c: LocaleCode) => Promise<void> }>((set) => ({
+export const useLocale = create<{
+  locale: LocaleCode;
+  /** true une fois initLocale() terminé — évite un routage splash prématuré. */
+  settled: boolean;
+  /** true quand aucun choix de langue n'est mémorisé → premier lancement,
+   *  le splash affiche l'écran de sélection de langue (langue système pré-cochée). */
+  needsLangPick: boolean;
+  /** true quand la langue du système n'est pas dans SUPPORTED_LOCALES —
+   *  l'écran affiche alors un message explicite. */
+  deviceUnsupported: boolean;
+  setLocale: (c: LocaleCode) => Promise<void>;
+}>((set) => ({
   locale: "fr",
+  settled: false,
+  needsLangPick: false,
+  deviceUnsupported: false,
   setLocale: async (code) => {
     i18n.locale = code;
     try { await AsyncStorage.setItem(STORAGE_KEY, code); } catch {}
@@ -52,7 +66,7 @@ export const useLocale = create<{ locale: LocaleCode; setLocale: (c: LocaleCode)
         I18nManager.forceRTL(shouldBeRTL);
       } catch {}
     }
-    set({ locale: code });
+    set({ locale: code, needsLangPick: false, deviceUnsupported: false });
   },
 }));
 
@@ -74,18 +88,25 @@ export async function initLocale(): Promise<LocaleCode> {
       } else if (stored !== "ar" && I18nManager.isRTL) {
         try { I18nManager.allowRTL(false); I18nManager.forceRTL(false); } catch {}
       }
-      useLocale.setState({ locale: stored as LocaleCode });
+      useLocale.setState({ locale: stored as LocaleCode, settled: true, needsLangPick: false, deviceUnsupported: false });
       return stored as LocaleCode;
     }
   } catch {}
   // Pas de choix mémorisé : on détecte la langue du système.
-  const device = (Localization.getLocales?.()[0]?.languageCode || "fr") as LocaleCode;
-  const code: LocaleCode = SUPPORTED_LOCALES.some((l) => l.code === device) ? device : "fr";
+  let device: LocaleCode = "fr";
+  try {
+    device = (Localization.getLocales?.()[0]?.languageCode || "fr") as LocaleCode;
+  } catch {}
+  const supported = SUPPORTED_LOCALES.some((l) => l.code === device);
+  const code: LocaleCode = supported ? device : "fr";
   i18n.locale = code;
   if (code === "ar" && !I18nManager.isRTL) {
     try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
   }
-  useLocale.setState({ locale: code });
+  // Premier lancement (aucun choix mémorisé) → l'écran de choix s'affiche
+  // après le splash. La langue système est pré-cochée si elle est supportée ;
+  // sinon repli sur "fr" + message "langue non supportée" dans l'écran.
+  useLocale.setState({ locale: code, settled: true, needsLangPick: true, deviceUnsupported: !supported });
   return code;
 }
 

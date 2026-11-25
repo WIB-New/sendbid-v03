@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Linking, Platform, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
@@ -60,7 +61,7 @@ export default function OfficialReceipt() {
       <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">Reçu officiel</TText>

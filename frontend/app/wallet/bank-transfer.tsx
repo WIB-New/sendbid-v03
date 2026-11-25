@@ -4,6 +4,7 @@ import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -69,7 +70,7 @@ export default function BankTransfer() {
       } catch {}
       await refreshMe();
       showToast(`${v.toFixed(2)} ${wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
-      router.back();
+      goBack(router);
     } catch (e: any) {
       setErr(apiError(e));
     } finally { setBusy(false); }

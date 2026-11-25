@@ -4,6 +4,7 @@ import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share, Modal, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
@@ -318,7 +319,7 @@ export default function TransferDetail() {
       return (
         <View style={{ flex: 1, backgroundColor: colors.neutrals.background }}>
           <SafeAreaView edges={["top"]} style={{ padding: spacing.lg }}>
-            <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: spacing.md }}>
+            <TouchableOpacity onPress={() => goBack(router)} style={{ marginBottom: spacing.md }}>
               <Ionicons name="chevron-back" size={26} color={colors.neutrals.textPrimary} />
             </TouchableOpacity>
             <View style={{ alignItems: "center", marginTop: spacing.xxl }}>
@@ -341,7 +342,7 @@ export default function TransferDetail() {
                 onPress={load}
                 style={{ marginTop: spacing.lg, minWidth: 200 }}
               />
-              <TouchableOpacity onPress={() => router.back()} style={{ marginTop: spacing.md }}>
+              <TouchableOpacity onPress={() => goBack(router)} style={{ marginTop: spacing.md }}>
                 <TText variant="caption" weight="bold" color={colors.primary.base}>
                   ← Retour aux transferts
                 </TText>
@@ -386,7 +387,7 @@ export default function TransferDetail() {
       <LinearGradient colors={[hero.dark, colors.primary.dark]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">Détail transfert</TText>

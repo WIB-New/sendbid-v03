@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Share } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -49,7 +50,7 @@ export default function Referral() {
       <LinearGradient colors={[colors.primary.base, colors.primary.base, "#3A4D8F"]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">Parrainer un proche</TText>

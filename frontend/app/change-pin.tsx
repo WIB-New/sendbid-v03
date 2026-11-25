@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { Platform } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { Input } from "../src/components/Input";
@@ -37,7 +38,7 @@ export default function ChangePin() {
     try {
       await api.post("/auth/change-pin", { current_pin: pin || undefined, transaction_token: transactionToken, new_pin: newPin });
       setOk("Code PIN mis à jour.");
-      if (Platform.OS === "web") setTimeout(() => router.back(), 900);
+      if (Platform.OS === "web") setTimeout(() => goBack(router), 900);
     } catch (e: any) { setErr(apiError(e)); }
     finally { setLoading(false); }
   };

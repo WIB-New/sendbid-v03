@@ -4,6 +4,7 @@ import { View, StyleSheet, TouchableOpacity, Share, ScrollView, Modal, Platform 
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
@@ -122,7 +123,7 @@ export default function SBTagPage() {
       <LinearGradient colors={[colors.primary.base, colors.primary.dark] as any} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={20} color="white" />
             </TouchableOpacity>
             <TText variant="title" weight="extraBold" color="white">{TAG_LABEL}</TText>

@@ -257,6 +257,9 @@ export default {
     changePasswordTitle: "Passwort ändern",
     currentPassword: "Aktuelles Passwort",
     termsAccept: "Ich akzeptiere die AGB",
+    termsPrefix: "Ich akzeptiere die",
+    termsLink: "allgemeinen Geschäftsbedingungen",
+    referralCode: "Empfehlungscode (optional)",
     alreadyAccount: "Schon ein Konto?",
     createAccount: "Konto erstellen",
     sendCode: "Code senden",
@@ -475,6 +478,12 @@ export default {
     bRounds: "5 Runden", b60: "60s", bLive: "Live",
     openApp: "SENDBID öffnen",
     previous: "Zurück",
+  },
+  langPick: {
+    title: "Wählen Sie Ihre Sprache",
+    subtitle: "Wählen Sie die Sprache, in der Sie die App verwenden möchten.",
+    subtitleUnsupported: "Wir konnten die Sprache Ihres Telefons nicht erkennen.",
+    footerNote: "Sie gilt für die gesamte App. Sie können sie unter Profil > Einstellungen ändern.",
   },
   ld: {
     navLogin: "Anmelden", navSignup: "Registrieren",

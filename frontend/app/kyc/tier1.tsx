@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { Platform, View, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -58,10 +59,10 @@ export default function KycTier1() {
       setOkMsg(msg);
       // Sur web, Alert.alert est silencieux. On affiche un message inline + on revient.
       if (Platform.OS === "web") {
-        setTimeout(() => router.back(), 800);
+        setTimeout(() => goBack(router), 800);
       } else {
         showToast("KYC validé — niveau Silver débloqué !", "success");
-        router.back();
+        goBack(router);
       }
     } catch (e: any) {
       setErr(apiError(e));

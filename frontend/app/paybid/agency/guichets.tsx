@@ -15,6 +15,7 @@ import { showToast } from "../../../src/toastBus";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
+import { goBack } from "../../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { api } from "../../../src/api";
@@ -104,7 +105,7 @@ export default function AgencyGuichets() {
       <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10, paddingHorizontal: 30 }}>
         {loadError || "Réservé au responsable et au contrôleur de l'agence."}
       </TText>
-      <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+      <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
         <TText variant="caption" weight="extraBold" color="white">Retour</TText>
       </TouchableOpacity>
     </SafeAreaView>
@@ -114,7 +115,7 @@ export default function AgencyGuichets() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+          <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={20} color={paybidColors.neutrals.textPrimary} />
           </TouchableOpacity>
           <TText variant="subtitle" weight="extraBold" style={{ flex: 1, marginLeft: 10 }}>Guichets de l'agence</TText>

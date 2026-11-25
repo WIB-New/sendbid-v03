@@ -11,6 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { goBack } from "../utils/goBack";
 import { colors, spacing, radii } from "../theme";
 import { useThemeTokens } from "../themeContext";
 import { TText } from "./TText";
@@ -95,7 +96,7 @@ export function Screen({
         {back && (
           <TouchableOpacity
             testID="header-back"
-            onPress={() => router.back()}
+            onPress={() => goBack(router)}
             hitSlop={10}
             style={[styles.backBtn, hero && styles.backBtnHero]}
           >

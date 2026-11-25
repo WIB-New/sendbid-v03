@@ -152,7 +152,7 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         raise HTTPException(status_code=402, detail=f"Capture PayPal échouée ({issue}) — paiement non finalisé")
     data = r.json()
     if data.get("status") != "COMPLETED":
-        raise HTTPException(status_code=402, detail=f"Statut PayPal: {data.get('status', 'unknown')}")
+        raise HTTPException(status_code=402, detail="Paiement PayPal non finalisé — réessayez ou contactez le support.")
 
     # Credit wallet — la commande PayPal est en EUR ; le wallet est crédité
     # dans sa devise locale (conversion pivot EUR via corridors).

@@ -62,7 +62,7 @@ async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: di
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
-        raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas en attente de remise (statut : {t.get('status')}).")
+        raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
         raise HTTPException(status_code=400, detail="Code de retrait incorrect — vérifiez le code affiché par le bénéficiaire.")
@@ -89,7 +89,7 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
-        raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas en attente de remise (statut : {t.get('status')}).")
+        raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
         raise HTTPException(status_code=400, detail="Code de retrait incorrect — vérifiez le code affiché par le bénéficiaire.")

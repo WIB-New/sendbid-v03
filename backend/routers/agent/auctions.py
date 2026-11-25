@@ -68,7 +68,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if transfer.get("status") != "BIDDING":
-        raise HTTPException(status_code=409, detail=f"Transfert non disponible (statut: {transfer.get('status')})")
+        raise HTTPException(status_code=409, detail="Ce transfert n'est plus disponible.")
     if transfer.get("agent_id"):
         raise HTTPException(status_code=409, detail="Un agent a déjà été assigné")
     # STRICT — Refuser tout agent dont le pays diffère du pays destination,

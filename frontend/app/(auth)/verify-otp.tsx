@@ -1,53 +1,112 @@
 import React, { useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity, ScrollView, StyleSheet, Platform, KeyboardAvoidingView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Screen } from "../../src/components/Screen";
+import { goBack } from "../../src/utils/goBack";
+import { LinearGradient } from "expo-linear-gradient";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
-import { OTPInput } from "../../src/components/OTPInput";
+import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
-import { colors, spacing } from "../../src/theme";
+import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+
+type Channel = { name: string; label: string; available: boolean };
+type Step = "email" | "phone";
+
+const CHANNEL_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  whatsapp: "logo-whatsapp",
+  telegram: "paper-plane",
+  signal: "chatbubble-ellipses",
+  sms: "chatbox",
+};
+
+const CHANNEL_COLORS: Record<string, string> = {
+  whatsapp: "#25D366",
+  telegram: "#229ED9",
+  signal: "#3A76F0",
+  sms: "#022a6b",
+};
+
+/** Masque le numéro façon maquette : "+237 6xx xxx xxx". */
+function maskPhone(phone: string): string {
+  const p = (phone || "").trim();
+  if (p.length <= 7) return p;
+  return `${p.slice(0, 5)} ••• ••• ${p.slice(-3)}`;
+}
+
 export default function VerifyOtp() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
-  const params = useLocalSearchParams<{ user_id: string; dev_email_otp?: string; dev_phone_otp?: string; from_banner?: string }>();
+  const params = useLocalSearchParams<{
+    user_id: string; email?: string; phone?: string; phone_channel?: string;
+    dev_email_otp?: string; dev_phone_otp?: string; from_banner?: string; from_signup?: string;
+  }>();
   const router = useRouter();
-  const setSession = useAuth((s) => s.setSession);
   const refreshMe = useAuth((s) => s.refreshMe);
-  const [emailCode, setEmailCode] = useState("");
-  const [phoneCode, setPhoneCode] = useState("");
+
+  const [step, setStep] = useState<Step>("email");
+  const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(180);
   const [devOtps, setDevOtps] = useState({ email: params.dev_email_otp as string, phone: params.dev_phone_otp as string });
-  const [phoneChannel, setPhoneChannel] = useState<string | null>((params as any).phone_channel || null);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channel, setChannel] = useState<string>((params.phone_channel as string) || "sms");
+  const [channelBusy, setChannelBusy] = useState(false);
+
+  // Canaux OTP réellement disponibles (WhatsApp, SMS…) — les indisponibles
+  // sont masqués (choix UX validé : n'afficher que ce qui marche).
+  useEffect(() => {
+    api.get("/auth/otp-channels")
+      .then((r) => setChannels((r.data?.channels || []).filter((c: Channel) => c.available)))
+      .catch(() => setChannels([{ name: "sms", label: "SMS", available: true }]));
+  }, []);
 
   useEffect(() => {
     if (seconds <= 0) return;
-    const t = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(t);
+    const iv = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(iv);
   }, [seconds]);
 
-  const submit = async () => {
+  const changeStep = (s: Step) => {
+    setStep(s);
+    setCode("");
+    setErr(null);
+    setSeconds(180);
+  };
+
+  // === Étape 1 : code email ===
+  const submitEmail = async () => {
     setErr(null);
     setLoading(true);
     try {
-      const { data } = await api.post("/auth/verify-otp", { user_id: params.user_id, email_code: emailCode, phone_code: phoneCode });
-      if (data.access_token && data.user) {
-        markFreshLogin();
-        await setSession(data.access_token, data.user);
-      } else {
-        // Already authenticated (from banner) — just refresh
-        await refreshMe();
-      }
+      await api.post("/auth/verify-email-otp", { code: code.trim() }, { timeout: 45000 });
+      await refreshMe().catch(() => {});
+      changeStep("phone");
+    } catch (e: any) {
+      setErr(apiError(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // === Étape 2 : code téléphone ===
+  const submitPhone = async () => {
+    setErr(null);
+    setLoading(true);
+    try {
+      await api.post("/auth/verify-phone-otp", { code: code.trim() }, { timeout: 45000 });
+      markFreshLogin();
+      await refreshMe().catch(() => {});
       if (params.from_banner === "1") {
         router.replace("/(tabs)" as any);
       } else {
-        router.replace("/(auth)/create-pin");
+        router.replace("/(auth)/create-pin" as any);
       }
     } catch (e: any) {
       setErr(apiError(e));
@@ -56,73 +115,213 @@ export default function VerifyOtp() {
     }
   };
 
-  const resend = async () => {
+  // Renforts par canal — les endpoints séparés ne régénèrent qu'UN code.
+  const resendEmail = async () => {
     try {
-      const { data } = await api.post("/auth/resend-otp", { user_id: params.user_id });
-      setDevOtps({ email: data.dev_email_otp, phone: data.dev_phone_otp });
-      if (data.phone_channel) setPhoneChannel(data.phone_channel);
+      const { data } = await api.post("/auth/resend-email-otp", {}, { timeout: 45000 });
+      if (data.dev_email_otp) setDevOtps((d) => ({ ...d, email: data.dev_email_otp }));
       setSeconds(180);
+      setErr(null);
     } catch (e: any) {
       setErr(apiError(e));
     }
   };
 
+  const resendPhone = async (ch?: string): Promise<boolean> => {
+    try {
+      const body = ch ? { channel: ch } : {};
+      const { data } = await api.post("/auth/resend-phone-otp", body, { timeout: 45000 });
+      if (data.phone_channel) setChannel(data.phone_channel);
+      if (data.dev_phone_otp) setDevOtps((d) => ({ ...d, phone: data.dev_phone_otp }));
+      setSeconds(180);
+      setErr(null);
+      return true;
+    } catch (e: any) {
+      setErr(apiError(e));
+      return false;
+    }
+  };
+
+  // Choix du canal → renvoie immédiatement le code via ce canal.
+  // En cas d'échec, on revient au canal réellement utilisé (honnêteté UI).
+  const pickChannel = async (name: string) => {
+    if (name === channel || channelBusy) return;
+    setChannelBusy(true);
+    const prev = channel;
+    setChannel(name);
+    const ok = await resendPhone(name);
+    if (!ok) setChannel(prev);
+    setChannelBusy(false);
+  };
+
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
+  const isEmail = step === "email";
+  const email = (params.email as string) || "";
+  const phone = (params.phone as string) || "";
+  const channelLabel = CHANNEL_ICONS[channel] ? channel.charAt(0).toUpperCase() + channel.slice(1) : channel;
 
   return (
-    <Screen title="Vérification" back>
-      <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md }}>
-        Vérifiez vos identifiants
-      </TText>
-      <TText variant="body" color={colors.neutrals.textSecondary}>
-        Entrez les codes à 6 chiffres reçus par email et sur votre téléphone.
-      </TText>
+    <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
+      <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
+        <SafeAreaView edges={["top"]}>
+          <View style={styles.headerTop}>
+            <TouchableOpacity testID="verify-back" onPress={() => (isEmail ? goBack(router, "/welcome") : changeStep("email"))} style={styles.backBtn}>
+              <Ionicons name="chevron-back" size={22} color="white" />
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+          </View>
+          <View style={styles.headerBody}>
+            <View style={styles.iconChip}>
+              <Ionicons name={isEmail ? "mail" : "phone-portrait"} size={34} color="white" />
+            </View>
+            <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
+              {isEmail ? "Vérification de votre\nadresse email" : "Vérification de votre\nnuméro de téléphone"}
+            </TText>
+          </View>
+        </SafeAreaView>
+      </LinearGradient>
 
-      <View
-        style={{
-          backgroundColor: seconds < 30 ? colors.overlays.errorSoft : colors.overlays.primarySoft,
-          padding: spacing.md, borderRadius: 12, marginVertical: spacing.lg, alignItems: "center",
-        }}
-      >
-        <TText weight="bold" color={seconds < 30 ? colors.status.error : colors.primary.base} variant="title">
-          {mm}:{ss}
-        </TText>
-        <TText variant="caption" color={colors.neutrals.textSecondary}>
-          Temps restant
-        </TText>
-      </View>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView
+          style={styles.card}
+          contentContainerStyle={styles.cardInner}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <TText variant="body" color={colors.neutrals.textSecondary} align="center">
+            {isEmail ? "Nous avons envoyé un code de vérification à\nl'adresse mail suivante : " : "Nous avons envoyé un code de vérification au\nnuméro suivant : "}
+            <TText variant="body" weight="bold" color={colors.neutrals.textPrimary}>
+              {isEmail ? email : maskPhone(phone)}
+            </TText>
+          </TText>
 
-      {(devOtps.email || devOtps.phone) ? (
-        <View style={{ backgroundColor: colors.overlays.pendingSoft, padding: spacing.md, borderRadius: 12, marginBottom: spacing.lg }}>
-          <TText variant="caption" weight="bold" color={colors.status.pending}>DEV — codes mockés :</TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary}>Email : {devOtps.email}</TText>
-          <TText variant="caption" color={colors.neutrals.textSecondary}>SMS : {devOtps.phone}</TText>
-        </View>
-      ) : null}
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
+            {isEmail ? "Ce n'est pas votre email ? " : "Ce n'est pas votre numéro ? "}
+            <TText
+              testID={isEmail ? "verify-edit-email" : "verify-edit-phone"}
+              variant="caption"
+              weight="bold"
+              color={colors.primary.base}
+              style={{ textDecorationLine: "underline" }}
+              onPress={() => goBack(router)}
+            >
+              {isEmail ? "Modifier votre adresse email" : "Modifier"}
+            </TText>
+          </TText>
 
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>
-        Code email
-      </TText>
-      <View style={{ marginVertical: spacing.sm }}>
-        <OTPInput value={emailCode} onChange={setEmailCode} testIDPrefix="otp-email" autoFocus />
-      </View>
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.md }}>
-        Code téléphone{phoneChannel ? ` — envoyé via ${{ whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal", sms: "SMS" }[phoneChannel] || phoneChannel}` : ""}
-      </TText>
-      <View style={{ marginVertical: spacing.sm }}>
-        <OTPInput value={phoneCode} onChange={setPhoneCode} testIDPrefix="otp-phone" />
-      </View>
+          {!isEmail && channels.length > 0 ? (
+            <View style={{ marginTop: spacing.lg }}>
+              <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} align="center">
+                Recevoir le code via :
+              </TText>
+              <View style={styles.channelRow}>
+                {channels.map((c) => {
+                  const active = c.name === channel;
+                  const iconColor = CHANNEL_COLORS[c.name] || colors.primary.base;
+                  return (
+                    <TouchableOpacity
+                      key={c.name}
+                      testID={`verify-channel-${c.name}`}
+                      onPress={() => pickChannel(c.name)}
+                      disabled={channelBusy}
+                      style={[styles.channelChip, { borderColor: active ? "#10B981" : colors.neutrals.border, backgroundColor: active ? "#ECFDF5" : "#FFFFFF" }]}
+                    >
+                      <Ionicons name={CHANNEL_ICONS[c.name] || "chatbox"} size={18} color={iconColor} />
+                      <TText variant="caption" weight={active ? "bold" : "semiBold"} color={active ? "#10B981" : colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+                        {c.label}
+                      </TText>
+                      {active ? <Ionicons name="checkmark-circle" size={14} color="#10B981" style={{ marginLeft: 4 }} /> : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
+                Code envoyé via {channelLabel}
+              </TText>
+            </View>
+          ) : null}
 
-      {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
+          {devOtps.email && isEmail ? (
+            <View style={{ backgroundColor: colors.overlays.pendingSoft, padding: spacing.sm, borderRadius: 12, marginTop: spacing.md }}>
+              <TText variant="caption" weight="bold" color={colors.status.pending}>DEV — code email mocké : {devOtps.email}</TText>
+            </View>
+          ) : null}
+          {devOtps.phone && !isEmail ? (
+            <View style={{ backgroundColor: colors.overlays.pendingSoft, padding: spacing.sm, borderRadius: 12, marginTop: spacing.md }}>
+              <TText variant="caption" weight="bold" color={colors.status.pending}>DEV — code téléphone mocké : {devOtps.phone}</TText>
+            </View>
+          ) : null}
 
-      <Button testID="verify-submit" title={t("auth2.verifyCode")} onPress={submit} loading={loading} disabled={emailCode.length < 6 || phoneCode.length < 6} />
+          <View style={{ marginTop: spacing.xl }}>
+            <Input
+              testID={isEmail ? "verify-email-code" : "verify-phone-code"}
+              label="Code de vérification"
+              labelColor="#000000"
+              value={code}
+              onChangeText={(v: string) => setCode(v.replace(/\D/g, "").slice(0, 6))}
+              icon="keypad-outline"
+              keyboardType="number-pad"
+              placeholder="Entrer le code"
+              placeholderTextColor="#6B7280"
+              boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
+              style={{ color: "#0F172A", letterSpacing: 4, fontWeight: "700" }}
+            />
+          </View>
 
-      <TouchableOpacity testID="verify-resend" onPress={resend} disabled={seconds > 0} style={{ alignSelf: "center", marginTop: spacing.lg }}>
-        <TText variant="caption" weight="semiBold" color={seconds > 0 ? colors.neutrals.textTertiary : colors.primary.base}>
-          {seconds > 0 ? `Renvoyer dans ${mm}:${ss}` : "Renvoyer les codes"}
-        </TText>
-      </TouchableOpacity>
-    </Screen>
+          {err ? <TText variant="caption" color={colors.status.error} align="center" style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
+
+          <Button
+            testID={isEmail ? "verify-submit-email" : "verify-submit-phone"}
+            title={t("auth2.verifyCode") || "Vérifier"}
+            onPress={isEmail ? submitEmail : submitPhone}
+            loading={loading}
+            icon="checkmark"
+            fullWidth={false}
+            disabled={code.length < 6}
+            style={{ backgroundColor: "#10B981", alignSelf: "center", minWidth: "55%" }}
+          />
+
+          <TouchableOpacity
+            testID={isEmail ? "verify-resend-email" : "verify-resend-phone"}
+            onPress={isEmail ? resendEmail : () => resendPhone()}
+            disabled={seconds > 0}
+            style={{ alignSelf: "center", marginTop: spacing.xl }}
+          >
+            <TText variant="caption" weight="semiBold" color={seconds > 0 ? colors.neutrals.textTertiary : colors.primary.base}>
+              {seconds > 0 ? `Renvoyer le code dans ${mm}:${ss}` : "Renvoyer le code"}
+            </TText>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { paddingBottom: 44 },
+  headerTop: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 6 },
+  backBtn: {
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center", justifyContent: "center",
+  },
+  headerBody: { alignItems: "center", paddingBottom: 8, paddingHorizontal: 24 },
+  iconChip: {
+    width: 74, height: 74, borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
+    alignItems: "center", justifyContent: "center",
+  },
+  card: {
+    flex: 1, backgroundColor: "#F8FAFC",
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24,
+  },
+  cardInner: { padding: 24, paddingTop: 30 },
+  channelRow: { flexDirection: "row", justifyContent: "center", gap: 10, marginTop: 8, flexWrap: "wrap" },
+  channelChip: {
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 14, paddingVertical: 9,
+    borderRadius: radii.full, borderWidth: 1.5,
+  },
+});

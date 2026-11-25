@@ -69,13 +69,13 @@ async def finalize_session(session_id: str, payload: Dict[str, Any] = None,
     if sess["state"] != "client_confirmed":
         raise HTTPException(
             status_code=409,
-            detail="En attente de la confirmation du client (qr_scanned → client_confirmed requis).",
+            detail="En attente de la confirmation du client.",
         )
     kind = sess.get("kind")
     if kind in ("withdraw", "recharge"):
         from routers.agent.wallet_qr import complete_wallet_qr
         result = await complete_wallet_qr({"qr_token": sess["qr_token"]}, user)
     else:
-        raise HTTPException(status_code=400, detail=f"Kind non finalisable ici : {kind}")
+        raise HTTPException(status_code=400, detail="Cette opération ne peut pas être finalisée ici.")
     sess = await ic.transition(session_id, "agent_finalized", actor_id=user["id"])
     return {**sess, "execution": result, "qr_token": None}

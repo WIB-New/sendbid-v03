@@ -61,10 +61,10 @@ def validate_csrf(request: Request, submitted: Optional[str]) -> None:
     """
     cookie = request.cookies.get(CSRF_COOKIE_NAME)
     if not cookie or not submitted:
-        raise HTTPException(status_code=403, detail="CSRF token missing")
+        raise HTTPException(status_code=403, detail="Token CSRF manquant")
     # Constant-time comparison to avoid timing attacks
     if not hmac.compare_digest(cookie, submitted):
-        raise HTTPException(status_code=403, detail="CSRF token invalid")
+        raise HTTPException(status_code=403, detail="Token CSRF invalide")
 
 
 async def extract_submitted_token(request: Request) -> Optional[str]:

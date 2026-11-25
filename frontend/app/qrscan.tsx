@@ -14,6 +14,7 @@
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Platform, Linking } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../src/utils/goBack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -58,7 +59,7 @@ export default function QRScanScreen() {
   if (Platform.OS === "web") {
     return (
       <SafeAreaView style={styles.bg} edges={["top", "bottom"]}>
-        <Header onBack={() => router.back()} />
+        <Header onBack={() => goBack(router)} />
         <View style={styles.centerBox}>
           <Ionicons name="laptop-outline" size={64} color="rgba(255,255,255,0.6)" />
           <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 16 }}>
@@ -76,7 +77,7 @@ export default function QRScanScreen() {
   if (!perm) {
     return (
       <SafeAreaView style={styles.bg}>
-        <Header onBack={() => router.back()} />
+        <Header onBack={() => goBack(router)} />
         <View style={styles.centerBox}>
           <TText color="white">{t("qrscan.cameraInit")}</TText>
         </View>
@@ -87,7 +88,7 @@ export default function QRScanScreen() {
   if (!perm.granted) {
     return (
       <SafeAreaView style={styles.bg} edges={["top", "bottom"]}>
-        <Header onBack={() => router.back()} />
+        <Header onBack={() => goBack(router)} />
         <View style={styles.centerBox}>
           <Ionicons name="camera-outline" size={64} color="rgba(255,255,255,0.6)" />
           <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 16 }}>
@@ -118,7 +119,7 @@ export default function QRScanScreen() {
         onBarcodeScanned={scanned ? undefined : onScan}
       />
       <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
-        <Header onBack={() => router.back()} onWhite />
+        <Header onBack={() => goBack(router)} onWhite />
         <View style={styles.frameWrap}>
           <View style={styles.frame} />
           <TText variant="caption" weight="bold" color="white" align="center" style={{ marginTop: 18, textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 }}>

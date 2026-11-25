@@ -5,6 +5,7 @@ import { validatePhone, normalizePhone } from "../../src/phoneValidation";
 import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -12,7 +13,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
-import { flagEmoji } from "../../src/utils/dialCodes";
+import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useToast } from "../../src/components/Toast";
@@ -237,14 +238,14 @@ export default function AddBeneficiary() {
         if (r?.data?.id) await AsyncStorage.setItem("last_ben_id", String(r.data.id));
         if (r?.data?.already_exists) {
           toast(`« ${firstName} ${lastName} » est déjà dans vos bénéficiaires — sélectionné à la place du doublon.`, "info");
-          if (params.return_to || (params as any).auto === "1") router.back(); else router.replace("/beneficiaries" as any);
+          if (params.return_to || (params as any).auto === "1") goBack(router); else router.replace("/beneficiaries" as any);
           return;
         }
       }
       toast(editId ? `Bénéficiaire « ${firstName} ${lastName} » mis à jour.` : `Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
       // Depuis la liste ou l'accueil → retour direct à la liste (jamais le
       // formulaire vide). Depuis le flow transfert/scan → back vers l'écran appelant.
-      if (params.return_to || (params as any).auto === "1" || editId) router.back(); else router.replace("/beneficiaries" as any);
+      if (params.return_to || (params as any).auto === "1" || editId) goBack(router); else router.replace("/beneficiaries" as any);
     } catch (e: any) {
       toast(apiError(e), "error");
     } finally { setBusy(false); }
@@ -314,7 +315,10 @@ export default function AddBeneficiary() {
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays *</TText>
       <TouchableOpacity testID="ben-country-pick" style={styles.selector} onPress={() => setShowCountry(true)}>
         {country ? (
-          <TText variant="body" weight="semiBold">{country.flag} {country.country_name} ({country.country_code})</TText>
+          <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+            <CountryFlag code={country.country_code} size={20} />
+            <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>{country.country_name} ({country.country_code})</TText>
+          </View>
         ) : (
           <TText variant="body" color={colors.neutrals.textTertiary}>Sélectionner un pays</TText>
         )}
@@ -441,7 +445,7 @@ export default function AddBeneficiary() {
                   onPress={() => { setCountry(item); setShowCountry(false); setSearchCountry(""); }}
                 >
                   {/* v2 — drapeau en élément séparé, fontSize 22, fallback flagEmoji */}
-                  <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
+                  <View style={{ marginRight: 10 }}><CountryFlag code={item.country_code} size={22} /></View>
                   <View style={{ flex: 1 }}>
                     <TText variant="body" weight="semiBold">{item.country_name}</TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary}>

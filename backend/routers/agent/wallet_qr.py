@@ -91,7 +91,7 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
         if st in {"EXPIRED", "CANCELLED_USER", "FAILED"}:
             raise HTTPException(status_code=409, detail="Ce transfert est clos (expiré, annulé ou échoué) — aucune remise possible.")
         if st not in TRANSFER_PICKABLE:
-            raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas disponible au retrait pour le moment (statut : {st}).")
+            raise HTTPException(status_code=409, detail="Ce transfert n'est pas disponible au retrait pour le moment.")
         if t.get("agent_id") and t["agent_id"] != agent["id"]:
             raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent — vous ne pouvez pas effectuer la remise.")
         return {
@@ -185,7 +185,7 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
             if st in {"EXPIRED", "CANCELLED_USER", "FAILED"}:
                 raise HTTPException(status_code=409, detail="Ce transfert est clos (expiré, annulé ou échoué) — aucune remise possible.")
             if st not in TRANSFER_PICKABLE:
-                raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas disponible au retrait pour le moment (statut : {st}).")
+                raise HTTPException(status_code=409, detail="Ce transfert n'est pas disponible au retrait pour le moment.")
             if t.get("agent_id") and t["agent_id"] != agent["id"]:
                 raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent — vous ne pouvez pas effectuer la remise.")
             return {
@@ -808,7 +808,7 @@ async def cashin_verify_otp(intent_id: str, payload: Dict[str, Any] = Body(defau
         if st == "locked":
             raise HTTPException(status_code=429, detail="Trop de tentatives — renvoyez un nouveau code.")
         if st != "verified":
-            raise HTTPException(status_code=502, detail=f"Réponse de vérification inattendue : {st}")
+            raise HTTPException(status_code=502, detail="Réponse du service de vérification inattendue — réessayez.")
     elif it.get("otp_hash"):
         if it.get("otp_expires_at") and it["otp_expires_at"] < iso(now_utc()):
             raise HTTPException(status_code=410, detail="Code expiré — renvoyez-en un nouveau.")

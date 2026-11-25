@@ -80,7 +80,7 @@ def compute_fee(op_type: str, amount: float, currency: str = "EUR",
     """
     cfg = _op_config(op_type, country)
     if not cfg:
-        raise HTTPException(status_code=400, detail=f"Type d'opération inconnu : {op_type}")
+        raise HTTPException(status_code=400, detail="Type d'opération inconnu.")
 
     fee = 0.0
     provider_fee = 0.0

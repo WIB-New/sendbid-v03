@@ -3,6 +3,7 @@ import { t, useLocale } from "../../src/i18n";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
@@ -71,7 +72,27 @@ export default function ForgotPassword() {
           ) : null}
         </View>
       ) : (
-        <Button testID="forgot-submit" title="Envoyer le lien" onPress={submit} loading={loading} disabled={!email} />
+        // Maquette : "Retour" + "Envoyer le lien" côte à côte
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <Button
+            testID="forgot-back"
+            title="Retour"
+            icon="chevron-back"
+            variant="outline"
+            fullWidth={false}
+            style={{ flex: 1 }}
+            onPress={() => goBack(router, "/(auth)/login")}
+          />
+          <Button
+            testID="forgot-submit"
+            title="Envoyer le lien"
+            onPress={submit}
+            loading={loading}
+            disabled={!email}
+            fullWidth={false}
+            style={{ flex: 1 }}
+          />
+        </View>
       )}
 
       {/* Comment ça marche — étapes numérotées (maquette) */}
@@ -95,10 +116,6 @@ export default function ForgotPassword() {
             Rien reçu ? Vérifiez vos courriers indésirables.
           </TText>
         </View>
-      </View>
-
-      <View style={{ marginTop: spacing.xl, alignItems: "center" }}>
-        <Button title="Retour à la connexion" icon="chevron-back" variant="outline" onPress={() => router.replace("/(auth)/login")} />
       </View>
     </Screen>
   );

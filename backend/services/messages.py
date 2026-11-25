@@ -244,6 +244,118 @@ _MESSAGES = {
         "en": "Credit failed — conversion cancelled", "es": "Fallo al acreditar — conversión anulada",
         "ar": "فشل الإيداع — أُلغي التحويل", "de": "Gutschrift fehlgeschlagen — Umrechnung storniert",
         "it": "Accredito fallito — conversione annullata", "pt": "Crédito falhou — conversão anulada"},
+    "Cet email est déjà associé à un compte vérifié. Connectez-vous ou utilisez 'Mot de passe oublié'.": {
+        "en": "This email is already linked to a verified account. Log in or use 'Forgot password'.", "es": "Este correo ya está asociado a una cuenta verificada. Inicia sesión o usa 'Olvidé mi contraseña'.",
+        "ar": "هذا البريد الإلكتروني مرتبط بحساب موثّق. سجّل الدخول أو استخدم 'نسيت كلمة المرور'.", "de": "Diese E-Mail ist bereits mit einem verifizierten Konto verknüpft. Melden Sie sich an oder nutzen Sie 'Passwort vergessen'.",
+        "it": "Questa email è già associata a un account verificato. Accedi o usa 'Password dimenticata'.", "pt": "Este email já está associado a uma conta verificada. Entre ou use 'Esqueci a senha'."},
+    "Ce numéro de téléphone est déjà associé à un compte vérifié. Connectez-vous ou utilisez 'Mot de passe oublié'.": {
+        "en": "This phone number is already linked to a verified account. Log in or use 'Forgot password'.", "es": "Este número de teléfono ya está asociado a una cuenta verificada. Inicia sesión o usa 'Olvidé mi contraseña'.",
+        "ar": "رقم الهاتف هذا مرتبط بحساب موثّق. سجّل الدخول أو استخدم 'نسيت كلمة المرور'.", "de": "Diese Telefonnummer ist bereits mit einem verifizierten Konto verknüpft. Melden Sie sich an oder nutzen Sie 'Passwort vergessen'.",
+        "it": "Questo numero di telefono è già associato a un account verificato. Accedi o usa 'Password dimenticata'.", "pt": "Este número de telefone já está associado a uma conta verificada. Entre ou use 'Esqueci a senha'."},
+    "Un code de vérification est requis — demandez-en un nouveau.": {
+        "en": "A verification code is required — request a new one.", "es": "Se requiere un código de verificación — solicita uno nuevo.",
+        "ar": "رمز التحقق مطلوب — اطلب رمزًا جديدًا.", "de": "Ein Bestätigungscode ist erforderlich — fordern Sie einen neuen an.",
+        "it": "È richiesto un codice di verifica — richiedine uno nuovo.", "pt": "É necessário um código de verificação — peça um novo."},
+    "Non authentifié": {
+        "en": "Not authenticated", "es": "No autenticado",
+        "ar": "غير مصرّح", "de": "Nicht authentifiziert",
+        "it": "Non autenticato", "pt": "Não autenticado"},
+    "Session expirée": {
+        "en": "Session expired", "es": "Sesión expirada",
+        "ar": "انتهت الجلسة", "de": "Sitzung abgelaufen",
+        "it": "Sessione scaduta", "pt": "Sessão expirada"},
+    "Session invalide": {
+        "en": "Invalid session", "es": "Sesión no válida",
+        "ar": "جلسة غير صالحة", "de": "Ungültige Sitzung",
+        "it": "Sessione non valida", "pt": "Sessão inválida"},
+    "Code email incorrect": {
+        "en": "Incorrect email code", "es": "Código de email incorrecto",
+        "ar": "رمز البريد الإلكتروني غير صحيح", "de": "E-Mail-Code falsch",
+        "it": "Codice email errato", "pt": "Código de email incorreto"},
+    "Code SMS incorrect": {
+        "en": "Incorrect SMS code", "es": "Código SMS incorrecto",
+        "ar": "رمز الرسالة غير صحيح", "de": "SMS-Code falsch",
+        "it": "Codice SMS errato", "pt": "Código SMS incorreto"},
+    "Code de vérification incorrect": {
+        "en": "Incorrect verification code", "es": "Código de verificación incorrecto",
+        "ar": "رمز التحقق غير صحيح", "de": "Bestätigungscode falsch",
+        "it": "Codice di verifica errato", "pt": "Código de verificação incorreto"},
+    "Numéro incorrect pour ce pays": {
+        "en": "Incorrect number for this country", "es": "Número incorrecto para este país",
+        "ar": "رقم غير صحيح لهذا البلد", "de": "Nummer für dieses Land ungültig",
+        "it": "Numero non corretto per questo paese", "pt": "Número incorreto para este país"},
+    "Le numéro ne correspond pas au pays sélectionné": {
+        "en": "The number does not match the selected country", "es": "El número no corresponde al país seleccionado",
+        "ar": "الرقم لا يتطابق مع البلد المحدد", "de": "Die Nummer passt nicht zum gewählten Land",
+        "it": "Il numero non corrisponde al paese selezionato", "pt": "O número não corresponde ao país selecionado"},
+    "En attente de la confirmation du client.": {
+        "en": "Waiting for client confirmation.", "es": "Esperando la confirmación del cliente.",
+        "ar": "في انتظار تأكيد العميل.", "de": "Warten auf Kundenbestätigung.",
+        "it": "In attesa della conferma del cliente.", "pt": "Aguardando a confirmação do cliente."},
+    "Cette opération ne peut pas être finalisée ici.": {
+        "en": "This operation cannot be finalized here.", "es": "Esta operación no se puede finalizar aquí.",
+        "ar": "لا يمكن إتمام هذه العملية هنا.", "de": "Dieser Vorgang kann hier nicht abgeschlossen werden.",
+        "it": "Questa operazione non può essere finalizzata qui.", "pt": "Esta operação não pode ser finalizada aqui."},
+    "Ce transfert n'est plus disponible.": {
+        "en": "This transfer is no longer available.", "es": "Esta transferencia ya no está disponible.",
+        "ar": "هذا التحويل لم يعد متاحًا.", "de": "Diese Überweisung ist nicht mehr verfügbar.",
+        "it": "Questo trasferimento non è più disponibile.", "pt": "Esta transferência já não está disponível."},
+    "Annulation impossible à cette étape du transfert. Contactez le support.": {
+        "en": "Cancellation is no longer possible at this stage. Contact support.", "es": "Ya no es posible cancelar en esta etapa. Contacta con soporte.",
+        "ar": "لا يمكن الإلغاء في هذه المرحلة. اتصل بالدعم.", "de": "Eine Stornierung ist in dieser Phase nicht mehr möglich. Kontaktieren Sie den Support.",
+        "it": "Annullamento non più possibile in questa fase. Contatta l'assistenza.", "pt": "O cancelamento já não é possível nesta etapa. Contacte o suporte."},
+    "Relance impossible à cette étape du transfert.": {
+        "en": "Resubmission not possible at this stage of the transfer.", "es": "No se puede reintentar en esta etapa de la transferencia.",
+        "ar": "لا يمكن إعادة الإرسال في هذه المرحلة من التحويل.", "de": "Erneutes Senden in dieser Phase nicht möglich.",
+        "it": "Nuovo invio non possibile in questa fase del trasferimento.", "pt": "Não é possível reenviar nesta etapa da transferência."},
+    "Type d'opération inconnu.": {
+        "en": "Unknown operation type.", "es": "Tipo de operación desconocido.",
+        "ar": "نوع عملية غير معروف.", "de": "Unbekannter Vorgangstyp.",
+        "it": "Tipo di operazione sconosciuto.", "pt": "Tipo de operação desconhecido."},
+    "Changement d'état impossible pour cette opération.": {
+        "en": "State change not possible for this operation.", "es": "Cambio de estado imposible para esta operación.",
+        "ar": "تغيير الحالة غير ممكن لهذه العملية.", "de": "Statuswechsel für diesen Vorgang nicht möglich.",
+        "it": "Cambio di stato impossibile per questa operazione.", "pt": "Mudança de estado impossível para esta operação."},
+    "Le paiement mobile money a été refusé par l'opérateur. Réessayez ou contactez le support.": {
+        "en": "The mobile money payment was declined by the operator. Retry or contact support.", "es": "El pago de mobile money fue rechazado por el operador. Reintenta o contacta con soporte.",
+        "ar": "رفض المشغّل دفع الأموال عبر الهاتف. حاول مجددًا أو اتصل بالدعم.", "de": "Die Mobile-Money-Zahlung wurde vom Anbieter abgelehnt. Erneut versuchen oder Support kontaktieren.",
+        "it": "Il pagamento mobile money è stato rifiutato dall'operatore. Riprova o contatta l'assistenza.", "pt": "O pagamento mobile money foi recusado pela operadora. Tente de novo ou contacte o suporte."},
+    "Le retrait mobile money a été refusé par l'opérateur. Réessayez ou contactez le support.": {
+        "en": "The mobile money withdrawal was declined by the operator. Retry or contact support.", "es": "El retiro de mobile money fue rechazado por el operador. Reintenta o contacta con soporte.",
+        "ar": "رفض المشغّل سحب الأموال عبر الهاتف. حاول مجددًا أو اتصل بالدعم.", "de": "Die Mobile-Money-Auszahlung wurde vom Anbieter abgelehnt. Erneut versuchen oder Support kontaktieren.",
+        "it": "Il prelievo mobile money è stato rifiutato dall'operatore. Riprova o contatta l'assistenza.", "pt": "O levantamento mobile money foi recusado pela operadora. Tente de novo ou contacte o suporte."},
+    "Paiement PayPal non finalisé — réessayez ou contactez le support.": {
+        "en": "PayPal payment not completed — retry or contact support.", "es": "Pago PayPal no completado — reintenta o contacta con soporte.",
+        "ar": "لم يكتمل دفع PayPal — حاول مجددًا أو اتصل بالدعم.", "de": "PayPal-Zahlung nicht abgeschlossen — erneut versuchen oder Support kontaktieren.",
+        "it": "Pagamento PayPal non completato — riprova o contatta l'assistenza.", "pt": "Pagamento PayPal não concluído — tente de novo ou contacte o suporte."},
+    "Statut du transfert incompatible avec cette opération.": {
+        "en": "Transfer status incompatible with this operation.", "es": "Estado de la transferencia incompatible con esta operación.",
+        "ar": "حالة التحويل غير متوافقة مع هذه العملية.", "de": "Überweisungsstatus mit diesem Vorgang inkompatibel.",
+        "it": "Stato del trasferimento incompatibile con questa operazione.", "pt": "Estado da transferência incompatível com esta operação."},
+    "Ce transfert n'est pas en attente de remise.": {
+        "en": "This transfer is not awaiting delivery.", "es": "Esta transferencia no está pendiente de entrega.",
+        "ar": "هذا التحويل ليس في انتظار التسليم.", "de": "Diese Überweisung wartet nicht auf Übergabe.",
+        "it": "Questo trasferimento non è in attesa di consegna.", "pt": "Esta transferência não está pendente de entrega."},
+    "Ce transfert n'est pas disponible au retrait pour le moment.": {
+        "en": "This transfer is not available for withdrawal right now.", "es": "Esta transferencia no está disponible para retiro por ahora.",
+        "ar": "هذا التحويل غير متاح للسحب حاليًا.", "de": "Diese Überweisung ist derzeit nicht auszahlbar.",
+        "it": "Questo trasferimento non è prelevabile al momento.", "pt": "Esta transferência não está disponível para levantamento de momento."},
+    "Réponse du service de vérification inattendue — réessayez.": {
+        "en": "Unexpected response from the verification service — retry.", "es": "Respuesta inesperada del servicio de verificación — reintenta.",
+        "ar": "استجابة غير متوقعة من خدمة التحقق — حاول مجددًا.", "de": "Unerwartete Antwort des Verifizierungsdienstes — erneut versuchen.",
+        "it": "Risposta inattesa dal servizio di verifica — riprova.", "pt": "Resposta inesperada do serviço de verificação — tente de novo."},
+    "Ce transfert est déjà finalisé.": {
+        "en": "This transfer is already finalized.", "es": "Esta transferencia ya está finalizada.",
+        "ar": "هذا التحويل منجز بالفعل.", "de": "Diese Überweisung ist bereits abgeschlossen.",
+        "it": "Questo trasferimento è già finalizzato.", "pt": "Esta transferência já está finalizada."},
+    "Token CSRF manquant": {
+        "en": "Missing CSRF token", "es": "Token CSRF ausente",
+        "ar": "رمز CSRF مفقود", "de": "CSRF-Token fehlt",
+        "it": "Token CSRF mancante", "pt": "Token CSRF ausente"},
+    "Token CSRF invalide": {
+        "en": "Invalid CSRF token", "es": "Token CSRF no válido",
+        "ar": "رمز CSRF غير صالح", "de": "CSRF-Token ungültig",
+        "it": "Token CSRF non valido", "pt": "Token CSRF inválido"},
 }
 
 

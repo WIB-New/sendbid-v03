@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -39,7 +40,7 @@ export default function NewDispute() {
     try {
       await api.post("/disputes", { transfer_id: transferId, reason, description });
       showToast("Litige ouvert — Notre équipe vous répondra sous 24h.", "success");
-      router.back();
+      goBack(router);
     } catch (e: any) {
       showToast(apiError(e), "error");
     } finally { setBusy(false); }

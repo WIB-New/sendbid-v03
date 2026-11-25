@@ -10,6 +10,7 @@ import { TText } from "../src/components/TText";
 import { Input } from "../src/components/Input";
 import { Button } from "../src/components/Button";
 import { api, apiError } from "../src/api";
+import { CountryFlag } from "../src/components/CountryFlag";
 import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
@@ -398,7 +399,7 @@ export default function PersonalInfo() {
                 }}
                 style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border, flexDirection: "row", alignItems: "center" }}
               >
-                <TText style={{ fontSize: 22 }}>{item.flag}</TText>
+                <CountryFlag code={item.country_code} size={22} />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country_code} • {item.currency || ""}</TText>

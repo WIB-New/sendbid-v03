@@ -3,6 +3,7 @@ import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -92,7 +93,7 @@ export default function KycCorporate() {
         address_proof_url: "demo://address.pdf",
       });
       showToast("Dossier entreprise validé — plafond annuel : 500 000 €", "success");
-      router.back();
+      goBack(router);
     } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
 

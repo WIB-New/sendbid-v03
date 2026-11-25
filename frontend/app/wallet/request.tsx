@@ -10,6 +10,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, ActivityIndicator, Share, Platform } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
@@ -135,7 +136,7 @@ export default function RequestMoney() {
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
             {req.payer_name || "Le payeur"} a payé votre demande de {formatMoney(req.amount, req.currency)}
           </TText>
-          <Button title="Retour au wallet" icon="wallet" onPress={() => router.back()} style={{ marginTop: spacing.lg }} />
+          <Button title="Retour au wallet" icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
         </View>
       </Screen>
     );

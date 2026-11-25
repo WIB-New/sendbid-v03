@@ -67,7 +67,7 @@ async def momo_recharge(payload: RechargeIn, user: dict = Depends(require_verifi
         await db.momo_intents.update_one({"id": tx_id}, {"$set": {"status": "FAILED", "error": res.get("error")}})
         raise HTTPException(
             status_code=502,
-            detail=f"Collecte mobile money refusée par le provider : {res.get('error', 'erreur inconnue')}",
+            detail="Le paiement mobile money a été refusé par l'opérateur. Réessayez ou contactez le support.",
         )
 
     await db.momo_intents.update_one(
