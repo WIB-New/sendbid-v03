@@ -9,7 +9,7 @@ import { SendBidLogo } from "../../src/components/Logo";
 import { StatusChip } from "../../src/components/StatusChip";
 
 import { useAuth, useDraft } from "../../src/store";
-import { txLabel, modeLabel, amountDecimals, fmtRate } from "../../src/txLabels";
+import { modeLabel, amountDecimals, fmtRate } from "../../src/txLabels";
 import { VerificationBanners } from "../../src/components/VerificationBanners";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
@@ -84,18 +84,20 @@ export default function Home() {
     setRefreshing(true);
     await refreshMe();
     try {
-      const [tRes, wRes, nRes, cRes, bRes] = await Promise.all([
+      const [tRes, nRes, cRes, bRes] = await Promise.all([
         api.get("/transfers", { params: { limit: 5 } }).catch(() => ({ data: [] })),
-        api.get("/wallet/transactions").catch(() => ({ data: [] })),
         api.get("/notifications").catch(() => ({ data: [] })),
         api.get("/corridors").catch(() => ({ data: { corridors: [] } })),
         api.get("/beneficiaries").catch(() => ({ data: [] })),
       ]);
       setBens(bRes.data || []);
+      // "Mes transferts" = transferts uniquement (le wallet a sa propre
+      // section dans l'onglet Portefeuille). Titre = nom du bénéficiaire,
+      // sous-titre = pays • mode de retrait.
       const tx = (tRes.data || []).map((t: any) => ({
         id: t.id,
         kind: "transfer",
-        title: `Transfert ${t.beneficiary?.full_name || ""}`.trim(),
+        title: t.beneficiary?.full_name || `Transfert ${t.destination_country || ""}`.trim(),
         subtitle: `${t.destination_country || ""} • ${modeLabel(t.delivery_mode)}`,
         status: t.status,
         amount: -Math.abs(t.send_amount || 0),
@@ -104,20 +106,7 @@ export default function Home() {
         icon: "paper-plane-outline",
         route: `/transfer/${t.id}`,
       }));
-      const wh = (wRes.data || []).slice(0, 5).map((w: any) => ({
-        id: w.id || `${w.created_at}-${w.amount}`,
-        kind: "wallet",
-        title: txLabel(w),
-        subtitle: w.counterparty || w.note || w.method || "Portefeuille",
-        status: w.status || "COMPLETED",
-        amount: Number(w.amount || 0),
-        currency: w.currency || "EUR",
-        ts: w.created_at || Date.now(),
-        icon: w.amount >= 0 ? "arrow-down-circle-outline" : "arrow-up-circle-outline",
-        route: `/wallet/op/${w.id}`,
-      }));
-      const merged = [...tx, ...wh].sort((a, b) => new Date(b.ts).getTime() - new Date(a.ts).getTime()).slice(0, 5);
-      setOperations(merged);
+      setOperations(tx.slice(0, 5));
       setUnread((nRes.data || []).filter((x: any) => !x.read).length);
       const list: Corridor[] = cRes.data?.corridors || [];
       setCorridors(list);
