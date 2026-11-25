@@ -406,7 +406,7 @@ export default function Home() {
                 return (
                   <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={styles.txRow} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
                     <View style={styles.txAvatar}>
-                      <TText variant="label" weight="extraBold" color={colors.primary.base}>{initials}</TText>
+                      <TText variant="body" weight="extraBold" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>

@@ -548,7 +548,7 @@ export default {
     vipDelivery: "Livraison VIP", completed: "Finalisé", expired: "Expiré",
     cancelled: "Annulé", cancelledUser: "Annulé par vous", cancelledAdmin: "Annulé par SENDBID",
     disputed: "En litige", failed: "Échec",
-    refunded: "Remboursé", refundPending: "Remboursement en cours", unknown: "Inconnu",
+    refunded: "Remboursé", refundPending: "Remboursement en cours", received: "Reçu", unknown: "Inconnu",
   },
   verifyBanner: {
     title: "Vérifiez votre compte",

@@ -552,7 +552,7 @@ export default {
     processingMomo: "Mobile Money جارٍ", readyForPickup: "جاهز للاستلام",
     vipDelivery: "توصيل VIP", completed: "مكتمل", expired: "منتهي الصلاحية",
     cancelled: "ملغى", cancelledUser: "ألغيته", failed: "فشل",
-    refunded: "مُسترد", unknown: "غير معروف",
+    refunded: "مُسترد", received: "تم الاستلام", unknown: "غير معروف",
   },
   verifyBanner: {
     title: "تحقق من حسابك",

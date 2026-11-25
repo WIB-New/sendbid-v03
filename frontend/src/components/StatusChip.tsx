@@ -25,6 +25,7 @@ const MAP: Record<string, { key: string; bg: string; fg: string; icon: keyof typ
   READY_FOR_PICKUP: { key: "status.readyForPickup", bg: colors.overlays.successSoft, fg: colors.status.success, icon: "qr-code-outline" },
   VIP_DELIVERY: { key: "status.vipDelivery", bg: colors.overlays.pendingSoft, fg: "#EA580C", icon: "rocket-outline" },
   COMPLETED: { key: "status.completed", bg: colors.overlays.successSoft, fg: colors.status.success, icon: "checkmark-circle-outline" },
+  RECEIVED: { key: "status.received", bg: colors.overlays.successSoft, fg: colors.status.success, icon: "arrow-down-circle-outline" },
   EXPIRED: { key: "status.expired", bg: colors.overlays.errorSoft, fg: colors.status.error, icon: "time-outline" },
   CANCELLED: { key: "status.cancelled", bg: colors.overlays.errorSoft, fg: colors.status.error, icon: "close-circle-outline" },
   CANCELLED_USER: { key: "status.cancelledUser", bg: colors.overlays.errorSoft, fg: colors.status.error, icon: "close-circle-outline" },

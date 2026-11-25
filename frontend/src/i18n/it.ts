@@ -531,7 +531,7 @@ export default {
     processingMomo: "Mobile Money in corso", readyForPickup: "Pronto per il ritiro",
     vipDelivery: "Consegna VIP", completed: "Completato", expired: "Scaduto",
     cancelled: "Annullato", cancelledUser: "Annullato da te", failed: "Fallito",
-    refunded: "Rimborsato", unknown: "Sconosciuto",
+    refunded: "Rimborsato", received: "Ricevuto", unknown: "Sconosciuto",
   },
   verifyBanner: {
     title: "Verifica il tuo account",
