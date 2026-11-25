@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager, Image } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
@@ -31,10 +31,10 @@ const CURRENCIES = [
 // Wallet tab v4.0 — "17 Wallet" : hero gradient + 4 quick actions (Recharger/Retirer/Envoyer/Historique)
 // + Opérations récentes liste cliquable vers /wallet/op/[id]
 const QUICK = [
-  { key: "recharge", icon: "add" as const, labelKey: "home.addMoney", color: "#10B981", route: "/wallet/recharge" },
-  { key: "withdraw", icon: "arrow-down" as const, labelKey: "home.withdraw", color: "#0B2545", route: "/wallet/withdraw" },
-  { key: "send", icon: "paper-plane" as const, labelKey: "home.send", color: "#F59E0B", route: "/wallet/p2p" },
-  { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#059669", route: "/wallet/bank-transfer" },
+  { key: "recharge", icon: "add" as const, label: "Recharger", color: "#10B981", route: "/wallet/recharge" },
+  { key: "withdraw", icon: "arrow-down" as const, label: "Retirer", color: "#0B2545", route: "/wallet/withdraw" },
+  { key: "send", icon: "paper-plane" as const, label: "Envoyer", color: "#F59E0B", route: "/wallet/p2p" },
+  { key: "bank", icon: "business" as const, label: "Virer", color: "#059669", route: "/wallet/bank-transfer" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -49,6 +49,7 @@ const formatLabel = txLabel;
 
 export default function WalletTab() {
   const router = useRouter();
+  const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [txs, setTxs] = useState<any[]>([]);
@@ -186,13 +187,18 @@ export default function WalletTab() {
       <LinearGradient colors={["#022a6b", "#052080"]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TText variant="title" weight="extraBold" color="white">{t("wallet.title")}</TText>
+            {/* Maquette : avatar initiales à gauche, 2 boutons navy à droite */}
+            <TouchableOpacity testID="wallet-avatar" onPress={() => router.push("/(tabs)/profile" as any)} style={styles.avatarBtn} activeOpacity={0.8}>
+              {(user as any)?.avatar_url
+                ? <Image source={{ uri: (user as any).avatar_url }} style={{ width: "100%", height: "100%" }} />
+                : <TText variant="label" weight="extraBold" color="white">{((user as any)?.full_name || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}</TText>}
+            </TouchableOpacity>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TouchableOpacity testID="wallet-home" onPress={() => router.push("/(tabs)" as any)} style={styles.iconBtn}>
-                <Ionicons name="home-outline" size={20} color="white" />
+                <Ionicons name="home-outline" size={18} color="white" />
               </TouchableOpacity>
               <TouchableOpacity testID="wallet-menu-btn" onPress={() => setShowMenu(true)} style={styles.iconBtn}>
-                <Ionicons name="menu" size={22} color="white" />
+                <Ionicons name="grid-outline" size={18} color="white" />
               </TouchableOpacity>
             </View>
           </View>
@@ -230,7 +236,7 @@ export default function WalletTab() {
                   )}
                 </View>
                 <TText variant="subtitle" weight="extraBold" color={on ? "white" : "#0B2545"} numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
-                  {on && hideBal ? "•••••" : formatMoney(w.balance || 0, w.currency)}
+                  {on && hideBal ? "•••••" : formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                 </TText>
               </TouchableOpacity>
               );
@@ -266,14 +272,14 @@ export default function WalletTab() {
               <View style={[styles.quickIcon, { backgroundColor: q.color }]}>
                 <Ionicons name={q.icon} size={20} color="white" />
               </View>
-              <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{t(q.labelKey)}</TText>
+              <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{q.label}</TText>
             </TouchableOpacity>
           ))}
         </View>
 
         {/* Mes opérations — titre + filtre « Toutes ▾ » (maquette) */}
         <View style={styles.secHead}>
-          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>{t("wallet.recentOps")}</TText>
+          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>Mes opérations</TText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <TouchableOpacity onPress={() => setShowFilterDD((v) => !v)} testID="wtype-dd" style={styles.toutesChip} activeOpacity={0.8}>
               <TText variant="label" weight="bold" color={colors.neutrals.textPrimary}>{typeFilter === "all" ? "Toutes" : TYPE_LABELS[typeFilter]}</TText>
@@ -491,6 +497,7 @@ const styles = StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  avatarBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.20)", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   balanceBox: { marginTop: spacing.lg },
   walletRow: { flexDirection: "row", alignItems: "center", marginTop: 6 },
   card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },

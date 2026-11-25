@@ -333,7 +333,7 @@ export default {
     deliveryTime: "Délai de livraison",
   },
   tabs: {
-    home: "Accueil", wallet: "Wallet", transfers: "Transferts", profile: "Profil",
+    home: "Accueil", wallet: "Portefeuille", transfers: "Transferts", profile: "Profil",
     send: "Envoyer", receive: "Recevoir",
     paybidHome: "Tableau", paybidTransfers: "Transferts", paybidManagement: "Gestion", paybidProfile: "Profil",
   },
