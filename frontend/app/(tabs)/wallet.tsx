@@ -413,7 +413,7 @@ export default function WalletTab() {
 
             {/* Étape 1 — depuis quel portefeuille */}
             <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Depuis votre portefeuille</TText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 4 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 4, paddingHorizontal: 2 }}>
               {wallets.map((w: any) => (
                 <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
                   onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); }}
