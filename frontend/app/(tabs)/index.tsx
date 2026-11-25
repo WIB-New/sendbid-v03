@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, Modal, FlatList, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -72,22 +72,27 @@ export default function Home() {
   // === Envoi direct (SF-SB-06) — pays + montant + conversion sur l'accueil ===
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [country, setCountry] = useState<Corridor | null>(null);
-  const [showCountry, setShowCountry] = useState(false);
-  const [countrySearch, setCountrySearch] = useState("");
   const [sendAmountStr, setSendAmountStr] = useState("");
   const [fxRate, setFxRate] = useState<number | null>(null);
   const [fxLoading, setFxLoading] = useState(false);
+  // Bénéficiaire présélectionné — son pays détermine la devise destination
+  const [bens, setBens] = useState<any[]>([]);
+  const [selBen, setSelBen] = useState<any>(null);
+  const [showBen, setShowBen] = useState(false);
+  const [benSearch, setBenSearch] = useState("");
 
   const load = useCallback(async () => {
     setRefreshing(true);
     await refreshMe();
     try {
-      const [tRes, wRes, nRes, cRes] = await Promise.all([
+      const [tRes, wRes, nRes, cRes, bRes] = await Promise.all([
         api.get("/transfers", { params: { limit: 5 } }).catch(() => ({ data: [] })),
         api.get("/wallet/transactions").catch(() => ({ data: [] })),
         api.get("/notifications").catch(() => ({ data: [] })),
         api.get("/corridors").catch(() => ({ data: { corridors: [] } })),
+        api.get("/beneficiaries").catch(() => ({ data: [] })),
       ]);
+      setBens(bRes.data || []);
       const tx = (tRes.data || []).map((t: any) => ({
         id: t.id,
         kind: "transfer",
@@ -146,32 +151,39 @@ export default function Home() {
   const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
 
   const goSend = () => {
-    if (!country) return showToast("Sélectionnez un pays de destination.", "error");
-    if (!fxRate || fxRate <= 0) return showToast("Taux de change indisponible. Réessayez.", "error");
     if (sendAmt <= 0) return showToast("Saisissez un montant à envoyer.", "error");
     if (sendAmt < minSend) return showToast(`Le montant minimum d'envoi est de ${minSend} ${walletCcy}.`, "error");
     if (insufficient) return showToast("Solde insuffisant — rechargez votre portefeuille.", "error");
+    if (country && (!fxRate || fxRate <= 0)) return showToast("Taux de change indisponible. Réessayez.", "error");
     // Pré-remplit le brouillon : l'écran /transfer/new reprend pays, montant
     // et taux — il ne reste au client que le bénéficiaire, le mode et les frais.
+    // Sans bénéficiaire/pays, seul le montant est pré-rempli — la destination
+    // se choisit dans /transfer/new.
     setDraft({
-      destination_country: country.country_code,
-      destination_country_name: country.country_name,
-      destination_currency: country.currency,
       send_amount: sendAmt,
-      receive_amount: receiveAmt,
-      fx_rate: fxRate,
-      fx_fixed: country.fx_fixed,
       send_currency: walletCcy,
-      delivery_mode: country.delivery_modes?.[0] || "cash",
+      ...(country ? {
+        destination_country: country.country_code,
+        destination_country_name: country.country_name,
+        destination_currency: country.currency,
+        receive_amount: receiveAmt,
+        fx_rate: fxRate,
+        fx_fixed: country.fx_fixed,
+        delivery_mode: country.delivery_modes?.[0] || "cash",
+      } : {}),
     });
-    router.push("/transfer/new" as any);
+    // Bénéficiaire déjà choisi → /transfer/new le présélectionne et saute l'étape
+    router.push({ pathname: "/transfer/new", params: selBen ? { beneficiary_id: selBen.id } : {} } as any);
   };
 
-  const filteredCorridors = useMemo(() => {
-    const q = countrySearch.trim().toLowerCase();
-    if (!q) return corridors;
-    return corridors.filter((c) => c.country_name.toLowerCase().includes(q) || c.country_code.toLowerCase().includes(q));
-  }, [corridors, countrySearch]);
+  // Choisir un bénéficiaire = choisir son pays (un bénéficiaire appartient à un pays)
+  const pickBen = (b: any) => {
+    setSelBen(b);
+    const corr = corridors.find((x) => x.country_code === b.country);
+    if (corr) setCountry(corr);
+    setShowBen(false);
+    setBenSearch("");
+  };
 
   if (!user) return null;
 
@@ -185,29 +197,31 @@ export default function Home() {
         // @ts-ignore — inset clavier auto (iOS 13+ / Android)
         automaticallyAdjustKeyboardInsets
       >
-        {/* Header */}
+        {/* Header — maquette : avatar initiales + "Bonjour, Prénom" + icônes claires + logo teal */}
         <View style={styles.header}>
           <TouchableOpacity testID="home-avatar" style={styles.avatar} onPress={() => router.push("/(tabs)/profile")}>
-            {user.avatar_url ? <Image source={{ uri: user.avatar_url }} style={styles.avatarImg} /> : <Ionicons name="person" size={20} color={colors.primary.base} />}
+            {user.avatar_url
+              ? <Image source={{ uri: user.avatar_url }} style={styles.avatarImg} />
+              : <TText variant="label" weight="extraBold" color={colors.primary.base}>{(user.full_name || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}</TText>}
           </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 12, flexDirection: "row", alignItems: "center" }}>
-            <View style={{ flex: 1 }}>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}</TText>
-              <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]}</TText>
-            </View>
-            <SendBidLogo size={40} />
+          <View style={{ flex: 1, marginLeft: 12, flexDirection: "row", alignItems: "baseline" }}>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}, </TText>
+            <TText variant="body" weight="bold">{user.full_name.split(" ")[0]}</TText>
           </View>
           <TouchableOpacity testID="home-profile-qr" accessibilityLabel="Mon QR SendBid" onPress={() => router.push("/sbtag")} style={styles.notifBtn}>
-            <Ionicons name="qr-code-outline" size={22} color={colors.primary.base} />
+            <Ionicons name="qr-code-outline" size={18} color={colors.neutrals.textPrimary} />
           </TouchableOpacity>
           <TouchableOpacity testID="home-notifications" onPress={() => router.push("/notifications")} style={styles.notifBtn}>
-            <Ionicons name="notifications-outline" size={22} color={colors.neutrals.textPrimary} />
+            <Ionicons name="notifications-outline" size={18} color={colors.neutrals.textPrimary} />
             {unread > 0 ? (
               <View style={styles.badge}>
                 <TText variant="label" weight="bold" color="white">{unread > 9 ? "9+" : unread}</TText>
               </View>
             ) : null}
           </TouchableOpacity>
+          <View style={styles.logoBox}>
+            <SendBidLogo size={20} />
+          </View>
         </View>
 
         {/* Alertes de vérification — bandeaux en haut de page qui défilent
@@ -246,17 +260,38 @@ export default function Home() {
 
         {/* === CARTE ENVOI DIRECT — le cœur de l'accueil (SF-SB-06) === */}
         <View style={styles.sendCard}>
-          <TText variant="body" weight="extraBold">Envoyer de l'argent</TText>
-
-          {/* Pays de destination — sélecteur dédié au-dessus des montants */}
-          <TouchableOpacity testID="home-send-country" style={styles.countrySelector} onPress={() => setShowCountry(true)}>
-            <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-              <TText weight="semiBold" color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-                {country ? country.country_name : "Pays de destination"}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <TText variant="body" weight="extraBold">Envoyer de l'argent</TText>
+            <TouchableOpacity
+              testID="home-pick-beneficiary"
+              onPress={() => setShowBen(true)}
+              style={[styles.benChip, selBen && { backgroundColor: colors.overlays.successSoft }]}
+              activeOpacity={0.8}
+            >
+              <Ionicons name={selBen ? "checkmark-circle" : "person-outline"} size={14} color={selBen ? colors.status.success : colors.primary.base} />
+              <TText variant="label" weight="bold" color={selBen ? colors.status.success : colors.primary.base} style={{ marginLeft: 5 }} numberOfLines={1}>
+                {selBen ? selBen.full_name : "Choisir bénéficiaire"}
               </TText>
+              <Ionicons name="chevron-down" size={12} color={selBen ? colors.status.success : colors.primary.base} style={{ marginLeft: 4 }} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Bénéficiaire choisi → son pays s'affiche en lecture seule (un
+              bénéficiaire appartient à un pays). Sinon le pays se choisira
+              dans /transfer/new — pas de sélecteur de pays sur l'accueil. */}
+          {selBen ? (
+            <View style={styles.countrySelector}>
+              <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                {country ? <CountryFlag code={country.country_code} size={18} /> : null}
+                <TText weight="semiBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 8 }}>
+                  {country ? country.country_name : selBen.country}
+                </TText>
+              </View>
+              <TouchableOpacity onPress={() => setSelBen(null)} hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color={colors.neutrals.textTertiary} />
+              </TouchableOpacity>
             </View>
-            <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-          </TouchableOpacity>
+          ) : null}
 
           {/* Deux boîtes empilées : envoi ↔ réception (pattern remittance
               standard — pleine largeur, plus de montants tronqués) */}
@@ -319,7 +354,7 @@ export default function Home() {
                   : fxRate
                     ? `1 ${walletCcy} = ${fmtRate(fxRate)} ${country.currency}${country.fx_fixed ? " • parité fixe" : ""}`
                     : "Taux indisponible"
-                : "Sélectionnez un pays de destination"}
+                : "Choisissez un bénéficiaire"}
             </TText>
           </View>
 
@@ -340,17 +375,17 @@ export default function Home() {
             title="Envoyer de l'argent"
             icon="paper-plane"
             onPress={goSend}
-            disabled={!country || sendAmt <= 0}
-            style={{ marginTop: spacing.md, borderRadius: radii.xl }}
+            disabled={sendAmt <= 0}
+            style={{ marginTop: spacing.md, borderRadius: radii.full, backgroundColor: colors.primary.dark }}
           />
         </View>
 
-        {/* Dernières opérations */}
+        {/* Dernières opérations — carte blanche (maquette) */}
         <View style={{ marginTop: spacing.xl }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Mes dernières opérations</TText>
-            <TouchableOpacity testID="home-see-all" onPress={() => router.push("/operations" as any)}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>Voir plus</TText>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm }}>
+            <TText variant="subtitle" weight="semiBold">Mes transferts</TText>
+            <TouchableOpacity testID="home-see-all" onPress={() => router.push("/(tabs)/transfers" as any)}>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>Tout voir</TText>
             </TouchableOpacity>
           </View>
           {operations.length === 0 ? (
@@ -359,70 +394,76 @@ export default function Home() {
               <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune opération pour l&apos;instant</TText>
             </View>
           ) : (
-            operations.slice(0, 3).map((op) => (
-              <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={styles.txRow} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
-                <View style={styles.txIcon}><Ionicons name={op.icon as any} size={18} color={colors.primary.base} /></View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{op.subtitle}</TText>
-                  {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View> : null}
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.status.error}>
-                    {op.amount >= 0 ? "+" : ""}{formatMoney(op.amount, op.currency, { withCurrency: false })} {op.currency}
-                  </TText>
-                  <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 4 }}>{new Date(op.ts).toLocaleDateString("fr-FR")} {new Date(op.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</TText>
-                </View>
-              </TouchableOpacity>
-            ))
+            <View style={styles.opsCard}>
+              {operations.slice(0, 3).map((op, i) => (
+                <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={[styles.txRow, i > 0 && styles.txRowSep]} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
+                  <View style={[styles.txIcon, { backgroundColor: op.amount >= 0 ? colors.overlays.successSoft : colors.overlays.primarySoft }]}>
+                    <Ionicons name={op.icon as any} size={18} color={op.amount >= 0 ? colors.status.success : colors.primary.base} />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <TText variant="body" weight="semiBold" numberOfLines={1}>{op.title}</TText>
+                    <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{op.subtitle}</TText>
+                  </View>
+                  <View style={{ alignItems: "flex-end" }}>
+                    <TText variant="body" weight="semiBold" color={op.amount >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                      {op.amount >= 0 ? "+" : "−"}{formatMoney(Math.abs(op.amount), op.currency, { withCurrency: false })} {op.currency}
+                    </TText>
+                    {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View>
+                      : <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 4 }}>{new Date(op.ts).toLocaleDateString("fr-FR")}</TText>}
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
           )}
         </View>
 
       </ScrollView>
 
-      {/* === Sélecteur de pays === */}
-      <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
+      {/* === Sélecteur de bénéficiaire — remplit aussi le pays destination === */}
+      <Modal visible={showBen} transparent animationType="slide" onRequestClose={() => setShowBen(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
-              <TText variant="subtitle" weight="extraBold">Pays de destination</TText>
-              <TouchableOpacity onPress={() => setShowCountry(false)}>
+              <TText variant="subtitle" weight="extraBold">Choisir un bénéficiaire</TText>
+              <TouchableOpacity onPress={() => setShowBen(false)}>
                 <Ionicons name="close" size={22} color={colors.neutrals.textPrimary} />
               </TouchableOpacity>
             </View>
             <View style={styles.searchBox}>
               <Ionicons name="search" size={16} color={colors.neutrals.textTertiary} />
               <TextInput
-                value={countrySearch}
-                onChangeText={setCountrySearch}
-                placeholder="Rechercher un pays"
+                value={benSearch}
+                onChangeText={setBenSearch}
+                placeholder="Rechercher un bénéficiaire"
                 placeholderTextColor={colors.neutrals.textTertiary}
                 style={styles.searchInput}
               />
             </View>
             <FlatList
-              data={filteredCorridors}
-              keyExtractor={(c) => c.country_code}
+              data={bens.filter((b) => !benSearch.trim() || (b.full_name || "").toLowerCase().includes(benSearch.trim().toLowerCase()))}
+              keyExtractor={(b) => String(b.id)}
               keyboardShouldPersistTaps="handled"
-              renderItem={({ item: c }) => (
-                <TouchableOpacity
-                  style={styles.countryRow}
-                  onPress={() => { setCountry(c); setShowCountry(false); setCountrySearch(""); }}
-                >
-                  <CountryFlag code={c.country_code} size={22} />
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText weight="semiBold">{c.country_name}</TText>
-                    <TText variant="label" color={colors.neutrals.textSecondary}>{c.currency}</TText>
+              renderItem={({ item: b }) => (
+                <TouchableOpacity style={styles.countryRow} onPress={() => pickBen(b)}>
+                  <View style={styles.benAvatar}>
+                    <TText weight="extraBold" color="white">{(b.full_name || "?").charAt(0).toUpperCase()}</TText>
                   </View>
-                  {country?.country_code === c.country_code ? (
-                    <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} />
-                  ) : null}
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <TText weight="semiBold" numberOfLines={1}>{b.full_name}</TText>
+                    <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                      {[b.city, corridors.find((x) => x.country_code === b.country)?.country_name || b.country].filter(Boolean).join(", ")}
+                    </TText>
+                  </View>
+                  {selBen?.id === b.id ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
                 </TouchableOpacity>
               )}
               ListEmptyComponent={
-                <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ paddingVertical: 20 }}>
-                  Aucun pays disponible
-                </TText>
+                <View style={{ alignItems: "center", paddingVertical: 20 }}>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>Aucun bénéficiaire enregistré</TText>
+                  <TouchableOpacity onPress={() => { setShowBen(false); router.push("/beneficiaries/add" as any); }} style={{ marginTop: 10 }}>
+                    <TText variant="caption" weight="bold" color={colors.primary.base}>+ Ajouter un bénéficiaire</TText>
+                  </TouchableOpacity>
+                </View>
               }
             />
           </View>
@@ -434,9 +475,10 @@ export default function Home() {
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center" },
-  avatar: { width: 48, height: 48, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatar: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImg: { width: "100%", height: "100%" },
-  notifBtn: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center", marginLeft: 10 },
+  notifBtn: { width: 38, height: 38, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  logoBox: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#14B8A6", alignItems: "center", justifyContent: "center", marginLeft: 8 },
   badge: { position: "absolute", top: 6, right: 6, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.status.error, alignItems: "center", justifyContent: "center" },
   balancePill: {
     flexDirection: "row", alignItems: "center", marginTop: spacing.lg,
@@ -445,6 +487,8 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   },
 
   // === Carte envoi direct ===
+  benChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, maxWidth: 180 },
+  benAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
   sendCard: {
     marginTop: spacing.md,
     backgroundColor: c.neutrals.surface,
@@ -480,7 +524,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   walletQuickIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 
   empty: { alignItems: "center", paddingVertical: spacing.xxl, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginTop: 12 },
-  txRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, padding: 12, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginTop: 8 },
+  opsCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: 12, paddingVertical: 4 },
+  txRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
+  txRowSep: { borderTopWidth: 1, borderTopColor: c.neutrals.border },
   txIcon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
 
   // Modal pays

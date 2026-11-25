@@ -1,35 +1,19 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Image, Alert, Platform, ScrollView, Linking, Modal, ActivityIndicator } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Image, Platform, ScrollView } from "react-native";
 import Constants from "expo-constants";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
-import { SendBidLogo } from "../../src/components/Logo";
 import { useAuth } from "../../src/store";
 import { t, useLocale } from "../../src/i18n";
 import { spacing, radii, lightPaletteRef } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
 import { api } from "../../src/api";
-import { showToast } from "../../src/toastBus";
-import { confirmAction } from "../../src/confirm";
 import { useVerifPopup } from "../../src/uiState";
 import { isFullyVerified } from "../../src/utils/verification";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
-const APP_VARIANT = Constants.expoConfig?.extra?.appVariant || "sendbid";
-
-function isNewerVersion(latest: string, current: string): boolean {
-  const pa = String(latest || "").split(".").map((n) => parseInt(n, 10) || 0);
-  const pb = String(current || "").split(".").map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const a = pa[i] || 0, b = pb[i] || 0;
-    if (a > b) return true;
-    if (a < b) return false;
-  }
-  return false;
-}
 
 /**
  * Profil v6.0 — Pure Fintech Design (Revolut/Wise/N26 inspired)
@@ -49,15 +33,6 @@ type Row = {
   danger?: boolean;
 };
 
-const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
-  { icon: "logo-facebook", url: "https://facebook.com/sendbid" },
-  { icon: "logo-twitter", url: "https://twitter.com/sendbid" },
-  { icon: "logo-instagram", url: "https://instagram.com/sendbid" },
-  { icon: "logo-linkedin", url: "https://linkedin.com/company/sendbid" },
-  { icon: "logo-tiktok", url: "https://tiktok.com/@sendbid" },
-  { icon: "logo-snapchat", url: "https://snapchat.com/add/sendbid" },
-];
-
 export default function Profile() {
   // Abonnement i18n pour re-render sur changement de locale
   useLocale((s) => s.locale);
@@ -69,26 +44,19 @@ export default function Profile() {
   const logout = useAuth((s) => s.logout);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [busy, setBusy] = useState(false);
-  const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [updateInfo, setUpdateInfo] = useState<{ latest: string; url: string; notes: string } | null>(null);
+  const [pendingTransfers, setPendingTransfers] = useState(0);
   const showVerifPopup = useVerifPopup((s) => s.show);
 
-  const checkUpdate = async () => {
-    if (checkingUpdate) return;
-    setCheckingUpdate(true);
-    try {
-      const { data } = await api.get("/app-version", { params: { variant: APP_VARIANT } });
-      if (isNewerVersion(data?.latest_version, APP_VERSION)) {
-        setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
-      } else {
-        showToast(t("profile.upToDate"), "success");
-      }
-    } catch {
-      showToast("Impossible de joindre le serveur. Vérifiez votre connexion.", "error");
-    } finally { setCheckingUpdate(false); }
-  };
-
-  useFocusEffect(React.useCallback(() => { refreshMe().catch(() => {}); }, [refreshMe]));
+  useFocusEffect(React.useCallback(() => {
+    refreshMe().catch(() => {});
+    // Pastille rouge sur « Gérer les transferts » = transferts non terminés
+    api.get("/transfers", { params: { limit: 50 } }).then(({ data }) => {
+      const pending = (data || []).filter((tr: any) =>
+        !["completed", "received", "cancelled", "expired", "refunded", "failed"].includes(String(tr.status || "").toLowerCase())
+      ).length;
+      setPendingTransfers(pending);
+    }).catch(() => {});
+  }, [refreshMe]));
   if (!user) return null;
 
   const onLogout = async () => {
@@ -109,16 +77,6 @@ export default function Profile() {
     setBusy(false);
   };
 
-  const KYC = {
-    0: { l: "Niveau 0", c: "#9CA3AF", b: "rgba(156,163,175,0.18)" },
-    1: { l: "Niveau 1", c: "#60A5FA", b: "rgba(96,165,250,0.18)" },
-    2: { l: "Niveau 2", c: "#34D399", b: "rgba(52,211,153,0.18)" },
-    3: { l: "Niveau 3", c: "#A78BFA", b: "rgba(167,139,250,0.18)" },
-  } as any;
-  const kyc = KYC[user.kyc_tier ?? 1] || KYC[1];
-
-  // Type de compte : pour afficher uniquement le bon écran KYC (personne physique vs entreprise)
-  const isCorporate = (user as any)?.account_type === "corporate" || (user as any)?.is_corporate === true;
 
   // Mes sections — RGPD retiré (l'action "Supprimer mon compte" est déplacée dans "Mon compte")
   const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string; badge?: string }[] = [
@@ -131,102 +89,54 @@ export default function Profile() {
   ];
 
   return (
-    <LinearGradient colors={[colors.neutrals.background, colors.neutrals.background]} style={{ flex: 1 }} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.neutrals.background }}>
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-        {/* Header */}
+        {/* Header — avatar à gauche, icônes à droite (maquette) */}
         <View style={styles.header}>
-          <TText variant="title" weight="extraBold" color={colors.primary.base}>{t("profile.title")}</TText>
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <TouchableOpacity testID="profile-qr" accessibilityLabel="Mon QR SendBid" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/sbtag" as any)}>
-              <Ionicons name="qr-code-outline" size={20} color={colors.primary.base} />
-            </TouchableOpacity>
-            <TouchableOpacity testID="profile-notifications" accessibilityLabel="Notifications" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/notifications" as any)}>
-              <Ionicons name="notifications-outline" size={20} color={colors.primary.base} />
-            </TouchableOpacity>
+          <View style={styles.avatar}>
+            {user.avatar_url
+              ? <Image source={{ uri: user.avatar_url }} style={styles.avatarImg} />
+              : <TText variant="label" weight="extraBold" color="white">{(user.full_name || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}</TText>}
           </View>
+          <View style={{ flex: 1 }} />
+          <TouchableOpacity testID="profile-qr" accessibilityLabel="Mon QR SendBid" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/sbtag" as any)}>
+            <Ionicons name="qr-code-outline" size={20} color={colors.primary.base} />
+          </TouchableOpacity>
+          <TouchableOpacity testID="profile-notifications" accessibilityLabel="Notifications" style={styles.iconBtn} activeOpacity={0.8} onPress={() => router.push("/notifications" as any)}>
+            <Ionicons name="notifications-outline" size={20} color={colors.primary.base} />
+          </TouchableOpacity>
         </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollInner} showsVerticalScrollIndicator={false}>
-          {/* User Hero Card — dégradé fintech */}
-          <LinearGradient colors={[colors.primary.base, colors.primary.dark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.userHero}>
-            <View style={styles.heroCircle1} />
-            <View style={styles.heroCircle2} />
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <View style={styles.avatarWrapBig}>
-                {user.avatar_url ? (
-                  <Image source={{ uri: user.avatar_url }} style={styles.avatarBig} />
-                ) : (
-                  <View style={[styles.avatarBig, styles.avatarFallbackBig]}>
-                    <TText variant="display" weight="extraBold" color="white">{(user.full_name || "?").charAt(0).toUpperCase()}</TText>
-                  </View>
-                )}
-                {user.kyc_tier >= 2 && (
-                  <View style={styles.avatarVerified}>
-                    <Ionicons name="checkmark" size={10} color="white" />
-                  </View>
-                )}
+          {/* Photo + nom + handle centré (maquette) */}
+          <View style={{ alignItems: "center", marginTop: spacing.md }}>
+            <View>
+              <View style={styles.avatarBig}>
+                {user.avatar_url
+                  ? <Image source={{ uri: user.avatar_url }} style={styles.avatarImg} />
+                  : <TText variant="display" weight="extraBold" color="white">{(user.full_name || "?").charAt(0).toUpperCase()}</TText>}
               </View>
-              <View style={{ flex: 1, marginLeft: spacing.lg }}>
-                <TText variant="title" weight="extraBold" color="white" numberOfLines={2}>{user.full_name}</TText>
-                <TouchableOpacity testID="profile-sbtag" onPress={() => router.push("/sbtag" as any)} style={styles.idChip} activeOpacity={0.8}>
-                  <Ionicons name="qr-code" size={10} color="white" />
-                  <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4, letterSpacing: 0.5 }}>
-                    @{user.profile_id}
-                  </TText>
-                  <Ionicons name="chevron-forward" size={10} color="white" style={{ marginLeft: 4 }} />
-                </TouchableOpacity>
-                <View style={[styles.userMeta, { marginTop: 10 }]}>
-                  <View style={[styles.kycChipDark]}>
-                    <Ionicons name="shield-checkmark" size={11} color="white" />
-                    <TText variant="label" weight="bold" style={{ marginLeft: 4, color: "white" }}>KYC {kyc.l}</TText>
-                  </View>
-                  <View style={styles.lvlChipDark}>
-                    <Ionicons name="trophy" size={11} color="#FCD34D" />
-                    <TText variant="label" weight="bold" style={{ marginLeft: 4, color: "white" }}>{user.loyalty_level || "Bronze"}</TText>
-                  </View>
+              {(user.email_verified || user.phone_verified || (user.kyc_tier ?? 0) >= 1) && (
+                <View style={styles.avatarVerified}>
+                  <Ionicons name="checkmark" size={11} color="white" />
                 </View>
-              </View>
-              <TouchableOpacity onPress={() => router.push("/personal-info" as any)} style={styles.editBtnDark}>
-                <Ionicons name="create-outline" size={20} color="white" />
-              </TouchableOpacity>
+              )}
             </View>
+            <TText variant="title" weight="extraBold" style={{ marginTop: 12 }}>{user.full_name}</TText>
+            <TouchableOpacity testID="profile-sbtag" onPress={() => router.push("/sbtag" as any)} activeOpacity={0.8} style={{ marginTop: 4 }}>
+              <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>@{user.profile_id}</TText>
+            </TouchableOpacity>
+          </View>
 
-            {/* Coordonnées du compte — badges vérifiés */}
-            <View style={styles.heroDivider} />
-            <View style={styles.heroContacts}>
-              {user.email ? (
-                <View style={styles.contactChip}>
-                  <Ionicons name="mail-outline" size={12} color="rgba(255,255,255,0.9)" />
-                  <TText variant="label" weight="semiBold" color="white" numberOfLines={1} style={{ marginLeft: 5, flexShrink: 1 }}>{user.email}</TText>
-                  {user.email_verified ? <Ionicons name="checkmark-circle" size={12} color="#BBF7D0" style={{ marginLeft: 4 }} /> : null}
-                </View>
-              ) : null}
-              {user.phone ? (
-                <View style={styles.contactChip}>
-                  <Ionicons name="call-outline" size={12} color="rgba(255,255,255,0.9)" />
-                  <TText variant="label" weight="semiBold" color="white" numberOfLines={1} style={{ marginLeft: 5 }}>{user.phone}</TText>
-                  {user.phone_verified ? <Ionicons name="checkmark-circle" size={12} color="#BBF7D0" style={{ marginLeft: 4 }} /> : null}
-                </View>
-              ) : null}
-            </View>
-          </LinearGradient>
-
-          {/* Bandeau de vérification — point d'entrée manuel vers la popup OTP */}
+          {/* Bandeau de vérification — conservé (point d'entrée popup OTP) */}
           {!isFullyVerified(user) && (
-            <TouchableOpacity
-              testID="profile-open-verification"
-              onPress={() => showVerifPopup()}
-              activeOpacity={0.85}
-              style={styles.verifyBanner}
-            >
+            <TouchableOpacity testID="profile-open-verification" onPress={() => showVerifPopup()} activeOpacity={0.85} style={styles.verifyBanner}>
               <View style={styles.verifyBannerIcon}>
                 <Ionicons name="shield-checkmark-outline" size={20} color="#B45309" />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="extraBold" color="#92400E">Compte non vérifié</TText>
-                <TText variant="caption" color="#B45309" style={{ marginTop: 1 }}>
-                  Vérifiez votre email et votre téléphone
-                </TText>
+                <TText variant="caption" color="#B45309" style={{ marginTop: 1 }}>Vérifiez votre email et votre téléphone</TText>
               </View>
               <View style={styles.verifyBannerCta}>
                 <TText variant="label" weight="extraBold" color="white">Vérifier</TText>
@@ -234,7 +144,7 @@ export default function Profile() {
             </TouchableOpacity>
           )}
 
-          {/* Sections — Toutes les têtes regroupées dans un seul conteneur cliquable */}
+          {/* Menu — lignes simples blanches (maquette) */}
           <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
             {SECTIONS.map((sec) => (
               <TouchableOpacity
@@ -243,140 +153,34 @@ export default function Profile() {
                 onPress={() => router.push(sec.route as any)}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                style={[styles.row, { paddingVertical: 16, backgroundColor: colors.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border }]}
+                style={styles.menuRow}
               >
-                <View style={[styles.rowIcon, { backgroundColor: sec.tint + "1A", width: 44, height: 44, borderRadius: 22 }]}>
-                  <Ionicons name={sec.icon} size={22} color={sec.tint} />
+                <View style={styles.menuIcon}>
+                  <Ionicons name={sec.icon} size={19} color={colors.neutrals.textSecondary} />
                 </View>
-                <View style={{ flex: 1, marginLeft: 14 }}>
-                  <TText variant="body" weight="extraBold">{sec.title}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{sec.subtitle}</TText>
-                </View>
-                {sec.badge ? (
-                  <View style={[styles.rowBadge, { backgroundColor: sec.tint + "14" }]}>
-                    <TText variant="label" weight="bold" color={sec.tint}>{sec.badge}</TText>
-                  </View>
+                <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 12 }}>{sec.title}</TText>
+                {sec.title === "Gérer les transferts" && pendingTransfers > 0 ? <View style={styles.dot} /> : null}
+                {sec.title === t("profile.support") ? (
+                  <View style={styles.chip247}><TText variant="label" weight="bold" color={colors.neutrals.textSecondary}>24/7</TText></View>
                 ) : null}
-                <Ionicons name="chevron-forward" size={20} color={colors.neutrals.textTertiary} />
+                <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
               </TouchableOpacity>
             ))}
           </View>
 
-          {/* Mise à jour de l'application */}
-          <View style={[styles.card, { marginTop: spacing.lg }]}>
-            <TouchableOpacity testID="profile-check-update" onPress={checkUpdate} disabled={checkingUpdate} activeOpacity={0.7} style={[styles.row, { paddingVertical: 16 }]}>
-              <View style={[styles.rowIcon, { backgroundColor: colors.overlays.primarySoft, width: 44, height: 44, borderRadius: 22 }]}>
-                {checkingUpdate ? <ActivityIndicator size="small" color={colors.primary.light} /> : <Ionicons name="cloud-download-outline" size={22} color={colors.primary.light} />}
-              </View>
-              <View style={{ flex: 1, marginLeft: 14 }}>
-                <TText variant="body" weight="extraBold">{t("profile.checkUpdate")}</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-                  {t("profile.checkUpdateSubtitle", { version: APP_VERSION })}
-                </TText>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.neutrals.textTertiary} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Sessions actives — Zone de danger */}
-          <View style={{ marginTop: spacing.lg }}>
-            <View style={styles.sectionHead}>
-              <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.8 }}>
-                SESSIONS ACTIVES
-              </TText>
-            </View>
-            <View style={styles.card}>
-              <View style={[styles.row, { paddingVertical: 16 }]}>
-                <View style={[styles.rowIcon, { backgroundColor: colors.overlays.successSoft }]}>
-                  <Ionicons name="phone-portrait" size={20} color={colors.status.success} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="semiBold">{t("profile.thisDevice")}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>{Platform.OS === "web" ? "Web" : Platform.OS} • {t("profile.activeNow")}</TText>
-                </View>
-                <View style={styles.activeChip}><TText variant="label" weight="bold" color={colors.status.success}>{t("profile.active")}</TText></View>
-              </View>
-              <TouchableOpacity
-                testID="logout-all-devices"
-                style={styles.disconnectAllRow}
-                onPress={() => confirmAction(t("profile.confirmLogoutTitle"), t("profile.confirmLogoutMsg"), onLogout, t("common.confirm"), t("common.cancel"))}
-              >
-                <View style={[styles.rowIcon, { backgroundColor: colors.overlays.errorSoft }]}>
-                  <Ionicons name="log-out-outline" size={20} color={colors.status.error} />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <TText variant="body" weight="semiBold" color={colors.status.error}>{t("profile.disconnectAllDevices")}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("profile.disconnectAllSubtitle")}</TText>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* À propos card — gradient sombre (texte compact, icônes sociaux réduites) */}
-          <LinearGradient colors={[colors.primary.base, colors.primary.dark]} style={styles.aboutCard}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <View style={styles.aboutLogo}><SendBidLogo size={28} /></View>
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <TText variant="caption" weight="extraBold" color="white">{t("profile.aboutSendbid")}</TText>
-              </View>
-            </View>
-            <TText color="rgba(255,255,255,0.78)" style={{ marginTop: spacing.sm, fontSize: 11, lineHeight: 15 }}>
-              {t("profile.aboutDescription")}
-            </TText>
-            <View style={styles.socialRow}>
-              {SOCIALS.map((s) => (
-                <TouchableOpacity key={s.icon} onPress={() => Linking.openURL(s.url)} style={styles.socialBtn}>
-                  <Ionicons name={s.icon} size={14} color="white" />
-                </TouchableOpacity>
-              ))}
-            </View>
-          </LinearGradient>
-
-          {/* Logout big button */}
-          <TouchableOpacity testID="profile-logout" style={styles.logoutBtn} onPress={onLogout} disabled={busy}>
-            <Ionicons name="log-out-outline" size={22} color="white" />
-            <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>{busy ? t("common.loading") : t("common.logout")}</TText>
+          {/* Se déconnecter — pilule rose (maquette) */}
+          <TouchableOpacity testID="profile-logout" style={styles.logoutPill} onPress={onLogout} disabled={busy} activeOpacity={0.8}>
+            <Ionicons name="power-outline" size={16} color="#E11D48" />
+            <TText variant="body" weight="bold" color="#E11D48" style={{ marginLeft: 6 }}>{busy ? t("common.loading") : t("common.logout")}</TText>
           </TouchableOpacity>
-          <TText variant="label" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.lg }}>
-            SENDBID • v{APP_VERSION}
+
+          <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: spacing.xl }}>
+            SendBid v{APP_VERSION} · Agréé ACPR
           </TText>
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
       </SafeAreaView>
-
-      {/* Popup mise à jour disponible */}
-      <Modal visible={!!updateInfo} transparent animationType="fade" onRequestClose={() => setUpdateInfo(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalIconWrap}>
-              <Ionicons name="rocket-outline" size={30} color={colors.primary.light} />
-            </View>
-            <TText variant="title" weight="extraBold" align="center">{t("profile.updateAvailableTitle")}</TText>
-            <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
-              {t("profile.updateAvailableMsg", { latest: updateInfo?.latest || "" })}
-            </TText>
-            {updateInfo?.notes ? (
-              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{updateInfo.notes}</TText>
-            ) : null}
-            <TouchableOpacity
-              testID="update-now-btn"
-              style={styles.modalPrimaryBtn}
-              onPress={() => {
-                const url = updateInfo?.url;
-                setUpdateInfo(null);
-                if (url) Linking.openURL(url).catch(() => showToast("Impossible d'ouvrir le lien.", "error"));
-              }}
-            >
-              <TText variant="body" weight="extraBold" color="white">{t("profile.updateNow")}</TText>
-            </TouchableOpacity>
-            <TouchableOpacity style={{ marginTop: 12, paddingVertical: 6 }} onPress={() => setUpdateInfo(null)}>
-              <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>{t("profile.later")}</TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -395,7 +199,7 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   verifyBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
   verifyBannerCta: { backgroundColor: "#D97706", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
   avatarWrapBig: { position: "relative" },
-  avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 3, borderColor: "rgba(255,255,255,0.35)" },
+  avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: c.primary.base, borderWidth: 3, borderColor: c.neutrals.surface, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarVerified: { position: "absolute", bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#10B981", borderWidth: 2, borderColor: "white", alignItems: "center", justifyContent: "center" },
   avatarFallbackBig: { alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" },
   idChip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, marginTop: 6 },
@@ -404,7 +208,13 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   editBtnDark: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
   userRow: { flexDirection: "row", alignItems: "center" },
   avatarWrap: { position: "relative" },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: c.primary.base + "22" },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primary.dark, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatarImg: { width: "100%" as any, height: "100%" as any },
+  menuRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 14, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
+  menuIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#E11D48", marginRight: 8 },
+  chip247: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full, backgroundColor: c.neutrals.background, borderWidth: 1, borderColor: c.neutrals.border, marginRight: 8 },
+  logoutPill: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: spacing.xl, paddingHorizontal: 22, paddingVertical: 10, borderRadius: radii.full, backgroundColor: "#FDE7EC" },
   avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base },
   userMeta: { flexDirection: "row", marginTop: 6, gap: 6 },
   kycChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },

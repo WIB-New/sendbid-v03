@@ -30,12 +30,15 @@ const CURRENCIES = [
 // Wallet tab v4.0 — "17 Wallet" : hero gradient + 4 quick actions (Recharger/Retirer/Envoyer/Historique)
 // + Opérations récentes liste cliquable vers /wallet/op/[id]
 const QUICK = [
-  { key: "recharge", icon: "add-circle" as const, labelKey: "home.addMoney", color: "#10B981", route: "/wallet/recharge" },
-  { key: "withdraw", icon: "arrow-down-circle" as const, labelKey: "home.withdraw", color: "#022a6b", route: "/wallet/withdraw" },
+  { key: "recharge", icon: "add" as const, labelKey: "home.addMoney", color: "#10B981", route: "/wallet/recharge" },
+  { key: "withdraw", icon: "arrow-down" as const, labelKey: "home.withdraw", color: "#0B2545", route: "/wallet/withdraw" },
   { key: "send", icon: "paper-plane" as const, labelKey: "home.send", color: "#F59E0B", route: "/wallet/p2p" },
-  { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#022a6b", route: "/wallet/bank-transfer" },
-  { key: "request", icon: "qr-code" as const, labelKey: "home.request", color: "#0EA5E9", route: "/wallet/request" },
+  { key: "bank", icon: "business" as const, labelKey: "delivery.bank", color: "#059669", route: "/wallet/bank-transfer" },
 ];
+
+const TYPE_LABELS: Record<string, string> = {
+  all: "Toutes", ajout: "Ajout", retrait: "Retrait", virement: "Virement", envoi: "Envoi",
+};
 
 function tint(type: string) {
   const t = (type || "").toLowerCase();
@@ -62,9 +65,10 @@ export default function WalletTab() {
   const [txs, setTxs] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-  const [period, setPeriod] = useState<"day" | "week" | "month" | "quarter">("month");
+  const [period] = useState<"quarter">("quarter");
   const [typeFilter, setTypeFilter] = useState<"all" | "ajout" | "retrait" | "virement" | "envoi">("all");
   const [showAll, setShowAll] = useState(false);
+  const [showFilterDD, setShowFilterDD] = useState(false);
   // Pagination serveur : page courante + has_more (backend /transactions?page=N)
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -168,7 +172,7 @@ export default function WalletTab() {
   useLocale((st) => st.locale);
 
   const filtered = React.useMemo(() => {
-    const days = period === "day" ? 1 : period === "week" ? 7 : period === "month" ? 30 : 90;
+    const days = (period as string) === "day" ? 1 : (period as string) === "week" ? 7 : (period as string) === "month" ? 30 : 90;
     const cutoff = Date.now() - days * 86400000;
     return txs.filter((t) => {
       // L'historique du portefeuille ne montre que les mouvements wallet
@@ -202,49 +206,39 @@ export default function WalletTab() {
               </TouchableOpacity>
             </View>
           </View>
-          {/* Sélecteur multi-devises : un chip par portefeuille + ajout/conversion */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.ccyRow} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          {/* Cartes devises côte à côte (maquette) + carte « Ajouter » — chaque
+              carte = un portefeuille ouvert, tap = sélection */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.ccyRow} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
             {wallets.map((w: any) => {
               const on = selCcy === w.currency;
-              const fg = on ? "#022a6b" : "white";
-              const dim = on ? "rgba(2,42,107,0.65)" : "rgba(255,255,255,0.75)";
               return (
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
-                style={[styles.ccyChip, on && styles.ccyChipActive]}>
-                <TText variant="label" weight="extraBold" color={fg}>{w.currency}</TText>
-                <TText variant="caption" weight="semiBold" color={dim} style={{ marginTop: 1 }}>
-                  {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+                activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
+                <View style={styles.ccyCardTop}>
+                  <View style={styles.ccyBadge}><TText variant="label" weight="extraBold" color="white" style={{ fontSize: 9 }}>{w.currency.slice(0, 2)}</TText></View>
+                  <View style={styles.ccySym}><TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText></View>
+                </View>
+                <TText variant="subtitle" weight="extraBold" color="#0B2545" numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
+                  {formatMoney(w.balance || 0, w.currency)}
                 </TText>
               </TouchableOpacity>
               );
             })}
-            <TouchableOpacity testID="ccy-add" onPress={() => setAddCurModal(true)} style={styles.ccyChipGhost}>
-              <Ionicons name="add" size={15} color="white" />
+            <TouchableOpacity testID="ccy-add" onPress={() => setAddCurModal(true)} activeOpacity={0.8} style={styles.ccyCardAdd}>
+              <Ionicons name="add" size={22} color="rgba(255,255,255,0.9)" />
+              <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.9)" style={{ marginTop: 4 }}>Ajouter</TText>
             </TouchableOpacity>
-            <TouchableOpacity testID="ccy-convert" onPress={openConvert} style={styles.ccyChipGhost}>
-              <Ionicons name="swap-horizontal" size={15} color="white" />
+            <TouchableOpacity testID="ccy-convert" onPress={openConvert} activeOpacity={0.8} style={styles.ccyCardAdd}>
+              <Ionicons name="swap-horizontal" size={20} color="rgba(255,255,255,0.9)" />
+              <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.9)" style={{ marginTop: 4 }}>{t("wallet.convert")}</TText>
             </TouchableOpacity>
           </ScrollView>
 
-          <View style={styles.balanceBox}>
-            <TText variant="label" color="rgba(255,255,255,0.75)" style={{ letterSpacing: 1 }}>
-              {selWallet?.is_primary === false ? t("wallet.foreignWallet").replace("{ccy}", selWallet?.currency || "") : t("wallet.mainBalance")}
+          {(wallet as any)?.preferred_currency && (wallet as any)?.preferred_estimate != null ? (
+            <TText variant="caption" color="rgba(255,255,255,0.75)" style={{ marginTop: 12 }}>
+              ≈ {formatMoney((wallet as any).preferred_estimate, (wallet as any).preferred_currency)} · {t("wallet.preferredCurrency")}
             </TText>
-            <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-              {formatMoney(selWallet?.balance || 0, selWallet?.currency || "EUR")}
-            </TText>
-            <View style={styles.walletRow}>
-              <Ionicons name="wallet" size={14} color="rgba(255,255,255,0.75)" />
-              <TText variant="label" color="rgba(255,255,255,0.75)" style={{ marginLeft: 4 }}>
-                {t("wallet.multiCurrency")}
-              </TText>
-            </View>
-            {(wallet as any)?.preferred_currency && (wallet as any)?.preferred_estimate != null ? (
-              <TText variant="caption" color="rgba(255,255,255,0.75)" style={{ marginTop: 4 }}>
-                ≈ {formatMoney((wallet as any).preferred_estimate, (wallet as any).preferred_currency)} · {t("wallet.preferredCurrency")}
-              </TText>
-            ) : null}
-          </View>
+          ) : null}
         </SafeAreaView>
       </LinearGradient>
 
@@ -266,31 +260,30 @@ export default function WalletTab() {
           ))}
         </View>
 
-        {/* Transactions */}
+        {/* Mes opérations — titre + filtre « Toutes ▾ » (maquette) */}
         <View style={styles.secHead}>
-          <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.3, fontSize: 11 }}>{t("wallet.recentOps")}</TText>
-          <TouchableOpacity onPress={load}>
-            <Ionicons name="refresh" size={16} color={colors.neutrals.textSecondary} />
-          </TouchableOpacity>
+          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>{t("wallet.recentOps")}</TText>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <TouchableOpacity onPress={() => setShowFilterDD((v) => !v)} testID="wtype-dd" style={styles.toutesChip} activeOpacity={0.8}>
+              <TText variant="label" weight="bold" color={colors.neutrals.textPrimary}>{typeFilter === "all" ? "Toutes" : TYPE_LABELS[typeFilter]}</TText>
+              <Ionicons name="chevron-down" size={14} color={colors.neutrals.textSecondary} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={load} style={{ padding: 4 }}>
+              <Ionicons name="refresh" size={16} color={colors.neutrals.textSecondary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Period filter chips */}
-        <View style={styles.periodRow}>
-          {[{ k: "day", lk: "wallet.period.day" }, { k: "week", lk: "wallet.period.week" }, { k: "month", lk: "wallet.period.month" }, { k: "quarter", lk: "wallet.period.quarter" }].map((p) => (
-            <TouchableOpacity key={p.k} testID={`wper-${p.k}`} onPress={() => { setPeriod(p.k as any); setShowAll(false); }} style={[styles.pChip, period === p.k && styles.pChipActive]}>
-              <TText variant="label" weight="bold" color={period === p.k ? "white" : colors.neutrals.textPrimary}>{t(p.lk)}</TText>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Filtres par type d'opération — vocabulaire réunion : Ajout / Retrait / Virement / Envoi */}
-        <View style={[styles.periodRow, { marginTop: -4 }]}>
-          {[{ k: "all", l: "Tout" }, { k: "ajout", l: "Ajout" }, { k: "retrait", l: "Retrait" }, { k: "virement", l: "Virement" }, { k: "envoi", l: "Envoi" }].map((p) => (
-            <TouchableOpacity key={p.k} testID={`wtype-${p.k}`} onPress={() => { setTypeFilter(p.k as any); setShowAll(false); }} style={[styles.pChip, typeFilter === p.k && styles.pChipActive]}>
-              <TText variant="label" weight="bold" color={typeFilter === p.k ? "white" : colors.neutrals.textPrimary}>{p.l}</TText>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {showFilterDD ? (
+          <View style={styles.filterDD}>
+            {(["all", "ajout", "retrait", "virement", "envoi"] as const).map((k) => (
+              <TouchableOpacity key={k} testID={`wtype-${k}`} onPress={() => { setTypeFilter(k); setShowFilterDD(false); setShowAll(false); }} style={styles.filterDDRow}>
+                <TText variant="body" weight={typeFilter === k ? "extraBold" : "semiBold"} color={typeFilter === k ? colors.primary.base : colors.neutrals.textPrimary}>{TYPE_LABELS[k]}</TText>
+                {typeFilter === k ? <Ionicons name="checkmark" size={16} color={colors.primary.base} /> : null}
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.listBox}>
           {visible.length === 0 ? (
@@ -488,6 +481,9 @@ const styles = StyleSheet.create({
   quickBtn: { flex: 1, alignItems: "center", backgroundColor: "transparent", paddingVertical: 8 },
   quickIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   secHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.lg, marginBottom: 8, marginHorizontal: 4 },
+  toutesChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border },
+  filterDD: { marginHorizontal: 4, marginBottom: 8, borderRadius: radii.lg, backgroundColor: "white", borderWidth: 1, borderColor: colors.neutrals.border, overflow: "hidden" },
+  filterDDRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
   periodRow: { flexDirection: "row", gap: 6, marginBottom: 10, paddingHorizontal: 4 },
   pChip: { flex: 1, paddingVertical: 7, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center" },
   pChipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
@@ -498,9 +494,12 @@ const styles = StyleSheet.create({
   tx: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   txIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
-  ccyChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.lg, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center" },
-  ccyChipActive: { backgroundColor: "white" },
-  ccyChipGhost: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white", opacity: 0.85 },
+  ccyCardActive: { opacity: 1, borderWidth: 2, borderColor: "#34D399" },
+  ccyCardTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#0B2545", alignItems: "center", justifyContent: "center" },
+  ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EAF0F9" },
+  ccyCardAdd: { width: 96, borderRadius: radii.xl, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center", paddingVertical: 22 },
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "75%" },
   optRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },

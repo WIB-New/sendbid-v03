@@ -76,7 +76,7 @@ export default function RootLayout() {
   const hydrated = useAuth((s) => s.hydrated);
   const user = useAuth((s) => s.user);
   const locale = useLocale((s) => s.locale);
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   const linkParams = useGlobalSearchParams<{ id?: string }>();
   const pendingPaymentRequest = React.useRef<string | null>(null);
   const router = useRouter();
