@@ -36,7 +36,9 @@ export default function Transfers() {
   useLocale((st) => st.locale);
   const router = useRouter();
   const [cat, setCat] = useState<string>("all");
-  const [period, setPeriod] = useState<string>("month");
+  // Défaut "quarter" : avec "month", un transfert reçu il y a +30 jours
+  // disparaissait de la liste alors qu'il restait visible sur l'accueil.
+  const [period, setPeriod] = useState<string>("quarter");
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -196,7 +198,7 @@ export default function Transfers() {
           renderItem={({ item }) => {
             // Transfert reçu → on affiche l'expéditeur ; envoyé → le bénéficiaire
             const name = item.is_received
-              ? (item.sender?.full_name || item.sender_name || "Transfert reçu")
+              ? (item.sender_name || "Transfert reçu")
               : (item.beneficiary?.full_name || "—");
             const initials = name.trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
             const d = new Date(item.created_at || Date.now());
@@ -228,7 +230,7 @@ export default function Transfers() {
                   <TText variant="body" weight="bold" color={item.is_received ? colors.status.success : colors.neutrals.textPrimary}>
                     {item.is_received ? "+" : "−"}{formatMoney(amt, ccy)}
                   </TText>
-                  <View style={{ marginTop: 4 }}><StatusChip status={item.is_received ? "RECEIVED" : item.status} /></View>
+                  <View style={{ marginTop: 4 }}><StatusChip status={item.is_received && item.status === "COMPLETED" ? "RECEIVED" : item.status} /></View>
                 </View>
               </TouchableOpacity>
             );

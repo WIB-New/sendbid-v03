@@ -117,8 +117,10 @@ export default function Home() {
         const recOps = rec.map((t: any) => ({
           id: `r-${t.id}`,
           kind: "transfer",
-          title: t.sender?.full_name || t.beneficiary?.full_name || "Transfert reçu",
-          status: "RECEIVED",
+          title: t.sender_name || "Transfert reçu",
+          // "Reçu" seulement quand c'est terminé — sinon le vrai statut
+          // (ex. "Prêt à retirer") qui est plus parlant pour l'utilisateur.
+          status: t.status === "COMPLETED" ? "RECEIVED" : t.status,
           amount: Math.abs(t.receive_amount || t.send_amount || 0),
           currency: t.receive_currency || t.destination_currency || "XAF",
           ts: t.created_at || Date.now(),
