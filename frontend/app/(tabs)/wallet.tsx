@@ -18,15 +18,10 @@ import { StatusChip } from "../../src/components/StatusChip";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { formatMoney, CURRENCY_SYMBOLS } from "../../src/utils/money";
+import { formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../src/utils/money";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
-const CURRENCIES = [
-  "EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "CNY",
-  "XOF", "XAF", "MAD", "TND", "DZD", "EGP", "NGN", "GHS", "KES",
-  "ZAR", "RWF", "UGX", "TZS", "ETB", "MWK", "MZN", "AOA", "CDF",
-  "SLL", "GMD", "GNF", "MGA", "MUR", "BIF",
-];
+const CURRENCIES = SUPPORTED_CURRENCIES;
 
 // Wallet tab v4.0 — "17 Wallet" : hero gradient + 4 quick actions (Recharger/Retirer/Envoyer/Historique)
 // + Opérations récentes liste cliquable vers /wallet/op/[id]

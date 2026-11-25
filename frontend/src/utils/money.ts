@@ -20,6 +20,16 @@ export type MoneyOpts = {
   symbol?: boolean;         // si true, remplace "EUR" par "€", "USD" par "$"
 };
 
+// Catalogue unique des devises supportées (EUR + corridors Afrique/monde)
+// — source de vérité partagée par Portefeuille, Préférences, ouverture de
+// portefeuille, convertisseur. Toute devise ajoutée ici apparaît partout.
+export const SUPPORTED_CURRENCIES: string[] = [
+  "EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "CNY",
+  "XOF", "XAF", "MAD", "TND", "DZD", "EGP", "NGN", "GHS", "KES",
+  "ZAR", "RWF", "UGX", "TZS", "ETB", "MWK", "MZN", "AOA", "CDF",
+  "SLL", "GMD", "GNF", "MGA", "MUR", "BIF",
+];
+
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   USD: "$",

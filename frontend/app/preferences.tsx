@@ -9,6 +9,7 @@ import { useAuth } from "../src/store";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemeTokens, ThemeMode } from "../src/themeContext";
+import { SUPPORTED_CURRENCIES } from "../src/utils/money";
 
 const LANGUAGES = [
   { code: "fr", label: "Français", flag: "🇫🇷" },
@@ -24,13 +25,8 @@ const THEMES = [
   { key: "dark", label: "Sombre", icon: "moon-outline" as const },
   { key: "system", label: "Système", icon: "phone-portrait-outline" as const },
 ];
-// Liste complète des devises supportées (EUR + 28 corridors)
-const CURRENCIES = [
-  "EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "CNY",
-  "XOF", "XAF", "MAD", "TND", "DZD", "EGP", "NGN", "GHS", "KES",
-  "ZAR", "RWF", "UGX", "TZS", "ETB", "MWK", "MZN", "AOA", "CDF",
-  "SLL", "GMD", "GNF", "MGA", "MUR", "BIF",
-];
+// Liste complète des devises supportées — source unique dans money.ts
+const CURRENCIES = SUPPORTED_CURRENCIES;
 
 export default function PreferencesScreen() {
   // Selector pattern Zustand — récupère uniquement le string locale (pas l'objet entier),
