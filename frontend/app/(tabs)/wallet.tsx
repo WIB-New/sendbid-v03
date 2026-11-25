@@ -18,7 +18,7 @@ import { StatusChip } from "../../src/components/StatusChip";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { formatMoney } from "../../src/utils/money";
+import { formatMoney, CURRENCY_SYMBOLS } from "../../src/utils/money";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
 const CURRENCIES = [
@@ -66,6 +66,7 @@ export default function WalletTab() {
   // ── Multi-devises ──
   const wallets: any[] = (wallet as any)?.wallets?.length ? (wallet as any).wallets : (wallet ? [wallet] : []);
   const [selCcy, setSelCcy] = useState<string>(wallet?.currency || "EUR");
+  const [hideBal, setHideBal] = useState(false);
   useEffect(() => { if (wallet?.currency) setSelCcy(wallet.currency); }, [wallet?.currency]);
   const selWallet = wallets.find((w) => w.currency === selCcy) || wallets[0] || wallet;
   const [addCurModal, setAddCurModal] = useState(false);
@@ -204,13 +205,29 @@ export default function WalletTab() {
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
-                  <CountryFlag currency={w.currency} size={22} />
-                  <View style={[styles.ccySym, on && { backgroundColor: "rgba(255,255,255,0.18)" }]}>
-                    <TText variant="label" weight="extraBold" color={on ? "white" : "#0B2545"} style={{ fontSize: 11 }}>{w.currency}</TText>
-                  </View>
+                  {on ? (
+                    // Carte active (maquette) : cercle blanc + symbole devise,
+                    // œil pour masquer/afficher le solde
+                    <>
+                      <View style={styles.ccySymCircle}>
+                        <TText weight="extraBold" color="#0B2545" style={{ fontSize: 13 }}>{CURRENCY_SYMBOLS[w.currency] || w.currency}</TText>
+                      </View>
+                      <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
+                        onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
+                        <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={16} color="rgba(255,255,255,0.85)" />
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <>
+                      <CountryFlag currency={w.currency} size={22} />
+                      <View style={styles.ccySym}>
+                        <TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText>
+                      </View>
+                    </>
+                  )}
                 </View>
                 <TText variant="subtitle" weight="extraBold" color={on ? "white" : "#0B2545"} numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
-                  {formatMoney(w.balance || 0, w.currency)}
+                  {on && hideBal ? "•••••" : formatMoney(w.balance || 0, w.currency)}
                 </TText>
               </TouchableOpacity>
               );
@@ -494,9 +511,10 @@ const styles = StyleSheet.create({
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
   ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white" },
   ccyCardActive: { backgroundColor: "#0B2545" },
-  ccyCardTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  ccyCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#0B2545", alignItems: "center", justifyContent: "center" },
   ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EAF0F9" },
+  ccySymCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: "white", alignItems: "center", justifyContent: "center" },
   ccyCardAdd: { width: 96, borderRadius: radii.xl, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center", paddingVertical: 22 },
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl, maxHeight: "75%" },

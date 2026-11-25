@@ -20,7 +20,7 @@ export type MoneyOpts = {
   symbol?: boolean;         // si true, remplace "EUR" par "€", "USD" par "$"
 };
 
-const CURRENCY_SYMBOLS: Record<string, string> = {
+export const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   USD: "$",
   GBP: "£",
