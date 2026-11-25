@@ -9,6 +9,7 @@ class P2PTransferIn(BaseModel):
     note: Optional[str] = None
     pin: Optional[str] = None
     transaction_token: Optional[str] = None
+    currency: Optional[str] = None  # devise du portefeuille source (défaut : principal)
 
 
 class BankWithdrawIn(BaseModel):
@@ -17,3 +18,4 @@ class BankWithdrawIn(BaseModel):
     details: dict
     pin: Optional[str] = None
     transaction_token: Optional[str] = None
+    currency: Optional[str] = None  # devise du portefeuille débité (défaut : principal)

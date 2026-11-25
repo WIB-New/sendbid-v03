@@ -10,7 +10,7 @@ from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
 from services import commissions
-from services.wallets import primary_wallet
+from services.wallets import primary_wallet, wallet_for
 import math
 
 from . import router
@@ -20,7 +20,7 @@ from .models import P2PTransferIn, BankWithdrawIn
 @router.post("/withdraw")
 async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
-    wallet = await primary_wallet(user["id"])
+    wallet = await wallet_for(user["id"], payload.currency)
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     require_kyc_for_amount(user, await fx.convert(payload.amount, wallet["currency"], "EUR"))
@@ -168,7 +168,7 @@ async def wallet_withdraw_qr(body: dict, user: dict = Depends(require_verified_u
     if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
-    wallet = await primary_wallet(user["id"])
+    wallet = await wallet_for(user["id"], body.get("currency"))
     if not wallet or not wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     require_kyc_for_amount(user, await fx.convert(amount, wallet["currency"], "EUR"))

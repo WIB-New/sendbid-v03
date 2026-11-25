@@ -23,7 +23,7 @@ export default function P2P() {
   const wallet = useAuth((s) => s.wallet);
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
-  const params = useLocalSearchParams<{ profile_id?: string; full_name?: string; target?: string }>();
+  const params = useLocalSearchParams<{ profile_id?: string; full_name?: string; target?: string; currency?: string }>();
   const router = useRouter();
   const [recipient, setRecipient] = useState("");
   const [recipientName, setRecipientName] = useState("");
@@ -87,8 +87,12 @@ export default function P2P() {
     setBenOpen(false);
   };
 
-  const balance = wallet?.balance || 0;
-  const walletCcy = wallet?.currency || "EUR";
+  // Devise du portefeuille débité — carte sélectionnée dans l'onglet
+  // Portefeuille (?currency=XXX), sinon principal. Le solde affiché est
+  // celui du BON portefeuille (pas toujours le principal).
+  const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
+  const selWallet = ((wallet as any)?.wallets || []).find((w: any) => w.currency === walletCcy);
+  const balance = selWallet ? (selWallet.balance || 0) : (wallet?.balance || 0);
   const sendAmt = parseFloat(amount.replace(",", ".")) || 0;
   const insufficient = sendAmt > balance;
   const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient && tagStatus !== "notfound" && tagStatus !== "checking";
@@ -106,6 +110,7 @@ export default function P2P() {
         recipient_identifier: recipient,
         amount: sendAmt,
         note,
+        currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
       });

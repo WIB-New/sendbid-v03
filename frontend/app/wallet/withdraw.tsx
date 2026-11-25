@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -48,7 +48,10 @@ export default function Withdraw() {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
-  const walletCcy = wallet?.currency || "EUR";
+  // Devise du portefeuille débité — fournie par la carte sélectionnée
+  // dans l'onglet Portefeuille (?currency=XXX), sinon principal.
+  const params = useLocalSearchParams<{ currency?: string }>();
+  const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [method, setMethod] = useState<Method>("cash");
@@ -172,6 +175,7 @@ export default function Withdraw() {
     try {
       const { data } = await api.post("/wallet/withdraw-qr", {
         amount: parseFloat(amount),
+        currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
       });
@@ -193,6 +197,7 @@ export default function Withdraw() {
         amount: parseFloat(amount),
         method: method === "bank" ? "bank" : method,
         details,
+        currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
       });

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, ScrollView, Alert } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,7 +70,10 @@ export default function Recharge() {
   const refreshMe = useAuth((s) => s.refreshMe);
   const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
-  const walletCcy = wallet?.currency || "EUR";
+  // Devise ciblée par la carte sélectionnée dans l'onglet Portefeuille
+  // (?currency=XXX) — sinon le portefeuille principal.
+  const params = useLocalSearchParams<{ currency?: string }>();
+  const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
   const [cardLimits, setCardLimits] = useState<{ min: number; max: number }>({ min: 5, max: 500 });
   // Stripe désactivé côté serveur (clé absente) → on masque l'option Carte
@@ -339,6 +342,7 @@ export default function Recharge() {
       if (!a || a <= 0) throw new Error("Montant invalide");
       const { data } = await api.post("/wallet/recharge-qr", {
         amount: a,
+        currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
       });

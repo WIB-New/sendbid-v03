@@ -282,7 +282,9 @@ export default function WalletTab() {
         {/* 4 quick actions */}
         <View style={styles.quickRow}>
           {QUICK.map((q) => (
-            <TouchableOpacity key={q.key} testID={`wallet-${q.key}`} onPress={() => q.route !== "/wallet" && router.push(q.route as any)} style={styles.quickBtn}>
+            <TouchableOpacity key={q.key} testID={`wallet-${q.key}`}
+              onPress={() => router.push({ pathname: q.route as any, params: { currency: selWallet?.currency || "" } })}
+              style={styles.quickBtn}>
               <View style={[styles.quickIcon, { backgroundColor: q.color }]}>
                 <Ionicons name={q.icon} size={20} color="white" />
               </View>

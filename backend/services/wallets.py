@@ -37,6 +37,18 @@ def primary_filter(user_id: str) -> dict:
     return {"user_id": user_id, "is_primary": True}
 
 
+async def wallet_for(user_id: str, currency: Optional[str] = None, projection: Optional[dict] = None) -> Optional[dict]:
+    """Wallet dans `currency` si précisée (doit exister chez l'utilisateur),
+    sinon le wallet principal. Permet aux opérations (recharge, retrait, P2P)
+    d'agir sur la devise choisie par l'utilisateur tout en restant 100 %
+    rétrocompatible quand aucune devise n'est fournie."""
+    if currency:
+        return await db.wallets.find_one(
+            {"user_id": user_id, "currency": currency.upper()}, projection or {"_id": 0}
+        )
+    return await primary_wallet(user_id, projection)
+
+
 async def list_wallets(user_id: str) -> list:
     """Tous les wallets de l'utilisateur, principal en premier."""
     ws = await db.wallets.find({"user_id": user_id}, {"_id": 0}).sort("created_at", 1).to_list(50)

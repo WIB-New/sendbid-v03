@@ -21,7 +21,8 @@ export default function BankTransfer() {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
-  const params = useLocalSearchParams<{ contact_name?: string; iban?: string; bank_name?: string; bic_swift?: string }>();
+  const params = useLocalSearchParams<{ contact_name?: string; iban?: string; bank_name?: string; bic_swift?: string; currency?: string }>();
+  const ccy = (params.currency as string) || "";
   const refreshMe = useAuth((s) => s.refreshMe);
   const user = useAuth((s) => s.user);
   const [wallet, setWallet] = useState<any>(null);
@@ -59,6 +60,7 @@ export default function BankTransfer() {
       await api.post("/wallet/withdraw", {
         amount: v,
         method: "bank",
+        currency: ccy || undefined,
         pin: pin || undefined,
         transaction_token: transactionToken,
         details: { iban, holder, bank, bic },
@@ -69,7 +71,7 @@ export default function BankTransfer() {
         setWallet(r.data);
       } catch {}
       await refreshMe();
-      showToast(`${v.toFixed(2)} ${wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
+      showToast(`${v.toFixed(2)} ${ccy || wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
       goBack(router);
     } catch (e: any) {
       setErr(apiError(e));
@@ -82,15 +84,18 @@ export default function BankTransfer() {
         <LinearGradient colors={[colors.primary.base, colors.primary.base]} style={styles.balanceCard}>
           <TText variant="caption" color="rgba(255,255,255,0.7)">Solde Portefeuille disponible</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-            {wallet ? `${wallet.balance.toFixed(2)} ${wallet.currency || "EUR"}` : "…"}
+            {wallet ? (() => {
+              const w = ccy ? ((wallet.wallets || []).find((x: any) => x.currency === ccy) || wallet) : wallet;
+              return `${(w.balance || 0).toFixed(2)} ${w.currency || "EUR"}`;
+            })() : "…"}
           </TText>
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={14} color="rgba(255,255,255,0.7)" />
-            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>Délai 1-3 jours ouvrés • Frais 1 {wallet?.currency || "EUR"}</TText>
+            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>Délai 1-3 jours ouvrés • Frais 1 {ccy || wallet?.currency || "EUR"}</TText>
           </View>
         </LinearGradient>
 
-        <Input testID="bt-amount" label={`Montant à virer (${wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
+        <Input testID="bt-amount" label={`Montant à virer (${ccy || wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
         <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" />
         <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
         <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" />
@@ -114,7 +119,7 @@ export default function BankTransfer() {
       <PinGate
         visible={pinOpen}
         title={t("walletOps.bankTitle")}
-        subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} ${wallet?.currency || "EUR"}`}
+        subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} ${ccy || wallet?.currency || "EUR"}`}
         onSuccess={() => {}}
         returnPinToCaller={submitWithPin}
         submitError={err}

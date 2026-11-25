@@ -11,7 +11,7 @@ from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
 from services import fx
 from services.safe import best_effort
-from services.wallets import primary_wallet
+from services.wallets import primary_wallet, wallet_for
 
 logger = logging.getLogger("sendbid.p2p")
 
@@ -22,7 +22,7 @@ from .models import P2PTransferIn
 @router.post("/p2p")
 async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
-    sender_wallet = await primary_wallet(user["id"])
+    sender_wallet = await wallet_for(user["id"], payload.currency)
     if not sender_wallet or not sender_wallet.get("currency"):
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     sender_ccy = sender_wallet["currency"]

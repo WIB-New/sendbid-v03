@@ -9,7 +9,7 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id, sign_qr_payload
 from routers.notifications import create_notification
-from services.wallets import primary_wallet
+from services.wallets import primary_wallet, wallet_for
 
 from . import router
 from .models import P2PTransferIn
@@ -28,7 +28,7 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
     if not math.isfinite(amount) or amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
-    wallet = await primary_wallet(user["id"])
+    wallet = await wallet_for(user["id"], body.get("currency"))
     wallet_ccy = (wallet or {}).get("currency", "EUR")
     deposit_id = gen_id()
     payload = {
