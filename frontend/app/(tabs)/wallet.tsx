@@ -15,6 +15,7 @@ import { t, useLocale } from "../../src/i18n";
 import { useAuth } from "../../src/store";
 import { txLabel } from "../../src/txLabels";
 import { StatusChip } from "../../src/components/StatusChip";
+import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { formatMoney } from "../../src/utils/money";
@@ -215,7 +216,7 @@ export default function WalletTab() {
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
-                  <View style={styles.ccyBadge}><TText variant="label" weight="extraBold" color="white" style={{ fontSize: 9 }}>{w.currency.slice(0, 2)}</TText></View>
+                  <CountryFlag currency={w.currency} size={22} />
                   <View style={styles.ccySym}><TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText></View>
                 </View>
                 <TText variant="subtitle" weight="extraBold" color="#0B2545" numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
@@ -373,8 +374,8 @@ export default function WalletTab() {
             <ScrollView style={{ maxHeight: 400 }}>
               {CURRENCIES.filter((c) => !wallets.some((w: any) => w.currency === c)).map((c) => (
                 <TouchableOpacity key={c} testID={`add-ccy-${c}`} onPress={() => openAddCurrency(c)} style={styles.optRow}>
-                  <Ionicons name="cash-outline" size={20} color={colors.primary.base} style={{ marginRight: 12 }} />
-                  <TText variant="body" weight="semiBold" style={{ flex: 1 }}>{c}</TText>
+                  <CountryFlag currency={c} size={22} />
+                  <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 12 }}>{c}</TText>
                   <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
                 </TouchableOpacity>
               ))}
