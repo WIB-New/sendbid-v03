@@ -200,7 +200,10 @@ export default function WalletTab() {
               carte = un portefeuille ouvert, tap = sélection */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.ccyRow} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
             {wallets.map((w: any) => {
-              const on = selCcy === w.currency;
+              // Active = le wallet réellement utilisé par l'écran (selWallet
+              // retombe sur le premier portefeuille si la devise par défaut
+              // du compte n'est pas ouverte) — sinon aucune carte navy.
+              const on = (selWallet?.currency || selCcy) === w.currency;
               return (
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
