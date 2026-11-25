@@ -70,7 +70,11 @@ function serveStatic(req, res) {
   const ext = path.extname(file).toLowerCase();
   res.writeHead(200, {
     "Content-Type": MIME[ext] || "application/octet-stream",
-    "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=31536000, immutable",
+    // sw.js et index.html ne doivent JAMAIS être cachés — sinon le nouveau
+    // service worker (et donc le nouveau bundle) n'est jamais détecté.
+    "Cache-Control": (ext === ".html" || p.endsWith("/sw.js") || p === "/sw.js" || p.endsWith(".webmanifest"))
+      ? "no-cache, no-store, must-revalidate"
+      : "public, max-age=31536000, immutable",
   });
   fs.createReadStream(file).pipe(res);
 }
