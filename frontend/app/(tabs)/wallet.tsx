@@ -214,28 +214,19 @@ export default function WalletTab() {
               <TouchableOpacity key={w.currency} testID={`ccy-${w.currency}`} onPress={() => setSelCcy(w.currency)}
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
+                  <CountryFlag currency={w.currency} size={22} />
                   {on ? (
-                    // Carte active (maquette) : cercle blanc + symbole devise,
-                    // œil pour masquer/afficher le solde
-                    <>
-                      <View style={styles.ccySymCircle}>
-                        <TText weight="extraBold" color="#0B2545" style={{ fontSize: 13 }}>{CURRENCY_SYMBOLS[w.currency] || w.currency}</TText>
-                      </View>
-                      <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
-                        onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
-                        <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={16} color="rgba(255,255,255,0.85)" />
-                      </TouchableOpacity>
-                    </>
+                    <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
+                      onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
+                      <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={16} color={colors.neutrals.textSecondary} />
+                    </TouchableOpacity>
                   ) : (
-                    <>
-                      <CountryFlag currency={w.currency} size={22} />
-                      <View style={styles.ccySym}>
-                        <TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText>
-                      </View>
-                    </>
+                    <View style={styles.ccySym}>
+                      <TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText>
+                    </View>
                   )}
                 </View>
-                <TText variant="subtitle" weight="extraBold" color={on ? "white" : "#0B2545"} numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
+                <TText variant="subtitle" weight="extraBold" color="#0B2545" numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
                   {on && hideBal ? "•••••" : formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                 </TText>
               </TouchableOpacity>
@@ -519,8 +510,8 @@ const styles = StyleSheet.create({
   tx: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 4 },
   txAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
-  ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white" },
-  ccyCardActive: { backgroundColor: "#0B2545" },
+  ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white", borderWidth: 1, borderColor: "rgba(255,255,255,0)" },
+  ccyCardActive: { borderWidth: 2, borderColor: "#0B2545" },
   ccyCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#0B2545", alignItems: "center", justifyContent: "center" },
   ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EAF0F9" },
