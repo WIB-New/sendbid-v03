@@ -41,18 +41,6 @@ const TYPE_LABELS: Record<string, string> = {
   all: "Toutes", ajout: "Ajout", retrait: "Retrait", virement: "Virement", envoi: "Envoi",
 };
 
-function tint(type: string) {
-  const t = (type || "").toLowerCase();
-  if (t.includes("topup") || t.includes("p2p_in") || t.includes("refund") || t.includes("bonus") || t.includes("withdraw_credit")) return "#10B981";
-  return "#EF4444";
-}
-function icon(type: string): keyof typeof Ionicons.glyphMap {
-  const t = (type || "").toLowerCase();
-  if (t.includes("topup") || t.includes("p2p_in")) return "arrow-down";
-  if (t.includes("withdraw") || t.includes("p2p_out")) return "arrow-up";
-  if (t.includes("transfer")) return "paper-plane";
-  return "cash";
-}
 function getAmount(tx: any): number {
   const v = tx.amount_signed ?? tx.amount ?? 0;
   return typeof v === "number" && !isNaN(v) ? v : Number(v) || 0;
@@ -217,9 +205,11 @@ export default function WalletTab() {
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
                   <CountryFlag currency={w.currency} size={22} />
-                  <View style={styles.ccySym}><TText variant="label" weight="extraBold" color="#0B2545" style={{ fontSize: 11 }}>{w.currency}</TText></View>
+                  <View style={[styles.ccySym, on && { backgroundColor: "rgba(255,255,255,0.18)" }]}>
+                    <TText variant="label" weight="extraBold" color={on ? "white" : "#0B2545"} style={{ fontSize: 11 }}>{w.currency}</TText>
+                  </View>
                 </View>
-                <TText variant="subtitle" weight="extraBold" color="#0B2545" numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
+                <TText variant="subtitle" weight="extraBold" color={on ? "white" : "#0B2545"} numberOfLines={1} style={{ marginTop: 10, fontSize: 17 }}>
                   {formatMoney(w.balance || 0, w.currency)}
                 </TText>
               </TouchableOpacity>
@@ -301,32 +291,39 @@ export default function WalletTab() {
             yesterday.setDate(today.getDate() - 1);
             const dayLabel = date.toDateString() === today.toDateString() ? "Aujourd’hui"
               : date.toDateString() === yesterday.toDateString() ? "Hier"
-              : date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+              : date.getFullYear() === today.getFullYear()
+                ? date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
+                : date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+            // Avatar initiales : contrepartie si connue, sinon le libellé de l'opération
+            const label = formatLabel(tx);
+            const initials = String(tx.counterparty || label || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
             return (
             <React.Fragment key={tx.id}>
             {!previous || previous.toDateString() !== date.toDateString() ? (
-              <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.neutrals.background }}>
-                <TText variant="caption" weight="bold" color={colors.neutrals.textSecondary}>{dayLabel}</TText>
+              <View style={{ paddingHorizontal: 4, paddingTop: spacing.md, paddingBottom: 4 }}>
+                <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>{dayLabel}</TText>
               </View>
             ) : null}
             <TouchableOpacity
               testID={`wtx-${i}`}
               onPress={() => router.push({ pathname: "/wallet/op/[id]", params: { id: tx.id } })}
-              style={[styles.tx, i < visible.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }]}
+              style={styles.tx}
             >
-              <View style={[styles.txIcon, { backgroundColor: tint(tx.type) + "1A" }]}>
-                <Ionicons name={icon(tx.type)} size={18} color={tint(tx.type)} />
+              <View style={styles.txAvatar}>
+                <TText variant="body" weight="medium" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="semiBold">{formatLabel(tx)}</TText>
-                <TText variant="label" color={colors.neutrals.textTertiary}>
-                  {tx.counterparty ? `${tx.counterparty} • ` : ""}{date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                <TText variant="body" weight="semiBold" numberOfLines={1}>{tx.counterparty || label}</TText>
+                <TText variant="label" color={colors.neutrals.textTertiary} numberOfLines={1}>
+                  {date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                 </TText>
-                <View style={{ marginTop: 4, alignSelf: "flex-start" }}><StatusChip status={tx.status || "COMPLETED"} /></View>
               </View>
-              <TText variant="body" weight="extraBold" color={tint(tx.type)}>
-                {amt > 0 ? "+" : ""}{formatMoney(amt, tx.currency || wallet?.currency || "EUR", { withCurrency: false })} {tx.currency || wallet?.currency || "EUR"}
-              </TText>
+              <View style={{ alignItems: "flex-end" }}>
+                <TText variant="body" weight="bold" color={amt >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                  {amt >= 0 ? "+" : "−"}{formatMoney(Math.abs(amt), tx.currency || wallet?.currency || "EUR", { withCurrency: false })} {tx.currency || wallet?.currency || "EUR"}
+                </TText>
+                {tx.status && tx.status !== "COMPLETED" ? <View style={{ marginTop: 4 }}><StatusChip status={tx.status} /></View> : null}
+              </View>
             </TouchableOpacity>
             </React.Fragment>
             );
@@ -492,11 +489,11 @@ const styles = StyleSheet.create({
   menuOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "flex-end", paddingTop: 60, paddingRight: 10 },
   menuCard: { backgroundColor: "white", borderRadius: radii.lg, minWidth: 180, overflow: "hidden", elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   listBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border },
-  tx: { flexDirection: "row", alignItems: "center", padding: spacing.md },
-  txIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
+  tx: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 4 },
+  txAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
-  ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white", opacity: 0.85 },
-  ccyCardActive: { opacity: 1, borderWidth: 2, borderColor: "#34D399" },
+  ccyCard: { width: 132, padding: 12, borderRadius: radii.xl, backgroundColor: "white" },
+  ccyCardActive: { backgroundColor: "#0B2545" },
   ccyCardTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#0B2545", alignItems: "center", justifyContent: "center" },
   ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EAF0F9" },
