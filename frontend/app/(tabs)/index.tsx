@@ -7,7 +7,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { SendBidLogo } from "../../src/components/Logo";
 import { StatusChip } from "../../src/components/StatusChip";
-import { Button } from "../../src/components/Button";
 
 import { useAuth, useDraft } from "../../src/store";
 import { txLabel, modeLabel, amountDecimals, fmtRate } from "../../src/txLabels";
@@ -204,9 +203,9 @@ export default function Home() {
               ? <Image source={{ uri: user.avatar_url }} style={styles.avatarImg} />
               : <TText variant="label" weight="extraBold" color={colors.primary.base}>{(user.full_name || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}</TText>}
           </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 12, flexDirection: "row", alignItems: "baseline" }}>
-            <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")}, </TText>
-            <TText variant="body" weight="bold">{user.full_name.split(" ")[0]}</TText>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.hello")},</TText>
+            <TText variant="subtitle" weight="extraBold">{user.full_name.split(" ")[0]}</TText>
           </View>
           <TouchableOpacity testID="home-profile-qr" accessibilityLabel="Mon QR SendBid" onPress={() => router.push("/sbtag")} style={styles.notifBtn}>
             <Ionicons name="qr-code-outline" size={18} color={colors.neutrals.textPrimary} />
@@ -370,14 +369,16 @@ export default function Home() {
             </View>
           ) : null}
 
-          <Button
+          <TouchableOpacity
             testID="home-send-cta"
-            title="Envoyer de l'argent"
-            icon="paper-plane"
             onPress={goSend}
             disabled={sendAmt <= 0}
-            style={{ marginTop: spacing.md, borderRadius: radii.full, backgroundColor: colors.primary.dark }}
-          />
+            activeOpacity={0.85}
+            style={[styles.sendCta, sendAmt <= 0 && { opacity: 0.5 }]}
+          >
+            <TText variant="body" weight="extraBold" color="white">Envoyer de l'argent</TText>
+            <Ionicons name="arrow-forward" size={18} color="white" style={{ marginLeft: 10 }} />
+          </TouchableOpacity>
         </View>
 
         {/* Dernières opérations — carte blanche (maquette) */}
@@ -488,6 +489,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
 
   // === Carte envoi direct ===
   benChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 6, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, maxWidth: 180 },
+  sendCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", marginTop: spacing.md, paddingHorizontal: 28, paddingVertical: 12, borderRadius: radii.full, backgroundColor: "#0E9F6E" },
   benAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
   sendCard: {
     marginTop: spacing.md,
