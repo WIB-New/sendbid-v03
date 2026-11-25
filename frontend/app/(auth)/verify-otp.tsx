@@ -204,7 +204,7 @@ export default function VerifyOtp() {
               weight="bold"
               color={colors.primary.base}
               style={{ textDecorationLine: "underline" }}
-              onPress={() => goBack(router)}
+              onPress={() => goBack(router, "/(auth)/signup")}
             >
               {isEmail ? "Modifier votre adresse email" : "Modifier"}
             </TText>
