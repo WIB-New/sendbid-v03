@@ -9,7 +9,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
-import { modeLabel, fmtAmount } from "../../src/txLabels";
 import { t, useLocale } from "../../src/i18n";
 import { colors, spacing, radii, shadows } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -185,32 +184,39 @@ export default function Transfers() {
               </TouchableOpacity>
             </View>
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: item.id } })}>
-              <View style={styles.icon}><Ionicons name="diamond" size={18} color={colors.primary.base} /></View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="semiBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>{item.destination_country} • {modeLabel(item.delivery_mode)}</TText>
-                <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                  <StatusChip status={item.status} />
+          renderItem={({ item }) => {
+            const name = item.beneficiary?.full_name || "—";
+            const initials = name.trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
+            const d = new Date(item.created_at || Date.now());
+            const dateStr = `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+            return (
+              <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: item.id } })}>
+                <View style={styles.avatar}>
+                  <TText variant="body" weight="medium" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
+                </View>
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <TText variant="body" weight="semiBold" numberOfLines={1}>{name}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{dateStr}</TText>
                   {item.agent_snapshot?.agent_level ? (
-                    <AgentLevelBadge
-                      level={item.agent_snapshot.agent_level}
-                      rating={item.agent_snapshot.rating || 0}
-                      transfersCount={item.agent_snapshot.transfers_count || 0}
-                      agentId={item.agent_snapshot.id || item.agent_id}
-                      autoDetect
-                      compact
-                    />
+                    <View style={{ marginTop: 4 }}>
+                      <AgentLevelBadge
+                        level={item.agent_snapshot.agent_level}
+                        rating={item.agent_snapshot.rating || 0}
+                        transfersCount={item.agent_snapshot.transfers_count || 0}
+                        agentId={item.agent_snapshot.id || item.agent_id}
+                        autoDetect
+                        compact
+                      />
+                    </View>
                   ) : null}
                 </View>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <TText weight="bold">{formatMoney(item.send_amount || 0, item.send_currency || item.source_currency || "EUR")}</TText>
-                <TText variant="caption" color={colors.neutrals.textTertiary}>{fmtAmount(Number(item.receive_amount || 0), item.destination_currency)} {item.destination_currency || ""}</TText>
-              </View>
-            </TouchableOpacity>
-          )}
+                <View style={{ alignItems: "flex-end" }}>
+                  <TText variant="body" weight="bold">−{formatMoney(item.send_amount || 0, item.send_currency || item.source_currency || "EUR")}</TText>
+                  <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
         />
       </View>
 
@@ -293,6 +299,7 @@ const styles = StyleSheet.create({
   pChipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
   row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 8 },
   icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", paddingVertical: spacing.xxxl, paddingHorizontal: spacing.lg },
   emptyCta: { marginTop: spacing.lg, flexDirection: "row", alignItems: "center", backgroundColor: colors.primary.base, paddingHorizontal: 18, paddingVertical: 11, borderRadius: radii.full },
 
