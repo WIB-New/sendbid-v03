@@ -1,4 +1,5 @@
 """Auth submodule (split from auth.py)."""
+import asyncio
 import logging
 import re
 from datetime import datetime, timedelta
@@ -40,10 +41,18 @@ async def register(payload: RegisterIn, request: Request):
     except PhoneValidationError as e:
         raise HTTPException(status_code=400, detail=str(e))
     country = (payload.country or phone_iso or "").upper()[:2] or None
-    # Twilio Lookup — Valide le téléphone, détecte l'opérateur et le risque fraude
+    # Twilio Lookup — Valide le téléphone, détecte l'opérateur et le risque fraude.
+    # Lancé en tâche de fond : le contrôle anti-doublon Mongo s'exécute en parallèle
+    # (les deux sont indépendants) — le lookup (~7 s) reste le goulot unique.
     try:
         from services.twilio_service import validate_phone as twilio_validate
-        lookup = await twilio_validate(phone)
+        lookup_task = asyncio.create_task(twilio_validate(phone))
+    except Exception:
+        lookup_task = None
+    # Anti-réutilisation : vérifier email et téléphone séparément avec messages explicites
+    existing = await db.users.find_one({"$or": [{"email": email}, {"phone": phone}]})
+    try:
+        lookup = await lookup_task if lookup_task else {}
         if lookup.get("valid") is False:
             raise HTTPException(status_code=400, detail="Numéro de téléphone invalide ou inexistant")
         if lookup.get("fraud_risk") == "high":
@@ -56,8 +65,6 @@ async def register(payload: RegisterIn, request: Request):
     except Exception as e:
         logger.warning(f"[register] Twilio lookup skipped: {e}")
         carrier_name, line_type, country_lookup = None, None, None
-    # Anti-réutilisation : vérifier email et téléphone séparément avec messages explicites
-    existing = await db.users.find_one({"$or": [{"email": email}, {"phone": phone}]})
     if existing:
         # Distinguer compte vérifié vs non finalisé
         is_verified = existing.get("email_verified") or existing.get("phone_verified") or existing.get("pin_hash")
@@ -132,7 +139,11 @@ async def register(payload: RegisterIn, request: Request):
     phone_code = gen_otp()
     # Téléphone : PhoneVerify (Telegram/WhatsApp/Signal + repli auto), SMS en
     # secours. Non bloquant — l'utilisateur peut relancer via /resend-otp.
+    # Envois téléphone + email en parallèle (chacun ~7-10 s) : l'inscription
+    # attend le plus lent des deux au lieu de leur somme (~22 s → ~12 s).
     from .otp import _send_phone_code
+    email_task = asyncio.create_task(
+        notify_signup_otp(email, None, email_code, None, payload.full_name))
     try:
         phone_delivery = await _send_phone_code(phone, phone_code)
     except HTTPException as e:
@@ -146,8 +157,12 @@ async def register(payload: RegisterIn, request: Request):
         "pv_request_id": phone_delivery.get("pv_request_id"),
     })
     logger.info(f"[OTP] user={user_id} codes envoyés — tél via {phone_delivery['channel_used']}")
-    # Email via SendGrid/SMTP (le canal téléphone est traité ci-dessus)
-    delivery_email = await notify_signup_otp(email, None, email_code, None, payload.full_name)
+    # Email via SendGrid/SMTP (lancé en parallèle de l'envoi téléphone ci-dessus)
+    try:
+        delivery_email = await email_task
+    except Exception as e:
+        logger.error(f"[register] email notify failed: {e}")
+        delivery_email = {"email": False, "sms": False}
     delivery = {"email": delivery_email["email"], "sms": True, "phone_channel": phone_delivery["channel_used"]}
     # v14 : session d'inscription — le token auto-login devient révocable
     # depuis "Sessions actives" comme les autres appareils.

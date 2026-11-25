@@ -97,7 +97,7 @@ async def send_email(to: str, subject: str, html: str, plain: Optional[str] = No
                 plain_text_content=Content("text/plain", plain or _strip_html(html)),
                 html_content=Content("text/html", html),
             )
-            resp = await asyncio.to_thread(lambda: _sg.send(message))
+            resp = await asyncio.wait_for(asyncio.to_thread(lambda: _sg.send(message)), timeout=20)
             logger.info(f"[notify] Email sent to={to} status={resp.status_code}")
             return resp.status_code in (200, 201, 202)
         except Exception as e:
