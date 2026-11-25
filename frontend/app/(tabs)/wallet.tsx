@@ -194,11 +194,11 @@ export default function WalletTab() {
                 : <TText variant="label" weight="extraBold" color="white">{((user as any)?.full_name || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()}</TText>}
             </TouchableOpacity>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <TouchableOpacity testID="wallet-home" onPress={() => router.push("/(tabs)" as any)} style={styles.iconBtn}>
-                <Ionicons name="home-outline" size={18} color="white" />
+              <TouchableOpacity testID="wallet-contacts" onPress={() => router.push("/contacts" as any)} style={styles.iconBtn}>
+                <Ionicons name="people-outline" size={18} color="white" />
               </TouchableOpacity>
-              <TouchableOpacity testID="wallet-menu-btn" onPress={() => setShowMenu(true)} style={styles.iconBtn}>
-                <Ionicons name="grid-outline" size={18} color="white" />
+              <TouchableOpacity testID="wallet-qrscan" onPress={() => router.push("/qrscan" as any)} style={styles.iconBtn}>
+                <Ionicons name="qr-code-outline" size={18} color="white" />
               </TouchableOpacity>
             </View>
           </View>
