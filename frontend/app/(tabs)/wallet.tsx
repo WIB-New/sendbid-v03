@@ -401,14 +401,18 @@ export default function WalletTab() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Modal — convertir entre ses portefeuilles */}
+      {/* Modal — convertir entre ses portefeuilles (flux vertical clair :
+          portefeuille source + montant → flèche → devise cible → résultat) */}
       <Modal visible={convModal} transparent animationType="slide" onRequestClose={() => setConvModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setConvModal(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("wallet.convert")}</TText>
-            {/* Source : un chip par portefeuille existant, avec son solde —
-                le sens de la conversion est explicite (plus de wallet implicite). */}
-            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Depuis</TText>
+            <TText variant="subtitle" weight="extraBold">{t("wallet.convert")}</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, marginBottom: 14 }}>
+              Échanger de l'argent entre vos portefeuilles
+            </TText>
+
+            {/* Étape 1 — depuis quel portefeuille */}
+            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Depuis votre portefeuille</TText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 4 }}>
               {wallets.map((w: any) => (
                 <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
@@ -421,13 +425,20 @@ export default function WalletTab() {
               ))}
             </ScrollView>
             <Input
-              label={t("walletOps.amount")}
+              label={`Montant à convertir (${convFrom || "…"})`}
               value={convAmount}
               onChangeText={(v: string) => { setConvAmount(v); setConvQuote(null); }}
               keyboardType="decimal-pad"
-              placeholder={`0.00 ${convFrom || ""}`}
+              placeholder={convFrom ? `0,00 ${convFrom}` : "Choisissez d'abord un portefeuille"}
             />
-            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginVertical: 8 }}>{t("wallet.convertTo")}</TText>
+
+            {/* Flèche de sens */}
+            <View style={{ alignItems: "center", marginVertical: 4 }}>
+              <Ionicons name="arrow-down" size={20} color={colors.accent.base} />
+            </View>
+
+            {/* Étape 2 — vers quelle devise */}
+            <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Vers la devise</TText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {CURRENCIES.filter((c) => c !== convFrom).map((c) => (
                 <TouchableOpacity key={c} testID={`conv-to-${c}`} onPress={() => { setConvTo(c); setConvQuote(null); }}
@@ -436,21 +447,23 @@ export default function WalletTab() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
+
+            {/* Résultat */}
             {convQuote ? (
               <View style={styles.quoteBox}>
                 <TText variant="body" weight="extraBold" color={colors.accent.base}>
-                  {t("wallet.youReceive")} {formatMoney(convQuote.credited, convQuote.to)}
+                  {convQuote.amount} {convQuote.from} = {formatMoney(convQuote.credited, convQuote.to)}
                 </TText>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>
-                  1 {convQuote.from} = {convQuote.rate} {convQuote.to}
+                  Taux : 1 {convQuote.from} = {convQuote.rate} {convQuote.to}
                 </TText>
               </View>
             ) : null}
             {convErr ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{convErr}</TText> : null}
             {convQuote ? (
-              <Button title={t("wallet.convert")} icon="lock-closed" style={{ marginTop: 14 }} onPress={() => setConvPinModal(true)} />
+              <Button title={`Convertir en ${convQuote.to}`} icon="checkmark-circle" style={{ marginTop: 14 }} onPress={() => setConvPinModal(true)} />
             ) : (
-              <Button title={t("wallet.youReceive").replace(" ≈", "") + "…"} icon="calculator" loading={convBusy} style={{ marginTop: 14 }}
+              <Button title="Voir le montant reçu" icon="calculator" loading={convBusy} style={{ marginTop: 14 }}
                 disabled={!convTo || !(parseFloat(convAmount || "0") > 0)} onPress={fetchQuote} />
             )}
           </TouchableOpacity>
