@@ -49,13 +49,22 @@ export default function Transfers() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/transfers", { params: { page: 1 } });
+      const [{ data }, forMe] = await Promise.all([
+        api.get("/transfers", { params: { page: 1 } }),
+        // Transferts reçus : même logique que l'accueil — sinon "Voir tout"
+        // ne montrait pas les transferts marqués "Reçu" sur l'accueil.
+        api.get("/transfers/for-me").catch(() => ({ data: [] })),
+      ]);
+      const sent = data?.items ? data.items : (Array.isArray(data) ? data : []);
+      const received = (forMe.data || []).map((t: any) => ({ ...t, is_received: true }));
+      const merged = [...sent, ...received]
+        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       if (data?.items) {
-        setList(data.items);
+        setList(merged);
         setPage(1);
         setHasMore(!!data.has_more);
       } else {
-        setList(Array.isArray(data) ? data : []);
+        setList(merged);
         setHasMore(false);
       }
     } catch {}
@@ -185,12 +194,17 @@ export default function Transfers() {
             </View>
           }
           renderItem={({ item }) => {
-            const name = item.beneficiary?.full_name || "—";
+            // Transfert reçu → on affiche l'expéditeur ; envoyé → le bénéficiaire
+            const name = item.is_received
+              ? (item.sender?.full_name || item.sender_name || "Transfert reçu")
+              : (item.beneficiary?.full_name || "—");
             const initials = name.trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
             const d = new Date(item.created_at || Date.now());
             const dateStr = `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+            const amt = Math.abs(item.is_received ? (item.receive_amount || item.send_amount || 0) : (item.send_amount || 0));
+            const ccy = item.is_received ? (item.receive_currency || item.destination_currency || "XAF") : (item.send_currency || item.source_currency || "EUR");
             return (
-              <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push({ pathname: "/transfer/[id]", params: { id: item.id } })}>
+              <TouchableOpacity testID={`transfer-row-${item.id}`} style={styles.row} onPress={() => router.push(item.is_received ? ("/transfer/received" as any) : ({ pathname: "/transfer/[id]", params: { id: item.id } } as any))}>
                 <View style={styles.avatar}>
                   <TText variant="body" weight="medium" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
                 </View>
@@ -211,8 +225,10 @@ export default function Transfers() {
                   ) : null}
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText variant="body" weight="bold">−{formatMoney(item.send_amount || 0, item.send_currency || item.source_currency || "EUR")}</TText>
-                  <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
+                  <TText variant="body" weight="bold" color={item.is_received ? colors.status.success : colors.neutrals.textPrimary}>
+                    {item.is_received ? "+" : "−"}{formatMoney(amt, ccy)}
+                  </TText>
+                  <View style={{ marginTop: 4 }}><StatusChip status={item.is_received ? "RECEIVED" : item.status} /></View>
                 </View>
               </TouchableOpacity>
             );
