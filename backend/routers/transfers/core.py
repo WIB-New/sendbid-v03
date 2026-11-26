@@ -516,7 +516,7 @@ async def extend_pickup(transfer_id: str, payload: ExtendPickupIn, user: dict = 
     return {"ok": True, "extension_days": new_ext, "fee_added": fee}
 
 
-CANCELLABLE_BY_SENDER = {"BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT"}
+CANCELLABLE_BY_SENDER = {"BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT", "PROCESSING"}
 
 
 @router.post("/{transfer_id}/cancel")
@@ -532,7 +532,10 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
         raise HTTPException(status_code=400, detail="Ce transfert est déjà en état final")
     if t.get("picked_up_at") or t.get("pickup_confirmed"):
         raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
-    if t.get("agent_id") or st in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"):
+    # PROCESSING n'est refusé QUE si un agent travaille dessus (agent_id) —
+    # un virement/dépôt en file ops sans agent doit rester annulable, sinon
+    # les fonds sont gelés sans recours tant que les ops ne règlent pas.
+    if t.get("agent_id") or st in ("AGENT_ASSIGNED", "READY_FOR_PICKUP", "PARTIALLY_PAID"):
         raise HTTPException(
             status_code=409,
             detail="Un agent a déjà pris ce transfert en charge — l'annulation n'est plus possible depuis l'app. Contactez le support.",

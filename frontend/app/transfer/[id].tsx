@@ -190,7 +190,7 @@ export default function TransferDetail() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   // Statuts où l'expéditeur peut encore annuler (aucun agent assigné)
-  const CANCELLABLE = ["BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT"];
+  const CANCELLABLE = ["BIDDING", "PENDING_PAYMENT", "NOTIFIED", "CREATED", "PENDING", "AWAITING_ADJUSTMENT", "PROCESSING"];
   const [relaunching, setRelaunching] = useState(false);
   const [relaunchOpen, setRelaunchOpen] = useState(false);
   const [relaunchFee, setRelaunchFee] = useState("");
@@ -570,7 +570,7 @@ export default function TransferDetail() {
           </View>
         ) : null}
         {tx.status === "BIDDING" && tx.searching ? (
-          <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft || colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
+          <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
             <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Recherche d&apos;un agent en cours</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
               Nous revenons vers vous dès qu&apos;un agent est assigné. Vous pouvez annuler pour être remboursé.

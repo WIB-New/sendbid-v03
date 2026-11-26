@@ -417,7 +417,7 @@ export default {
   },
   splash: { secureInit: "تهيئة آمنة…" },
   statusesTitle: "حالات التحويل",
-  statusesIntro: "الحالات الـ13 الرسمية لتحويل SENDBID. يتقدم كل تحويل عبر مجموعة فرعية حسب طريقة التسليم.",
+  statusesIntro: "الحالات الرسمية لتحويل SENDBID. يتقدم كل تحويل عبر مجموعة فرعية حسب طريقة التسليم.",
   statusGroups: { initial: "أولي", cash: "نقدي", bank: "بنكي", momo: "MoMo", final: "نهائي" },
   statuses: {
     DRAFT: { label: "مسودة", desc: "التحويل قيد الإنشاء (لم يُؤكَّد بعد برمز PIN)." },
@@ -426,6 +426,8 @@ export default {
     AGENT_ASSIGNED: { label: "تم تعيين وكيل", desc: "فاز وكيل بالعرض أو تم تعيينه تلقائيًا. رمز السحب نشط." },
     PROCESSING_BANK: { label: "تحويل بنكي جارٍ", desc: "التحويل البنكي قيد المعالجة لدى الشريك." },
     PROCESSING_MOMO: { label: "موني موبايل جارٍ", desc: "جارٍ إيداع المحفظة المحمولة عبر المجمّع." },
+    PROCESSING: { label: "قيد المعالجة", desc: "تحويل أو إيداع قيد التسوية من قبل عمليات SENDBID." },
+    PARTIALLY_PAID: { label: "مدفوع جزئياً", desc: "دفع الوكيل جزءاً من المبلغ — والباقي لاحقاً." },
     READY_FOR_PICKUP: { label: "جاهز للاستلام", desc: "يمكن للمستفيد التوجه إلى الوكيل برمز السحب." },
     COMPLETED: { label: "مكتمل", desc: "تم تسليم المال. إيصال PDF متاح. التحويل مغلق." },
     CANCELLED_USER: { label: "ألغاه المستخدم", desc: "إلغاء بمبادرة المرسل (قبل التعيين)." },

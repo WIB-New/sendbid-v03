@@ -396,7 +396,7 @@ export default {
   },
   splash: { secureInit: "Inizializzazione sicura…" },
   statusesTitle: "Stati del trasferimento",
-  statusesIntro: "I 13 stati ufficiali di un trasferimento SENDBID. Ogni trasferimento avanza attraverso un sottoinsieme in base alla modalità di consegna.",
+  statusesIntro: "Gli stati ufficiali di un trasferimento SENDBID. Ogni trasferimento avanza attraverso un sottoinsieme in base alla modalità di consegna.",
   statusGroups: { initial: "Iniziale", cash: "Contanti", bank: "Banca", momo: "MoMo", final: "Finale" },
   statuses: {
     DRAFT: { label: "Bozza", desc: "Trasferimento in creazione (non ancora confermato dal PIN)." },
@@ -405,6 +405,8 @@ export default {
     AGENT_ASSIGNED: { label: "Agente assegnato", desc: "Un agente ha vinto l'offerta o è stato assegnato automaticamente. Codice di ritiro attivo." },
     PROCESSING_BANK: { label: "Bonifico in corso", desc: "Bonifico bancario in elaborazione presso il partner." },
     PROCESSING_MOMO: { label: "Mobile Money in corso", desc: "Accredito del portafoglio mobile in corso tramite l'aggregatore." },
+    PROCESSING: { label: "In corso", desc: "Bonifico o deposito in fase di regolamento da parte delle operazioni SENDBID." },
+    PARTIALLY_PAID: { label: "Pagato parzialmente", desc: "L'agente ha versato una parte dell'importo — il resto segue." },
     READY_FOR_PICKUP: { label: "Pronto al ritiro", desc: "Il destinatario può presentarsi all'agente con il codice di ritiro." },
     COMPLETED: { label: "Completato", desc: "Denaro consegnato. Ricevuta PDF disponibile. Il trasferimento è chiuso." },
     CANCELLED_USER: { label: "Annullato dall'utente", desc: "Annullamento su iniziativa del mittente (prima dell'assegnazione)." },

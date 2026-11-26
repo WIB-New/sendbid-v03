@@ -409,7 +409,7 @@ export default {
   },
   splash: { secureInit: "Secure initialization…" },
   statusesTitle: "Transfer statuses",
-  statusesIntro: "The 13 official statuses of a SENDBID transfer. Each transfer progresses through a subset depending on its delivery mode.",
+  statusesIntro: "The official statuses of a SENDBID transfer. Each transfer progresses through a subset depending on its delivery mode.",
   statusGroups: { initial: "Initial", cash: "Cash", bank: "Bank", momo: "MoMo", final: "Final" },
   statuses: {
     DRAFT: { label: "Draft", desc: "Transfer being created (not yet confirmed by PIN)." },
@@ -418,6 +418,8 @@ export default {
     AGENT_ASSIGNED: { label: "Agent assigned", desc: "An agent won the offer or was auto-assigned. Withdrawal code active." },
     PROCESSING_BANK: { label: "Bank transfer in progress", desc: "Bank transfer being processed by the partner." },
     PROCESSING_MOMO: { label: "Mobile Money in progress", desc: "Mobile wallet credit in progress via the aggregator." },
+    PROCESSING: { label: "Processing", desc: "Bank transfer or deposit being settled by SENDBID operations." },
+    PARTIALLY_PAID: { label: "Partially paid", desc: "The agent paid out part of the amount — the remainder is pending." },
     READY_FOR_PICKUP: { label: "Ready for pickup", desc: "The recipient can visit the agent with their withdrawal code." },
     COMPLETED: { label: "Completed", desc: "Money delivered. PDF receipt available. The transfer is closed." },
     CANCELLED_USER: { label: "Cancelled by user", desc: "Cancellation initiated by the sender (before assignment)." },

@@ -409,7 +409,7 @@ export default {
   },
   splash: { secureInit: "Initialisation sécurisée…" },
   statusesTitle: "Statuts de transfert",
-  statusesIntro: "Les 13 statuts officiels d'un transfert SENDBID. Chaque transfert progresse à travers un sous-ensemble selon son mode de remise.",
+  statusesIntro: "Les statuts officiels d'un transfert SENDBID. Chaque transfert progresse à travers un sous-ensemble selon son mode de remise.",
   statusGroups: { initial: "Initial", cash: "Cash", bank: "Bank", momo: "MoMo", final: "Final" },
   statuses: {
     DRAFT: { label: "Brouillon", desc: "Transfert en cours de création (pas encore confirmé par le PIN)." },
@@ -418,6 +418,8 @@ export default {
     AGENT_ASSIGNED: { label: "Agent assigné", desc: "Un agent a remporté l'offre ou a été auto-assigné. Code de retrait actif." },
     PROCESSING_BANK: { label: "Virement en cours", desc: "Virement bancaire en traitement chez le partenaire." },
     PROCESSING_MOMO: { label: "Mobile Money en cours", desc: "Crédit du portefeuille mobile en cours via l'agrégateur." },
+    PROCESSING: { label: "En cours de traitement", desc: "Virement ou dépôt en cours de règlement par les opérations SENDBID." },
+    PARTIALLY_PAID: { label: "Payé partiellement", desc: "L'agent a versé une partie du montant — le solde suit." },
     READY_FOR_PICKUP: { label: "Prêt à retirer", desc: "Le bénéficiaire peut se présenter à l'agent avec son code de retrait." },
     COMPLETED: { label: "Terminé", desc: "Argent remis. Reçu PDF disponible. Le transfert est clos." },
     CANCELLED_USER: { label: "Annulé par l'utilisateur", desc: "Annulation à l'initiative de l'expéditeur (avant assignation)." },

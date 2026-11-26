@@ -6,7 +6,7 @@ import { TText } from "../src/components/TText";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { t, useLocale } from "../src/i18n";
-// 13 statuts de transfert — Annexe B du Document Maître v5.0
+// Statuts de transfert — Annexe B du Document Maître v5.0
 // Libellés/descriptions traduits via le namespace `statuses` des dictionnaires.
 const STATUSES = [
   { id: "DRAFT", icon: "create-outline", color: colors.neutrals.textTertiary, group: "initial" },
@@ -14,6 +14,8 @@ const STATUSES = [
   { id: "BIDDING", icon: "trending-up-outline", color: colors.primary.base, group: "cash" },
   { id: "AGENT_ASSIGNED", icon: "checkmark-circle-outline", color: colors.accent.base, group: "cash" },
   { id: "READY_FOR_PICKUP", icon: "qr-code-outline", color: colors.accent.base, group: "cash" },
+  { id: "PARTIALLY_PAID", icon: "pie-chart-outline", color: colors.status.pending, group: "cash" },
+  { id: "PROCESSING", icon: "sync-outline", color: colors.primary.base, group: "cash" },
   { id: "COMPLETED", icon: "checkmark-done-circle", color: colors.status.success, group: "final" },
   { id: "CANCELLED_USER", icon: "close-circle-outline", color: colors.neutrals.textSecondary, group: "final" },
   { id: "EXPIRED", icon: "alarm-outline", color: colors.status.pending, group: "final" },

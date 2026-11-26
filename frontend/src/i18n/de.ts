@@ -397,7 +397,7 @@ export default {
   },
   splash: { secureInit: "Sichere Initialisierung…" },
   statusesTitle: "Transferstatus",
-  statusesIntro: "Die 13 offiziellen Status eines SENDBID-Transfers. Jeder Transfer durchläuft je nach Zustellart eine Teilmenge.",
+  statusesIntro: "Die offiziellen Status eines SENDBID-Transfers. Jeder Transfer durchläuft je nach Zustellart eine Teilmenge.",
   statusGroups: { initial: "Initial", cash: "Bar", bank: "Bank", momo: "MoMo", final: "Final" },
   statuses: {
     DRAFT: { label: "Entwurf", desc: "Transfer wird erstellt (noch nicht per PIN bestätigt)." },
@@ -406,6 +406,8 @@ export default {
     AGENT_ASSIGNED: { label: "Agent zugewiesen", desc: "Ein Agent hat das Angebot gewonnen oder wurde automatisch zugewiesen. Abholcode aktiv." },
     PROCESSING_BANK: { label: "Überweisung läuft", desc: "Banküberweisung wird beim Partner verarbeitet." },
     PROCESSING_MOMO: { label: "Mobile Money läuft", desc: "Gutschrift aufs mobile Wallet läuft über den Aggregator." },
+    PROCESSING: { label: "In Bearbeitung", desc: "Überweisung oder Einzahlung wird von den SENDBID-Operationen abgewickelt." },
+    PARTIALLY_PAID: { label: "Teilweise bezahlt", desc: "Der Agent hat einen Teilbetrag ausgezahlt — der Rest folgt." },
     READY_FOR_PICKUP: { label: "Abholbereit", desc: "Der Empfänger kann mit seinem Abholcode zum Agenten." },
     COMPLETED: { label: "Abgeschlossen", desc: "Geld übergeben. PDF-Beleg verfügbar. Der Transfer ist abgeschlossen." },
     CANCELLED_USER: { label: "Vom Nutzer storniert", desc: "Stornierung durch den Absender (vor Zuweisung)." },
