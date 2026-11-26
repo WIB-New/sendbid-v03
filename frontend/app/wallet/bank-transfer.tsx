@@ -38,8 +38,14 @@ export default function BankTransfer() {
   const [savedBanks, setSavedBanks] = useState<any[]>([]);
 
   useEffect(() => {
-    api.get("/wallet").then((r) => setWallet(r.data)).catch(() => {});
-    api.get("/payment-methods").then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {});
+    api.get("/wallet").then((r) => setWallet(r.data)).catch(() => {
+      // Sans le solde on ne peut pas pré-valider — le backend refusera de
+      // toute façon un dépassement, mais l'utilisateur doit être prévenu.
+      showToast("Solde indisponible — le montant sera vérifié à la validation.", "info");
+    });
+    api.get("/payment-methods").then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {
+      showToast("Vos comptes enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
+    });
   }, []);
 
   // Solde du portefeuille de la devise affichée (pas toujours le principal).
@@ -87,14 +93,18 @@ export default function BankTransfer() {
           api.post("/payment-methods", {
             type: "bank", label: bank ? `${bank} •••• ${iban.slice(-4)}` : `Compte •••• ${iban.slice(-4)}`,
             holder, iban, bank_name: bank || undefined, bic_swift: bic || undefined, last4: iban.slice(-4),
-          }).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {});
+          }).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {
+            showToast("Le virement part, mais le compte n'a pas pu être enregistré.", "info");
+          });
         }
       }
-      // Rafraîchir le solde localement + dans le store auth
+      // Rafraîchir le solde localement + dans le store auth — le refetch
+      // local est cosmétique (l'écran se ferme juste après) : on trace en
+      // console au lieu d'un toast qui bruiserait le succès du virement.
       try {
         const r = await api.get("/wallet");
         setWallet(r.data);
-      } catch {}
+      } catch (e) { console.warn("[bank-transfer] refetch wallet après virement", e); }
       await refreshMe();
       showToast(`${v.toFixed(2)} ${ccy || wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
       goBack(router);

@@ -106,7 +106,11 @@ export default function Recharge() {
       const mm = (r.data || []).filter((m: any) => m.type === "momo");
       setSavedMomos(mm);
       if (mm.length) setSelectedMomo(mm[0]);
-    }).catch(() => {});
+    }).catch(() => {
+      // Échec non bloquant mais jamais silencieux : l'utilisateur sait que
+      // ses comptes enregistrés ne se sont pas chargés.
+      showToast("Vos comptes enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
+    });
   }, []);
   const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
   // Estimation FX : la carte est débitée en EUR mais le crédit arrive en devise du wallet (XAF…)
@@ -136,9 +140,12 @@ export default function Recharge() {
   const [momoPendingTx, setMomoPendingTx] = useState<string | null>(null);
   const [momoPinModal, setMomoPinModal] = useState(false);
   // Poll statut collecte — COMPLETED → crédit + succès ; FAILED → échec honnête.
+  // Plafond ~5 min : sans limite, un webhook jamais reçu laissait l'écran
+  // « en cours » tourner indéfiniment sans rien dire à l'utilisateur.
   useEffect(() => {
     if (!momoPendingTx) return;
     let stopped = false;
+    let attempts = 0;
     const tick = async () => {
       try {
         const { data } = await api.get(`/momo/recharge/${momoPendingTx}`);
@@ -151,6 +158,12 @@ export default function Recharge() {
           setErr("La collecte mobile money a échoué — réessayez ou changez de moyen de paiement.");
         }
       } catch {}
+      attempts += 1;
+      if (!stopped && attempts >= 100) {
+        stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
+        setErr("La confirmation prend plus de temps que prévu — si vous avez validé le paiement sur votre téléphone, il apparaîtra dans vos opérations. Sinon réessayez.");
+        return;
+      }
       if (!stopped) setTimeout(tick, 3000);
     };
     const t = setTimeout(tick, 3000);
@@ -180,7 +193,10 @@ export default function Recharge() {
   const [pendingCashins, setPendingCashins] = useState<any[]>([]);
   const [pendingPinFor, setPendingPinFor] = useState<string | null>(null);
   useEffect(() => {
-    api.get("/wallet/cashin/pending").then((r) => setPendingCashins(r.data?.items || [])).catch(() => {});
+    api.get("/wallet/cashin/pending").then((r) => setPendingCashins(r.data?.items || [])).catch(() => {
+      // Un dépôt préparé par un agent pourrait passer inaperçu — on prévient.
+      showToast("Impossible de vérifier vos dépôts en attente — rechargez la page.", "info");
+    });
   }, [paid]);
   const confirmPendingCashin = async (pin?: string, transactionToken?: string) => {
     if (!pendingPinFor) return;
@@ -502,7 +518,7 @@ export default function Recharge() {
                     </View>
                   )}
                   {momoCheckoutUrl ? (
-                    <Button title="Ouvrir la page de paiement" icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => {}); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
+                    <Button title="Ouvrir la page de paiement" icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => showToast("Impossible d'ouvrir la page de paiement — réessayez.", "error")); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
                   ) : null}
                   <Button title={`Recharger via ${momoOp}`} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || !momoNumber || !!momoPendingTx || !(parseFloat(amount.replace(",", ".")) > 0)} icon="phone-portrait-outline" />
                 </>
@@ -647,9 +663,13 @@ export default function Recharge() {
                       // le statut pour afficher l'écran « Recharge confirmée ».
                       setPolling(true); pollStatus(sessionId);
                     } else {
-                      try { refreshMe(); } catch {}
+                      refreshMe().catch(() => {});
                     }
-                  } catch (e) { console.warn("stripe browser err", e); }
+                  } catch (e) {
+                    // Toast : la modale est ouverte, une erreur inline serait
+                    // masquée derrière elle.
+                    showToast("Impossible d'ouvrir la page de paiement Stripe — réessayez.", "error");
+                  }
                 }}
               />
             </View>
@@ -690,7 +710,9 @@ export default function Recharge() {
                       setPplApproveUrl(null); setPplOrderId(null);
                       setErr("Paiement PayPal annulé");
                     }
-                  } catch (e) { console.warn("paypal browser err", e); }
+                  } catch (e) {
+                    showToast("Impossible d'ouvrir la page PayPal — réessayez.", "error");
+                  }
                 }}
               />
               <Button title="J'ai approuvé — Continuer" variant="outline" style={{ marginTop: 8 }} onPress={() => { setPplApproveUrl(null); setPplPinModal(true); }} />

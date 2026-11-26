@@ -61,6 +61,12 @@ async def cash_deposit_status(deposit_id: str, user: dict = Depends(get_current_
     )
     if not dep:
         raise HTTPException(status_code=404, detail="Dépôt introuvable")
+    # Balayage paresseux : le QR expire après 15 min — sans ce passage le
+    # record restait PENDING et le client pollinait indéfiniment.
+    if dep.get("status") == "PENDING" and dep.get("expires_at") and dep["expires_at"] < iso(now_utc()):
+        await db.cash_deposits.update_one({"id": deposit_id, "status": "PENDING"},
+            {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc())}})
+        dep["status"] = "EXPIRED"
     return {"status": dep.get("status"), "amount": dep.get("amount"), "currency": dep.get("currency")}
 
 
