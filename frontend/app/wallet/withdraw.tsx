@@ -67,6 +67,9 @@ export default function Withdraw() {
   const [paypalMethods, setPaypalMethods] = useState<any[]>([]);
   const [bankMethods, setBankMethods] = useState<any[]>([]);
   const [methodsLoaded, setMethodsLoaded] = useState(false);
+  // Canal payout mobile money — /momo/status expose payouts_enabled : la
+  // chip Mobile n'est active que si l'agrégateur peut réellement payer.
+  const [momoPayoutEnabled, setMomoPayoutEnabled] = useState<boolean | null>(null);
   // paypal
   const [paypalEmail, setPaypalEmail] = useState("");
   // pin / state
@@ -83,6 +86,7 @@ export default function Withdraw() {
   // L'option reste grisée tant qu'aucun compte n'existe ; dès qu'il y en a
   // un, on dégrise ET on pré-remplit opérateur + numéro.
   useEffect(() => {
+    api.get("/momo/status").then((r) => setMomoPayoutEnabled(!!r.data?.payouts_enabled)).catch(() => setMomoPayoutEnabled(false));
     api.get("/payment-methods").then((r) => {
       const momos = (r.data || []).filter((m: any) => m.type === "momo");
       setMomoMethods(momos);
@@ -114,7 +118,10 @@ export default function Withdraw() {
       setBankMethods(banks);
       if (banks[0]) { setIban(banks[0].iban || ""); setBankName(banks[0].bank || banks[0].label || ""); }
       setMethodsLoaded(true);
-    }).catch(() => setMethodsLoaded(true));
+    }).catch(() => {
+      setMethodsLoaded(true);
+      showToast("Vos moyens enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
+    });
   }, []);
 
   // Polling : tant que le QR de retrait est affiché, on suit son statut —
@@ -122,6 +129,7 @@ export default function Withdraw() {
   useEffect(() => {
     if (!qr?.withdraw_id || qr._hideQr || result) return;
     let stopped = false;
+    let attempts = 0;
     const tick = async () => {
       if (stopped) return;
       try {
@@ -142,39 +150,70 @@ export default function Withdraw() {
           return;
         }
       } catch {}
+      attempts += 1;
+      // ~16 min : couvre la durée de vie du QR (15 min) même si le backend
+      // devient injoignable — jamais de poll infini silencieux.
+      if (!stopped && attempts >= 320) {
+        stopped = true; setResult("failed"); setQr(null);
+        return;
+      }
       if (!stopped) pollTimer.current = setTimeout(tick, 3000);
     };
     const t = setTimeout(tick, 3000);
     return () => { stopped = true; clearTimeout(t); if (pollTimer.current) clearTimeout(pollTimer.current); };
   }, [qr?.withdraw_id, qr?._hideQr, result]);
 
-  // === FORMULE DE FRAIS ===
-  // - Cash    : 1% du montant (min 0,10 €)
-  // - Bank    : pas de frais affichés au client (Frais 0 €)
-  // - Mobile  : pas de frais affichés (Frais 0 €)
-  // - PayPal  : 0.5% (plateforme) + 2% + 0.35 € (frais PayPal pour cash-out)
-  //   Spec : les frais PayPal facturés au client incluent désormais
-  //   à la fois les frais plateforme et les frais que PayPal impose à ses clients.
-  // - Mobile  : 1% min 0,5 (devise wallet) — min de retrait 50 XAF/XOF (5 ailleurs)
-  const amt = parseFloat(amount || "0");
-  const platformPaypalFee = amt * 0.005;          // 0.5 % plateforme
-  const paypalProviderFee = amt * 0.02 + 0.35;     // PayPal cash-out (sandbox = simulation)
+  // === FRAIS RÉELS ===
+  // Le montant affiché vient du devis serveur /wallet/withdraw-quote — le
+  // MÊME code qui débite. La formule locale n'est qu'une estimation
+  // instantanée affichée pendant le chargement du devis (préfixée « ≈ »).
+  // Rappels backend (commissions.json) : cash = 0 (débit = montant exact),
+  // bank = forfait 1 EUR converti, momo = 1 % min 0,5, paypal = 0,5 % + 2 % + 0,35 EUR.
+  const amt = parseFloat((amount || "0").replace(",", "."));
+  const [quote, setQuote] = useState<{ fee: number; total: number; min_amount?: number | null } | null>(null);
+  const [fxRate, setFxRate] = useState<number | null>(null);
+  useEffect(() => {
+    if (walletCcy === "EUR") { setFxRate(1); return; }
+    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy } })
+      .then((r) => setFxRate(Number(r.data?.rate) || null))
+      .catch(() => setFxRate(null));
+  }, [walletCcy]);
+  useEffect(() => {
+    setQuote(null);
+    if (!(amt > 0)) return;
+    const t = setTimeout(() => {
+      api.get("/wallet/withdraw-quote", { params: { method, amount: amt, currency: walletCcy } })
+        .then((r) => setQuote(r.data))
+        .catch(() => setQuote(null)); // l'estimation « ≈ » reste affichée
+    }, 350);
+    return () => clearTimeout(t);
+  }, [method, amt, walletCcy]);
+
+  const rate = fxRate ?? 1;
   const momoMin = ["XAF", "XOF"].includes(walletCcy) ? 50 : 5;
-  const fee = method === "cash"
-    ? Math.max(0.1, amt * 0.01)
+  const feeEstimate = method === "cash"
+    ? 0
     : method === "momo"
     ? Math.max(0.5, amt * 0.01)
     : method === "bank"
-    ? 0
+    ? 1 * rate
     : method === "paypal"
-    ? Number((platformPaypalFee + paypalProviderFee).toFixed(2))
+    ? Number((amt * 0.005 + amt * 0.02 + 0.35 * rate).toFixed(2))
     : 0;
+  const feeIsQuote = !!quote && Number.isFinite(quote.fee);
+  const fee = feeIsQuote ? quote.fee : feeEstimate;
+  const platformPaypalFee = amt * 0.005;
+  const paypalProviderFee = amt * 0.02 + 0.35 * rate;
+  // Solde du portefeuille de la devise affichée — check avant PIN pour
+  // éviter de découvrir « solde insuffisant » après la saisie.
+  const currentWallet = wallet ? (((wallet as any).wallets || []).find((x: any) => x.currency === walletCcy) || wallet) : null;
+  const insufficient = currentWallet?.balance != null && amt + fee > currentWallet.balance;
 
   const submitCash = async (pin: string, transactionToken?: string) => {
     if (loading) return; setErr(null); setLoading(true);
     try {
       const { data } = await api.post("/wallet/withdraw-qr", {
-        amount: parseFloat(amount),
+        amount: amt,
         currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
@@ -194,7 +233,7 @@ export default function Withdraw() {
         : method === "paypal" ? { email: paypalEmail }
         : { iban, holder: user?.full_name || "Titulaire", bank: bankName };
       const { data } = await api.post("/wallet/withdraw", {
-        amount: parseFloat(amount),
+        amount: amt,
         method: method === "bank" ? "bank" : method,
         details,
         currency: walletCcy,
@@ -223,7 +262,7 @@ export default function Withdraw() {
     // immédiatement et un double-tap soumet deux fois.
     return method === "cash" ? submitCash(pin, transactionToken) : submitOther(pin, transactionToken);
   };
-  const canSubmit = parseFloat(amount || "0") > 0 && (
+  const canSubmit = amt > 0 && !insufficient && (
     method === "cash" || (method === "bank" && iban.length >= 8)
     || (method === "momo" && momoNumber.length >= 6 && amt >= momoMin)
     || (method === "paypal" && /\S+@\S+\.\S+/.test(paypalEmail))
@@ -233,17 +272,20 @@ export default function Withdraw() {
     <Screen title={t("walletOps.withdrawTitle")} back hero>
       {/* Method selector */}
       <View style={styles.methodsRow}>
-        <MethodChip active={method === "cash"} onPress={() => setMethod("cash")} icon="qr-code-outline" label="Espèces" />
+        <MethodChip active={method === "cash"} onPress={() => { setMethod("cash"); setErr(null); }} icon="qr-code-outline" label="Espèces" />
         {/* Banque réactivée : le backend /wallet/withdraw supporte les
             virements (bank/sepa) — payout_request traitée par les ops. */}
-        <MethodChip active={method === "bank"} onPress={() => setMethod("bank")} icon="business-outline" label="Banque" />
-        <MethodChip active={method === "momo"} soon={methodsLoaded && !momoMethod} onPress={() => setMethod("momo")} icon="phone-portrait-outline" label="Mobile" />
-        <MethodChip active={method === "paypal"} onPress={() => setMethod("paypal")} icon="logo-paypal" label="PayPal" />
+        <MethodChip active={method === "bank"} onPress={() => { setMethod("bank"); setErr(null); }} icon="business-outline" label="Banque" />
+        {/* Mobile : utilisable dès que le canal payout est actif — compte
+            enregistré OU saisie manuelle. « Bientôt » uniquement si le
+            provider n'est pas configuré (jamais pour « pas de compte »). */}
+        <MethodChip active={method === "momo"} soon={momoPayoutEnabled === false} onPress={() => { setMethod("momo"); setErr(null); }} icon="phone-portrait-outline" label="Mobile" />
+        <MethodChip active={method === "paypal"} onPress={() => { setMethod("paypal"); setErr(null); }} icon="logo-paypal" label="PayPal" />
       </View>
-      {methodsLoaded && !momoMethod ? (
+      {methodsLoaded && momoMethods.length === 0 ? (
         <TouchableOpacity onPress={() => router.push("/payment-methods" as any)} style={{ marginBottom: 6 }}>
           <TText variant="label" color={colors.primary.base} weight="semiBold">
-            Retrait mobile — enregistrez un portefeuille (MTN, Orange, Wave…) dans Moyens de paiement pour l'activer →
+            Enregistrez vos portefeuilles (MTN, Orange, Wave…) dans Moyens de paiement pour les retrouver ici →
           </TText>
         </TouchableOpacity>
       ) : null}
@@ -262,6 +304,28 @@ export default function Withdraw() {
 
       {method === "bank" ? (
         <>
+          {/* Comptes bancaires enregistrés — pré-remplissage en un tap,
+              comme les comptes mobile plus bas. */}
+          {bankMethods.length > 0 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {bankMethods.map((b: any) => {
+                const active = (b.iban || "").replace(/\s+/g, "") === iban.replace(/\s+/g, "") && !!b.iban;
+                return (
+                  <TouchableOpacity
+                    key={b.id || b.iban}
+                    onPress={() => { setIban(b.iban || ""); setBankName(b.bank_name || b.bank || b.label || ""); setErr(null); }}
+                    style={[styles.bankChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
+                  >
+                    <Ionicons name="business-outline" size={15} color={colors.primary.base} />
+                    <TText variant="label" weight="bold" style={{ marginLeft: 6 }} numberOfLines={1}>
+                      {b.bank_name || b.bank || "Banque"} •••• {String(b.iban || "").slice(-4)}
+                    </TText>
+                    {active ? <Ionicons name="checkmark-circle" size={15} color={colors.primary.base} style={{ marginLeft: 4 }} /> : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : null}
           <Input testID="withdraw-bank-name" label="Nom de la banque" value={bankName} onChangeText={setBankName} icon="business-outline" />
           <Input testID="withdraw-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
         </>
@@ -358,7 +422,7 @@ export default function Withdraw() {
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
-          <TText weight="semiBold">{fee.toFixed(2)} {walletCcy}</TText>
+          <TText weight="semiBold">{feeIsQuote ? "" : "≈ "}{fee.toFixed(2)} {walletCcy}</TText>
         </View>
         {method === "paypal" ? (
           <View style={{ marginTop: 2 }}>
@@ -382,6 +446,11 @@ export default function Withdraw() {
           Montant minimum de retrait mobile : {momoMin} {walletCcy}
         </TText>
       ) : null}
+      {insufficient ? (
+        <TText variant="label" color={colors.status.error} style={{ marginBottom: 8 }}>
+          Solde insuffisant (frais inclus) — disponible : {(currentWallet?.balance || 0).toFixed(2)} {walletCcy}
+        </TText>
+      ) : null}
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
       <Button testID="withdraw-submit" title={method === "cash" ? "Générer le QR de retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
 
@@ -401,11 +470,11 @@ export default function Withdraw() {
           + actions. Couvre succès (espèces remises) et échec (expiré, refusé). */}
       <ResultModal
         visible={result === "success"}
-        onClose={() => router.replace("/wallet/transactions" as any)}
+        onClose={() => router.replace("/(tabs)/wallet" as any)}
         type="success"
         title="Espèces remises"
         message={`${Number(qr?.amount || amount || 0).toFixed(2)} ${walletCcy} remis par l'agent et débités de votre wallet.`}
-        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/wallet/transactions" as any) }}
+        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/(tabs)/wallet" as any) }}
         secondaryAction={{ label: "Nouveau retrait", icon: "add", onPress: () => { setResult(null); setQr(null); } }}
         colors={colors}
       />
@@ -424,11 +493,11 @@ export default function Withdraw() {
           autres résultats : pro, centré, cohérent. */}
       <ResultModal
         visible={result === "pending"}
-        onClose={() => router.replace("/wallet/transactions" as any)}
+        onClose={() => router.replace("/(tabs)/wallet" as any)}
         type="info"
         title="Demande enregistrée"
         message={pendingMsg}
-        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/wallet/transactions" as any) }}
+        primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/(tabs)/wallet" as any) }}
         secondaryAction={{ label: "Fermer", onPress: () => setResult(null) }}
         colors={colors}
       />
@@ -471,13 +540,6 @@ function MethodChip({ active, onPress, icon, label, soon }: { active: boolean; o
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   methodsRow: { flexDirection: "row", gap: 6, marginVertical: spacing.md, alignItems: "stretch" },
-  balanceBox: {
-    flexDirection: "row", alignItems: "center",
-    backgroundColor: c.overlays.primarySoft,
-    paddingHorizontal: 12, paddingVertical: 10,
-    borderRadius: radii.lg,
-    borderWidth: 1, borderColor: c.primary.base + "33",
-  },
   methodChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   info: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.lg },
   opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
@@ -487,7 +549,5 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   recapBox: { backgroundColor: c.neutrals.surface, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginVertical: spacing.md },
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
-  successBox: { alignItems: "center", padding: spacing.xl, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, marginTop: spacing.lg },
-  modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
+  bankChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
 });

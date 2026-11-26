@@ -51,6 +51,21 @@ export default function BankTransfer() {
   // Solde du portefeuille de la devise affichée (pas toujours le principal).
   const currentWallet = wallet ? ((wallet.wallets || []).find((x: any) => x.currency === ccy) || wallet) : null;
 
+  // Frais RÉELS du serveur (forfait bank converti dans la devise wallet) —
+  // jamais un « Frais 1 EUR » codé en dur qui serait faux hors EUR.
+  const amtNum = parseFloat(amount.replace(",", "."));
+  const [quote, setQuote] = useState<{ fee: number; total: number } | null>(null);
+  useEffect(() => {
+    setQuote(null);
+    if (!(amtNum > 0)) return;
+    const t = setTimeout(() => {
+      api.get("/wallet/withdraw-quote", { params: { method: "bank", amount: amtNum, currency: ccy || undefined } })
+        .then((r) => setQuote(r.data)).catch(() => setQuote(null));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [amtNum, ccy]);
+  const fee = quote?.fee ?? null;
+
   const pickBank = (b: any) => {
     setIban(b.iban || "");
     setHolder(b.holder || "");
@@ -66,7 +81,7 @@ export default function BankTransfer() {
     const v = parseFloat(amount.replace(",", "."));
     if (!v || v <= 0) { setErr("Montant invalide"); return; }
     if (!iban || !holder) { setErr("IBAN et titulaire requis"); return; }
-    if (currentWallet && v > currentWallet.balance) { setErr("Solde insuffisant"); return; }
+    if (currentWallet && v + (fee ?? 0) > currentWallet.balance) { setErr("Solde insuffisant (frais inclus)"); return; }
     setPinOpen(true);
   };
 
@@ -123,7 +138,9 @@ export default function BankTransfer() {
           </TText>
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={14} color="rgba(255,255,255,0.7)" />
-            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>Délai 1-3 jours ouvrés • Frais 1 {ccy || wallet?.currency || "EUR"}</TText>
+            <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>
+              Délai 1-3 jours ouvrés{fee != null ? ` • Frais ${fee.toFixed(2)} ${ccy || wallet?.currency || "EUR"}` : ""}
+            </TText>
           </View>
         </LinearGradient>
 

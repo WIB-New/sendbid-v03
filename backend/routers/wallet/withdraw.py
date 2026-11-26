@@ -17,6 +17,38 @@ from . import router
 from .models import P2PTransferIn, BankWithdrawIn
 
 
+@router.get("/withdraw-quote")
+async def withdraw_quote(method: str, amount: float, currency: Optional[str] = None,
+                         user: dict = Depends(get_current_user)):
+    """Devis de frais de retrait — le MÊME calcul que /withdraw applique au
+    débit. L'app l'affiche tel quel : plus jamais de formule frontend qui
+    dérive des règles réelles (cash = 0, bank = forfait 1 EUR converti…)."""
+    if not math.isfinite(amount) or amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide")
+    if method not in ("cash", "bank", "sepa", "momo", "paypal"):
+        raise HTTPException(status_code=400, detail="Méthode non supportée")
+    wallet = await wallet_for(user["id"], currency)
+    if not wallet or not wallet.get("currency"):
+        raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
+    ccy = wallet["currency"].upper()
+    if method == "cash":
+        fee = 0.0  # retrait espèces : le wallet est débité du montant exact
+        min_amount = None
+    elif method == "momo":
+        fee = commissions.compute_fee("withdraw_momo", amount, ccy)["fee_amount"]
+        min_amount = 50.0 if ccy in ("XAF", "XOF") else 5.0
+    elif method == "paypal":
+        q = commissions.compute_fee("withdraw_paypal", amount, ccy)
+        fee = await fx.convert(round(q["fee_amount"] + q["provider_fee_estimate_eur"], 2), "EUR", ccy)
+        min_amount = None
+    else:
+        fee = await fx.convert(commissions.compute_fee("withdraw_bank", amount, ccy)["fee_amount"], "EUR", ccy)
+        min_amount = None
+    fee = round(fee, 2)
+    return {"method": method, "fee": fee, "total": round(amount + fee, 2),
+            "currency": ccy, "min_amount": min_amount}
+
+
 @router.post("/withdraw")
 async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_verified_user)):
     # Plafond KYC par tier — norme AML
