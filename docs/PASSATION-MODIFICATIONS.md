@@ -187,7 +187,95 @@ Inchangés (panneaux internes : users, agents, transferts, réconciliation, scan
 - ✅ `tsc --noEmit` : **0 erreur** sur tout le frontend.
 - Auth transaction : PIN + `transaction_token` + biométrie (`PinGate`) sur toutes les opérations financières — inchangé.
 
-## 13. Système transverse
+## 13. Correspondance des maquettes reçues (annexe)
+
+> Chaque maquette identifiée, son écran actuel, ce qui correspond déjà,
+> et ce qui reste à appliquer.
+
+### 13.1 Maquette « Détail de l'opération » (planche 1 — 7 écrans)
+
+**Contenu maquette :** carte navy avec icône (œil / téléchargement / ✓ vert),
+gros montant signé (`−150,00 €`, `+400,00 €`, `+150,00 €`, `−200,00 €`),
+checklist « Étapes du transfert » (✓ Virement effectué, ✓ Validation du
+destinataire, …), bouton pilule verte, panneau « Aidez X à suivre son virement ».
+
+**Écran actuel correspondant :** `app/wallet/op/[id].tsx` (déjà style Wise).
+
+| Élément maquette | État actuel | À appliquer |
+|---|---|---|
+| Hero navy + gros montant | ✅ fait | — |
+| Checklist étapes | ✅ « Mises à jour » = timeline identique | 🔲 Renommer l'onglet « Étapes du transfert » si fidélité maquette |
+| Onglet Informations (RIB, détails) | ✅ fait | — |
+| Partager avec le bénéficiaire | ✅ lien « Partager » | 🔲 Panneau « Aidez X à suivre son virement » (bottom-sheet dédiée) |
+| **CTA « Échanger la devise »** | ❌ absent | 🔲 Nouveau bouton → ouvre le convertisseur pré-rempli sur la devise de l'opération |
+| Télécharger la confirmation PDF | ✅ fait | — |
+
+### 13.2 Maquette « Récapitulatif » (planche 2 — 3 écrans du haut)
+
+**Contenu :** détails du transfert en lignes (bénéficiaire, mode, montant,
+frais, taux), total en vert `65 556 F CFA`, bouton « Confirmer ».
+
+**Écran actuel :** `app/transfer/recap.tsx` — ✅ structure identique
+(lignes de détail + total + Confirmer paiement). 🔲 Vérifier au pixel
+l'ordre des lignes et la mise en avant du total (fond vert clair).
+
+*Note : les vignettes « Virement… ▶ PLAY » sont des vidéos de la maquette,
+pas des écrans.*
+
+### 13.3 Maquettes Auth (planche 3 — 4 écrans du haut)
+
+| Maquette | Écran actuel | État |
+|---|---|---|
+| « Vérification de votre adresse email » | `app/(auth)/verify-otp.tsx` (`isEmail`) | ✅ existe — vérifier le restyle |
+| « Vérification de votre numéro de téléphone » | **même fichier** (bascule phone) | ✅ existe — même remarque |
+| « Créer un code PIN à 4 chiffres » | `app/(auth)/create-pin.tsx` | ✅ existe — pavé numérique + ronds présents |
+| « Confirmer votre PIN » | **même fichier** (2ᵉ étape) | ✅ existe |
+
+🔲 À appliquer : icône dans un cercle navy en haut, texte explicatif en
+2 lignes, style du pavé (comme sur la maquette).
+
+### 13.4 Maquettes « Détail opération / choix du mode » (planche 3 — 4 écrans du bas)
+
+**Contenu :** chips de mode de remise (Espèces / Virement bancaire /
+Portefeuille mobile), champs destinataire, et un état d'erreur (bandeau
+rouge « Transfert bloqué »).
+
+**Écran actuel :** `app/transfer/new.tsx` — ✅ les 3 modes existent
+avec les mêmes libellés/icônes. 🔲 Ajouter l'état d'erreur en bandeau
+rouge (actuellement erreur texte simple).
+
+### 13.5 Maquette « Nouveau bénéficiaire » (planche 4)
+
+**Contenu :** Nom, Prénom, Email, Téléphone (+221 + drapeau), Adresse,
+Pays (Sénégal + drapeau), Code postal, Ville, Relation, Mode de remise
+enregistré (3 chips), Opérateur, bouton « Enregistrer » vert.
+
+**Écran actuel :** `app/beneficiaries/add.tsx` — ✅ **quasi identique** :
+tous les champs existent (PhoneFieldSplit avec indicatif+drapeau,
+autocomplete pays/ville, chips Relation, chips mode de remise cash/bank/momo,
+opérateur MoMo, IBAN pour bank). 🔲 Restyle léger (ordre des champs,
+bouton « Enregistrer » en pilule verte centrée).
+
+---
+
+## 14. Synthèse des chantiers à lancer (ordre suggéré)
+
+| Priorité | Chantier | Écrans |
+|---|---|---|
+| 1 | CTA « Échanger la devise » sur le détail opération | `wallet/op/[id].tsx` |
+| 2 | Bottom-sheet « Aidez X à suivre son virement » | `wallet/op/[id].tsx` |
+| 3 | Étendre `/transfers/for-me` aux reçus MoMo/banque | backend `core.py` |
+| 4 | Restyle auth (OTP email/téléphone, PIN) | `verify-otp`, `create-pin` |
+| 5 | Bandeau erreur bloquée style maquette | `transfer/new.tsx` |
+| 6 | Renommer `details.tsx` → `step2.tsx` + factoriser draft payload | `transfer/*` |
+| 7 | Aligner cap frais relance (10 vs 15 %) | `auction.py` |
+| 8 | Restyle PayBid (aucune modif encore) | `paybid/*` |
+| 9 | Décision VIP (finir ou retirer) | `details.tsx` + backend |
+| 10 | Redéployer le backend (params `currency` en attente) | infra |
+
+---
+
+## 15. Système transverse
 
 | Sujet | État |
 |---|---|
