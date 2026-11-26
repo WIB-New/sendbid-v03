@@ -269,6 +269,10 @@ export default function Recharge() {
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
+  // Lien d'approbation conservé pour rouvrir la fenêtre PayPal si la
+  // capture est refusée (ORDER_NOT_APPROVED — fenêtre fermée trop tôt).
+  const pplApproveLink = useRef<string | null>(null);
+
   const submitPaypal = async () => {
     setErr(null);
     if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
@@ -279,17 +283,39 @@ export default function Recharge() {
       const { data } = await api.post("/paypal/order", { amount: a });
       setPplOrderId(data.order_id);
       setPplApproveUrl(data.approve_url);
+      pplApproveLink.current = data.approve_url;
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
+  };
+
+  // Vérification RÉELLE du statut chez PayPal avant d'ouvrir le PIN — une
+  // redirection retour ne prouve pas l'approbation (fenêtre fermée tôt).
+  // Sans endpoint déployé → true : la capture tranche comme avant.
+  const verifyPplApproved = async (): Promise<boolean> => {
+    if (!pplOrderId) return false;
+    try {
+      const { data } = await api.get(`/paypal/order/${pplOrderId}/status`);
+      return !!data?.approved;
+    } catch { return true; }
+  };
+
+  // Appelé quand le navigateur/WebView signale un retour PayPal : on vérifie
+  // l'approbation réelle — sinon on rouvre la fenêtre d'approbation au lieu
+  // d'échouer plus tard sur ORDER_NOT_APPROVED.
+  const onPaypalReturn = async () => {
+    const ok = await verifyPplApproved();
+    if (ok) { setPplApproveUrl(null); setPplPinModal(true); return; }
+    setPplApproveUrl(pplApproveLink.current);
+    showToast("Paiement non encore approuvé — cliquez « Confirmer » dans PayPal.", "info");
   };
 
   const onPaypalWebViewNav = (event: { url: string }) => {
     const u = event.url || "";
     if (u.includes("/paypal/cancel")) {
-      setPplApproveUrl(null); setPplOrderId(null); setErr("Paiement PayPal annulé");
+      setPplApproveUrl(null); setPplOrderId(null); pplApproveLink.current = null; setErr("Paiement PayPal annulé");
       return;
     }
     if (u.includes("/paypal/return")) {
-      setPplApproveUrl(null); setPplPinModal(true);
+      onPaypalReturn();
     }
   };
 
@@ -303,10 +329,19 @@ export default function Recharge() {
         transaction_token: transactionToken,
       });
       await refreshMe();
-      setPplPinModal(false); setPplOrderId(null);
+      setPplPinModal(false); setPplOrderId(null); pplApproveLink.current = null;
       paymentFeedback(); // bip + vibration : paiement PayPal capturé
       setPaid({ amount: data.amount, currency: data.currency || walletCcy });
-    } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
+    } catch (e: any) {
+      setErr(apiError(e));
+      setPplPinModal(false);
+      // 402 = paiement non finalisé chez PayPal (pas approuvé, moyen refusé,
+      // fonds insuffisants…) → on rouvre la fenêtre d'approbation pour que
+      // l'utilisateur puisse confirmer ou choisir un autre moyen dans PayPal.
+      if (e?.response?.status === 402 && pplApproveLink.current) {
+        setPplApproveUrl(pplApproveLink.current);
+      }
+    } finally { setLoading(false); }
   };
 
   // Polling du dépôt espèces : tant que le QR est affiché, on vérifie toutes
@@ -566,15 +601,8 @@ export default function Recharge() {
                       ))}
                     </View>
                   ) : null}
-                  {/* Flux réciproque (spec métier) : l'AGENT génère le QR après
-                      encaissement des espèces, le client scanne + valide par PIN,
-                      l'agent finalise → crédit instantané. */}
-                  <View style={[styles.info, { marginBottom: 12 }]}>
-                    <Ionicons name="people-outline" size={18} color={colors.primary.base} />
-                    <TText variant="caption" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
-                      Chez un agent ou une agence : remettez les espèces, l'agent génère un QR — scannez-le et validez par PIN.
-                    </TText>
-                  </View>
+                  {/* Pas d'encart d'info ici — la description de la méthode
+                      en haut de l'écran explique déjà le flux (doublon retiré). */}
                   <Button
                     testID="recharge-cash-scan"
                     title="Scanner le QR de l'agent"
@@ -703,11 +731,13 @@ export default function Recharge() {
                 onPress={async () => {
                   try {
                     const r = await WebBrowser.openAuthSessionAsync(pplApproveUrl, `${ORIGIN}/api/paypal/return`);
+                    setPplApproveUrl(null);
                     if (r.type === "success") {
-                      setPplApproveUrl(null);
-                      setPplPinModal(true);
+                      // Retour détecté ≠ approbation — on vérifie le statut
+                      // réel chez PayPal avant d'ouvrir le PIN.
+                      onPaypalReturn();
                     } else {
-                      setPplApproveUrl(null); setPplOrderId(null);
+                      setPplOrderId(null); pplApproveLink.current = null;
                       setErr("Paiement PayPal annulé");
                     }
                   } catch (e) {
@@ -715,7 +745,7 @@ export default function Recharge() {
                   }
                 }}
               />
-              <Button title="J'ai approuvé — Continuer" variant="outline" style={{ marginTop: 8 }} onPress={() => { setPplApproveUrl(null); setPplPinModal(true); }} />
+              <Button title="J'ai approuvé — Continuer" variant="outline" style={{ marginTop: 8 }} onPress={onPaypalReturn} />
             </View>
           ) : (
             <WebView source={{ uri: pplApproveUrl }} onNavigationStateChange={onPaypalWebViewNav} startInLoadingState

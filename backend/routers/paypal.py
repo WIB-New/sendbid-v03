@@ -123,6 +123,33 @@ async def create_order(payload: CreateOrderIn, user: dict = Depends(require_veri
     return {"order_id": data["id"], "approve_url": approve_url, "amount": payload.amount, "fee": fee, "total": total}
 
 
+@router.get("/order/{order_id}/status")
+async def order_status(order_id: str, user: dict = Depends(get_current_user)):
+    """Statut réel de la commande chez PayPal — le frontend le vérifie avant
+    d'ouvrir le PIN : une redirection retour ne prouve pas que l'utilisateur
+    a cliqué « Confirmer » (fenêtre fermée tôt, annulation…). Sans ce check
+    la capture échouait sur ORDER_NOT_APPROVED, incompréhensible."""
+    order_doc = await db.paypal_orders.find_one({"id": order_id, "user_id": user["id"]})
+    if not order_doc:
+        raise HTTPException(status_code=404, detail="Commande PayPal introuvable")
+    if order_doc.get("status") == "CAPTURED":
+        return {"status": "COMPLETED", "approved": True}
+    token = await _paypal_token()
+    async with httpx.AsyncClient(timeout=20.0) as cx:
+        r = await cx.get(
+            f"{PAYPAL_BASE}/v2/checkout/orders/{order_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    if r.status_code != 200:
+        logger.error(f"[paypal] order status error {r.status_code}: {r.text[:300]}")
+        # Statut local en repli — honnête (non approuvé) plutôt que de bloquer.
+        return {"status": order_doc.get("status", "CREATED"), "approved": False}
+    status = r.json().get("status")  # CREATED | APPROVED | COMPLETED | VOIDED
+    if status in ("APPROVED", "COMPLETED"):
+        await db.paypal_orders.update_one({"id": order_id}, {"$set": {"status": status}})
+    return {"status": status, "approved": status in ("APPROVED", "COMPLETED")}
+
+
 @router.post("/capture")
 async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_current_user)):
     """Capture a PayPal-approved order. Requires PIN. Credits wallet atomically."""
@@ -142,14 +169,22 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         )
     if r.status_code not in (200, 201):
         logger.error(f"[paypal] capture error {r.status_code}: {r.text[:300]}")
-        # On expose le code d'erreur PayPal exact (ORDER_NOT_APPROVED,
-        # INSTRUMENT_DECLINED, INSUFFICIENT_FUNDS…) — indispensable pour
-        # diagnostiquer les échecs en mode live.
+        # Codes PayPal → messages utilisateur français (le code brut reste
+        # en log pour le diagnostic, jamais affiché tel quel).
         try:
             issue = r.json().get("details", [{}])[0].get("issue") or r.json().get("name") or "unknown"
         except Exception:
             issue = "unknown"
-        raise HTTPException(status_code=402, detail=f"Capture PayPal échouée ({issue}) — paiement non finalisé")
+        ISSUE_FR = {
+            "ORDER_NOT_APPROVED": "Le paiement n'a pas été confirmé dans PayPal — rouvrez la fenêtre PayPal et cliquez « Confirmer » avant de valider votre PIN.",
+            "INSTRUMENT_DECLINED": "Votre moyen de paiement PayPal a été refusé — choisissez un autre moyen dans PayPal puis réessayez.",
+            "INSUFFICIENT_FUNDS": "Fonds insuffisants sur votre compte PayPal.",
+            "ORDER_ALREADY_CAPTURED": "Cette commande a déjà été encaissée.",
+            "ORDER_EXPIRED": "La session PayPal a expiré — relancez une recharge.",
+            "PAYER_CANNOT_PAY": "Votre compte PayPal ne permet pas ce paiement — utilisez un autre moyen de recharge.",
+        }
+        detail = ISSUE_FR.get(issue, f"Paiement PayPal refusé ({issue}) — réessayez ou contactez le support.")
+        raise HTTPException(status_code=402, detail=detail)
     data = r.json()
     if data.get("status") != "COMPLETED":
         raise HTTPException(status_code=402, detail="Paiement PayPal non finalisé — réessayez ou contactez le support.")
