@@ -291,5 +291,103 @@ table(
 h("6. Récapitulatif des commits (depuis le 24/11)", 1)
 para("38 commits sur main — thèmes : restylage maquette (accueil/portefeuille/profil), logique bénéficiaire (1 bénéficiaire = 1 pays), transferts reçus unifiés, convertisseur professionnel, actions wallet par devise, emails via MailHub, flow OTP 2 étapes, hygiène TypeScript (0 erreur), service worker sans cache.", size=10)
 
+doc.add_page_break()
+
+# ─────────────── ANNEXE : INVENTAIRE EXHAUSTIF ───────────────
+h("Annexe — Inventaire exhaustif, écran par écran", 1)
+para("Les ~120 écrans de l'app, un par un. Statut : ✅ modifié/revu · 🔲 à revoir/restyler · — inchangé (fonctionnel).", italic=True)
+
+SCR = [
+    # (route, statut, note)
+    ("Entrée & Auth", None, None),
+    ("index.tsx (splash)", "✅", "Routage initial + language-select"),
+    ("welcome.tsx", "🔲", "Restyle charte à appliquer"),
+    ("landing.tsx / landing/paybid.tsx", "🔲", "Restyle charte"),
+    ("onboarding.tsx", "🔲", "Restyle charte"),
+    ("language-select.tsx", "✅", "NOUVEAU — choix 7 langues"),
+    ("(auth)/signup.tsx", "✅", "Flow OTP 2 étapes (email→téléphone, choix canal)"),
+    ("(auth)/login.tsx", "—", "Inchangé"),
+    ("(auth)/verify-otp.tsx", "✅", "Email+téléphone même écran — 🔲 restyle maquette (icône cercle navy)"),
+    ("(auth)/create-pin.tsx", "✅", "Pavé + ronds conforme — 🔲 vérif. restyle"),
+    ("(auth)/forgot-password.tsx / reset-password.tsx", "—", "Inchangé"),
+    ("Onglets principaux", None, None),
+    ("(tabs)/index.tsx — Accueil", "✅", "Restylé complet maquette + règle bénéficiaire=pays"),
+    ("(tabs)/wallet.tsx — Portefeuille", "✅", "Restylé complet + cartes par devise + convertisseur pro"),
+    ("(tabs)/transfers.tsx — Transferts", "✅", "Fusion envoyés+reçus, format maquette"),
+    ("(tabs)/receive.tsx", "—", "Inchangé"),
+    ("(tabs)/profile.tsx — Profil", "✅", "Restylé complet maquette"),
+    ("Flux Transfert", None, None),
+    ("transfer/new.tsx", "✅", "Pré-sélection bénéficiaire — 🔲 bandeau erreur rouge"),
+    ("transfer/details.tsx", "🔲", "Renommer step2.tsx (nom trompeur)"),
+    ("transfer/recap.tsx", "✅", "Conforme maquette — 🔲 factoriser draft payload"),
+    ("transfer/success.tsx", "—", "Inchangé"),
+    ("transfer/[id].tsx", "—", "Inchangé (détail/suivi/annulation)"),
+    ("transfer/received.tsx", "✅", "?expand=<id> déplie la bonne carte"),
+    ("transfer/map.tsx", "—", "Inchangé"),
+    ("transfer/auction.tsx / live-offers.tsx", "—", "Inchangé"),
+    ("transfer/chat.tsx / call.tsx", "—", "Inchangé"),
+    ("transfer/receipt.tsx", "—", "Inchangé"),
+    ("transfer/agent-assigned.tsx", "—", "Inchangé"),
+    ("Flux Wallet", None, None),
+    ("wallet/recharge.tsx", "✅", "currency param + /recharge-qr"),
+    ("wallet/withdraw.tsx", "✅", "currency param + /withdraw, /withdraw-qr"),
+    ("wallet/p2p.tsx", "✅", "currency param + solde du bon portefeuille"),
+    ("wallet/bank-transfer.tsx", "✅", "currency param + solde du bon portefeuille"),
+    ("wallet/op/[id].tsx", "✅", "Correspond maquette — 🔲 CTA « Échanger la devise » + bottom-sheet suivi"),
+    ("wallet/request.tsx", "—", "Inchangé"),
+    ("wallet/pay-request/[id].tsx", "—", "Inchangé"),
+    ("wallet/cashin-agent.tsx", "—", "Inchangé"),
+    ("Bénéficiaires & contacts", None, None),
+    ("beneficiaries.tsx", "—", "Inchangé"),
+    ("beneficiaries/add.tsx", "✅", "Quasi identique maquette — 🔲 restyle léger"),
+    ("beneficiaries/[id].tsx", "—", "Inchangé"),
+    ("contacts.tsx / contact.tsx / contact-scan.tsx", "—", "Inchangé"),
+    ("Profil & réglages", None, None),
+    ("personal-info.tsx", "🔲", "Restyle à prévoir"),
+    ("settings.tsx / profile-settings.tsx", "🔲", "Restyle à prévoir"),
+    ("preferences.tsx", "✅", "Devises centralisées SUPPORTED_CURRENCIES"),
+    ("security.tsx / sessions.tsx", "🔲", "Restyle à prévoir"),
+    ("change-pin.tsx / change-password.tsx", "—", "Inchangé"),
+    ("documents.tsx", "—", "Inchangé"),
+    ("kyc/index / tier1 / tier2 / corporate", "—", "Inchangé"),
+    ("payment-methods.tsx / list / add-card", "—", "Inchangé"),
+    ("limits.tsx / payment-caps.tsx", "—", "Inchangé"),
+    ("sbtag.tsx", "—", "Inchangé"),
+    ("qrscan.tsx", "—", "Inchangé"),
+    ("loyalty.tsx / referral.tsx / ratings.tsx", "—", "Inchangé"),
+    ("profile-account / help / loyalty / rgpd / transfers", "—", "Inchangé"),
+    ("Support & notifications", None, None),
+    ("support.tsx / support-chat.tsx", "—", "Inchangé"),
+    ("disputes.tsx / disputes/new.tsx", "—", "Inchangé"),
+    ("notifications.tsx / notifications-settings.tsx", "—", "Inchangé"),
+    ("Divers", None, None),
+    ("legal.tsx / profile-rgpd.tsx", "—", "Inchangé"),
+    ("receipts.tsx", "—", "Inchangé"),
+    ("scheduled-transfers.tsx", "—", "Inchangé"),
+    ("verify-transfer.tsx", "—", "Inchangé"),
+    ("transfer-statuses.tsx", "🔲", "Nettoyer statuts morts (PROCESSING_BANK/MOMO)"),
+    ("pickup.tsx", "—", "Inchangé"),
+    ("payreq/[id].tsx", "—", "Inchangé"),
+    ("chat/[transferId].tsx", "—", "Inchangé"),
+    ("PayBid (app agent)", None, None),
+    ("paybid/login.tsx / signup.tsx", "🔲", "Restyle à prévoir"),
+    ("paybid/(tabs) : index / auctions / transfers / wallet / earnings / account / profile", "🔲", "7 onglets — restyle à prévoir"),
+    ("paybid/scan.tsx / cash.tsx", "🔲", "Restyle à prévoir"),
+    ("paybid/cashbox/[id].tsx / cash-recharge / float / movements", "🔲", "Restyle à prévoir"),
+    ("paybid/agency/* (ops, cashin, cashout, guichets)", "🔲", "Restyle à prévoir"),
+    ("paybid/loan-request.tsx / transfer/[id].tsx", "🔲", "Restyle à prévoir"),
+    ("Admin / Partner / Agent", None, None),
+    ("admin/index / users / user/[id] / agents / transfers / reconciliation", "—", "Panneaux internes inchangés"),
+    ("partner/index.tsx", "—", "Inchangé"),
+    ("agent/index.tsx / scan.tsx", "—", "Inchangé"),
+]
+
+for label, status, note in SCR:
+    if status is None:
+        h(label, 3, space_before=8)
+        continue
+    mark = {"✅": "✅ Modifié", "🔲": "🔲 À revoir", "—": "— inchangé"}[status]
+    para(f"{mark}  —  {label}  ·  {note}", size=9.5, space_after=2)
+
 doc.save(r"C:\Users\Franck\Desktop\sendbid-v03\docs\PASSATION-SENDBID.docx")
 print("OK — docs/PASSATION-SENDBID.docx")
