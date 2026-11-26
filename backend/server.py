@@ -471,6 +471,46 @@ async def _auction_watchdog_loop():
                     except Exception:
                         pass
                     await start_auction(t["id"])
+            # 3) Recherches prolongées — paliers : nudge frais (1 h) puis
+            #    escalade interne (24 h). Jamais d'échec visible côté client.
+            esc_cut = _iso(now - _td(hours=24))
+            escal = _db.transfers.find(
+                {"status": "BIDDING", "searching": True, "escalated": {"$ne": True},
+                 "search_started_at": {"$lt": esc_cut}},
+                {"_id": 0, "id": 1, "user_id": 1, "reference": 1, "send_amount": 1, "send_currency": 1},
+            ).limit(20)
+            async for t in escal:
+                await _db.transfers.update_one({"id": t["id"]}, {"$set": {"escalated": True}})
+                await create_notification(
+                    t["user_id"], "Votre transfert est entre nos mains",
+                    "La recherche d'un agent prend plus de temps que prévu — nos équipes interviennent pour le mener à bien. "
+                    "Vous pouvez aussi annuler pour être remboursé.",
+                    "transfer", {"transfer_id": t["id"]},
+                )
+                ref = t.get("reference") or t["id"][:8]
+                async for adm in _db.users.find({"role": {"$in": ["admin", "support", "compliance"]}}, {"_id": 0, "id": 1}):
+                    await create_notification(
+                        adm["id"], "Escalade — recherche d'agent > 24 h",
+                        f"Transfert {ref} ({t.get('send_amount')} {t.get('send_currency')}) : aucun agent trouvé après 24 h de recherche continue. "
+                        "Assigner manuellement un agent ou absorber le transfert.",
+                        "admin", {"transfer_id": t["id"]},
+                    )
+                logger.warning(f"[watchdog] search escalated after 24h {t['id']}")
+            nudge_cut = _iso(now - _td(minutes=60))
+            nudges = _db.transfers.find(
+                {"status": "BIDDING", "searching": True,
+                 "fee_nudge_sent": {"$ne": True}, "escalated": {"$ne": True},
+                 "search_started_at": {"$lt": nudge_cut}},
+                {"_id": 0, "id": 1, "user_id": 1},
+            ).limit(20)
+            async for t in nudges:
+                await _db.transfers.update_one({"id": t["id"]}, {"$set": {"fee_nudge_sent": True}})
+                await create_notification(
+                    t["user_id"], "Accélérez votre transfert",
+                    "Nous continuons la recherche d'un agent. Pour l'accélérer, vous pouvez augmenter les frais "
+                    "— sinon patientez, nous revenons vers vous dès qu'un agent est assigné.",
+                    "transfer", {"transfer_id": t["id"]},
+                )
         except Exception as e:
             logger.warning(f"[watchdog] loop error: {e}")
         await _asyncio.sleep(60)

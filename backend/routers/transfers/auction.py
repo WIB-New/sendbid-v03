@@ -40,40 +40,42 @@ async def simulate_non_cash_delivery(transfer_id: str):
 
 
 
-async def start_auction(transfer_id: str):
+async def start_auction(transfer_id: str, widen: int = 0):
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         return
     target_country = (transfer.get("destination_country") or "").upper()
-    # === ÉLIGIBILITÉ AGENTS (Item 7 — spec produit) ===
-    # DOIVENT : pays compatible + Disponible + KYC tier 3 + pas suspendus + pas de transfert en retard
-    agent_query: dict = {
-        "$and": [
-            {"$or": [{"country_code": target_country}, {"country": target_country}]} if target_country else {},
-            {"$or": [{"available": True}, {"available": {"$exists": False}}]},  # default available
-            {"kyc_tier": {"$gte": 3}},  # strict — un champ absent ne vaut pas vérification
-            {"suspended": {"$ne": True}},
-            {"has_overdue_transfer": {"$ne": True}},
-        ],
-    }
-    if not target_country:
-        agent_query["$and"][0] = {}
-    agents = await db.agents.find(agent_query, {"_id": 0}).to_list(200)
-    logger.info(f"[auction] {transfer_id} eligible_agents={len(agents)} country={target_country}")
-    # Fallback démo/produit : si AUCUN agent n'existe dans le pays de destination,
-    # on élargit à tous les agents disponibles plutôt que de laisser l'enchère
-    # tourner 5 rounds dans le vide → ABSORBED/EXPIRED garanti.
-    if not agents:
-        fallback_query = {
+    # Base commune : Disponible + KYC tier 3 + pas suspendus + pas de retard
+    base_conditions = [
+        {"$or": [{"available": True}, {"available": {"$exists": False}}]},
+        {"kyc_tier": {"$gte": 3}},
+        {"suspended": {"$ne": True}},
+        {"has_overdue_transfer": {"$ne": True}},
+    ]
+    if widen > 0:
+        # Recherche prolongée — filet élargi : tous les agents disponibles
+        # quel que soit le pays (un agent voisin peut couvrir le corridor).
+        agents = await db.agents.find({"$and": base_conditions}, {"_id": 0}).to_list(200)
+        logger.info(f"[auction] {transfer_id} widened search (cycle {widen}) → {len(agents)} agents")
+    else:
+        # === ÉLIGIBILITÉ AGENTS (Item 7 — spec produit) ===
+        # DOIVENT : pays compatible + conditions de base
+        agent_query: dict = {
             "$and": [
-                {"$or": [{"available": True}, {"available": {"$exists": False}}]},
-                {"kyc_tier": {"$gte": 3}},
-                {"suspended": {"$ne": True}},
-                {"has_overdue_transfer": {"$ne": True}},
+                {"$or": [{"country_code": target_country}, {"country": target_country}]} if target_country else {},
+                *base_conditions,
             ],
         }
-        agents = await db.agents.find(fallback_query, {"_id": 0}).to_list(200)
-        logger.info(f"[auction] {transfer_id} no local agents for {target_country} → fallback {len(agents)} agents")
+        if not target_country:
+            agent_query["$and"][0] = {}
+        agents = await db.agents.find(agent_query, {"_id": 0}).to_list(200)
+        logger.info(f"[auction] {transfer_id} eligible_agents={len(agents)} country={target_country}")
+        # Fallback démo/produit : si AUCUN agent n'existe dans le pays de destination,
+        # on élargit à tous les agents disponibles plutôt que de laisser l'enchère
+        # tourner 5 rounds dans le vide → recherche prolongée garantie.
+        if not agents:
+            agents = await db.agents.find({"$and": base_conditions}, {"_id": 0}).to_list(200)
+            logger.info(f"[auction] {transfer_id} no local agents for {target_country} → fallback {len(agents)} agents")
     # Timestamp utilisé par le watchdog pour détecter les enchères bloquées
     await db.transfers.update_one({"id": transfer_id}, {"$set": {"bidding_started_at": iso(now_utc())}})
     asyncio.create_task(run_auction(transfer_id, transfer, agents))
@@ -421,7 +423,9 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
 
 
 
-SEARCH_DELAY_SEC = int(os.getenv("AUCTION_SEARCH_DELAY_SEC", "120"))
+# Filet qui s'élargit : pauses croissantes entre les cycles de recherche
+# (anti-spam agents + charge serveur). Après la liste épuisée → 30 min fixe.
+SEARCH_DELAYS = [120, 300, 900, 1800]
 _research_pending: set = set()
 
 
@@ -438,6 +442,9 @@ async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: fl
     await db.transfers.update_one({"id": transfer_id}, {"$set": {
         "searching": True,
         "auction_exhausted_at": iso(now_utc()),
+        # Point de départ de la recherche prolongée — conservé entre les
+        # cycles (sert aux paliers nudge 1h / escalade 24h du watchdog).
+        **({"search_started_at": iso(now_utc())} if not already else {}),
     }})
     if not already:
         await manager.broadcast(transfer_id, {"event": "auction_searching"})
@@ -455,17 +462,21 @@ async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: fl
 
 async def _search_again(transfer_id: str):
     """Relance l'enchère après une pause — boucle tant que le transfert est
-    en BIDDING sans agent. `_research_pending` évite d'empiler les tâches
-    quand le watchdog appelle _run_fallback en plus."""
+    en BIDDING sans agent. À chaque cycle : pause croissante (backoff) +
+    filet élargi (start_auction(widen>0) ignore le pays). `_research_pending`
+    évite d'empiler les tâches quand le watchdog appelle _run_fallback."""
     if transfer_id in _research_pending:
         return
     _research_pending.add(transfer_id)
     try:
-        await asyncio.sleep(SEARCH_DELAY_SEC)
+        t0 = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "search_cycle": 1})
+        cycle = int((t0 or {}).get("search_cycle") or 0)
+        await asyncio.sleep(SEARCH_DELAYS[min(cycle, len(SEARCH_DELAYS) - 1)])
         t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
         if t and t.get("status") == "BIDDING" and not t.get("agent_id"):
-            logger.info(f"[auction] {transfer_id} searching → nouveau cycle d'enchère")
-            await start_auction(transfer_id)
+            await db.transfers.update_one({"id": transfer_id}, {"$set": {"search_cycle": cycle + 1}})
+            logger.info(f"[auction] {transfer_id} searching → cycle {cycle + 1} (widen={cycle})")
+            await start_auction(transfer_id, widen=cycle)
     except Exception:
         logger.exception(f"[auction] re-search failed for {transfer_id}")
     finally:
@@ -597,9 +608,12 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
         )
     try:
         await db.bids.delete_many({"transfer_id": transfer_id})
-        await db.transfers.update_one({"id": transfer_id}, {"$set": {
-            "status": "BIDDING", "auction_round": 0, "refunded": False,
-        }})
+        await db.transfers.update_one({"id": transfer_id}, {
+            "$set": {"status": "BIDDING", "auction_round": 0, "refunded": False},
+            # Relance explicite du client → recherche neuve (cycle/paliers remis à zéro)
+            "$unset": {"searching": "", "search_cycle": "", "search_started_at": "",
+                       "fee_nudge_sent": "", "escalated": ""},
+        })
     except Exception:
         # Fonds re-bloqués mais enchère non relancée → recrédit pour ne pas
         # laisser l'argent gelé sans transfert actif.
