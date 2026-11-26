@@ -1,10 +1,10 @@
 {
   "sendbid": {
-    "status": "building",
+    "status": "failed",
     "url": ""
   },
   "paybid": {
-    "status": "building",
+    "status": "failed",
     "url": ""
   }
 }
