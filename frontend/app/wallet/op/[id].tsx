@@ -231,7 +231,7 @@ export default function WalletOperationDetail() {
             <View style={styles.heroModeChip}>
               <TText variant="label" weight="semiBold" color="white">
                 {transfer ? (modeLabel(transfer.delivery_mode) === "Virement bancaire" ? "Virement Sendbid" : modeLabel(transfer.delivery_mode))
-                  : isRecharge ? txCategory : txCategory}
+                  : txCategory}
               </TText>
             </View>
           </View>
@@ -433,7 +433,7 @@ export default function WalletOperationDetail() {
                 reçu » + lien « Besoin d'aide ? » === */}
             <TouchableOpacity
               testID="share-receipt"
-              onPress={() => { if (transfer) setShareSheet(true); else shareWithBen(); }}
+              onPress={() => { if (transfer && !isIncoming) setShareSheet(true); else shareWithBen(); }}
               style={styles.shareCta}
             >
               <Ionicons name="share-social-outline" size={18} color="white" />
