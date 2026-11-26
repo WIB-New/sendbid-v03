@@ -27,6 +27,14 @@ def gen_withdrawal_code() -> str:
     return f"{secrets.randbelow(10_000_000_000):010d}"
 
 
+def gen_reference() -> str:
+    """Référence publique lisible (SB-XXXXXX) — affichée sur les reçus et
+    utilisée par l'écran « Vérifier un transfert »."""
+    import string
+    alphabet = string.ascii_uppercase + string.digits
+    return "SB-" + "".join(secrets.choice(alphabet) for _ in range(6))
+
+
 def hash_password(pw: str) -> str:
     return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
 

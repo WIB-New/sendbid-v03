@@ -14,7 +14,7 @@ from fastapi import Depends, HTTPException, Request
 from core.config import public_base_url
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user, require_transaction_auth, require_verified_user, require_kyc_for_amount
-from core.security import gen_id, gen_withdrawal_code, sign_qr_payload, verify_qr_payload
+from core.security import gen_id, gen_withdrawal_code, gen_reference, sign_qr_payload, verify_qr_payload
 from core.rate_limit import rate_limit
 from routers.notifications import create_notification
 from services.phone import phone_match_digits, phones_match
@@ -244,6 +244,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
 
     transfer = {
         **draft, "id": transfer_id, "draft_id": draft["id"],
+        "reference": gen_reference(),
         "withdrawal_code": withdrawal_code, "qr_token": qr_token,
         "status": "BIDDING" if draft["delivery_mode"] == "cash" else "PROCESSING",
         "agent_id": None, "agent_assigned_at": None, "completed_at": None,
@@ -526,8 +527,13 @@ async def get_transfer(transfer_id: str, user: dict = Depends(get_current_user))
     role = user.get("role")
     is_admin = role in ("admin", "super_admin", "partner_admin")
     
-    # 1) Tentative en tant qu'expéditeur (le cas le plus fréquent)
-    t = await db.transfers.find_one({"id": transfer_id, "user_id": user["id"]}, {"_id": 0})
+    # 1) Tentative en tant qu'expéditeur (le cas le plus fréquent).
+    # On matche aussi la RÉFÉRENCE (SB-XXXXXX) : l'écran « Vérifier » l'utilise
+    # et une vieille référence sortait « introuvable » car la recherche par
+    # liste ne lisait que les 50 derniers transferts.
+    t = await db.transfers.find_one(
+        {"$or": [{"id": transfer_id}, {"reference": transfer_id.upper()}],
+         "user_id": user["id"]}, {"_id": 0})
     
     # 2) Si pas trouvé et c'est un agent → tenter en tant qu'agent assigné
     if not t and role in ("agent", "agent_admin", "super_agent"):
@@ -538,9 +544,10 @@ async def get_transfer(transfer_id: str, user: dict = Depends(get_current_user))
                 {"id": transfer_id, "agent_id": agent_id}, {"_id": 0}
             )
     
-    # 3) Si pas trouvé et c'est un admin → accès complet
+    # 3) Si pas trouvé et c'est un admin → accès complet (id OU référence)
     if not t and is_admin:
-        t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+        t = await db.transfers.find_one(
+            {"$or": [{"id": transfer_id}, {"reference": transfer_id.upper()}]}, {"_id": 0})
     
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -748,6 +755,7 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
     })
     transfer = {
         **draft, "id": transfer_id, "draft_id": draft["id"],
+        "reference": gen_reference(),
         "withdrawal_code": withdrawal_code, "qr_token": qr_token,
         "status": "BIDDING" if draft["delivery_mode"] == "cash" else "PROCESSING",
         "agent_id": None, "agent_assigned_at": None, "completed_at": None,
