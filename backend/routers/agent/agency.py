@@ -43,10 +43,23 @@ def _parse_amount(payload: Dict[str, Any], field: str = "amount") -> float:
     return v
 
 
+_BLOCKED_AGENT_STATUSES = {"pending_verification", "rejected", "suspended"}
+
+
 async def _get_agent(user: Dict[str, Any]) -> Dict[str, Any]:
     agent = await db.agents.find_one({"user_id": user.get("id")})
     if not agent:
         raise HTTPException(status_code=403, detail="Compte agent introuvable")
+    # Un agent NON APPROUVÉ (pending_verification/rejected/suspended) ne doit
+    # toucher aucune opération d'argent : scan QR, encaissement client,
+    # cashout agence passent tous par ici. Sans ce garde-fou, n'importe quel
+    # auto-inscrit pouvait encaisser des espèces avant modération admin.
+    # Statut absent = agent legacy (avant le champ) → considéré approuvé.
+    if agent.get("status") in _BLOCKED_AGENT_STATUSES:
+        raise HTTPException(
+            status_code=403,
+            detail="Compte agent en attente de validation par nos équipes — les opérations sont désactivées jusqu'à l'approbation.",
+        )
     return agent
 
 

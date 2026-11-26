@@ -139,7 +139,7 @@ export default function PaybidTransferDetail() {
   const start = async () => {
     setBusy(true);
     try {
-      await api.post(`/agent/transfers/${id}/start`, {});
+      await api.post(`/agent/transfers/${id}/start`, {}, { __silent: true } as any);
       await load();
     } catch (e: any) {
       showToast(apiError(e), "error");
@@ -155,7 +155,7 @@ export default function PaybidTransferDetail() {
     setBusy(true);
     setErr(null);
     try {
-      const { data } = await api.post(`/agent/transfers/${id}/verify-code`, { code });
+      const { data } = await api.post(`/agent/transfers/${id}/verify-code`, { code }, { __silent: true } as any);
       setVerified(data);
     } catch (e: any) {
       const msg = apiError(e);

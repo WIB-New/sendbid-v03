@@ -80,7 +80,7 @@ export default function PaybidProfile() {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
-      const { data } = await api.get("/app-version", { params: { variant: "paybid" } });
+      const { data } = await api.get("/app-version", { __silent: true, params: { variant: "paybid" } } as any);
       if (isNewerVersion(data?.latest_version, APP_VERSION)) {
         setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
       } else {
@@ -135,7 +135,7 @@ export default function PaybidProfile() {
     if (togglingAvail) return;
     setTogglingAvail(true);
     try {
-      await api.post("/agent/availability", { available: next });
+      await api.post("/agent/availability", { available: next }, { __silent: true } as any);
       await load();
     } catch (e: any) {
       showToast(e?.response?.data?.detail || "Impossible de basculer", "error");

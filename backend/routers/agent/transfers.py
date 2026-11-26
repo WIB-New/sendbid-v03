@@ -22,6 +22,19 @@ from .core import _require_agent, public_transfer_for_agent
 from .models import AgentSignupIn, BidIn, CompleteIn
 
 
+async def _require_operating_agent(user: dict) -> dict:
+    """Agent authentifié ET approuvé — requis pour toute remise d'argent.
+    `_require_agent` (core) reste ouvert aux lectures (/me, disponibilité) :
+    un compte pending doit pouvoir voir son statut, pas encaisser."""
+    agent = await _require_agent(user)
+    if agent.get("status") in ("pending_verification", "rejected", "suspended"):
+        raise HTTPException(
+            status_code=403,
+            detail="Compte agent en attente de validation par nos équipes — les opérations sont désactivées jusqu'à l'approbation.",
+        )
+    return agent
+
+
 @router.get("/transfers")
 async def list_my_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None):
     agent = await _require_agent(user)
@@ -34,7 +47,7 @@ async def list_my_transfers(user: dict = Depends(get_current_user), status: Opti
 
 @router.post("/transfers/{transfer_id}/start")
 async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user)):
-    agent = await _require_agent(user)
+    agent = await _require_operating_agent(user)
     t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -55,7 +68,7 @@ async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user))
 async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: dict = Depends(get_current_user)):
     """Étape 1 — vérifie le code sans compléter : retourne l'identité du
     bénéficiaire pour que l'agent confirme visuellement avant la remise."""
-    agent = await _require_agent(user)
+    agent = await _require_operating_agent(user)
     t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -82,7 +95,7 @@ async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: di
 
 @router.post("/transfers/{transfer_id}/complete")
 async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = Depends(get_current_user)):
-    agent = await _require_agent(user)
+    agent = await _require_operating_agent(user)
     t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not t:
         raise HTTPException(status_code=404, detail="Transfert introuvable")

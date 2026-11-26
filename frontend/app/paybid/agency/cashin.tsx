@@ -83,7 +83,7 @@ export default function PaybidAgencyCashin() {
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true); setErr(null);
     try {
-      const r = await api.post("/agent/cashin/init", { amount: n, payment_source: source.trim() || "Espèces" });
+      const r = await api.post("/agent/cashin/init", { amount: n, payment_source: source.trim() || "Espèces" }, { __silent: true } as any);
       setIntent({ id: r.data.intent_id, qr_token: r.data.qr_token, amount: r.data.amount, currency: r.data.currency });
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
@@ -157,7 +157,7 @@ export default function PaybidAgencyCashin() {
     if (!intent || otpBusy || !otpCode.trim()) return;
     setOtpBusy(true); setErr(null);
     try {
-      const r = await api.post(`/agent/cashin/${intent.id}/verify-otp`, { code: otpCode.trim() });
+      const r = await api.post(`/agent/cashin/${intent.id}/verify-otp`, { code: otpCode.trim() }, { __silent: true } as any);
       setValidatedBy(r.data.client_name || "Client");
       setClientProfileId(r.data.client_profile_id || clientProfileId);
       paymentFeedback();

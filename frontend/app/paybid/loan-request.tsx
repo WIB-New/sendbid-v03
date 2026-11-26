@@ -46,7 +46,7 @@ export default function PaybidLoanRequest() {
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
-      await api.post("/agent/loan-request", { amount: n, reason: reason.trim() || undefined });
+      await api.post("/agent/loan-request", { amount: n, reason: reason.trim() || undefined }, { __silent: true } as any);
       showToast("Demande d'encours transmise — vous serez notifié dès sa validation.", "success");
       setAmount(""); setReason(""); load();
     } catch (e: any) {

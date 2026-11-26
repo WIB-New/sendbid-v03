@@ -53,7 +53,7 @@ export default function AgentFloat() {
     try {
       const [fl, mv] = await Promise.all([
         api.get("/agent/float"),
-        api.get("/agent/float/movements", { params: { limit: 30 } }),
+        api.get("/agent/float/movements", { __silent: true, params: { limit: 30 } } as any),
       ]);
       setFloats(fl.data?.items || []);
       setMoves(mv.data?.items || []);
@@ -73,7 +73,7 @@ export default function AgentFloat() {
     setBusy(true);
     try {
       const path = mode === "declare" ? "/agent/float/declare" : "/agent/float/settle";
-      await api.post(path, { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken });
+      await api.post(path, { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setAmount(""); setReason("");
       setShowDeclare(false); setShowSettle(false);
       await load();

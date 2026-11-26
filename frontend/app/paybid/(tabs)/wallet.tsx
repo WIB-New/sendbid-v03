@@ -119,7 +119,7 @@ export default function PaybidWalletTab() {
 
   const openAddCurrency = async (ccy: string) => {
     try {
-      await api.post("/wallet/open", { currency: ccy });
+      await api.post("/wallet/open", { currency: ccy }, { __silent: true } as any);
       await refreshMe();
       setAddCurModal(false);
       setSelCcy(ccy);
@@ -163,7 +163,7 @@ export default function PaybidWalletTab() {
     setBusy(true);
     await refreshMe().catch(() => {});
     try {
-      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: 1 } });
+      const r = await api.get("/wallet/transactions", { __silent: true, params: { limit: 50, page: 1 } } as any);
       setTxs(r.data?.items || r.data || []);
       setHasMore(!!r.data?.has_more);
       setPage(1);
@@ -176,7 +176,7 @@ export default function PaybidWalletTab() {
     setLoadingMore(true);
     try {
       const next = page + 1;
-      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: next } });
+      const r = await api.get("/wallet/transactions", { __silent: true, params: { limit: 50, page: next } } as any);
       const items = r.data?.items || [];
       setTxs((prev) => {
         const ids = new Set(prev.map((t: any) => t.id));

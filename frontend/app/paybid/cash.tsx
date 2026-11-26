@@ -111,7 +111,7 @@ export default function DeclareCashScreen() {
     const v = parseFloat((amount || "").replace(",", "."));
     setBusy(true);
     try {
-      await api.post("/agent/float/declare", { amount: v, note, pin: pin || undefined, transaction_token: transactionToken });
+      await api.post("/agent/float/declare", { amount: v, note, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setPinModal(false);
       setAmount(""); setNote(""); setShowDeclareForm(false);
       await load();

@@ -39,6 +39,13 @@ async def _require_agent(user: dict) -> dict:
     agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(status_code=404, detail="Profil agent introuvable")
+    # Même garde-fou que agency._get_agent : le float (déclarations, versements
+    # siège) est de l'argent — un agent non modéré n'y touche pas.
+    if agent.get("status") in ("pending_verification", "rejected", "suspended"):
+        raise HTTPException(
+            status_code=403,
+            detail="Compte agent en attente de validation par nos équipes — les opérations sont désactivées jusqu'à l'approbation.",
+        )
     return agent
 
 
