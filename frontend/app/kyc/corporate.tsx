@@ -64,7 +64,7 @@ export default function KycCorporate() {
         legal_name: legalName, entity_type: entityType, registration_number: regNum,
         country: country.toUpperCase().slice(0, 2), legal_city: legalCity, legal_address: legalAddress,
         activity_code: activityCode, contact_email: cEmail, contact_phone: cPhone,
-      });
+      }, { __silent: true } as any);
       setStep(2);
     } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
@@ -76,7 +76,7 @@ export default function KycCorporate() {
       await api.post("/kyc/corporate/level2", {
         kbis_url: "demo://kbis.pdf", statutes_url: "demo://statutes.pdf",
         ubos: uboName ? [{ full_name: uboName, ownership_pct: 100 }] : [],
-      });
+      }, { __silent: true } as any);
       setStep(3);
     } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };
@@ -85,14 +85,21 @@ export default function KycCorporate() {
     if (!repName || !repDob || !idUploaded || !selfieUploaded) { showToast("Champs requis — Nom, date de naissance, ID et selfie sont obligatoires.", "error"); return; }
     setBusy(true);
     try {
-      await api.post("/kyc/corporate/level3", {
+      const { data } = await api.post("/kyc/corporate/level3", {
         representative_full_name: repName, representative_dob: repDob,
         representative_nationality: country.toUpperCase().slice(0, 2),
         representative_role: repRole,
         id_front_url: "demo://id-front.jpg", selfie_url: "demo://selfie.jpg",
         address_proof_url: "demo://address.pdf",
-      });
-      showToast("Dossier entreprise validé — plafond annuel : 500 000 €", "success");
+      }, { __silent: true } as any);
+      // Le serveur décide du statut : APPROVED (démo) ou PENDING_REVIEW (prod
+      // — revue conformité humaine obligatoire avant le plafond 500 k€).
+      showToast(
+        data?.status === "APPROVED"
+          ? "Dossier entreprise validé — plafond annuel : 500 000 €"
+          : "Dossier envoyé — examen par notre équipe de conformité sous 48 h.",
+        data?.status === "APPROVED" ? "success" : "info",
+      );
       goBack(router);
     } catch (e: any) { showToast(apiError(e), "error"); } finally { setBusy(false); }
   };

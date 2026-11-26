@@ -53,7 +53,7 @@ export default function KycTier1() {
     setErr(null);
     setOkMsg(null);
     try {
-      await api.post("/kyc/tier1", f);
+      await api.post("/kyc/tier1", f, { __silent: true } as any);
       await refreshMe();
       const msg = "KYC validé — votre niveau est passé à Silver !";
       setOkMsg(msg);

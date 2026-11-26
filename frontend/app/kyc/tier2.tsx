@@ -39,7 +39,7 @@ export default function KycTier2() {
     setError(null);
     setLoading(true);
     try {
-      const { data } = await api.post("/kyc/tier2/start");
+      const { data } = await api.post("/kyc/tier2/start", {}, { __silent: true } as any);
       setSession(data);
       setOpen(true);
     } catch (e: any) {
@@ -56,7 +56,7 @@ export default function KycTier2() {
       return;
     }
     try {
-      const { data } = await api.get(`/kyc/tier2/status/${sid}`);
+      const { data } = await api.get(`/kyc/tier2/status/${sid}`, { __silent: true } as any);
       if (data.approved && data.promoted !== undefined) {
         setPolling(false);
         await refreshMe();
@@ -81,7 +81,7 @@ export default function KycTier2() {
     if (session.provider === "mock") {
       // Local stub flow (kept so demos work without Didit creds)
       try {
-        await api.post("/kyc/tier2/complete", { session_id: session.session_id });
+        await api.post("/kyc/tier2/complete", { session_id: session.session_id }, { __silent: true } as any);
         await refreshMe();
         setOpen(false);
         showToast("KYC validé — niveau Gold débloqué !", "success");

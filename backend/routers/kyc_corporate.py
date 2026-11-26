@@ -12,6 +12,8 @@ from pydantic import BaseModel
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from core.security import gen_id
+from core.config import IS_PROD
+from routers.notifications import create_notification
 
 router = APIRouter(prefix="/kyc/corporate", tags=["kyc-corporate"])
 
@@ -112,7 +114,21 @@ async def submit_level3(payload: Level3In, user: dict = Depends(get_current_user
             "level3_submitted_at": iso(now_utc()),
         }},
     )
-    # Auto-approve for demo (48h délai réel en production via équipe compliance)
+    if IS_PROD:
+        # JAMAIS d'auto-approbation en production : un plafond corporate de
+        # 500 k€/an ne peut pas être débloqué sur des documents non relus.
+        # Le dossier reste PENDING_REVIEW jusqu'à validation par l'équipe
+        # conformité (endpoint admin de revue à brancher).
+        try:
+            await create_notification(
+                user["id"], "Dossier entreprise reçu",
+                "Votre dossier est en cours d'examen par notre équipe de conformité — réponse sous 48 h.",
+                "kyc", user["id"],
+            )
+        except Exception:
+            pass
+        return {"ok": True, "level": 3, "status": "PENDING_REVIEW"}
+    # Dev/démo uniquement : auto-approbation pour les démonstrations.
     await db.kyc_corporate.update_one(
         {"user_id": user["id"]},
         {"$set": {"status": "APPROVED", "approved_at": iso(now_utc())}},
