@@ -70,7 +70,7 @@ export default function Login() {
   const submit = async () => {
     setErr(null); setLoading(true);
     try {
-      const { data } = await api.post("/auth/login", { identifier, password });
+      const { data } = await api.post("/auth/login", { identifier, password }, { __silent: true } as any);
       const role = data.user?.role;
       const isPrivileged = role === "admin" || role === "super_admin" || role === "partner_admin" || role === "agent_admin" || role === "agent";
       const hasPin = !!(data.user?.has_pin || data.user?.pin_hash);
@@ -158,7 +158,7 @@ export default function Login() {
         const r = await LocalAuth.authenticateAsync({ promptMessage: "Authentification SENDBID", fallbackLabel: "Mot de passe" });
         if (!r.success) return;
       }
-      const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken });
+      const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken }, { __silent: true } as any);
       await setSession(data.access_token, data.user);
       const target = routeForRole(data.user);
       router.replace(target);

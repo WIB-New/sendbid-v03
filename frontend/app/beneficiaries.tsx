@@ -62,7 +62,7 @@ export default function Beneficiaries() {
 
   const toggleFav = async (b: any) => {
     try {
-      await api.post(`/beneficiaries/${b.id}/toggle-favorite`);
+      await api.post(`/beneficiaries/${b.id}/toggle-favorite`, {}, { __silent: true } as any);
       load();
     } catch (e: any) { showToast(apiError(e), "error"); }
   };

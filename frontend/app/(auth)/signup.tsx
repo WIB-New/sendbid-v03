@@ -163,7 +163,7 @@ export default function SignUp() {
         accept_terms: true,
         country: country?.country_code || null,
         referral_code: referral.trim() || null,
-      }, { timeout: 60000 }); // enchaîne Twilio Lookup + PhoneVerify + email — >20s possible
+      }, { timeout: 60000, __silent: true } as any); // enchaîne Twilio Lookup + PhoneVerify + email — >20s possible
       if (data.token && data.user) {
         await setSession(data.token, data.user);
       }

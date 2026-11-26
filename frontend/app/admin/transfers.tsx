@@ -74,7 +74,7 @@ export default function AdminTransfers() {
     try {
       const params: any = { limit: 100 };
       if (status !== "all") params.status = status;
-      const { data } = await api.get("/admin/transfers", { params });
+      const { data } = await api.get("/admin/transfers", { params, __silent: true } as any);
       setItems(data.items || []);
     } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);

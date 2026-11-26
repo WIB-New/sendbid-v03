@@ -96,7 +96,7 @@ export default function PersonalInfo() {
     setBusy(true);
     setMsg(null);
     try {
-      const { data } = await api.post("/auth/request-profile-otp");
+      const { data } = await api.post("/auth/request-profile-otp", {}, { __silent: true } as any);
       setOtp("");
       setShowProfileOtp(true);
       setMsgType("info");
@@ -145,7 +145,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      const { data } = await api.post("/auth/request-email-change", { new_email: trimmed });
+      const { data } = await api.post("/auth/request-email-change", { new_email: trimmed }, { __silent: true } as any);
       setStep(2);
       setMsgType("warning");
       setMsg(data?.dev_otp
@@ -161,7 +161,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/confirm-email-change", { new_email: newEmail.trim(), otp });
+      await api.post("/auth/confirm-email-change", { new_email: newEmail.trim(), otp }, { __silent: true } as any);
       await refreshMe();
       setShowEmailFlow(false);
       setMsgType("success");
@@ -180,7 +180,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      const { data } = await api.post("/auth/request-phone-otp", { phone: trimmed });
+      const { data } = await api.post("/auth/request-phone-otp", { phone: trimmed }, { __silent: true } as any);
       setStep(2);
       setMsgType("warning");
       const ch = { whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal", sms: "SMS" }[data?.phone_channel as string] || "SMS";
@@ -195,7 +195,7 @@ export default function PersonalInfo() {
       return;
     }
     try {
-      await api.post("/auth/verify-phone-otp", { code: otp });
+      await api.post("/auth/verify-phone-otp", { code: otp }, { __silent: true } as any);
       await refreshMe();
       setShowPhoneFlow(false);
       setMsgType("success");

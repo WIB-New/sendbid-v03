@@ -22,7 +22,7 @@ export default function Sessions() {
     setRefreshing(true);
     setErr(null);
     try {
-      const { data } = await api.get("/sessions");
+      const { data } = await api.get("/sessions", { __silent: true } as any);
       setSessions(data || []);
     } catch (e: any) {
       setErr(apiError(e));
@@ -31,13 +31,13 @@ export default function Sessions() {
   useEffect(() => { load(); }, []);
 
   const revokeOne = async (id: string) => {
-    try { await api.post("/sessions/revoke", { session_id: id }); await load(); } catch (e: any) { showToast(apiError(e), "error"); }
+    try { await api.post("/sessions/revoke", { session_id: id }, { __silent: true } as any); await load(); } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
   const logoutAll = () => {
     confirmAction("Tout déconnecter", "Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici.", async () => {
       try {
-        await api.post("/sessions/revoke-all");
+        await api.post("/sessions/revoke-all", {}, { __silent: true } as any);
       } catch {
         showToast("Révocation distante échouée — vos autres appareils restent peut-être connectés. Réessayez.", "error");
       }

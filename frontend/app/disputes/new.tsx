@@ -30,7 +30,7 @@ export default function NewDispute() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api.get("/transfers").then((r) => setTransfers(r.data || [])).catch(() => {});
+    api.get("/transfers", { __silent: true } as any).then((r) => setTransfers(r.data || [])).catch(() => {});
   }, []);
 
   const submit = async () => {

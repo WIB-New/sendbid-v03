@@ -20,7 +20,7 @@ export default function AdminUsers() {
     try {
       const params: any = { limit: 100 };
       if (search.trim().length >= 2) params.search = search.trim();
-      const { data } = await api.get("/admin/users", { params });
+      const { data } = await api.get("/admin/users", { params, __silent: true } as any);
       setItems(data.items || []);
     } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);

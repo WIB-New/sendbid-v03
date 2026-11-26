@@ -68,7 +68,7 @@ export default function PayRequestScreen() {
       setDone(data);
       // Ajout contact : proposé seulement si le destinataire n'y figure pas déjà
       try {
-        const { data: contacts } = await api.get("/contacts");
+        const { data: contacts } = await api.get("/contacts", { __silent: true } as any);
         const pid = (data.requester_profile_id || "").toLowerCase();
         const exists = (contacts || []).some((c: any) =>
           (c.profile_id || "").toLowerCase() === pid && pid);
@@ -85,7 +85,7 @@ export default function PayRequestScreen() {
 
   const addContact = async () => {
     try {
-      await api.post("/contacts", { full_name: done.requester_name, profile_id: done.requester_profile_id });
+      await api.post("/contacts", { full_name: done.requester_name, profile_id: done.requester_profile_id }, { __silent: true } as any);
       showToast(`${done.requester_name} ajouté à vos contacts`, "success");
     } catch (e: any) { showToast(apiError(e), "error"); }
     finally { setContactPrompt(false); }

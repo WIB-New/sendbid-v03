@@ -85,7 +85,7 @@ export default function VerifyOtp() {
     setErr(null);
     setLoading(true);
     try {
-      await api.post("/auth/verify-email-otp", { code: code.trim() }, { timeout: 45000 });
+      await api.post("/auth/verify-email-otp", { code: code.trim() }, { timeout: 45000, __silent: true } as any);
       await refreshMe().catch(() => {});
       changeStep("phone");
     } catch (e: any) {
@@ -100,7 +100,7 @@ export default function VerifyOtp() {
     setErr(null);
     setLoading(true);
     try {
-      await api.post("/auth/verify-phone-otp", { code: code.trim() }, { timeout: 45000 });
+      await api.post("/auth/verify-phone-otp", { code: code.trim() }, { timeout: 45000, __silent: true } as any);
       markFreshLogin();
       await refreshMe().catch(() => {});
       if (params.from_banner === "1") {
@@ -118,7 +118,7 @@ export default function VerifyOtp() {
   // Renforts par canal — les endpoints séparés ne régénèrent qu'UN code.
   const resendEmail = async () => {
     try {
-      const { data } = await api.post("/auth/resend-email-otp", {}, { timeout: 45000 });
+      const { data } = await api.post("/auth/resend-email-otp", {}, { timeout: 45000, __silent: true } as any);
       if (data.dev_email_otp) setDevOtps((d) => ({ ...d, email: data.dev_email_otp }));
       setSeconds(180);
       setErr(null);
@@ -130,7 +130,7 @@ export default function VerifyOtp() {
   const resendPhone = async (ch?: string): Promise<boolean> => {
     try {
       const body = ch ? { channel: ch } : {};
-      const { data } = await api.post("/auth/resend-phone-otp", body, { timeout: 45000 });
+      const { data } = await api.post("/auth/resend-phone-otp", body, { timeout: 45000, __silent: true } as any);
       if (data.phone_channel) setChannel(data.phone_channel);
       if (data.dev_phone_otp) setDevOtps((d) => ({ ...d, phone: data.dev_phone_otp }));
       setSeconds(180);

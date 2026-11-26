@@ -118,7 +118,7 @@ export default function ChatScreen() {
       await api.post(`/transfers/${transferId}/chat`, {
         transfer_id: transferId,
         content: c,
-      });
+      }, { __silent: true } as any);
       setText("");
       await load();
     } catch (e: any) {

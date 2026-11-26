@@ -25,7 +25,7 @@ export default function ForgotPassword() {
     setLoading(true);
     setErr(null);
     try {
-      const { data } = await api.post("/auth/forgot-password", { email });
+      const { data } = await api.post("/auth/forgot-password", { email }, { __silent: true } as any);
       // delivered=false = compte existant mais envoi email impossible côté serveur
       if (data.delivered === false) {
         setErr("L'email n'a pas pu être envoyé (service momentanément indisponible). Réessayez plus tard ou contactez le support.");

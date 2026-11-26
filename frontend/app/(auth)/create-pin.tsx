@@ -84,7 +84,7 @@ export default function CreatePin() {
     setLoading(true);
     setErr(null);
     try {
-      await api.post("/auth/create-pin", { pin });
+      await api.post("/auth/create-pin", { pin }, { __silent: true } as any);
       // Empêche AppLockGate de verrouiller l'app immédiatement après la création
       // du PIN (has_pin passe à true → la gate considérerait ça comme un cold start).
       markFreshLogin();

@@ -34,7 +34,7 @@ export default function PaybidLoanRequest() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const r = await api.get("/agent/loan-request");
+      const r = await api.get("/agent/loan-request", { __silent: true } as any);
       setRequests(r.data?.items || []);
     } catch { setLoadError("Impossible de charger — tirez pour réessayer."); }
     finally { setRefreshing(false); }

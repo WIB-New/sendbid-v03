@@ -36,7 +36,7 @@ export default function ChangePin() {
     setGateOpen(false);
     setLoading(true);
     try {
-      await api.post("/auth/change-pin", { current_pin: pin || undefined, transaction_token: transactionToken, new_pin: newPin });
+      await api.post("/auth/change-pin", { current_pin: pin || undefined, transaction_token: transactionToken, new_pin: newPin }, { __silent: true } as any);
       setOk("Code PIN mis à jour.");
       if (Platform.OS === "web") setTimeout(() => goBack(router), 900);
     } catch (e: any) { setErr(apiError(e)); }

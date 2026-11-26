@@ -22,7 +22,7 @@ export default function AdminAgents() {
     try {
       const params: any = {};
       if (statusFilter !== "all") params.status = statusFilter;
-      const { data } = await api.get("/admin/agents", { params });
+      const { data } = await api.get("/admin/agents", { params, __silent: true } as any);
       setItems(data.items || []);
     } catch (e: any) { showToast(apiError(e), "error"); }
     setRefreshing(false);
@@ -34,7 +34,7 @@ export default function AdminAgents() {
     const confirm = Platform.OS === "web" ? (typeof window !== "undefined" && (window as any).confirm(`Confirmer l'action "${action}" ?`)) : true;
     if (!confirm) return;
     try {
-      await api.post("/admin/agents/moderate", { agent_id: selected.id, action });
+      await api.post("/admin/agents/moderate", { agent_id: selected.id, action }, { __silent: true } as any);
       setSelected(null);
       await load();
     } catch (e: any) { showToast(apiError(e), "error"); }

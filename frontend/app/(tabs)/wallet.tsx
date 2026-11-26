@@ -117,7 +117,7 @@ export default function WalletTab() {
 
   const openAddCurrency = async (ccy: string) => {
     try {
-      await api.post("/wallet/open", { currency: ccy });
+      await api.post("/wallet/open", { currency: ccy }, { __silent: true } as any);
       await refreshMe();
       setAddCurModal(false);
       setSelCcy(ccy);

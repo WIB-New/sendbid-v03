@@ -32,8 +32,8 @@ export default function AdminReco() {
     setRefreshing(true);
     try {
       const [{ data: reco }, { data: k }] = await Promise.all([
-        api.get("/admin/reconciliation"),
-        api.get("/admin/kpis"),
+        api.get("/admin/reconciliation", { __silent: true } as any),
+        api.get("/admin/kpis", { __silent: true } as any),
       ]);
       setItems(reco.movements || []);
       setKpis(k);

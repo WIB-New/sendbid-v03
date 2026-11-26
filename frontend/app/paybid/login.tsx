@@ -51,7 +51,7 @@ export default function PaybidLogin() {
     }
     setLoading(true);
     try {
-      const { data } = await api.post("/auth/login", { identifier: email.trim(), password });
+      const { data } = await api.post("/auth/login", { identifier: email.trim(), password }, { __silent: true } as any);
       if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
@@ -97,7 +97,7 @@ export default function PaybidLogin() {
         const r = await LocalAuth.authenticateAsync({ promptMessage: "Authentification PAYBID", fallbackLabel: "Mot de passe" });
         if (!r.success) return;
       }
-      const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken });
+      const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken }, { __silent: true } as any);
       if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;

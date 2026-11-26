@@ -68,7 +68,7 @@ export default function RequestMoney() {
     if (!req || req.status !== "PENDING") return;
     pollRef.current = setInterval(async () => {
       try {
-        const { data } = await api.get(`/wallet/payment-requests/${req.id}`);
+        const { data } = await api.get(`/wallet/payment-requests/${req.id}`, { __silent: true } as any);
         if (data.status !== "PENDING") {
           setReq((r: any) => ({ ...r, status: data.status, payer_name: data.payer_name }));
           if (data.status === "PAID") refreshMe().catch(() => {});
@@ -83,7 +83,7 @@ export default function RequestMoney() {
     if (amt <= 0) { setErr("Saisissez un montant valide."); return; }
     setBusy(true); setErr(null);
     try {
-      const { data } = await api.post("/wallet/payment-requests", { amount: amt, note: note.trim() || undefined });
+      const { data } = await api.post("/wallet/payment-requests", { amount: amt, note: note.trim() || undefined }, { __silent: true } as any);
       setReq(data);
     } catch (e: any) { setErr(apiError(e)); }
     finally { setBusy(false); }
@@ -91,7 +91,7 @@ export default function RequestMoney() {
 
   const shareTo = async (identifier: string, label?: string) => {
     try {
-      const { data } = await api.post(`/wallet/payment-requests/${req.id}/share`, { recipient_identifier: identifier });
+      const { data } = await api.post(`/wallet/payment-requests/${req.id}/share`, { recipient_identifier: identifier }, { __silent: true } as any);
       setSharedTo((p) => [...p, data.shared_with || label || identifier]);
       showToast(`Demande envoyée à ${data.shared_with}`, "success");
     } catch (e: any) { showToast(apiError(e), "error"); }
@@ -102,13 +102,13 @@ export default function RequestMoney() {
     if (contacts.length || contactsLoading) return;
     setContactsLoading(true);
     try {
-      const { data } = await api.get("/contacts");
+      const { data } = await api.get("/contacts", { __silent: true } as any);
       setContacts(data || []);
     } catch {} finally { setContactsLoading(false); }
   };
 
   const cancel = async () => {
-    try { await api.post(`/wallet/payment-requests/${req.id}/cancel`); setReq((r: any) => ({ ...r, status: "CANCELLED" })); }
+    try { await api.post(`/wallet/payment-requests/${req.id}/cancel`, {}, { __silent: true } as any); setReq((r: any) => ({ ...r, status: "CANCELLED" })); }
     catch (e: any) { showToast(apiError(e), "error"); }
   };
 

@@ -27,7 +27,7 @@ export default function ChangePassword() {
     if (next !== confirm) { setErr("Les deux nouveaux mots de passe ne correspondent pas."); return; }
     setLoading(true);
     try {
-      await api.post("/auth/change-password", { current_password: cur, new_password: next });
+      await api.post("/auth/change-password", { current_password: cur, new_password: next }, { __silent: true } as any);
       setOk("Mot de passe mis à jour. Reconnectez-vous sur vos autres appareils.");
       if (Platform.OS === "web") setTimeout(() => goBack(router), 1200);
     } catch (e: any) { setErr(apiError(e)); }

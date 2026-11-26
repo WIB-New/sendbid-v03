@@ -26,7 +26,7 @@ export default function ResetPassword() {
     }
     setLoading(true);
     try {
-      await api.post("/auth/reset-password", { token, new_password: pwd });
+      await api.post("/auth/reset-password", { token, new_password: pwd }, { __silent: true } as any);
       router.replace("/(auth)/login");
     } catch (e: any) {
       setErr(apiError(e));
