@@ -55,6 +55,10 @@ jobs:
       - name: Install EAS CLI
         run: npm install --global eas-cli@latest
 
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
       - name: Verify Expo authentication
         run: |
           test -n "$EXPO_TOKEN" || { echo "::error::Le secret GitHub EXPO_TOKEN est manquant. Crée-le sur https://expo.dev/accounts/wibuser/settings/access-tokens puis ajoute-le dans Settings → Secrets → Actions du repo."; exit 1; }
