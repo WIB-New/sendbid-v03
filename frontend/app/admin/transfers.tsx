@@ -34,7 +34,7 @@ export default function AdminTransfers() {
 
   const loadBids = async (transferId: string) => {
     try {
-      const { data } = await api.get(`/transfers/${transferId}/bids`);
+      const { data } = await api.get(`/transfers/${transferId}/bids`, { __silent: true } as any);
       setBids(data || []);
     } catch { /* silencieux — le polling ne doit pas spammer de toasts */ }
   };

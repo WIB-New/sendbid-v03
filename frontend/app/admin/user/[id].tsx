@@ -171,7 +171,7 @@ export default function AdminUserDetail() {
                   icon="shield-checkmark-outline"
                   loading={actBusy}
                   onPress={() => adminAction(
-                    () => api.post("/admin-ops/kyc/update", { user_id: id, tier: Math.min((u.kyc_tier ?? 0) + 1, 3), status: "verified", reason: "Validation manuelle admin" }),
+                    () => api.post("/admin-ops/kyc/update", { user_id: id, tier: Math.min((u.kyc_tier ?? 0) + 1, 3), status: "verified", reason: "Validation manuelle admin" }, { __silent: true } as any),
                     "KYC validé"
                   )}
                   style={{ flex: 1, backgroundColor: colors.status.success }}
@@ -181,7 +181,7 @@ export default function AdminUserDetail() {
                   icon="close-circle-outline"
                   loading={actBusy}
                   onPress={() => adminAction(
-                    () => api.post("/admin-ops/kyc/update", { user_id: id, tier: u.kyc_tier ?? 0, status: "rejected", reason: "Rejet manuel admin" }),
+                    () => api.post("/admin-ops/kyc/update", { user_id: id, tier: u.kyc_tier ?? 0, status: "rejected", reason: "Rejet manuel admin" }, { __silent: true } as any),
                     "KYC rejeté"
                   )}
                   variant="outline"
@@ -199,7 +199,7 @@ export default function AdminUserDetail() {
                   icon="keypad-outline"
                   loading={actBusy}
                   onPress={() => adminAction(
-                    () => api.post("/admin-ops/users/reset-pin", { user_id: id, reason: "Réinitialisation PIN depuis la console admin" }),
+                    () => api.post("/admin-ops/users/reset-pin", { user_id: id, reason: "Réinitialisation PIN depuis la console admin" }, { __silent: true } as any),
                     "PIN effacé — l'utilisateur devra en recréer un"
                   )}
                   variant="outline"
@@ -213,7 +213,7 @@ export default function AdminUserDetail() {
                     if (actBusy) return;
                     setActBusy(true);
                     try {
-                      const { data } = await api.post("/admin-ops/users/reset-password", { user_id: id, reason: "Réinitialisation mot de passe depuis la console admin" });
+                      const { data } = await api.post("/admin-ops/users/reset-password", { user_id: id, reason: "Réinitialisation mot de passe depuis la console admin" }, { __silent: true } as any);
                       setTempPwd(data.temporary_password || null);
                       showToast("Mot de passe réinitialisé — sessions révoquées", "success");
                     } catch (e: any) {
@@ -240,7 +240,7 @@ export default function AdminUserDetail() {
               icon={u.suspended ? "play-circle-outline" : "pause-circle-outline"}
               loading={actBusy}
               onPress={() => adminAction(
-                () => api.post("/admin-ops/user/update", { user_id: id, suspended: !u.suspended, reason: "Action admin console" }),
+                () => api.post("/admin-ops/user/update", { user_id: id, suspended: !u.suspended, reason: "Action admin console" }, { __silent: true } as any),
                 u.suspended ? "Compte réactivé" : "Compte suspendu"
               )}
               variant={u.suspended ? "outline" : undefined}
