@@ -208,9 +208,28 @@ h("2.8 Écrans secondaires", 2)
 para("beneficiaries/*, contacts, personal-info, settings, preferences (✅ devises centralisées SUPPORTED_CURRENCIES), security, sessions, documents, kyc/*, payment-methods*, limits/payment-caps, sbtag, qrscan, contact-scan, loyalty, referral, ratings, support*, disputes*, notifications*, profile-*, scheduled-transfers, verify-transfer, receipts, legal, profile-rgpd, change-pin, change-password, pickup, payreq, chat — inchangés.")
 para("🔲 Restylage global à prévoir avec la charte : navy #0B2545, teal #14B8A6, CTA vert #0E9F6E, fond #F4F7FD.", italic=True)
 
-h("2.9 PayBid (app agent) et Admin", 2)
-para("app/paybid/* — AUCUNE modification : restylage complet à planifier (login, signup, 7 onglets, scan, cashbox, float, agency, loan-request, transfer).")
-para("app/admin/*, app/partner/*, app/agent/* — panneaux internes inchangés.")
+h("2.9 PayBid (app agent) — analyse détaillée", 2)
+para("Aucune modification cette période — mais l'app est structurée et partage déjà les routes métier SendBid. Analyse réelle des écrans :", bold=False)
+table(
+    ["Écran PayBid", "Rôle réel (code vérifié)", "État"],
+    [
+        ["(tabs)/index.tsx", "Accueil agent — boutons services uniques (PBTag, scanner, enchères…) : v10 a déjà dédoublonné la navigation", "🔲 Restyle"],
+        ["(tabs)/wallet.tsx", "Clone EXACT du Portefeuille SendBid en thème PAYBID (#54280f marron) — mêmes actions, mêmes routes /wallet/* partagées", "🔲 Restyle — reprendre la refonte SendBid adaptée au thème marron"],
+        ["(tabs)/account.tsx", "Gestion agence : soldes caisse/wallet, alerte auto 20 % du float, demandes de réappro, encours/avance", "🔲 Restyle — logique métier riche à conserver"],
+        ["(tabs)/profile.tsx", "Profil agent Wise-style : hero orange, rating, stats, agence, disponibilité, modes de remise", "🔲 Restyle"],
+        ["(tabs)/auctions.tsx", "Enchères agent (bids sur transferts cash)", "🔲 Restyle"],
+        ["(tabs)/transfers.tsx", "Historique des transferts traités", "🔲 Restyle"],
+        ["(tabs)/earnings.tsx", "Gains & commissions agent", "🔲 Restyle"],
+        ["scan.tsx / cash.tsx / cashbox/[id].tsx", "Encaissement espèces + caisse", "🔲 Restyle"],
+        ["agency/* (ops, cashin, cashout, guichets)", "Opérations agence multi-guichets", "🔲 Restyle"],
+        ["cash-recharge / float / movements / loan-request", "Finance agence : réappro, float du matin, mouvements, avance", "🔲 Restyle"],
+        ["transfer/[id].tsx", "Détail transfert côté agent", "🔲 Restyle"],
+        ["login.tsx / signup.tsx", "Auth agent", "🔲 Restyle"],
+    ],
+    widths=[4.6, 8.4, 3.0],
+)
+para("⚠️ Important pour la reprise : l'onglet Portefeuille PayBid est un clone thématique du nôtre — toute refonte SendBid se reporte presque mécaniquement en changeant la palette (#54280f au lieu de navy).")
+para("app/admin/*, app/partner/*, app/agent/* — panneaux internes inchangés (fonctionnels, hors périmètre maquette).", italic=True)
 
 doc.add_page_break()
 
