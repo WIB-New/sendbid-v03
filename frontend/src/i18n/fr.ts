@@ -539,7 +539,7 @@ export default {
     awaitingAdjustment: "Ajustement en cours",
     bidding: "Recherche d'un agent",
     counterBidding: "Contre-enchères", absorbed: "Pris en charge", agentAssigned: "Agent assigné",
-    inDelivery: "En remise", processing: "En cours de traitement", readyForPickup: "Prêt à retirer",
+    inDelivery: "En remise", processing: "En cours de traitement", readyForPickup: "Prêt à retirer", partiallyPaid: "Payé partiellement",
     completed: "Finalisé", expired: "Expiré",
     cancelled: "Annulé", cancelledUser: "Annulé par vous", cancelledAdmin: "Annulé par SENDBID",
     disputed: "En litige", failed: "Échec",

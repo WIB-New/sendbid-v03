@@ -70,7 +70,7 @@ export default function TransferSuccess() {
   useEffect(() => {
     if (!t) return;
     const s = String(t.status || "").toUpperCase();
-    if (["ASSIGNED", "AGENT_ASSIGNED", "PROCESSING", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
+    if (["ASSIGNED", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED", "AWAITING_PAYOUT"].includes(s)) {
       goTrack();
     } else if (s === "AWAITING_ADJUSTMENT") {
       // Recherche épuisée : on redirige automatiquement vers la page de

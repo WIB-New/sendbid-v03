@@ -524,7 +524,7 @@ export default {
   status: {
     draft: "Entwurf", pendingPayment: "Zahlung ausstehend", bidding: "Bestätigt",
     counterBidding: "Gegengebote", absorbed: "Übernommen", agentAssigned: "Agent zugewiesen",
-    inDelivery: "In Zustellung", processing: "In Bearbeitung", readyForPickup: "Abholbereit",
+    inDelivery: "In Zustellung", processing: "In Bearbeitung", readyForPickup: "Abholbereit", partiallyPaid: "Teilweise bezahlt",
     completed: "Abgeschlossen", expired: "Abgelaufen",
     cancelled: "Storniert", cancelledUser: "Von dir storniert", failed: "Fehlgeschlagen",
     refunded: "Erstattet", received: "Empfangen", unknown: "Unbekannt",

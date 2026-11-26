@@ -523,7 +523,7 @@ export default {
   status: {
     draft: "Rascunho", pendingPayment: "A aguardar pagamento", bidding: "Confirmado",
     counterBidding: "Contra-licitações", absorbed: "A cargo", agentAssigned: "Agente atribuído",
-    inDelivery: "Em entrega", processing: "Em processamento", readyForPickup: "Pronto para levantar",
+    inDelivery: "Em entrega", processing: "Em processamento", readyForPickup: "Pronto para levantar", partiallyPaid: "Pago parcialmente",
     completed: "Concluído", expired: "Expirado",
     cancelled: "Cancelado", cancelledUser: "Cancelado por ti", failed: "Falhou",
     refunded: "Reembolsado", received: "Recebido", unknown: "Desconhecido",

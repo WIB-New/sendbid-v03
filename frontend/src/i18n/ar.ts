@@ -544,7 +544,7 @@ export default {
   status: {
     draft: "مسودة", pendingPayment: "بانتظار الدفع", bidding: "مؤكد",
     counterBidding: "عروض مضادة", absorbed: "تم الاستلام", agentAssigned: "وكيل معيّن",
-    inDelivery: "قيد التسليم", processing: "قيد المعالجة", readyForPickup: "جاهز للاستلام",
+    inDelivery: "قيد التسليم", processing: "قيد المعالجة", readyForPickup: "جاهز للاستلام", partiallyPaid: "مدفوع جزئياً",
     completed: "مكتمل", expired: "منتهي الصلاحية",
     cancelled: "ملغى", cancelledUser: "ألغيته", failed: "فشل",
     refunded: "مُسترد", received: "تم الاستلام", unknown: "غير معروف",

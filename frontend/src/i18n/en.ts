@@ -539,7 +539,7 @@ export default {
     awaitingAdjustment: "Adjustment in progress",
     bidding: "Finding an agent",
     counterBidding: "Counter-bids", absorbed: "Taken over", agentAssigned: "Agent assigned",
-    inDelivery: "In delivery", processing: "Processing", readyForPickup: "Ready for pickup",
+    inDelivery: "In delivery", processing: "Processing", readyForPickup: "Ready for pickup", partiallyPaid: "Partially paid",
     completed: "Completed", expired: "Expired",
     cancelled: "Cancelled", cancelledUser: "Cancelled by you", cancelledAdmin: "Cancelled by SENDBID",
     disputed: "Disputed", failed: "Failed",

@@ -98,7 +98,7 @@ export default function ReceivedTransfers() {
               Aucun transfert en cours pour votre numéro
             </TText>
             <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>
-              Les transferts espèces envoyés à votre numéro apparaîtront ici automatiquement.
+              Les transferts envoyés à votre numéro apparaîtront ici automatiquement.
             </TText>
           </View>
         ) : null}
@@ -180,7 +180,11 @@ export default function ReceivedTransfers() {
                     <View style={[styles.agentRow, { backgroundColor: colors.overlays.pendingSoft }]}>
                       <Ionicons name="time-outline" size={16} color={colors.status.pending} />
                       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 6, flex: 1 }}>
-                        {t.status === "BIDDING" || t.status === "PENDING_PAYMENT"
+                        {t.delivery_mode === "bank"
+                          ? "Virement en cours de traitement — les fonds seront crédités sur votre compte bancaire."
+                          : t.delivery_mode === "momo"
+                          ? "Dépôt en cours de traitement — les fonds arriveront sur votre portefeuille mobile."
+                          : t.status === "BIDDING" || t.status === "PENDING_PAYMENT"
                           ? "Recherche d'un agent en cours — le code de retrait apparaîtra dès l'assignation."
                           : t.status === "ABSORBED"
                           ? "Prise en charge par la plateforme — un agent vous contactera pour la remise."

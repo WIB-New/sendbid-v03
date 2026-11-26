@@ -86,7 +86,10 @@ function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): Pro
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
   else if (["BIDDING", "AGENT_ASSIGNED"].includes(status)) cur = 2;
-  else if (["PROCESSING", "NOTIFIED"].includes(status)) cur = 3;
+  // READY_FOR_PICKUP (agent a démarré) + PARTIALLY_PAID (versement partiel)
+  // appartiennent à l'étape remise — avant ils retombaient sur cur=0 et la
+  // timeline régressait visuellement à « Transfert créé ».
+  else if (["PROCESSING", "NOTIFIED", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(status)) cur = 3;
   else if (status === "COMPLETED") cur = 4;
   else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
 
@@ -114,42 +117,12 @@ function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): Pro
   ];
 }
 
-function buildCashVip(tx: any): ProgressStep[] {
-  const status = tx.status as string;
-  let cur = 0;
-  if (status === "PENDING_PAYMENT") cur = 1;
-  else if (["BIDDING", "AGENT_ASSIGNED"].includes(status)) cur = 2;
-  else if (status === "NOTIFIED") cur = 3;
-  else if (status === "PROCESSING") cur = 4;
-  else if (status === "COMPLETED") cur = 5;
-  else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
-
-  const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
-  const agentId = tx.agent_snapshot?.profile_id || "—";
-  const agentLoc = `${tx.agent_snapshot?.city || "—"}${tx.agent_snapshot?.country ? ", " + tx.agent_snapshot.country : ""}`;
-  const benName = tx.beneficiary?.full_name || "—";
-
-  const ts = (idx: number, keys: string[]) => {
-    const st = s(idx, cur, status);
-    if (st === "pending") return undefined;
-    return pickTs(tx, keys);
-  };
-
-  return [
-    { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
-    { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté le transfert` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
-    { key: "delivery", label: "Fonds en cours de remise", description: cur >= 4 ? `${agentId} est en chemin vers ${benName}` : "L'agent se prépare", state: s(4, cur, status), timestamp: ts(4, ["processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "done", label: "Transfert terminé", description: cur >= 5 ? `Argent récupéré par ${benName}` : "—", state: s(5, cur, status), timestamp: ts(5, ["completed_at", "processing_at"]) },
-  ];
-}
-
 // Cas 3 — Virement bancaire (3 étapes)
 function buildBank(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressStep[] {
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
-  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "COMPLETED"].includes(status)) cur = 2;
+  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(status)) cur = 2;
   else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
@@ -172,7 +145,7 @@ function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
-  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "COMPLETED"].includes(status)) cur = 2;
+  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(status)) cur = 2;
   else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
@@ -198,7 +171,9 @@ function statusHero(s: string) {
     case "CANCELLED_USER": return { color: "#6B7280", dark: "#374151", label: "ANNULÉ", icon: "ban" as const };
     case "BIDDING": return { color: "#3B82F6", dark: "#1E40AF", label: "ENCHÈRE", icon: "trending-up" as const };
     case "AGENT_ASSIGNED":
-    case "PROCESSING": return { color: "#8B5CF6", dark: "#5B21B6", label: "EN COURS", icon: "sync" as const };
+    case "PROCESSING":
+    case "READY_FOR_PICKUP":
+    case "PARTIALLY_PAID": return { color: "#8B5CF6", dark: "#5B21B6", label: "EN COURS", icon: "sync" as const };
     default: return { color: "#F59E0B", dark: "#92400E", label: "EN ATTENTE", icon: "time" as const };
   }
 }
@@ -589,7 +564,7 @@ export default function TransferDetail() {
             <TText variant="label" weight="bold" color={colors.primary.base} numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>PDF</TText>
           </TouchableOpacity>
         </View>
-        {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING"].includes(tx.status) ? (
+        {mode === "cash" && ["BIDDING", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(tx.status) ? (
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
             <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
           </View>
