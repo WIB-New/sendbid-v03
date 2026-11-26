@@ -216,15 +216,12 @@ class TestTransfersRegression:
             "receive_amount": 32797.85,
             "fx_rate": 655.957,
             "fee_percent": 2.0,
-            "vip_fee_amount": 0.0,
-            "delivery_mode": "cash",
+                        "delivery_mode": "cash",
             "beneficiary": {"full_name": "Test Beneficiary", "phone": "+2250707070707"},
             "delivery_details": {},
             "purpose": "family",
             "source_of_funds": "salary",
-            "vip_delivery": False,
-            "vip_express": False,
-        }
+                                }
         r = session.post(f"{API}/transfers/draft", json=payload, headers=auth_headers)
         assert r.status_code == 200, r.text
         body = r.json()

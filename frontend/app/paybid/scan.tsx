@@ -227,7 +227,7 @@ export default function PaybidScan() {
                   <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
                   <Row label="Pays" value={result.destination_country || "—"} />
                   <Row label="Montant à remettre" value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${result.destination_currency || ""}`} bold />
-                  <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}${result.vip_delivery ? " · VIP" : ""}`} />
+                  <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}`} />
                   <Row label="Statut" value={({ AGENT_ASSIGNED: "À démarrer", PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />
                 </View>
               )

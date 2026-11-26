@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, InteractionManager, Image, TextInput } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -44,6 +44,7 @@ const formatLabel = txLabel;
 
 export default function WalletTab() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ convert?: string; from?: string }>();
   const user = useAuth((s) => s.user);
   const wallet = useAuth((s) => s.wallet);
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -87,18 +88,32 @@ export default function WalletTab() {
     return () => clearTimeout(id);
   }, [convAmount, convFrom, convTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openConvert = () => {
-    // Présélectionne le wallet affiché comme source ; l'utilisateur peut
-    // en choisir un autre dans la modale (source explicite = sens clair).
-    setConvFrom(selWallet?.currency || "");
+  const openConvert = useCallback((fromCcy?: string) => {
+    // Présélectionne le wallet affiché (ou la devise passée par param de
+    // route, ex : "Échanger la devise" depuis une opération) comme source.
+    const src = (fromCcy && wallets.some((w: any) => w.currency === fromCcy))
+      ? fromCcy
+      : (selWallet?.currency || "");
+    setConvFrom(src);
     // Avec exactement 2 portefeuilles, la destination est évidente →
     // présélection automatique (UX : l'utilisateur n'a plus qu'à taper).
-    const others = wallets.filter((w: any) => w.currency !== (selWallet?.currency || ""));
+    const others = wallets.filter((w: any) => w.currency !== src);
     setConvTo(others.length === 1 ? others[0].currency : "");
     setConvQuote(null); setConvErr(null); setConvAmount("");
     setShowFromPicker(false); setShowToPicker(false);
     setConvModal(true);
-  };
+  }, [selWallet, wallets]);
+
+  // Ouverture directe de la modale Convertir depuis une autre page
+  // (ex : bouton "Échanger la devise" sur le détail d'une opération →
+  // /wallet?convert=1&from=USD). On consomme le param pour éviter une
+  // réouverture au prochain focus.
+  useEffect(() => {
+    if (params.convert === "1") {
+      openConvert(params.from);
+      router.setParams({ convert: undefined, from: undefined });
+    }
+  }, [params.convert, params.from, openConvert]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openAddCurrency = async (ccy: string) => {
     try {
@@ -254,7 +269,7 @@ export default function WalletTab() {
               <Ionicons name="add" size={22} color="rgba(255,255,255,0.9)" />
               <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.9)" style={{ marginTop: 4 }}>Ajouter</TText>
             </TouchableOpacity>
-            <TouchableOpacity testID="ccy-convert" onPress={openConvert} activeOpacity={0.8} style={styles.ccyCardAdd}>
+            <TouchableOpacity testID="ccy-convert" onPress={() => openConvert()} activeOpacity={0.8} style={styles.ccyCardAdd}>
               <Ionicons name="swap-horizontal" size={20} color="rgba(255,255,255,0.9)" />
               <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.9)" style={{ marginTop: 4 }}>{t("wallet.convert")}</TText>
             </TouchableOpacity>

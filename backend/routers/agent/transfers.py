@@ -40,7 +40,7 @@ async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user))
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
-    new_status = "VIP_DELIVERY" if t.get("vip_delivery") else "READY_FOR_PICKUP"
+    new_status = "READY_FOR_PICKUP"
     await db.transfers.update_one(
         {"id": transfer_id},
         {"$set": {"status": new_status, "processing_at": iso(now_utc())}},
@@ -61,7 +61,7 @@ async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: di
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
@@ -88,7 +88,7 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}:
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
@@ -107,7 +107,7 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
             payouts.append({"amount": partial_amt, "currency": t.get("destination_currency"),
                             "agent_id": agent["id"], "at": iso(now_utc())})
             upd = await db.transfers.update_one(
-                {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "PARTIALLY_PAID"]}},
+                {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"]}},
                 {"$set": {"status": "PARTIALLY_PAID", "paid_amount": round(paid_before + partial_amt, 2),
                           "remaining_amount": round(remaining - partial_amt, 2),
                           "partial_payouts": payouts, "updated_at": iso(now_utc())}},
@@ -124,7 +124,7 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     # Passage COMPLETED ATOMIQUE : la condition status empêche un double paiement
     # si deux appels concurrents arrivent (seul le premier passe).
     upd = await db.transfers.find_one_and_update(
-        {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"]}},
+        {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"]}},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}},
     )
     if not upd:

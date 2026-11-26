@@ -76,10 +76,7 @@ def _make_cm_cash_draft(token, send_amount=40.0, fee_percent=2.5):
         "delivery_details": {},
         "purpose": "family",
         "source_of_funds": "salary",
-        "vip_delivery": False,
-        "vip_express": False,
-        "vip_fee_amount": 0.0,
-    }
+                            }
     r = requests.post(f"{API}/transfers/draft", json=payload,
                       headers=_auth(token), timeout=20)
     assert r.status_code == 200, f"draft failed: {r.status_code} {r.text[:300]}"

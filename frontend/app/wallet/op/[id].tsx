@@ -7,7 +7,7 @@
  * - Bouton Télécharger la confirmation de transfert (PDF via /api/transfers/{id}/receipt-pdf)
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking, Modal } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -43,6 +43,7 @@ export default function WalletOperationDetail() {
   const [transfer, setTransfer] = useState<any | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"updates" | "info">("updates");
+  const [shareSheet, setShareSheet] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -171,6 +172,7 @@ export default function WalletOperationDetail() {
       } else if (typeof window !== "undefined") {
         (window as any).alert(txt);
       }
+      setShareSheet(false);
     } catch {}
   };
 
@@ -357,11 +359,17 @@ export default function WalletOperationDetail() {
                 "Partager avec le bénéficiaire" n'a de sens que pour l'EXPÉDITEUR —
                 le destinataire d'un P2P entrant ne doit pas voir cette option. */}
             {!isIncoming ? (
-              <TouchableOpacity onPress={shareWithBen} style={styles.linkRow}>
+              <TouchableOpacity onPress={() => setShareSheet(true)} style={styles.linkRow}>
                 <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
                 <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
               </TouchableOpacity>
             ) : null}
+            <TouchableOpacity onPress={() => router.push(`/wallet?convert=1&from=${encodeURIComponent(txCcy)}` as any)} style={styles.exchangeBtn} testID="exchange-currency">
+              <Ionicons name="swap-horizontal" size={18} color={colors.primary.base} />
+              <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 8 }}>
+                Échanger la devise
+              </TText>
+            </TouchableOpacity>
             {transfer ? (
               <TouchableOpacity onPress={downloadPdf} style={styles.pdfBtn} testID="download-pdf">
                 <Ionicons name="download-outline" size={18} color={colors.primary.base} />
@@ -373,6 +381,36 @@ export default function WalletOperationDetail() {
           </View>
         ) : null}
       </ScrollView>
+
+      {/* Bottom-sheet — « Aidez {bénéficiaire} à suivre son virement » :
+          explique le partage puis lance le partage natif (message pré-rempli). */}
+      <Modal visible={shareSheet} transparent animationType="slide" onRequestClose={() => setShareSheet(false)}>
+        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheet(false)} />
+        <View style={styles.sheet}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetIcon}>
+            <Ionicons name="navigate-outline" size={26} color={colors.primary.base} />
+          </View>
+          <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 12 }}>
+            Aidez {counterpart} à suivre son virement
+          </TText>
+          <TText variant="caption" color={themed.neutrals.textSecondary} align="center" style={{ marginTop: 8, lineHeight: 19 }}>
+            Envoyez-lui le message de suivi : il saura exactement où en est son argent et quand le récupérer.
+          </TText>
+          <View style={styles.sheetPreview}>
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color={themed.neutrals.textSecondary} />
+            <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginLeft: 10, flex: 1 }}>
+              {"«"} Je viens de t'envoyer {Math.abs(amount).toFixed(2)} {txCcy} via SENDBID. Référence : {tx.id.slice(0, 8).toUpperCase()} {"»"}
+            </TText>
+          </View>
+          <TouchableOpacity onPress={shareWithBen} style={styles.sheetCta} testID="share-ben">
+            <TText variant="body" weight="extraBold" color="white">Partager le suivi</TText>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => setShareSheet(false)} style={styles.sheetCancel}>
+            <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary}>Plus tard</TText>
+          </TouchableOpacity>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -444,4 +482,16 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, marginTop: 8 },
 
   pdfBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.primary.base + "55", backgroundColor: c.neutrals.surface },
+
+  // Bouton « Échanger la devise » — mène à la modale Convertir du portefeuille
+  exchangeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base, backgroundColor: c.overlays.primarySoft },
+
+  // Bottom-sheet « Partager le suivi avec le bénéficiaire »
+  sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
+  sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xxl, marginTop: -spacing.lg },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.neutrals.border, alignSelf: "center", marginBottom: spacing.md },
+  sheetIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  sheetPreview: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.neutrals.background, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md },
+  sheetCta: { backgroundColor: c.primary.base, borderRadius: radii.full, paddingVertical: 14, alignItems: "center", marginTop: spacing.lg },
+  sheetCancel: { alignItems: "center", paddingVertical: 12 },
 });

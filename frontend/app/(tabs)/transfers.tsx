@@ -29,7 +29,7 @@ const PERIODS = [
   { key: "quarter", labelKey: "wallet.period.quarter" },
 ];
 
-const IN_PROGRESS = ["DRAFT", "PENDING_PAYMENT", "BIDDING", "AGENT_ASSIGNED", "PROCESSING", "PROCESSING_BANK", "PROCESSING_MOMO", "READY_FOR_PICKUP", "VIP_DELIVERY"];
+const IN_PROGRESS = ["DRAFT", "PENDING_PAYMENT", "BIDDING", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"];
 const DONE = ["COMPLETED", "EXPIRED", "CANCELLED_USER", "FAILED"];
 
 export default function Transfers() {

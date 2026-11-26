@@ -18,7 +18,7 @@ Phases tested (in order):
              logging in, calling /api/agent/me and matching agent.id.
              → Skips phases 7-9 gracefully if agent creds are unavailable.
   Phase 7 — Agent starts pickup (POST /api/agent/transfers/{id}/start)
-             → Verifies status transitions to READY_FOR_PICKUP (or VIP_DELIVERY).
+             → Verifies status transitions to READY_FOR_PICKUP.
   Phase 8 — Withdrawal-code validation (POST /api/transfers/validate-code)
              → Verifies sanitized subset returned, no internal fields leaked.
   Phase 9 — Agent completes the transfer (POST /api/agent/transfers/{id}/complete)
@@ -151,10 +151,7 @@ def _make_cash_draft(token: str, *, send_amount: float = 60.0, fee_pct: float = 
         "delivery_details": {},
         "purpose": "family",
         "source_of_funds": "salary",
-        "vip_delivery": False,
-        "vip_express": False,
-        "vip_fee_amount": 0.0,
-    }
+                            }
     r = requests.post(f"{API}/transfers/draft", json=payload, headers=_auth(token), timeout=20)
     assert r.status_code == 200, f"draft failed: {r.status_code} {r.text[:300]}"
     return r.json()
@@ -181,8 +178,7 @@ def _poll_transfer_until_assigned(token: str, transfer_id: str, timeout_sec: flo
             if last.get("agent_id") and last.get("status") in {
                 "AGENT_ASSIGNED",
                 "READY_FOR_PICKUP",
-                "VIP_DELIVERY",
-                "COMPLETED",
+                                "COMPLETED",
             }:
                 return last
             if last.get("status") in {"EXPIRED", "ABSORBED", "FAILED", "CANCELLED_USER"}:
@@ -421,7 +417,7 @@ class TestCashTransferE2E:
         assert sr.status_code in (200, 409), f"agent start failed: {sr.status_code} {sr.text[:200]}"
         if sr.status_code == 200:
             body = sr.json()
-            assert body.get("status") in {"READY_FOR_PICKUP", "VIP_DELIVERY"}, body
+            assert body.get("status") in {"READY_FOR_PICKUP"}, body
             print(f"[Phase 7] agent start OK new_status={body.get('status')}")
 
         # ── Phase 8 : validate withdrawal code ────────────────────────

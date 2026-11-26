@@ -27,8 +27,8 @@ from routers.agent_float import record_float_movement, _get_or_create_float
 from . import router
 from .agency import _get_agent
 
-TRANSFER_PICKABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}
-PAYOUTABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}
+TRANSFER_PICKABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"}
+PAYOUTABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"}
 
 
 def _expired(exp_iso: Optional[str]) -> bool:

@@ -33,7 +33,7 @@ from .utils import _resolve_session, _panel_base_ctx, _login_page, _u, _agent_re
 logger = logging.getLogger("sendbid.web_panels.agent_ops")
 
 # Statuts où la remise est possible (aligné routers/agent/transfers.py)
-_REMITTABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"}
+_REMITTABLE = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"}
 
 
 def _redir(request: Request, path: str, ok: Optional[str] = None, err: Optional[str] = None) -> RedirectResponse:

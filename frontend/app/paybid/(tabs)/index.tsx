@@ -239,7 +239,7 @@ export default function PaybidDashboard() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="semiBold">{t.beneficiary?.full_name || "—"}</TText>
                   <TText variant="label" color={paybidColors.neutrals.textSecondary}>
-                    {t.destination_country} · {{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(t.delivery_mode || "").toLowerCase() as string] || "Espèces"}{t.vip_delivery ? " · VIP" : ""}
+                    {t.destination_country} · {{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(t.delivery_mode || "").toLowerCase() as string] || "Espèces"}
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>

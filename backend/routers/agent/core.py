@@ -154,7 +154,7 @@ async def dashboard(user: dict = Depends(get_current_user)):
 
     # Active assigned transfers
     active = await db.transfers.find(
-        {"agent_id": agent["id"], "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"]}},
+        {"agent_id": agent["id"], "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"]}},
         {"_id": 0},
     ).sort("created_at", -1).to_list(20)
 

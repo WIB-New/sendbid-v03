@@ -19,9 +19,6 @@ class TransferDraftIn(BaseModel):
     delivery_details: Optional[dict] = None
     purpose: str
     source_of_funds: str
-    vip_delivery: bool = False
-    vip_express: bool = False
-    vip_fee_amount: float = 0.0  # Frais VIP séparés (max 1% min 15€ ou 1,5% min 20€)
 
 
 class ConfirmTransferIn(BaseModel):

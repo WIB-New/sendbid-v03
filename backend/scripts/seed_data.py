@@ -401,7 +401,6 @@ async def seed_transfers(count: int = 300):
         ("COMPLETED", 45), ("READY_FOR_PICKUP", 12), ("PROCESSING", 8),
         ("AGENT_ASSIGNED", 8), ("BIDDING", 6), ("PENDING_PAYMENT", 4),
         ("EXPIRED", 5), ("ABSORBED", 4), ("CANCELLED_USER", 3), ("FAILED", 2),
-        ("VIP_DELIVERY", 3),
     ]
     statuses = [s for s, w in STATUS_WEIGHTS for _ in range(w)]
 
@@ -428,7 +427,7 @@ async def seed_transfers(count: int = 300):
             "destination_country": dcode, "destination_currency": dcurr,
             "send_amount": send_amount, "receive_amount": receive_amount,
             "fx_rate": fx, "fee_percent": fee_pct, "fee_amount": fee_amount,
-            "vip_fee_amount": 0, "total_amount": total,
+            "total_amount": total,
             "beneficiary": {
                 "full_name": rand_name(),
                 "phone": rand_phone("+221" if dcode == "SN" else "+225"),
@@ -439,8 +438,6 @@ async def seed_transfers(count: int = 300):
             "delivery_mode": delivery_mode,
             "purpose": random.choice(["Aide famille", "Frais scolarité", "Santé", "Investissement", "Autre"]),
             "source_of_funds": random.choice(["Salaire", "Épargne", "Freelance", "Commerce"]),
-            "vip_delivery": status == "VIP_DELIVERY",
-            "vip_express": False,
             "status": status,
             "withdrawal_code": str(random.randint(1000000000, 9999999999)) if status in ("READY_FOR_PICKUP", "COMPLETED") else None,
             "created_at": created_at,
@@ -486,7 +483,7 @@ async def seed_transfers(count: int = 300):
             })
 
         # Add 3-party chat room + messages for active transfers
-        if status in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "COMPLETED"):
+        if status in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "COMPLETED"):
             await db.chat_rooms.update_one(
                 {"transfer_id": transfer_id},
                 {"$set": {

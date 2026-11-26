@@ -13,10 +13,7 @@ const STATUSES = [
   { id: "PENDING_PAYMENT", icon: "time-outline", color: colors.status.pending, group: "initial" },
   { id: "BIDDING", icon: "trending-up-outline", color: colors.primary.base, group: "cash" },
   { id: "AGENT_ASSIGNED", icon: "checkmark-circle-outline", color: colors.accent.base, group: "cash" },
-  { id: "PROCESSING_BANK", icon: "business-outline", color: colors.status.info, group: "bank" },
-  { id: "PROCESSING_MOMO", icon: "phone-portrait-outline", color: colors.status.info, group: "momo" },
   { id: "READY_FOR_PICKUP", icon: "qr-code-outline", color: colors.accent.base, group: "cash" },
-  { id: "VIP_DELIVERY", icon: "rocket-outline", color: colors.accent.dark, group: "vip" },
   { id: "COMPLETED", icon: "checkmark-done-circle", color: colors.status.success, group: "final" },
   { id: "CANCELLED_USER", icon: "close-circle-outline", color: colors.neutrals.textSecondary, group: "final" },
   { id: "EXPIRED", icon: "alarm-outline", color: colors.status.pending, group: "final" },
@@ -24,7 +21,7 @@ const STATUSES = [
   { id: "DISPUTED", icon: "warning-outline", color: colors.status.error, group: "final" },
 ];
 
-const GROUPS = ["initial", "cash", "bank", "momo", "vip", "final"];
+const GROUPS = ["initial", "cash", "final"];
 
 export default function TransferStatuses() {
   useLocale((st) => st.locale);

@@ -59,6 +59,24 @@ export default function TransferStep3() {
     return null;
   }
 
+  // Payload /transfers/draft — source unique (était dupliqué dans confirm()
+  // et ensureServerDraft(), ce qui avait déjà causé l'oubli d'un champ).
+  const buildDraftPayload = () => ({
+    destination_country: draft.destination_country,
+    destination_currency: draft.destination_currency,
+    send_currency: wallet?.currency || "EUR",
+    send_amount: draft.send_amount,
+    receive_amount: draft.receive_amount,
+    fx_rate: draft.fx_rate,
+    // Le cap des bids agents est basé strictement sur ce pourcentage.
+    fee_percent: draft.fee_percent,
+    delivery_mode: draft.delivery_mode,
+    beneficiary: draft.beneficiary,
+    delivery_details: draft.delivery_details,
+    purpose: draft.purpose,
+    source_of_funds: draft.source_of_funds,
+  });
+
   const fee = draft.fee_percent ? (draft.send_amount * draft.fee_percent) / 100 : 0;
   // "Autres frais" : placeholder réservé pour des frais additionnels futurs
   // (ex: marge de change, frais de réseau, frais bancaires destinataire…).
@@ -80,21 +98,7 @@ export default function TransferStep3() {
     setErr(null);
     try {
       if (!draftIdRef.current) {
-        const draftRes = await api.post("/transfers/draft", {
-          destination_country: draft.destination_country,
-          destination_currency: draft.destination_currency,
-          send_currency: wallet?.currency || "EUR",
-          send_amount: draft.send_amount,
-          receive_amount: draft.receive_amount,
-          fx_rate: draft.fx_rate,
-          // Le cap des bids agents est basé strictement sur ce pourcentage.
-          fee_percent: draft.fee_percent,
-          delivery_mode: draft.delivery_mode,
-          beneficiary: draft.beneficiary,
-          delivery_details: draft.delivery_details,
-          purpose: draft.purpose,
-          source_of_funds: draft.source_of_funds,
-        });
+        const draftRes = await api.post("/transfers/draft", buildDraftPayload());
         draftIdRef.current = draftRes.data.id;
       }
       let confirmed;
@@ -150,20 +154,7 @@ export default function TransferStep3() {
   // fait que suivre la progression via /payments/checkout/status.
   const ensureServerDraft = async (): Promise<string> => {
     if (!draftIdRef.current) {
-      const draftRes = await api.post("/transfers/draft", {
-        destination_country: draft.destination_country,
-        destination_currency: draft.destination_currency,
-        send_currency: wallet?.currency || "EUR",
-        send_amount: draft.send_amount,
-        receive_amount: draft.receive_amount,
-        fx_rate: draft.fx_rate,
-        fee_percent: draft.fee_percent,
-        delivery_mode: draft.delivery_mode,
-        beneficiary: draft.beneficiary,
-        delivery_details: draft.delivery_details,
-        purpose: draft.purpose,
-        source_of_funds: draft.source_of_funds,
-      });
+      const draftRes = await api.post("/transfers/draft", buildDraftPayload());
       draftIdRef.current = draftRes.data.id;
     }
     return draftIdRef.current as string;

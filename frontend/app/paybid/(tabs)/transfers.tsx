@@ -26,7 +26,6 @@ const STATUS_META: Record<string, { label: string; tint: "pending" | "success" |
   PENDING_PAYMENT: { label: "En attente de paiement", tint: "muted" },
   PROCESSING: { label: "En cours", tint: "pending" },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", tint: "pending" },
-  VIP_DELIVERY: { label: "Livraison VIP", tint: "pending" },
   COMPLETED: { label: "Terminé", tint: "success" },
   CANCELLED_USER: { label: "Annulé", tint: "error" },
   FAILED: { label: "Échoué", tint: "error" },
@@ -58,8 +57,8 @@ export default function PaybidTransfers() {
 
   const filtered = list.filter((t) => {
     if (cat === "all") return true;
-    if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
-    return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
+    if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
+    return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
   });
 
   return (

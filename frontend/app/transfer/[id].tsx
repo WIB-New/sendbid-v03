@@ -249,8 +249,8 @@ export default function TransferDetail() {
   };
   const submitRelaunch = async () => {
     const fee = parseFloat(String(relaunchFee).replace(",", "."));
-    if (!fee || fee <= 0 || fee > 15) {
-      showToast("Frais invalide — entrez un pourcentage entre 0,1 et 15.", "error");
+    if (!fee || fee < 0.5 || fee > 15) {
+      showToast("Frais invalide — entrez un pourcentage entre 0,5 et 15.", "error");
       return;
     }
     setRelaunching(true);
@@ -640,7 +640,7 @@ export default function TransferDetail() {
               maxLength={5}
               style={{ marginTop: 8, borderWidth: 1.5, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18, fontWeight: "700", color: colors.neutrals.textPrimary, textAlign: "center" }}
             />
-            <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,1 % et 15 %</TText>
+            <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,5 % et 15 %</TText>
             <Button title="Relancer l'offre" onPress={submitRelaunch} loading={relaunching} style={{ marginTop: spacing.lg }} />
             <TouchableOpacity onPress={editAmount} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
               <TText variant="caption" weight="bold" color={colors.primary.base}>Modifier le montant — annule et recommence</TText>

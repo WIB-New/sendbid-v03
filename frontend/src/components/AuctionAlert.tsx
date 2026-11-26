@@ -34,8 +34,6 @@ type Invite = {
   client_fee_pct?: number;
   commission?: { agent_net?: number; client_fee_amount?: number };
   delivery_mode?: string;
-  vip_delivery?: boolean;
-  vip_express?: boolean;
   expires_in_sec?: number;
 };
 
@@ -186,12 +184,6 @@ export default function AuctionAlert() {
               <InfoRow icon="trophy" label="Gain net estimé (80 %)"
                 value={`~ ${gainNet.toFixed(2)} €`} colors={paybidColors} />
             ) : null}
-            {invite.vip_delivery || invite.vip_express ? (
-              <View style={styles.vipChip}>
-                <Ionicons name="star" size={12} color="#F59E0B" />
-                <TText variant="label" weight="extraBold" color="#F59E0B" style={{ marginLeft: 4 }}>LIVRAISON VIP</TText>
-              </View>
-            ) : null}
           </View>
 
           <TouchableOpacity onPress={goAuctions} activeOpacity={0.85} style={{ width: "100%", marginTop: spacing.md }}>
@@ -247,7 +239,6 @@ const styles = StyleSheet.create({
   badge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   infoCard: { width: "100%", borderWidth: 1, borderRadius: radii.lg, padding: 12, marginTop: spacing.md },
   infoRow: { flexDirection: "row", alignItems: "center", paddingVertical: 4 },
-  vipChip: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: "rgba(245,158,11,0.12)" },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRadius: radii.xl },
   cta2: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: radii.xl, borderWidth: 1.5 },
 });

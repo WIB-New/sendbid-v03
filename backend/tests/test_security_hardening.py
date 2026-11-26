@@ -206,7 +206,7 @@ def _make_transfer(s, headers):
         "send_amount": 50.0, "receive_amount": 32797.85, "fx_rate": 655.957,
         "fee_percent": 1.5, "delivery_mode": "cash",
         "beneficiary": {"full_name": "WS Bene", "phone": "+221770000099", "country": "SN", "currency": "XOF"},
-        "purpose": "x", "source_of_funds": "salary", "vip_delivery": False,
+        "purpose": "x", "source_of_funds": "salary",
     }
     rd = s.post(f"{API}/transfers/draft", json=draft, headers=headers, timeout=15).json()
     rc = s.post(f"{API}/transfers/confirm", json={"draft_id": rd["id"], "pin": DEMO_PIN},

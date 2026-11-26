@@ -236,7 +236,7 @@ export default function PaybidAuctions() {
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {modeLabel(item.delivery_mode)}{item.vip_delivery ? " · VIP" : ""}</TText>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {modeLabel(item.delivery_mode)}</TText>
               </View>
               {item.same_city ? <View style={styles.cityBadge}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View> : null}
             </View>

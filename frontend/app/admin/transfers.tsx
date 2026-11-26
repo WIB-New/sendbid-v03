@@ -99,7 +99,7 @@ export default function AdminTransfers() {
           <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
             <View style={styles.icon}><Ionicons name="swap-horizontal" size={18} color={colors.primary.base} /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="semiBold">{item.destination_country} • {modeLabel(item.delivery_mode)}{item.vip_delivery ? " • VIP" : ""}</TText>
+              <TText weight="semiBold">{item.destination_country} • {modeLabel(item.delivery_mode)}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary}>Bénéficiaire : {item.beneficiary?.full_name || "\u2014"}</TText>
               <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
             </View>
@@ -124,7 +124,6 @@ export default function AdminTransfers() {
                   <KV l="Frais" v={`${Number(selected.fee_amount || 0).toFixed(2)} EUR (${Number(selected.fee_percent || 0).toFixed(2)}%)`} />
                   <KV l="Destination" v={selected.destination_country} />
                   <KV l="Livraison" v={modeLabel(selected.delivery_mode)} />
-                  <KV l="VIP" v={selected.vip_delivery ? "Oui" : "Non"} />
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />
                   <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />

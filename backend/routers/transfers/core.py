@@ -22,7 +22,7 @@ from services.phone import phone_match_digits, phones_match
 from . import router
 from .models import TransferDraftIn, ConfirmTransferIn, ValidateCodeIn, ExtendPickupIn
 
-PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "NOTIFIED", "ABSORBED"}
+PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "NOTIFIED", "ABSORBED"}
 TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER"}
 
 # Montant minimum d'envoi selon la devise du portefeuille (plancher AML/ops).
@@ -162,8 +162,7 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
         raise HTTPException(status_code=409, detail="Le taux de change a évolué. Revenez au montant du transfert pour actualiser votre devis.")
     draft_id = gen_id()
     fee_amount = round(payload.send_amount * payload.fee_percent / 100, 2)
-    vip_fee = round(max(0.0, float(payload.vip_fee_amount or 0.0)), 2)
-    total = round(payload.send_amount + fee_amount + vip_fee, 2)
+    total = round(payload.send_amount + fee_amount, 2)
     draft = {
         "id": draft_id, "user_id": user["id"],
         "destination_country": payload.destination_country,
@@ -172,13 +171,10 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
         "send_amount": payload.send_amount, "receive_amount": receive_amount,
         "fx_rate": rate, "fee_percent": payload.fee_percent,
         "fee_amount": fee_amount,
-        "vip_fee_amount": vip_fee,
         "total_amount": total,
         "delivery_mode": payload.delivery_mode, "beneficiary": payload.beneficiary,
         "delivery_details": payload.delivery_details or {},
         "purpose": payload.purpose, "source_of_funds": payload.source_of_funds,
-        "vip_delivery": payload.vip_delivery,
-        "vip_express": payload.vip_express,
         "status": "DRAFT",
         "created_at": iso(now_utc()),
     }
@@ -343,7 +339,7 @@ async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_curren
                 status_code=404,
                 detail="Aucun transfert trouvé pour ce code — vérifiez qu'il s'agit du QR/code de retrait du transfert.",
             )
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "ABSORBED"}:
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est plus disponible.")
     # Strip out internal/sensitive fields
     ben = dict(t.get("beneficiary") or {})
@@ -393,7 +389,10 @@ async def transfers_for_me(user: dict = Depends(get_current_user)):
     """
     my_digits = phone_match_digits(user.get("phone"))
     cursor = db.transfers.find(
-        {"delivery_mode": "cash", "status": {"$nin": list(TERMINAL_STATUSES - {"COMPLETED"})}},
+        # Tous les modes : un virement bancaire ou MoMo adressé au numéro du
+        # compte doit aussi apparaître dans « Pour moi » (avant : cash seul,
+        # le destinataire ne voyait rien).
+        {"status": {"$nin": list(TERMINAL_STATUSES - {"COMPLETED"})}},
         {"_id": 0},
     ).sort("created_at", -1)
     out = []
@@ -402,11 +401,15 @@ async def transfers_for_me(user: dict = Depends(get_current_user)):
         ben = t.get("beneficiary") or {}
         # Match le plus fort : rattachement direct au compte (posé à la création).
         linked = t.get("beneficiary_user_id") == user["id"]
-        digits = t.get("beneficiary_phone_digits") or phone_match_digits(ben.get("phone"))
+        # Le numéro destinataire dépend du mode : cash → beneficiary.phone,
+        # momo → delivery_details.momo_number, bank → phone s'il existe.
+        dd = t.get("delivery_details") or {}
+        cand_phone = ben.get("phone") or dd.get("momo_number") or dd.get("phone")
+        digits = t.get("beneficiary_phone_digits") or phone_match_digits(cand_phone)
         if not linked and not (digits and (digits == my_digits or
                             (len(my_digits) >= 8 and digits.endswith(my_digits)) or
                             (len(digits) >= 8 and my_digits.endswith(digits)) or
-                            phones_match(ben.get("phone"), user.get("phone")))):
+                            phones_match(cand_phone, user.get("phone")))):
             continue
         item = {
             "id": t.get("id"),
@@ -424,10 +427,10 @@ async def transfers_for_me(user: dict = Depends(get_current_user)):
                 "city": (t.get("agent_snapshot") or {}).get("city"),
             },
         }
-        if phone_verified and t.get("status") in PICKUP_ELIGIBLE_STATUSES:
+        if phone_verified and t.get("status") in PICKUP_ELIGIBLE_STATUSES and t.get("delivery_mode") == "cash":
             item["withdrawal_code"] = t.get("withdrawal_code")
             item["qr_token"] = t.get("qr_token")
-        elif t.get("status") in PICKUP_ELIGIBLE_STATUSES and not phone_verified:
+        elif t.get("status") in PICKUP_ELIGIBLE_STATUSES and t.get("delivery_mode") == "cash" and not phone_verified:
             # Le transfert est prêt MAIS le compte n'a pas vérifié son numéro :
             # on signale à l'app que le code existe — il faut juste vérifier
             # le téléphone pour le débloquer (anti-vol de code).
@@ -529,7 +532,7 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
         raise HTTPException(status_code=400, detail="Ce transfert est déjà en état final")
     if t.get("picked_up_at") or t.get("pickup_confirmed"):
         raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
-    if t.get("agent_id") or st in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"):
+    if t.get("agent_id") or st in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"):
         raise HTTPException(
             status_code=409,
             detail="Un agent a déjà pris ce transfert en charge — l'annulation n'est plus possible depuis l'app. Contactez le support.",

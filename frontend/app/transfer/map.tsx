@@ -91,8 +91,6 @@ export default function MapScreen() {
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
               {route?.stub_reason === "no_agent_assigned"
                 ? t("transferMap.waitingAgent")
-                : route?.stub_reason === "non_vip_transfer"
-                ? t("transferMap.noVip")
                 : t("transferMap.unavailable")}
             </TText>
           </View>

@@ -105,7 +105,6 @@ const STATUS_META: Record<
   AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: paybidColors.status.pending },
   PROCESSING: { label: "En cours", icon: "sync", color: paybidColors.status.info },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: paybidColors.primary.base },
-  VIP_DELIVERY: { label: "Livraison VIP", icon: "rocket", color: "#7C3AED" },
   COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: paybidColors.status.success },
   CANCELLED_USER: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
   CANCELED: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
@@ -199,7 +198,7 @@ export default function PaybidTransferDetail() {
       {
         label: "Livraison démarrée",
         date: t.started_at,
-        done: ["PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY", "COMPLETED"].includes(t.status),
+        done: ["PROCESSING", "READY_FOR_PICKUP", "COMPLETED"].includes(t.status),
       },
       {
         label: "Remise effectuée",
@@ -222,7 +221,7 @@ export default function PaybidTransferDetail() {
     return null;
   }
   const canStart = ["AGENT_ASSIGNED"].includes(t.status);
-  const canComplete = ["PROCESSING", "READY_FOR_PICKUP", "VIP_DELIVERY"].includes(t.status);
+  const canComplete = ["PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
   const status = STATUS_META[t.status] || { label: t.status, icon: "ellipse", color: colors.neutrals.textSecondary };
   const bgGradient = canStart
     ? paybidColors.gradients.hero
@@ -297,7 +296,7 @@ export default function PaybidTransferDetail() {
             <TText variant="caption" color="rgba(255,255,255,0.85)">
               {t.beneficiary?.full_name || "—"} · {t.destination_country} ·{" "}
               {modeLabel(t.delivery_mode)}
-              {t.vip_delivery ? " · VIP" : ""}
+              
             </TText>
           </View>
         </SafeAreaView>

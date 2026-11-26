@@ -388,6 +388,34 @@ export default function TransferStep1() {
         })}
       </View>
 
+      {/* Bandeau bloquant (maquette) — affiché DÈS que le mode choisi ne
+          peut pas être utilisé pour ce bénéficiaire, sous les chips de mode. */}
+      {selectedBen && benDataMissing ? (
+        <View style={styles.modeBlockedBanner}>
+          <View style={styles.modeBlockedIcon}>
+            <Ionicons name="alert" size={18} color="white" />
+          </View>
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <TText variant="label" weight="extraBold" color={colors.status.error}>
+              {modeLabel(mode)} indisponible
+            </TText>
+            <TText variant="label" color={colors.status.error} style={{ marginTop: 2 }}>
+              {benDataMissing}
+            </TText>
+            <TouchableOpacity
+              testID="ben-update-info"
+              style={styles.modeBlockedBtn}
+              onPress={() => router.push({ pathname: "/beneficiaries/add", params: { edit_id: selectedBen.id } } as any)}
+            >
+              <Ionicons name="create-outline" size={13} color={colors.status.error} />
+              <TText variant="label" weight="extraBold" color={colors.status.error} style={{ marginLeft: 4 }}>
+                Mettre à jour les informations
+              </TText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
+
       {/* === Frais du transfert — remise en espèces uniquement (enchère à la baisse) === */}
       {mode === "cash" ? (
         <View style={styles.feeSection}>
@@ -533,25 +561,6 @@ export default function TransferStep1() {
         </View>
       )}
 
-
-      {/* Avertissement données insuffisantes pour le mode choisi */}
-      {selectedBen && benDataMissing ? (
-        <View style={styles.warnBox}>
-          <Ionicons name="alert-circle" size={18} color={colors.status.pending} />
-          <View style={{ flex: 1, marginLeft: 8 }}>
-            <TText variant="caption" weight="extraBold" color={colors.status.pending}>Informations incomplètes</TText>
-            <TText variant="label" color={colors.status.pending} style={{ marginTop: 2 }}>
-              {benDataMissing}
-            </TText>
-            <TouchableOpacity testID="ben-update-info" style={styles.updateInfoBtn} onPress={() => router.push({ pathname: "/beneficiaries/add", params: { edit_id: selectedBen.id } } as any)}>
-              <Ionicons name="create-outline" size={14} color={colors.status.pending} />
-              <TText variant="label" weight="extraBold" color={colors.status.pending} style={{ marginLeft: 4 }}>
-                Mettre à jour les informations
-              </TText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : null}
 
       <View style={styles.complianceRow}>
         <View style={{ flex: 1 }}>
@@ -751,8 +760,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   scanBenBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base + "55", marginTop: 8, alignSelf: "flex-start" },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 8, marginLeft: 4 },
 
-  warnBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.pendingSoft, borderWidth: 1, borderColor: c.status.pending + "55", borderRadius: radii.lg, padding: 10, marginTop: 8 },
-  updateInfoBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.status.pending + "55", borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 },
+  // Bandeau bloquant rouge (maquette) — mode inutilisable pour le bénéficiaire
+  modeBlockedBanner: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error + "55", borderRadius: radii.lg, padding: 12, marginTop: 10 },
+  modeBlockedIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.status.error, alignItems: "center", justifyContent: "center" },
+  modeBlockedBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.status.error + "55", borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, marginTop: 6 },
 
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalSheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "70%" },

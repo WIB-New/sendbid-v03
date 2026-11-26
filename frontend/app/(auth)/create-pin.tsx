@@ -151,7 +151,8 @@ export default function CreatePin() {
           </View>
         </View>
 
-        {/* 6 cases PIN */}
+        {/* 6 ronds PIN — style maquette : rond plein navy = chiffre saisi,
+            rond vide = en attente (les chiffres ne s'affichent pas). */}
         <View style={styles.boxesRow}>
           {Array.from({ length: 6 }).map((_, i) => {
             const filled = i < current.length;
@@ -159,10 +160,8 @@ export default function CreatePin() {
               <View
                 key={i}
                 testID={`pin-box-${i}`}
-                style={[styles.pinBox, filled && styles.pinBoxFilled]}
-              >
-                {filled ? <TText weight="extraBold" style={{ fontSize: 20 }} color="#022a6b">{current[i]}</TText> : null}
-              </View>
+                style={[styles.pinDot, filled && styles.pinDotFilled]}
+              />
             );
           })}
         </View>
@@ -246,13 +245,12 @@ const styles = StyleSheet.create({
   stepDotActive: { backgroundColor: "#022a6b" },
   stepDotDone: { backgroundColor: "#10B981" },
   stepSep: { width: 24, height: 1.5, backgroundColor: "#D1D5DB", marginHorizontal: 10 },
-  boxesRow: { flexDirection: "row", justifyContent: "center", gap: 10 },
-  pinBox: {
-    width: 46, height: 52, borderRadius: 10,
-    backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#E5E7EB",
-    alignItems: "center", justifyContent: "center",
+  boxesRow: { flexDirection: "row", justifyContent: "center", gap: 16 },
+  pinDot: {
+    width: 18, height: 18, borderRadius: 9,
+    backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: "#CBD5E1",
   },
-  pinBoxFilled: { borderColor: "#022a6b" },
+  pinDotFilled: { backgroundColor: "#022a6b", borderColor: "#022a6b" },
   pad: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: spacing.xl, gap: 12 },
   key: {
     width: "29%", height: 58, borderRadius: 12,

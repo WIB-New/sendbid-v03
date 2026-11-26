@@ -201,8 +201,6 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     "send_amount": send_amount,
                     "commission": _commission_breakdown(send_amount, client_fee_pct),
                     "delivery_mode": transfer.get("delivery_mode"),
-                    "vip_delivery": transfer.get("vip_delivery"),
-                    "vip_express": transfer.get("vip_express"),
                     "expires_in_sec": ROUND_SECONDS,
                     "phase": "main",
                 }, agent_ids=[a["id"] for a in pool])

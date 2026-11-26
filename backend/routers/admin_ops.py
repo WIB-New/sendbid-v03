@@ -515,7 +515,7 @@ async def export_transfers_csv(
         "Taux FX", "Frais %", "Frais montant (EUR)", "Total facturé (EUR)",
         "Commission agent (EUR)", "Part société (EUR)",
         "Statut", "Agent nom", "Agent profile ID", "Agent niveau",
-        "Code retrait", "VIP",
+        "Code retrait",
         "Motif", "Source des fonds",
     ])
     for t in transfers:
@@ -553,7 +553,6 @@ async def export_transfers_csv(
             snap.get("profile_id", ""),
             snap.get("agent_level", ""),
             t.get("withdrawal_code", "") or "",
-            "Oui" if t.get("vip_delivery") else "",
             t.get("purpose", ""),
             t.get("source_of_funds", ""),
         ])

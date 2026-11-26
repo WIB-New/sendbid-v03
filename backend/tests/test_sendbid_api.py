@@ -229,7 +229,7 @@ def confirmed_transfer(s, auth_headers):
         "send_amount": 100.0, "receive_amount": 65595.7, "fx_rate": 655.957,
         "fee_percent": 2.0, "delivery_mode": "cash",
         "beneficiary": {"full_name": "Mariam Diallo", "phone": "+221770000001", "country": "SN", "currency": "XOF"},
-        "purpose": "family_support", "source_of_funds": "salary", "vip_delivery": False,
+        "purpose": "family_support", "source_of_funds": "salary",
     }
     rd = s.post(f"{API}/transfers/draft", json=draft_payload, headers=auth_headers, timeout=15)
     assert rd.status_code == 200, rd.text
