@@ -66,6 +66,7 @@ export default function WalletOperationDetail() {
 
   const isIncoming = useMemo(() => tx ? INCOMING_TYPES.includes(tx.type) : false, [tx]);
   const isRecharge = useMemo(() => tx ? (tx.type || "").startsWith("recharge") || (tx.type || "").includes("topup") : false, [tx]);
+  const isWithdraw = useMemo(() => tx ? (tx.type || "").includes("withdraw") : false, [tx]);
   // Spec réunion : le « Calendrier » (mises à jour) n'existe que côté ÉMETTEUR.
   // À la réception une seule action a eu lieu → détail seul, pas de timeline.
   // Exception : l'ajout/recharge garde sa timeline (création → validation).
@@ -111,16 +112,39 @@ export default function WalletOperationDetail() {
           done: transfer.status === "COMPLETED",
         });
       }
+    } else if (isWithdraw) {
+      // Maquette « Étapes d'exécution » — parcours retrait espèces/virement :
+      // demande → débit → code généré & envoyé → code validé par l'agent.
+      const st = String(tx.status || "COMPLETED").toUpperCase();
+      const done = !["FAILED", "PENDING"].includes(st);
+      events.push({ label: "Demande de retrait initiée", date: tx.created_at, done: true });
+      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: true });
+      events.push({ label: "Code de retrait généré et envoyé", date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
+      events.push({ label: "Code validé par l'agent — espèces remises", date: tx.completed_at || tx.paid_at, done });
+    } else if (isRecharge) {
+      // Maquette « Calendrier de l'opération » — parcours recharge :
+      // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
+      const st = String(tx.status || "COMPLETED").toUpperCase();
+      const done = !["FAILED", "PENDING"].includes(st);
+      const ty = String(tx.type || "").toLowerCase();
+      const payStep = ty.includes("card") ? "Paiement par carte validé (3D Secure)"
+        : ty.includes("momo") ? "Paiement Mobile Money validé"
+        : ty.includes("paypal") ? "Paiement PayPal validé"
+        : "Paiement encaissé par l'agent";
+      events.push({ label: "Demande de recharge initiée", date: tx.created_at, done: true });
+      events.push({ label: payStep, date: tx.paid_at || tx.created_at, done });
+      events.push({ label: `Fonds reçus sur votre compte en ${ccyName}`, date: tx.created_at, done });
+      events.push({ label: `Recharge validée de +${Math.abs(amount).toFixed(2)} ${ccy}`, date: tx.created_at, done });
     } else {
-      events.push({ label: isRecharge ? "Vous avez créé l'ajout" : "Vous avez créé l'envoi", date: tx.created_at, done: true });
+      events.push({ label: "Vous avez créé l'envoi", date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
       // "non validée" que pour les statuts explicitement non finaux — un
       // status absent/null ne doit plus laisser l'étape décochée.
       const st = String(tx.status || "COMPLETED").toUpperCase();
-      events.push({ label: isRecharge ? `Fonds crédités sur votre compte en ${ccyName}` : `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
+      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
     }
     return events;
-  }, [tx, transfer]);
+  }, [tx, transfer, isRecharge, isWithdraw]);
 
   const downloadPdf = async () => {
     if (!transfer?.id) return;
@@ -216,9 +240,10 @@ export default function WalletOperationDetail() {
             <View style={styles.heroIcon}>
               <Ionicons name={isIncoming ? "arrow-down" : "arrow-up"} size={32} color="white" />
             </View>
-            {/* Maquettes : libellé « REÇU » / « ENVOYÉ » au-dessus du montant */}
+            {/* Maquettes : « REÇU » / « ENVOYÉ » / « RETRAIT » /
+                « RECHARGE RÉUSSIE! » au-dessus du montant */}
             <TText variant="label" weight="bold" color="rgba(255,255,255,0.7)" style={{ marginTop: 12, letterSpacing: 1.5 }}>
-              {isIncoming ? "REÇU" : "ENVOYÉ"}
+              {isWithdraw ? "RETRAIT" : isRecharge ? "RECHARGE RÉUSSIE!" : isIncoming ? "REÇU" : "ENVOYÉ"}
             </TText>
             <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
               {isIncoming ? "+" : "−"} {Math.abs(amount).toFixed(2)} {txCcy}
@@ -226,11 +251,17 @@ export default function WalletOperationDetail() {
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
               {counterpart}
             </TText>
-            {/* Chip mode de remise — maquettes : « Portefeuille mobile »,
-                « Transfert », « Virement Sendbid » */}
+            {/* Chip mode — maquettes : « Portefeuille mobile », « Transfert »,
+                « Virement Sendbid », « Retrait d'espèces », « Recharge par
+                carte bancaire » */}
             <View style={styles.heroModeChip}>
               <TText variant="label" weight="semiBold" color="white">
-                {transfer ? (modeLabel(transfer.delivery_mode) === "Virement bancaire" ? "Virement Sendbid" : modeLabel(transfer.delivery_mode))
+                {isWithdraw
+                  ? ((tx?.type || "").includes("bank") ? "Retrait virement" : "Retrait d'espèces")
+                  : isRecharge
+                  ? ((tx?.type || "").includes("card") ? "Recharge par carte bancaire" : (tx?.type || "").includes("momo") ? "Recharge Mobile Money" : (tx?.type || "").includes("paypal") ? "Recharge PayPal" : txCategory)
+                  : transfer
+                  ? (modeLabel(transfer.delivery_mode) === "Virement bancaire" ? "Virement Sendbid" : modeLabel(transfer.delivery_mode))
                   : txCategory}
               </TText>
             </View>
@@ -251,7 +282,7 @@ export default function WalletOperationDetail() {
               style={[styles.tab, tab === t && styles.tabActive]}
             >
               <TText variant="caption" weight="extraBold" color={tab === t ? colors.primary.base : themed.neutrals.textSecondary}>
-                {t === "updates" ? "Mises à jour" : "Informations"}
+                {t === "updates" ? "Mise à jour" : "Informations"}
               </TText>
             </TouchableOpacity>
           ))}
@@ -260,10 +291,12 @@ export default function WalletOperationDetail() {
 
         {hasTimeline && tab === "updates" ? (
           <View style={{ marginTop: spacing.md }}>
-            {/* Maquette : « Calendrier de l'envoi » + badge « 4/5 terminées » */}
+            {/* Maquettes : « Calendrier de l'envoi » (transfert),
+                « Calendrier de l'opération » (recharge), « Étapes
+                d'exécution » (retrait) + badge « 4/5 terminées » */}
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
               <TText variant="title" weight="extraBold">
-                Calendrier de l'envoi
+                {isWithdraw ? "Étapes d'exécution" : transfer ? "Calendrier de l'envoi" : "Calendrier de l'opération"}
               </TText>
               <View style={styles.progressBadge}>
                 <Ionicons name="checkmark-done" size={12} color={colors.status.success} />
@@ -303,6 +336,31 @@ export default function WalletOperationDetail() {
                 </View>
               );
             })}
+
+            {/* Encarts info des maquettes sous la timeline : sécurité
+                (retrait), taux garanti (transfert) */}
+            {isWithdraw ? (
+              <View style={styles.infoNote}>
+                <Ionicons name="shield-checkmark-outline" size={16} color={colors.status.info} />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <TText variant="label" weight="extraBold" color={colors.status.info}>Vérification de sécurité générée</TText>
+                  <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                    Votre code de retrait sert de preuve — ne le communiquez qu'à l'agent au moment de la remise.
+                  </TText>
+                </View>
+              </View>
+            ) : null}
+            {transfer?.fx_rate ? (
+              <View style={styles.infoNote}>
+                <Ionicons name="lock-closed-outline" size={16} color={colors.status.info} />
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <TText variant="label" weight="extraBold" color={colors.status.info}>Taux garanti</TText>
+                  <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                    1 {txCcy} = {fmtRate(transfer.fx_rate)} {transfer.destination_currency || ""} — taux figé à la création du transfert.
+                  </TText>
+                </View>
+              </View>
+            ) : null}
 
             {/* === Actions sous la timeline (maquette) : Répéter cet envoi,
                 Partager avec le bénéficiaire, Besoin d'aide === */}
@@ -393,15 +451,40 @@ export default function WalletOperationDetail() {
                 ) : null}
               </>
               )
+            ) : isWithdraw ? (
+              <>
+                {/* Retrait — maquette : « Montants & Frais » puis « Opération
+                    & Point de service » */}
+                <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.4 }}>
+                  MONTANTS &amp; FRAIS
+                </TText>
+                <KV label="Montant envoyé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label="Frais de retrait" value={`${Number(tx.fee || 0).toFixed(2)} ${txCcy}`} />
+                <KV label="Total débité du compte" value={`${(Math.abs(amount) + Number(tx.fee || 0)).toFixed(2)} ${txCcy}`} bold />
+                <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
+                  OPÉRATION &amp; POINT DE SERVICE
+                </TText>
+                {counterpart && counterpart !== "SENDBID" ? <KV label="Géré par" value={counterpart} /> : null}
+                <KV label="Référence guichet" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
+                <KV label="Date et heure" value={fmtDate(tx.created_at)} />
+                <KV label="Statut" value={["FAILED", "PENDING"].includes(String(tx.status || "COMPLETED").toUpperCase()) ? "En cours de clôture" : "Complété"} />
+              </>
             ) : isRecharge ? (
               <>
-                {/* Réception (recharge) — maquette 3 : Vous avez reçu, Date,
-                    Heure, Référence, N° de l'opération + RIB de l'émetteur */}
-                <KV label="Montant payé" value={`${(Math.abs(amount) + Number(tx.fee || 0)).toFixed(2)} ${txCcy}`} />
-                <KV label="Frais" value={`${Number(tx.fee || 0).toFixed(2)} ${txCcy}`} />
+                {/* Recharge — maquette : Montant rechargé, Provenance,
+                    Moyen utilisé, Référence, N° de l'opération, Date */}
+                <KV label="Montant rechargé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                {Number(tx.fee || 0) > 0 ? (
+                  <KV label="Frais" value={`${Number(tx.fee).toFixed(2)} ${txCcy}`} />
+                ) : null}
+                {counterpart && counterpart !== "SENDBID" ? <KV label="Provenance" value={counterpart} /> : null}
+                {(tx.payment_method?.label || tx.method_label) ? (
+                  <KV label="Moyen utilisé" value={tx.payment_method?.label || tx.method_label} pill />
+                ) : null}
                 <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
                 <KV label="N° de l'opération" value={tx.id.slice(0, 12).toUpperCase()} pill />
-                <KV label="Date" value={fmtDate(tx.created_at)} />
+                <KV label="Date de l'opération" value={fmtDate(tx.created_at)} />
                 {(tx.sender_iban || tx.sender_bank_name || tx.payment_method?.iban) ? (
                   <>
                     <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
@@ -573,6 +656,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
 
   // Badge progression « 4/5 terminées » (maquette Calendrier de l'envoi)
   progressBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.successSoft, borderRadius: radii.full, paddingHorizontal: 8, paddingVertical: 3 },
+
+  // Encart info bleu sous la timeline (« Vérification de sécurité », « Taux garanti »)
+  infoNote: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.infoSoft, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md },
 
   // CTA vert « Partager le reçu »
   shareCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.status.success, borderRadius: radii.full, paddingVertical: 14, marginTop: spacing.lg },
