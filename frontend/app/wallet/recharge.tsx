@@ -89,14 +89,11 @@ export default function Recharge() {
   // Stripe désactivé côté serveur (clé absente) → on masque l'option Carte
   // au lieu de laisser l'utilisateur échouer sur un 503 générique.
   const [cardEnabled, setCardEnabled] = useState<boolean | null>(null);
-  // Cartes enregistrées — réutilisables dans le flux de recharge.
-  const [savedCards, setSavedCards] = useState<any[]>([]);
-  const [selectedCard, setSelectedCard] = useState<any | null>(null);
-  // Comptes PayPal enregistrés — même logique que les cartes.
-  const [savedPaypals, setSavedPaypals] = useState<any[]>([]);
+  // Comptes Mobile Money enregistrés — réutilisables dans le flux de recharge
+  // (les cartes/PayPal ne sont PAS listées : la saisie se fait sur la page
+  // hébergée du provider, le choix local n'aurait aucun effet).
   const [savedMomos, setSavedMomos] = useState<any[]>([]);
   const [selectedMomo, setSelectedMomo] = useState<any | null>(null);
-  const [selectedPaypal, setSelectedPaypal] = useState<any | null>(null);
   useEffect(() => {
     api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
     api.get("/payments/packages").then((r) => {
@@ -106,12 +103,6 @@ export default function Recharge() {
     }).catch(() => setCardEnabled(null));
     api.get("/momo/status").then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
     api.get("/payment-methods").then((r) => {
-      const cards = (r.data || []).filter((m: any) => m.type === "card");
-      setSavedCards(cards);
-      if (cards.length) setSelectedCard(cards[0]);
-      const ppls = (r.data || []).filter((m: any) => m.type === "paypal");
-      setSavedPaypals(ppls);
-      if (ppls.length) setSelectedPaypal(ppls[0]);
       const mm = (r.data || []).filter((m: any) => m.type === "momo");
       setSavedMomos(mm);
       if (mm.length) setSelectedMomo(mm[0]);
@@ -414,38 +405,9 @@ export default function Recharge() {
             <View style={{ marginTop: spacing.lg }}>
               {method === "card" ? (
                 <>
-                  {/* Cartes enregistrées — sélection rapide ou ajout d'une nouvelle carte */}
-                  <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-                    Carte utilisée
-                  </TText>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                    {savedCards.map((c: any) => {
-                      const active = selectedCard?.id === c.id;
-                      return (
-                        <TouchableOpacity
-                          key={c.id}
-                          testID={`recharge-card-${c.id}`}
-                          onPress={() => setSelectedCard(c)}
-                          style={[styles.savedCardChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
-                        >
-                          <Ionicons name="card" size={16} color={colors.primary.base} />
-                          <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
-                            {(c.brand || "Carte").toUpperCase()} •••• {c.last4}
-                          </TText>
-                        </TouchableOpacity>
-                      );
-                    })}
-                    <TouchableOpacity
-                      testID="recharge-add-card"
-                      onPress={() => router.push("/payment-methods/add-card" as any)}
-                      style={[styles.savedCardChip, { borderStyle: "dashed" }]}
-                    >
-                      <Ionicons name="add" size={16} color={colors.primary.base} />
-                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                        {savedCards.length ? "Nouvelle carte" : "Ajouter une carte"}
-                      </TText>
-                    </TouchableOpacity>
-                  </View>
+                  {/* Pas de sélecteur de carte ici : la saisie se fait sur la
+                      page sécurisée Stripe (3DS) — afficher les cartes
+                      enregistrées laisserait croire qu'elles seront débitées. */}
                   <Input
                     testID="recharge-card-amount"
                     label="Montant à débiter sur la carte (EUR)"
@@ -546,38 +508,9 @@ export default function Recharge() {
                 </>
               ) : method === "paypal" ? (
                 <>
-                  {/* Comptes PayPal enregistrés — même UX que les cartes */}
-                  <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-                    Compte PayPal utilisé
-                  </TText>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                    {savedPaypals.map((p: any) => {
-                      const active = selectedPaypal?.id === p.id;
-                      return (
-                        <TouchableOpacity
-                          key={p.id}
-                          testID={`recharge-paypal-${p.id}`}
-                          onPress={() => setSelectedPaypal(p)}
-                          style={[styles.savedCardChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
-                        >
-                          <Ionicons name="logo-paypal" size={16} color={colors.primary.base} />
-                          <TText variant="label" weight="bold" style={{ marginLeft: 6 }} numberOfLines={1}>
-                            {p.email || "PayPal"}
-                          </TText>
-                        </TouchableOpacity>
-                      );
-                    })}
-                    <TouchableOpacity
-                      testID="recharge-add-paypal"
-                      onPress={() => router.push("/payment-methods" as any)}
-                      style={[styles.savedCardChip, { borderStyle: "dashed" }]}
-                    >
-                      <Ionicons name="add" size={16} color={colors.primary.base} />
-                      <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                        {savedPaypals.length ? "Nouveau compte" : "Ajouter un compte PayPal"}
-                      </TText>
-                    </TouchableOpacity>
-                  </View>
+                  {/* Pas de sélecteur de compte : la connexion PayPal se fait
+                      sur leur page hébergée — le compte choisi ici ne serait
+                      de toute façon pas celui débité. */}
                   <Input label="Montant débité (EUR)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   {walletCcy !== "EUR" ? (
                     <View style={[styles.info, { marginTop: 4, marginBottom: 8, backgroundColor: colors.overlays.successSoft }]}>
@@ -632,12 +565,15 @@ export default function Recharge() {
                     icon="scan"
                     onPress={() => router.push("/wallet/cashin-agent" as any)}
                   />
-                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" style={{ marginTop: 12 }} />
+                  {/* Alternative sans scanner : le client présente SON QR.
+                      Le montant est groupé avec ce bouton — il ne concerne
+                      pas le scan du QR de l'agent ci-dessus. */}
+                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" style={{ marginTop: spacing.lg }} />
                   {cashQrToken ? (
                     <View style={styles.qrBox}>
                       <QRCode value={cashQrToken} size={200} color={colors.primary.base} backgroundColor="white" />
                       <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12 }}>
-                        Présentez ce QR à un agent SENDBID
+                        Présentez ce QR à un agent partenaire
                       </TText>
                       <TText variant="caption" weight="bold" color={colors.status.success} align="center" style={{ marginTop: 4 }}>
                         Montant : {parseFloat(amount).toFixed(2)} {walletCcy}
@@ -705,8 +641,12 @@ export default function Recharge() {
                   try {
                     // Session navigateur in-app (modal sécurisé sur natif, popup avec auto-close sur web)
                     const r = await WebBrowser.openAuthSessionAsync(checkoutUrl, `${ORIGIN}/api/payments/return`);
-                    if (r.type === "success" || r.type === "dismiss") {
-                      setCheckoutUrl(null);
+                    setCheckoutUrl(null);
+                    if (r.type === "success" && sessionId) {
+                      // Redirect retour atteint = paiement soumis — on vérifie
+                      // le statut pour afficher l'écran « Recharge confirmée ».
+                      setPolling(true); pollStatus(sessionId);
+                    } else {
                       try { refreshMe(); } catch {}
                     }
                   } catch (e) { console.warn("stripe browser err", e); }
@@ -832,7 +772,6 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   successBox: { backgroundColor: c.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
   opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, minWidth: 150 },
   opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  savedCardChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
   limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
 });
