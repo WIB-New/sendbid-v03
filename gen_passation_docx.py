@@ -1,0 +1,295 @@
+# -*- coding: utf-8 -*-
+"""Génère le document Word de passation SendBid — modifications depuis
+lundi 24/11 + correspondance des maquettes, du lancement à la fin de l'app."""
+from docx import Document
+from docx.shared import Pt, Cm, RGBColor
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
+
+NAVY = RGBColor(0x0B, 0x25, 0x45)
+GREEN = RGBColor(0x0E, 0x9F, 0x6E)
+GRAY = RGBColor(0x64, 0x74, 0x8B)
+
+doc = Document()
+for sec in doc.sections:
+    sec.left_margin = sec.right_margin = Cm(2.2)
+    sec.top_margin = sec.bottom_margin = Cm(2)
+
+st = doc.styles["Normal"]
+st.font.name = "Calibri"
+st.font.size = Pt(10.5)
+
+
+def h(text, level=1, color=NAVY, space_before=14):
+    p = doc.add_heading(text, level=level)
+    for r in p.runs:
+        r.font.color.rgb = color
+    p.paragraph_format.space_before = Pt(space_before)
+    return p
+
+
+def para(text, bold=False, italic=False, size=10.5, color=None, space_after=6):
+    p = doc.add_paragraph()
+    r = p.add_run(text)
+    r.bold = bold
+    r.italic = italic
+    r.font.size = Pt(size)
+    if color:
+        r.font.color.rgb = color
+    p.paragraph_format.space_after = Pt(space_after)
+    return p
+
+
+def bullets(items):
+    for i in items:
+        doc.add_paragraph(i, style="List Bullet")
+
+
+def table(headers, rows, widths=None):
+    t = doc.add_table(rows=1, cols=len(headers))
+    t.style = "Light Grid Accent 1"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for i, htxt in enumerate(headers):
+        cell = t.rows[0].cells[i]
+        cell.text = ""
+        r = cell.paragraphs[0].add_run(htxt)
+        r.bold = True
+        r.font.size = Pt(9.5)
+    for row in rows:
+        cells = t.add_row().cells
+        for i, val in enumerate(row):
+            cells[i].text = ""
+            r = cells[i].paragraphs[0].add_run(str(val))
+            r.font.size = Pt(9.5)
+    if widths:
+        for i, w in enumerate(widths):
+            for row in t.rows:
+                row.cells[i].width = Cm(w)
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+    return t
+
+
+# ─────────────── PAGE DE GARDE ───────────────
+p = doc.add_paragraph()
+p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p.add_run("\n\nSENDBID / PAYBID\n")
+r.font.size = Pt(30)
+r.bold = True
+r.font.color.rgb = NAVY
+p2 = doc.add_paragraph()
+p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = p2.add_run("Document de passation — Modifications & Maquettes\n")
+r.font.size = Pt(17)
+r.font.color.rgb = GREEN
+
+doc.add_paragraph()
+info = [
+    ("Projet", "SendBid v03 — monorepo Expo + FastAPI + MongoDB"),
+    ("Dépôt GitHub", "https://github.com/WIB-New/sendbid-v03.git  (branche main)"),
+    ("Période couverte", "Du lundi 24/11/2026 au jeudi 26/11/2026 — 38 commits"),
+    ("API production", "https://sendbid.51-195-109-156.sslip.io"),
+    ("Contenu", "Toutes les modifications appliquées, page par page (du lancement à la fin de l'app), + correspondance des maquettes reçues le 26/11"),
+    ("Auteur", "Franck Tchouta — généré avec Devin"),
+]
+table(["Champ", "Valeur"], info, widths=[4.5, 11.5])
+
+doc.add_page_break()
+
+# ─────────────── 1. ENVIRONNEMENT ───────────────
+h("1. Environnement de travail", 1)
+para("Comment lancer l'application en test :", bold=True)
+bullets([
+    "cd frontend && EXPO_PUBLIC_BACKEND_URL=\"\" npx expo export -p web   (rebuild du bundle web — obligatoire après chaque modification)",
+    "node scripts/dev-lan.js   (sert le bundle sur http://<IP-LAN>:8081 et proxifie /api vers la production)",
+    "Ouvrir http://<IP-LAN>:8081 — un simple F5 suffit (le service worker ne met plus rien en cache)",
+    "Vérification backend : GET /api/health → {\"status\":\"ok\",\"mongo\":\"up\"}",
+])
+para("Qualité : TypeScript 0 erreur (npx tsc --noEmit). Tous les commits sont sur main.", italic=True)
+
+# ─────────────── 2. PARCOURS ───────────────
+h("2. L'application, page par page — du lancement à la fin", 1)
+para("Légende :  ✅ appliqué   🔲 à appliquer   ⚠️ décision requise", italic=True)
+
+h("2.1 Parcours d'entrée (lancement → authentification)", 2)
+table(
+    ["Page (route)", "Rôle", "Modifications"],
+    [
+        ["/ → app/index.tsx", "Splash / routage initial", "✅ Redirige selon session : welcome / language-select / (tabs)"],
+        ["/language-select", "Choix de langue (7 langues)", "✅ NOUVEAU écran — affiché quand la langue détectée n'est pas supportée"],
+        ["/welcome /landing /onboarding", "Pages publiques", "Inchangé — 🔲 harmoniser avec la charte navy/teal"],
+        ["/signup", "Inscription", "✅ Flow OTP 2 étapes : email puis téléphone, choix du canal. OTP en parallèle (~22s → ~13s)"],
+        ["/login", "Connexion", "Inchangé"],
+        ["/verify-otp", "Vérif. email ET téléphone (même écran)", "✅ Maquette conforme : icône cercle navy, titre adapté au canal. Bouton « Modifier » → fallback /signup"],
+        ["/create-pin", "Création + confirmation du PIN", "✅ Maquette conforme : pavé numérique + ronds"],
+        ["/forgot /reset-password", "Récupération", "Inchangé"],
+        ["Emails transactionnels", "Envoi des mails (OTP, reçus…)", "✅ MailHub (mail.aiforge.world) = transport unique — SendGrid et SMTP supprimés"],
+    ],
+    widths=[4.2, 4.8, 7.0],
+)
+
+h("2.2 Onglet Accueil — app/(tabs)/index.tsx", 2)
+bullets([
+    "✅ Header navy : avatar initiales, « Bonjour, » + prénom sur 2 lignes, icônes QR + cloche (badge non-lus) dans des ronds blancs bordés, logo SendBid carré teal à droite",
+    "✅ Chip « Choisir bénéficiaire » → modale de recherche + « + Ajouter un bénéficiaire »",
+    "✅ RÈGLE MÉTIER : 1 bénéficiaire = 1 pays — le pays se remplit tout seul (lecture seule + ✕) ; sélecteur de pays supprimé de la carte",
+    "✅ CTA « Envoyer de l'argent » : pilule verte #0E9F6E, flèche → à droite",
+    "✅ « Mes transferts » : cartes séparées, initiales (graisse medium), nom, date+heure, montant signé ±, StatusChip — transferts UNIQUEMENT (plus de mélange wallet)",
+    "✅ « Voir tout » → /(tabs)/transfers",
+    "✅ Clic sur un reçu → /transfer/received?expand=<id> (carte dépliée directement)",
+    "✅ Statut RECEIVED traduit « Reçu » dans les 7 langues",
+])
+para("À appliquer : alignement pixel des derniers détails si la maquette évolue.", italic=True)
+
+h("2.3 Onglet Portefeuille — app/(tabs)/wallet.tsx", 2)
+bullets([
+    "✅ Header : avatar initiales (→ profil) + icônes contacts (/contacts) et QR scan (/qrscan)",
+    "✅ Cartes devises translucides sur navy : drapeau + symbole blanc, solde blanc, œil circulaire masquant le solde sur la carte active",
+    "✅ « + Ajouter » pointillé → modale d'ouverture de portefeuille avec drapeaux",
+    "✅ Actions : Recharger / Retirer / Envoyer / Virer — chaque action passe ?currency=<carte sélectionnée>",
+    "✅ Backend : les endpoints /wallet/p2p, /withdraw, /withdraw-qr, /recharge-qr acceptent currency (nouveau helper wallet_for — rétrocompatible)",
+    "✅ « Mes opérations » : groupées par jour (ex. « Mercredi 18 novembre »), filtrées par la devise de la carte sélectionnée, montants +vert/−sombre",
+    "✅ Filtre « Toutes ▾ » : Ajout / Retrait / Virement / Envoi",
+    "✅ Convertisseur refait : 2 cartes (Vous convertissez ⇅ Vous recevez), calcul automatique, destination limitée aux portefeuilles existants, guide si 1 seul wallet",
+    "✅ Fond blanc dur supprimé — surfaces en blanc translucide 55 %",
+    "✅ Onglet renommé « Portefeuille » dans les dictionnaires",
+])
+para("⚠️ Le param currency côté backend attend le prochain déploiement production.", italic=True)
+
+h("2.4 Onglet Transferts — app/(tabs)/transfers.tsx", 2)
+bullets([
+    "✅ Lignes identiques à l'accueil : initiales, nom, date, montant ±, chip statut",
+    "✅ Fusion envoyés + reçus (/transfers + /transfers/for-me) — reçus : nom expéditeur (sender_name), +vert, « Reçu » seulement si terminé",
+    "✅ Période par défaut « mois » → « trimestre » (les reçus anciens ne disparaissent plus)",
+    "⚠️ /transfers/for-me ne renvoie que les reçus CASH — MoMo/banque invisibles : extension backend à décider",
+])
+
+h("2.5 Onglet Recevoir + Profil", 2)
+table(
+    ["Page", "Modifications"],
+    [
+        ["/receive", "Inchangé (QR de réception + tag @SB)"],
+        ["app/(tabs)/profile.tsx", "✅ Avatar + QR/notif, photo centrée + ✓, nom + @SB<id>, 6 lignes menu + chevrons, badge « Gérer les transferts » (compteur réel), chip 24/7 Support, « Se déconnecter » rose, footer « SendBid v{ver} · Agréé ACPR »"],
+    ],
+    widths=[5.5, 10.5],
+)
+
+h("2.6 Flux Transfert — app/transfer/*", 2)
+table(
+    ["Écran", "Rôle", "État / modifications"],
+    [
+        ["new.tsx", "Étape 1 : pays/mode/bénéficiaire/montant", "✅ Pré-sélection beneficiary_id depuis l'accueil. 🔲 Bandeau erreur rouge (maquette)"],
+        ["details.tsx", "Étape 2 : motif + source des fonds", "🔲 Renommer step2.tsx — nom trompeur"],
+        ["recap.tsx", "Étape 3 : récap + PIN", "✅ Conforme maquette (lignes + total vert + Confirmer). 🔲 Factoriser payload draft dupliqué 2×"],
+        ["success.tsx", "Animation succès", "Inchangé"],
+        ["[id].tsx", "Détail / suivi / annulation / relance", "Inchangé"],
+        ["received.tsx", "Transferts reçus à retirer", "✅ ?expand=<id> déplie la bonne carte"],
+        ["map / auction / live-offers / chat / call / receipt / agent-assigned", "Enchères & suivi cash", "Inchangés"],
+    ],
+    widths=[3.8, 5.2, 7.0],
+)
+
+h("2.7 Flux Wallet — app/wallet/*", 2)
+table(
+    ["Écran", "Modifications"],
+    [
+        ["recharge.tsx", "✅ Lit ?currency → envoie currency à /recharge-qr"],
+        ["withdraw.tsx", "✅ Idem → /withdraw + /withdraw-qr"],
+        ["p2p.tsx", "✅ Idem + solde affiché = portefeuille sélectionné"],
+        ["bank-transfer.tsx", "✅ Idem → currency à /wallet/withdraw + solde du bon portefeuille"],
+        ["op/[id].tsx", "✅ Correspond à la maquette « Détail opération » (voir §3.1)"],
+        ["request / pay-request / cashin-agent", "Inchangés"],
+    ],
+    widths=[5.0, 11.0],
+)
+
+h("2.8 Écrans secondaires", 2)
+para("beneficiaries/*, contacts, personal-info, settings, preferences (✅ devises centralisées SUPPORTED_CURRENCIES), security, sessions, documents, kyc/*, payment-methods*, limits/payment-caps, sbtag, qrscan, contact-scan, loyalty, referral, ratings, support*, disputes*, notifications*, profile-*, scheduled-transfers, verify-transfer, receipts, legal, profile-rgpd, change-pin, change-password, pickup, payreq, chat — inchangés.")
+para("🔲 Restylage global à prévoir avec la charte : navy #0B2545, teal #14B8A6, CTA vert #0E9F6E, fond #F4F7FD.", italic=True)
+
+h("2.9 PayBid (app agent) et Admin", 2)
+para("app/paybid/* — AUCUNE modification : restylage complet à planifier (login, signup, 7 onglets, scan, cashbox, float, agency, loan-request, transfer).")
+para("app/admin/*, app/partner/*, app/agent/* — panneaux internes inchangés.")
+
+doc.add_page_break()
+
+# ─────────────── 3. MAQUETTES ───────────────
+h("3. Correspondance des maquettes reçues (26/11)", 1)
+
+h("3.1 « Détail de l'opération » (7 écrans) → wallet/op/[id].tsx", 2)
+para("Maquette : carte navy, gros montant signé, checklist « Étapes du transfert », CTA vert, panneau « Aidez X à suivre son virement ».")
+table(
+    ["Élément maquette", "État actuel", "À appliquer"],
+    [
+        ["Hero navy + gros montant", "✅ fait", "—"],
+        ["Checklist étapes", "✅ timeline « Mises à jour » identique", "🔲 Renommer l'onglet si fidélité"],
+        ["Onglet Informations (RIB)", "✅ fait", "—"],
+        ["Partager le transfert", "✅ lien existe", "🔲 Bottom-sheet « Aidez X à suivre son virement »"],
+        ["CTA « Échanger la devise »", "❌ absent", "🔲 Nouveau bouton → convertisseur pré-rempli"],
+        ["PDF confirmation", "✅ fait", "—"],
+    ],
+    widths=[5.0, 5.0, 6.0],
+)
+
+h("3.2 « Récapitulatif » (3 écrans) → transfer/recap.tsx", 2)
+para("✅ Structure identique (lignes de détail + total vert + Confirmer). 🔲 Vérifier au pixel l'ordre des lignes et le fond vert du total. Les vignettes « Virement ▶ PLAY » sont des vidéos, pas des écrans.")
+
+h("3.3 Auth (4 écrans) → verify-otp.tsx + create-pin.tsx", 2)
+table(
+    ["Maquette", "Écran", "État"],
+    [
+        ["Vérification adresse email", "verify-otp (isEmail)", "✅ existe — restyle à vérifier"],
+        ["Vérification numéro téléphone", "même fichier (bascule phone)", "✅ existe"],
+        ["Créer un code PIN à 4 chiffres", "create-pin", "✅ existe — pavé + ronds"],
+        ["Confirmer votre PIN", "même fichier (étape 2)", "✅ existe"],
+    ],
+    widths=[6.0, 5.0, 5.0],
+)
+
+h("3.4 Choix du mode + erreur (4 écrans) → transfer/new.tsx", 2)
+para("✅ 3 modes identiques (Espèces / Virement bancaire / Portefeuille mobile). 🔲 Ajouter le bandeau d'erreur rouge style maquette.")
+
+h("3.5 « Nouveau bénéficiaire » → beneficiaries/add.tsx", 2)
+para("✅ Quasi identique : Nom/Prénom/Email, Téléphone + indicatif + drapeau, Adresse, Pays + drapeau, Code postal, Ville, Relation, Mode de remise enregistré (3 chips), Opérateur. 🔲 Restyle léger (ordre, bouton « Enregistrer » pilule verte).")
+
+doc.add_page_break()
+
+# ─────────────── 4. AUDIT TRANSFERT ───────────────
+h("4. Points ouverts & décisions requises", 1)
+table(
+    ["#", "Sujet", "Détail", "Décision"],
+    [
+        ["1", "Cap des frais", "Création max 10 % — relance enchère jusqu'à 15 %", "⚠️ Aligner ?"],
+        ["2", "Livraison VIP", "Backend complet mais le client n'envoie jamais les champs → feature morte", "⚠️ Finir ou supprimer ?"],
+        ["3", "Reçus non-cash", "/transfers/for-me = cash uniquement", "⚠️ Étendre MoMo/banque ?"],
+        ["4", "Statuts morts", "PROCESSING_BANK/MOMO listés, jamais émis (backend = PROCESSING)", "🔲 Nettoyer"],
+        ["5", "Backend non redéployé", "Params currency des actions wallet en attente", "⚠️ Déployer"],
+        ["6", "Secrets exposés", "doployapikey retiré de git — clés Dokploy + Gmail À RÉGÉNÉRER", "⚠️ Urgent"],
+    ],
+    widths=[1.0, 4.0, 7.5, 3.5],
+)
+
+h("5. Chantiers suggérés par priorité", 1)
+table(
+    ["Priorité", "Chantier", "Écrans concernés"],
+    [
+        ["1", "CTA « Échanger la devise » sur détail opération", "wallet/op/[id].tsx"],
+        ["2", "Bottom-sheet « Aidez X à suivre son virement »", "wallet/op/[id].tsx"],
+        ["3", "Étendre /transfers/for-me aux reçus MoMo/banque", "backend core.py"],
+        ["4", "Restyle auth (OTP, PIN)", "verify-otp, create-pin"],
+        ["5", "Bandeau erreur bloquée", "transfer/new.tsx"],
+        ["6", "Renommer details.tsx + factoriser draft payload", "transfer/*"],
+        ["7", "Aligner cap frais relance (10 vs 15 %)", "auction.py"],
+        ["8", "Restyle PayBid (non commencé)", "paybid/*"],
+        ["9", "Décision VIP (finir ou retirer)", "details.tsx + backend"],
+        ["10", "Redéployer le backend", "infra"],
+    ],
+    widths=[2.0, 8.5, 5.5],
+)
+
+h("6. Récapitulatif des commits (depuis le 24/11)", 1)
+para("38 commits sur main — thèmes : restylage maquette (accueil/portefeuille/profil), logique bénéficiaire (1 bénéficiaire = 1 pays), transferts reçus unifiés, convertisseur professionnel, actions wallet par devise, emails via MailHub, flow OTP 2 étapes, hygiène TypeScript (0 erreur), service worker sans cache.", size=10)
+
+doc.save(r"C:\Users\Franck\Desktop\sendbid-v03\docs\PASSATION-SENDBID.docx")
+print("OK — docs/PASSATION-SENDBID.docx")
