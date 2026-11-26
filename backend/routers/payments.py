@@ -88,3 +88,26 @@ async def checkout_status(
             f"+{result['amount']:.2f} {result.get('currency', 'EUR')} crédités sur votre wallet Floo Money",
         )
     return result
+
+
+@router.get("/return")
+async def payments_return(session_id: Optional[str] = None):
+    """Stripe redirige ici après paiement — même pattern que /paypal/return :
+    page HTML de confirmation, le frontend détecte l'URL et poll le statut."""
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Paiement confirmé</title>
+    <style>body{{font-family:sans-serif;text-align:center;padding:40px;background:#022a6b;color:white}}
+    h1{{margin:20px 0}}.ok{{font-size:64px}}</style></head>
+    <body><div class='ok'>✓</div><h1>Paiement confirmé</h1>
+    <p>Vous pouvez fermer cette fenêtre — votre portefeuille est en cours de crédit.</p>
+    <p style='opacity:.5;font-size:11px'>Session: {session_id or ''}</p></body></html>"""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(html)
+
+
+@router.get("/cancel")
+async def payments_cancel():
+    from fastapi.responses import HTMLResponse
+    html = """<!doctype html><html><head><meta charset='utf-8'><title>Paiement annulé</title>
+    <style>body{font-family:sans-serif;text-align:center;padding:40px;background:#7f1d1d;color:white}</style></head>
+    <body><h1>Paiement annulé</h1><p>Vous pouvez fermer cette fenêtre.</p></body></html>"""
+    return HTMLResponse(html)

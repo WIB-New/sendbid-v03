@@ -242,7 +242,7 @@ export default function Recharge() {
   const onWebViewNavChange = (event: { url: string }) => {
     if (!sessionId) return;
     const u = event.url || "";
-    if (u.includes("cancelled=1")) { setCheckoutUrl(null); setErr("Paiement annulé."); return; }
+    if (u.includes("cancelled=1") || u.includes("/payments/cancel")) { setCheckoutUrl(null); setErr("Paiement annulé."); return; }
     if (u.includes("session_id=")) { setCheckoutUrl(null); setPolling(true); pollStatus(sessionId); }
   };
 
@@ -686,12 +686,20 @@ export default function Recharge() {
                     // Session navigateur in-app (modal sécurisé sur natif, popup avec auto-close sur web)
                     const r = await WebBrowser.openAuthSessionAsync(checkoutUrl, `${ORIGIN}/api/payments/return`);
                     setCheckoutUrl(null);
-                    if (r.type === "success" && sessionId) {
-                      // Redirect retour atteint = paiement soumis — on vérifie
-                      // le statut pour afficher l'écran « Recharge confirmée ».
-                      setPolling(true); pollStatus(sessionId);
-                    } else {
-                      refreshMe().catch(() => {});
+                    // La vérité est serveur, pas le type de fermeture du
+                    // navigateur (popup fermée tôt, redirect manqué…) — un
+                    // paiement payé affiche le succès même en « dismiss ».
+                    if (sessionId) {
+                      if (r.type === "success") { setPolling(true); pollStatus(sessionId); return; }
+                      try {
+                        const { data } = await api.get(`/payments/checkout/status/${sessionId}`);
+                        if (data?.payment_status === "paid") {
+                          paymentFeedback(); await refreshMe();
+                          setPaid({ amount: data.amount, currency: data.currency || walletCcy });
+                          return;
+                        }
+                      } catch {}
+                      setErr("Paiement annulé ou incomplet — aucun montant débité.");
                     }
                   } catch (e) {
                     // Toast : la modale est ouverte, une erreur inline serait
@@ -737,8 +745,14 @@ export default function Recharge() {
                       // réel chez PayPal avant d'ouvrir le PIN.
                       onPaypalReturn();
                     } else {
-                      setPplOrderId(null); pplApproveLink.current = null;
-                      setErr("Paiement PayPal annulé");
+                      // Dismiss : l'utilisateur a peut-être approuvé puis
+                      // fermé la popup — on vérifie avant de déclarer annulé.
+                      const ok = await verifyPplApproved();
+                      if (ok) { onPaypalReturn(); }
+                      else {
+                        setPplOrderId(null); pplApproveLink.current = null;
+                        setErr("Paiement PayPal annulé");
+                      }
                     }
                   } catch (e) {
                     showToast("Impossible d'ouvrir la page PayPal — réessayez.", "error");

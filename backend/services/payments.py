@@ -106,8 +106,15 @@ async def create_recharge_session(
     else:
         raise ValueError("Aucun montant valide fourni")
 
-    success_url = origin_url.rstrip("/") + "/wallet/recharge?session_id={CHECKOUT_SESSION_ID}"
-    cancel_url = origin_url.rstrip("/") + "/wallet/recharge?cancelled=1"
+    # Retour vers les endpoints /api/payments/* (pages HTML comme PayPal) —
+    # le frontend écoute exactement /api/payments/return pour refermer la
+    # session navigateur. Avant : /wallet/recharge sur l'hôte API (404,
+    # popup jamais refermée sur web).
+    # origin_url vide (app en mode proxy dev) → repli sur l'URL publique
+    # de l'API elle-même : Stripe exige une URL absolue.
+    ret_base = (origin_url or "").rstrip("/") or host_url.rstrip("/")
+    success_url = ret_base + "/api/payments/return?session_id={CHECKOUT_SESSION_ID}"
+    cancel_url = ret_base + "/api/payments/cancel"
 
     metadata = {
         "user_id": user["id"],
