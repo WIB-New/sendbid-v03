@@ -218,40 +218,79 @@ doc.add_page_break()
 h("3. Correspondance des maquettes reçues (26/11)", 1)
 
 h("3.1 « Détail de l'opération » (7 écrans) → wallet/op/[id].tsx", 2)
-para("Maquette : carte navy, gros montant signé, checklist « Étapes du transfert », CTA vert, panneau « Aidez X à suivre son virement ».")
+para("Maquette : carte navy avec icône, gros montant signé (−150 / +400 / +150 / −200 €), checklist « Étapes du transfert », CTA vert, panneau « Aidez X à suivre son virement ».")
 table(
-    ["Élément maquette", "État actuel", "À appliquer"],
+    ["Élément maquette", "État actuel (code vérifié)", "À appliquer"],
     [
-        ["Hero navy + gros montant", "✅ fait", "—"],
-        ["Checklist étapes", "✅ timeline « Mises à jour » identique", "🔲 Renommer l'onglet si fidélité"],
-        ["Onglet Informations (RIB)", "✅ fait", "—"],
-        ["Partager le transfert", "✅ lien existe", "🔲 Bottom-sheet « Aidez X à suivre son virement »"],
-        ["CTA « Échanger la devise »", "❌ absent", "🔲 Nouveau bouton → convertisseur pré-rempli"],
-        ["PDF confirmation", "✅ fait", "—"],
+        ["Hero navy + gros montant signé", "✅ fait — même structure", "—"],
+        ["Checklist « Étapes du transfert »", "✅ existe — onglet « Mises à jour » = timeline à coches identique", "🔲 Renommer l'onglet « Étapes du transfert » si fidélité maquette"],
+        ["Onglet « Informations » (RIB, coordonnées)", "✅ fait", "—"],
+        ["Partager le transfert", "✅ existe MAIS simple ligne « Partager avec le bénéficiaire » (shareWithBen, ligne ~360)", "🔲 Remplacer par la bottom-sheet « Aidez X à suivre son virement » de la maquette"],
+        ["CTA « Échanger la devise »", "❌ absent", "🔲 Nouveau bouton → ouvre le convertisseur pré-rempli sur la devise de l'opération"],
+        ["3 actions (Répéter / Noter / Partager)", "✅ existe", "—"],
+        ["PDF confirmation de transfert", "✅ fait (/receipt-pdf)", "—"],
     ],
-    widths=[5.0, 5.0, 6.0],
+    widths=[4.8, 5.6, 5.6],
 )
 
 h("3.2 « Récapitulatif » (3 écrans) → transfer/recap.tsx", 2)
-para("✅ Structure identique (lignes de détail + total vert + Confirmer). 🔲 Vérifier au pixel l'ordre des lignes et le fond vert du total. Les vignettes « Virement ▶ PLAY » sont des vidéos, pas des écrans.")
+para("Maquette : lignes de détail (bénéficiaire, mode, montant, frais, taux), total en vert, bouton « Confirmer ».", bold=False)
+table(
+    ["Élément maquette", "État actuel (code vérifié)", "À appliquer"],
+    [
+        ["Lignes de détail (Row)", "✅ fait — motif, montant, frais, total à débiter", "🔲 Vérifier l'ordre exact des lignes vs maquette"],
+        ["Total mis en avant (vert)", "✅ existe — encart vert « Votre solde » (successSoft)", "🔲 Style exact du total (65 556 F CFA en vert sur la maquette)"],
+        ["Bouton « Confirmer le paiement »", "✅ fait (x2 variantes)", "—"],
+        ["StepIndicator", "✅ fait (étape 2/2)", "—"],
+    ],
+    widths=[4.8, 5.6, 5.6],
+)
+para("Note : les vignettes « Virement… ▶ PLAY » sont des vidéos jointes à la maquette, pas des écrans.", italic=True, size=9.5)
 
 h("3.3 Auth (4 écrans) → verify-otp.tsx + create-pin.tsx", 2)
 table(
-    ["Maquette", "Écran", "État"],
+    ["Maquette", "Écran actuel (code vérifié)", "Écarts / à appliquer"],
     [
-        ["Vérification adresse email", "verify-otp (isEmail)", "✅ existe — restyle à vérifier"],
-        ["Vérification numéro téléphone", "même fichier (bascule phone)", "✅ existe"],
-        ["Créer un code PIN à 4 chiffres", "create-pin", "✅ existe — pavé + ronds"],
-        ["Confirmer votre PIN", "même fichier (étape 2)", "✅ existe"],
+        ["« Vérification de votre adresse email » — icône cercle navy + champ code + bouton Continuer vert", "verify-otp.tsx (isEmail=true) — titre identique, champ code, bouton", "🔲 Icône enveloppe dans cercle navy + texte explicatif 2 lignes"],
+        ["« Vérification de votre numéro de téléphone »", "même fichier (bascule isEmail=false)", "🔲 Idem — icône téléphone cercle navy"],
+        ["« Créer un code PIN à 4 chiffres » — pavé 3×4 + ronds", "create-pin.tsx — pavé numérique + ronds remplis", "🔲 Style cercle navy autour de l'icône clé + ronds rouges/vides"],
+        ["« Confirmer votre PIN » — même pavé", "même fichier (étape 2)", "🔲 Idem"],
     ],
-    widths=[6.0, 5.0, 5.0],
+    widths=[5.2, 5.4, 5.4],
 )
 
-h("3.4 Choix du mode + erreur (4 écrans) → transfer/new.tsx", 2)
-para("✅ 3 modes identiques (Espèces / Virement bancaire / Portefeuille mobile). 🔲 Ajouter le bandeau d'erreur rouge style maquette.")
+h("3.4 Choix du mode + état d'erreur (4 écrans) → transfer/new.tsx", 2)
+table(
+    ["Élément maquette", "État actuel (code vérifié)", "À appliquer"],
+    [
+        ["Chips mode de remise : Espèces / Virement bancaire / Portefeuille mobile", "✅ fait — mêmes libellés ET mêmes icônes (cash/business/phone-portrait)", "—"],
+        ["Formulaire adapté au mode", "✅ fait — IBAN requis pour bank, opérateur+tél pour momo", "—"],
+        ["Bandeau erreur rouge « Transfert bloqué »", "❌ absent — erreur en texte simple", "🔲 Composant bandeau rouge arrondi avec icône ⚠ + texte explicatif"],
+        ["StepIndicator étape 1/3", "✅ fait", "—"],
+    ],
+    widths=[4.8, 5.6, 5.6],
+)
 
 h("3.5 « Nouveau bénéficiaire » → beneficiaries/add.tsx", 2)
-para("✅ Quasi identique : Nom/Prénom/Email, Téléphone + indicatif + drapeau, Adresse, Pays + drapeau, Code postal, Ville, Relation, Mode de remise enregistré (3 chips), Opérateur. 🔲 Restyle léger (ordre, bouton « Enregistrer » pilule verte).")
+para("Comparaison champ par champ (code vérifié) :", bold=True)
+table(
+    ["Champ maquette", "État actuel", "Écart"],
+    [
+        ["Nom / Prénom", "✅ 2 champs séparés", "—"],
+        ["Email", "✅", "—"],
+        ["Téléphone + indicatif + drapeau", "✅ PhoneFieldSplit (icône drapeau + code pays)", "—"],
+        ["Adresse", "✅ champ « Adresse »", "—"],
+        ["Pays + drapeau", "✅ autocomplete pays (CountryFlag)", "—"],
+        ["Code postal", "⚠️ Champ « Boîte postale » — pas « Code postal »", "🔲 Renommer/ajouter code postal"],
+        ["Ville", "✅ autocomplete villes par pays", "—"],
+        ["Relation (chips)", "✅ 7 relations : Famille, Ami, Conjoint…", "—"],
+        ["Mode de remise enregistré (3 chips)", "✅ cash/bank/momo — même libellés/icônes", "—"],
+        ["Opérateur (MoMo)", "✅ Wave, MTN, Orange… selon pays", "—"],
+        ["Bouton « Enregistrer »", "✅ existe", "🔲 Pilule verte centrée style maquette"],
+    ],
+    widths=[4.8, 5.8, 5.4],
+)
+para("Verdict : l'écran est fonctionnellement complet — il ne manque que des ajustements visuels mineurs.", italic=True, size=9.5)
 
 doc.add_page_break()
 
