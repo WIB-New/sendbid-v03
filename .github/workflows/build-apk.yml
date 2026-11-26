@@ -81,6 +81,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add backend/apk_links.json
           git diff --cached --quiet || git commit -m "chore: mark APK builds in progress [skip ci]"
+          git reset --hard HEAD
           git pull --rebase origin ${{ github.ref_name }}
           git push
 
@@ -118,6 +119,7 @@ jobs:
           '
           git add backend/apk_links.json
           git diff --cached --quiet || git commit -m "chore: publish APK download URLs [skip ci]"
+          git reset --hard HEAD
           git pull --rebase origin ${{ github.ref_name }}
           git push
 
@@ -134,5 +136,6 @@ jobs:
           '
           git add backend/apk_links.json
           git diff --cached --quiet || git commit -m "chore: mark APK builds failed [skip ci]"
+          git reset --hard HEAD
           git pull --rebase origin ${{ github.ref_name }}
           git push
