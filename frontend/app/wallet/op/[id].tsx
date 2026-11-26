@@ -146,6 +146,18 @@ export default function WalletOperationDetail() {
     return events;
   }, [tx, transfer, isRecharge, isWithdraw]);
 
+  // Maquette retrait : badge « Temps total : 10 min » — durée entre la
+  // demande et la validation agent (première / dernière étape datées).
+  const withdrawElapsedMin = useMemo(() => {
+    if (!isWithdraw) return null;
+    const ds = timeline
+      .map((e) => (e.date ? new Date(e.date).getTime() : NaN))
+      .filter((n) => !isNaN(n));
+    if (ds.length < 2) return null;
+    const min = Math.round((Math.max(...ds) - Math.min(...ds)) / 60000);
+    return min > 0 ? min : null;
+  }, [timeline, isWithdraw]);
+
   const downloadPdf = async () => {
     if (!transfer?.id) return;
     try {
@@ -299,9 +311,11 @@ export default function WalletOperationDetail() {
                 {isWithdraw ? "Étapes d'exécution" : transfer ? "Calendrier de l'envoi" : "Calendrier de l'opération"}
               </TText>
               <View style={styles.progressBadge}>
-                <Ionicons name="checkmark-done" size={12} color={colors.status.success} />
+                <Ionicons name={isWithdraw && withdrawElapsedMin ? "time-outline" : "checkmark-done"} size={12} color={colors.status.success} />
                 <TText variant="label" weight="bold" color={colors.status.success} style={{ marginLeft: 4 }}>
-                  {timeline.filter((e) => e.done).length}/{timeline.length} terminées
+                  {isWithdraw && withdrawElapsedMin
+                    ? `Temps total : ${withdrawElapsedMin} min`
+                    : `${timeline.filter((e) => e.done).length}/${timeline.length} terminées`}
                 </TText>
               </View>
             </View>
