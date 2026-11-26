@@ -19,7 +19,7 @@ import { api } from "../../../src/api";
 import { useAuth, useDraft } from "../../../src/store"; // useDraft pour "Répéter ce transfert" (Lot 2.5)
 import { colors, spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
-import { txLabel } from "../../../src/txLabels";
+import { txLabel, modeLabel, fmtRate } from "../../../src/txLabels";
 
 const INCOMING_TYPES = ["recharge", "recharge_qr", "recharge_card", "recharge_momo", "recharge_paypal", "p2p_in", "transfer_release", "refund"];
 
@@ -99,11 +99,17 @@ export default function WalletOperationDetail() {
           events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
         }
         events.push({
-          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : `Les fonds en ${ccyName} ont été envoyés`,
+          // Maquette : « Votre transfert est envoyé »
+          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : "Votre transfert est envoyé",
           date: transfer.delivered_at || transfer.agent_assigned_at,
           done: transfer.status === "COMPLETED" || !!transfer.agent_id,
         });
-        events.push({ label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Remise effectuée au bénéficiaire", date: transfer.completed_at || transfer.delivered_at, done: transfer.status === "COMPLETED" });
+        events.push({
+          // Maquette : « Transfert envoyé au bénéficiaire en attente de retrait »
+          label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Remise effectuée au bénéficiaire",
+          date: transfer.completed_at || transfer.delivered_at,
+          done: transfer.status === "COMPLETED",
+        });
       }
     } else {
       events.push({ label: isRecharge ? "Vous avez créé l'ajout" : "Vous avez créé l'envoi", date: tx.created_at, done: true });
@@ -201,7 +207,7 @@ export default function WalletOperationDetail() {
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white" style={{ flex: 1 }} align="center">
-              {isIncoming ? "Détail de la réception" : "Détail de l'envoi"}
+              {transfer ? "Détail de la transaction" : "Détail de l'opération"}
             </TText>
             <View style={{ width: 36 }} />
           </View>
@@ -210,15 +216,24 @@ export default function WalletOperationDetail() {
             <View style={styles.heroIcon}>
               <Ionicons name={isIncoming ? "arrow-down" : "arrow-up"} size={32} color="white" />
             </View>
-            <TText variant="display" weight="extraBold" color={isIncoming ? colors.accent.base : "white"} style={{ marginTop: 14 }}>
-              {isIncoming ? "+ " : "− "}{Math.abs(amount).toFixed(2)} {txCcy}
+            {/* Maquettes : libellé « REÇU » / « ENVOYÉ » au-dessus du montant */}
+            <TText variant="label" weight="bold" color="rgba(255,255,255,0.7)" style={{ marginTop: 12, letterSpacing: 1.5 }}>
+              {isIncoming ? "REÇU" : "ENVOYÉ"}
+            </TText>
+            <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
+              {isIncoming ? "+" : "−"} {Math.abs(amount).toFixed(2)} {txCcy}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
-              {isIncoming ? "Reçu de" : "Envoyé à"} {counterpart}
+              {counterpart}
             </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.75)" style={{ marginTop: 6 }}>
-              {txCategory}
-            </TText>
+            {/* Chip mode de remise — maquettes : « Portefeuille mobile »,
+                « Transfert », « Virement Sendbid » */}
+            <View style={styles.heroModeChip}>
+              <TText variant="label" weight="semiBold" color="white">
+                {transfer ? (modeLabel(transfer.delivery_mode) === "Virement bancaire" ? "Virement Sendbid" : modeLabel(transfer.delivery_mode))
+                  : isRecharge ? txCategory : txCategory}
+              </TText>
+            </View>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -245,9 +260,18 @@ export default function WalletOperationDetail() {
 
         {hasTimeline && tab === "updates" ? (
           <View style={{ marginTop: spacing.md }}>
-            <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>
-              Calendrier de l'envoi
-            </TText>
+            {/* Maquette : « Calendrier de l'envoi » + badge « 4/5 terminées » */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
+              <TText variant="title" weight="extraBold">
+                Calendrier de l'envoi
+              </TText>
+              <View style={styles.progressBadge}>
+                <Ionicons name="checkmark-done" size={12} color={colors.status.success} />
+                <TText variant="label" weight="bold" color={colors.status.success} style={{ marginLeft: 4 }}>
+                  {timeline.filter((e) => e.done).length}/{timeline.length} terminées
+                </TText>
+              </View>
+            </View>
             {/* v2 — alignement typographique sur l'onglet "Informations" :
                   même variant caption pour labels & dates, même séparateur ligne,
                   même padding vertical 8px. Les flèches (icônes ✓ / cercle) sont conservées. */}
@@ -280,11 +304,18 @@ export default function WalletOperationDetail() {
               );
             })}
 
-            {/* === Actions sous la timeline (Mises à jour uniquement) === */}
+            {/* === Actions sous la timeline (maquette) : Répéter cet envoi,
+                Partager avec le bénéficiaire, Besoin d'aide === */}
             {transfer ? (
               <TouchableOpacity onPress={repeatTransfer} style={styles.actionRow}>
                 <Ionicons name="refresh-circle" size={20} color={colors.accent.dark} />
-                <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Répéter ce transfert</TText>
+                <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Répéter cet envoi</TText>
+              </TouchableOpacity>
+            ) : null}
+            {!isIncoming ? (
+              <TouchableOpacity onPress={() => setShareSheet(true)} style={styles.linkRow}>
+                <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
+                <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
@@ -295,16 +326,26 @@ export default function WalletOperationDetail() {
         ) : !hasTimeline ? null : null}
         {!hasTimeline || tab === "info" ? (
           <View style={{ marginTop: spacing.md }}>
-            <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>
-              Détails de la transaction
-            </TText>
-            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${amount.toFixed(2)} ${txCcy}`} bold />
+            {/* Maquettes : « Détails du transfert » / « Détail de l'envoi » /
+                « Détails de l'opération » + badge statut (« Disponible »,
+                « Complété ») */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
+              <TText variant="title" weight="extraBold">
+                {transfer ? (isIncoming ? "Détails du transfert" : "Détail de l'envoi") : "Détails de l'opération"}
+              </TText>
+              <View style={[styles.progressBadge, { backgroundColor: colors.overlays.successSoft }]}>
+                <TText variant="label" weight="bold" color={colors.status.success}>
+                  {transfer?.status === "COMPLETED" || tx?.status === "COMPLETED" || !transfer ? "Complété" : "En cours"}
+                </TText>
+              </View>
+            </View>
+            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
             {transfer ? (
               transfer.status === "EXPIRED" || transfer.refunded ? (
                 <>
                   <KV label="Montant remboursé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                   <KV label="Raison" value="Aucun agent disponible — enchère expirée" />
-                  <KV label="Transfert d'origine" value={transfer.id.slice(0, 8).toUpperCase()} />
+                  <KV label="Transfert d'origine" value={transfer.id.slice(0, 8).toUpperCase()} pill />
                   <KV label="Destination" value={transfer.destination_country || "—"} />
                   <KV label="Bénéficiaire prévu" value={transfer.beneficiary?.full_name || "—"} />
                   <KV label="Remboursé le" value={fmtDate(transfer.refunded_at || tx.created_at)} />
@@ -312,58 +353,92 @@ export default function WalletOperationDetail() {
                 </>
               ) : (
               <>
-                <KV label="Montant envoyé" value={`${Number(transfer.send_amount || amount).toFixed(2)} ${txCcy}`} />
+                {/* Libellés maquette : Mode de remise, Opérateur, N° de
+                    téléphone, Motif de l'opération, Origine des fonds,
+                    Taux, Bénéficiaire reçoit, Code de retrait */}
+                <KV label="Mode de remise" value={modeLabel(transfer.delivery_mode)} />
+                {(transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator) ? (
+                  <KV label="Opérateur" value={transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator} />
+                ) : null}
+                {(transfer.delivery_details?.phone || transfer.beneficiary?.phone) ? (
+                  <KV label="N° de téléphone" value={transfer.delivery_details?.phone || transfer.beneficiary?.phone} />
+                ) : null}
+                <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
+                {transfer.fx_rate ? (
+                  <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
+                ) : null}
                 <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
-                <KV label="Bénéficiaire" value={transfer.beneficiary?.full_name || counterpart} />
-                <KV label="A reçu" value={`${Number(transfer.receive_amount || 0).toFixed(2)} ${transfer.destination_currency || ""}`} bold />
-                <KV label="Référence" value={transfer.reference || transfer.id.slice(0, 8).toUpperCase()} />
-                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
+                {transfer.purpose ? <KV label="Motif de l'opération" value={transfer.purpose} /> : null}
+                {transfer.source_of_funds ? <KV label="Origine des fonds" value={transfer.source_of_funds} /> : null}
+                {transfer.withdrawal_code ? <KV label="Code de retrait" value={transfer.withdrawal_code} pill /> : null}
+                <KV label="Référence" value={transfer.reference || transfer.id.slice(0, 8).toUpperCase()} pill />
+                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label="Date" value={fmtDate(transfer.created_at)} />
 
-                <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
-                  COORDONNÉES DU BÉNÉFICIAIRE
-                </TText>
-                <KV label="Nom" value={transfer.beneficiary?.full_name || "—"} />
-                {transfer.beneficiary?.iban ? <KV label="IBAN" value={transfer.beneficiary.iban} /> : null}
-                {transfer.beneficiary?.bic ? <KV label="BIC / SWIFT" value={transfer.beneficiary.bic} /> : null}
-                {transfer.beneficiary?.bank_name ? <KV label="Banque" value={transfer.beneficiary.bank_name} /> : null}
-                {transfer.beneficiary?.email ? <KV label="Email" value={transfer.beneficiary.email} /> : null}
-                {transfer.beneficiary?.phone ? <KV label="Téléphone" value={transfer.beneficiary.phone} /> : null}
+                {/* Maquette : « RIB de l'émetteur » / « Coordonnées
+                    bancaires » — IBAN affiché en pill surligné */}
+                {(transfer.beneficiary?.iban || transfer.beneficiary?.bank_name || transfer.delivery_details?.bank_account) ? (
+                  <>
+                    <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
+                      COORDONNÉES BANCAIRES
+                    </TText>
+                    <KV label="Titulaire" value={transfer.beneficiary?.full_name || "—"} />
+                    {transfer.beneficiary?.bank_name ? <KV label="Banque" value={transfer.beneficiary.bank_name} /> : null}
+                    {(transfer.beneficiary?.iban || transfer.delivery_details?.bank_account) ? (
+                      <KV label="IBAN" value={transfer.beneficiary?.iban || transfer.delivery_details?.bank_account} pill />
+                    ) : null}
+                    {transfer.beneficiary?.bic ? <KV label="BIC / SWIFT" value={transfer.beneficiary.bic} /> : null}
+                    {transfer.beneficiary?.email ? <KV label="Email" value={transfer.beneficiary.email} /> : null}
+                  </>
+                ) : null}
               </>
               )
             ) : isRecharge ? (
               <>
-                <KV label="Montant ajouté" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                {/* Réception (recharge) — maquette 3 : Vous avez reçu, Date,
+                    Heure, Référence, N° de l'opération + RIB de l'émetteur */}
                 <KV label="Montant payé" value={`${(Math.abs(amount) + Number(tx.fee || 0)).toFixed(2)} ${txCcy}`} />
                 <KV label="Frais" value={`${Number(tx.fee || 0).toFixed(2)} ${txCcy}`} />
-                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} />
-                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
+                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label="N° de l'opération" value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label="Date" value={fmtDate(tx.created_at)} />
+                {(tx.sender_iban || tx.sender_bank_name || tx.payment_method?.iban) ? (
+                  <>
+                    <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
+                      RIB DE L'ÉMETTEUR
+                    </TText>
+                    {tx.sender_name ? <KV label="Titulaire" value={tx.sender_name} /> : null}
+                    {tx.sender_bank_name ? <KV label="Banque" value={tx.sender_bank_name} /> : null}
+                    {(tx.sender_iban || tx.payment_method?.iban) ? <KV label="IBAN" value={tx.sender_iban || tx.payment_method?.iban} pill /> : null}
+                    {tx.sender_bic ? <KV label="BIC / SWIFT" value={tx.sender_bic} /> : null}
+                  </>
+                ) : null}
               </>
             ) : (
               <>
                 <KV label={isIncoming ? "Émetteur" : "Destinataire"} value={counterpart} />
                 <KV label={isIncoming ? "Montant reçu" : "Montant envoyé"} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                 {isIncoming ? <KV label="Frais" value={`0.00 ${txCcy}`} /> : null}
-                {tx?.note ? <KV label="Note" value={tx.note} /> : null}
+                {tx?.note ? <KV label="Motif de l'opération" value={tx.note} /> : null}
                 {tx?.counterpart_currency && tx?.counterpart_currency !== tx?.currency && tx?.counterpart_amount ? (
                   <KV label="Contrepartie reçue" value={`${Number(tx.counterpart_amount).toFixed(2)} ${tx.counterpart_currency}`} />
                 ) : null}
-                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} />
-                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} />
+                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label="N° de l'opération" value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label={isIncoming ? "Reçu le" : "Date"} value={fmtDate(tx.created_at)} />
               </>
             )}
 
-            {/* === Actions exclusives à l'onglet Informations ===
-                "Partager avec le bénéficiaire" n'a de sens que pour l'EXPÉDITEUR —
-                le destinataire d'un P2P entrant ne doit pas voir cette option. */}
-            {!isIncoming ? (
-              <TouchableOpacity onPress={() => setShareSheet(true)} style={styles.linkRow}>
-                <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
-                <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
-              </TouchableOpacity>
-            ) : null}
+            {/* === Actions bas de page (maquettes) : CTA vert « Partager le
+                reçu » + lien « Besoin d'aide ? » === */}
+            <TouchableOpacity
+              testID="share-receipt"
+              onPress={() => { if (transfer) setShareSheet(true); else shareWithBen(); }}
+              style={styles.shareCta}
+            >
+              <Ionicons name="share-social-outline" size={18} color="white" />
+              <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>Partager le reçu</TText>
+            </TouchableOpacity>
             <TouchableOpacity onPress={() => router.push(`/wallet?convert=1&from=${encodeURIComponent(txCcy)}` as any)} style={styles.exchangeBtn} testID="exchange-currency">
               <Ionicons name="swap-horizontal" size={18} color={colors.primary.base} />
               <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 8 }}>
@@ -378,6 +453,10 @@ export default function WalletOperationDetail() {
                 </TText>
               </TouchableOpacity>
             ) : null}
+            <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
+              <Ionicons name="help-buoy-outline" size={16} color={colors.accent.dark} />
+              <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Besoin d&apos;aide ?</TText>
+            </TouchableOpacity>
           </View>
         ) : null}
       </ScrollView>
@@ -415,13 +494,25 @@ export default function WalletOperationDetail() {
   );
 }
 
-function KV({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+function KV({ label, value, bold, pill }: { label: string; value: string; bold?: boolean; pill?: boolean }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   return (
     <View style={styles.kv}>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1 }}>{label}</TText>
-      <TText variant="caption" weight={bold ? "extraBold" : "semiBold"} style={{ flex: 1, textAlign: "right" }} numberOfLines={2}>{value}</TText>
+      {/* Maquettes : les références/numéros sont surlignés dans une pill
+          verte claire */}
+      <View style={pill ? styles.kvPill : { flex: 1 }}>
+        <TText
+          variant="caption"
+          weight={bold || pill ? "extraBold" : "semiBold"}
+          color={pill ? colors.status.success : colors.neutrals.textPrimary}
+          style={pill ? undefined : { textAlign: "right" }}
+          numberOfLines={2}
+        >
+          {value}
+        </TText>
+      </View>
     </View>
   );
 }
@@ -474,6 +565,17 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   },
 
   kv: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.neutrals.border, gap: 12 },
+  // Pill verte surlignant références et numéros (maquettes détail opération)
+  kvPill: { backgroundColor: c.overlays.successSoft, borderRadius: radii.full, paddingHorizontal: 8, paddingVertical: 3, alignSelf: "flex-end" },
+
+  // Hero — libellé mode sous le nom (maquette : chip « Virement Sendbid »…)
+  heroModeChip: { marginTop: 8, backgroundColor: "rgba(255,255,255,0.18)", borderRadius: radii.full, paddingHorizontal: 12, paddingVertical: 5 },
+
+  // Badge progression « 4/5 terminées » (maquette Calendrier de l'envoi)
+  progressBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.successSoft, borderRadius: radii.full, paddingHorizontal: 8, paddingVertical: 3 },
+
+  // CTA vert « Partager le reçu »
+  shareCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.status.success, borderRadius: radii.full, paddingVertical: 14, marginTop: spacing.lg },
 
   // Bouton vert allégé/éclairci pour "Répéter ce transfert"
   actionRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, marginTop: spacing.md, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, borderWidth: 1, borderColor: c.overlays.successSoft },
