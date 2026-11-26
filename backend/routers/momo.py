@@ -219,9 +219,12 @@ async def momo_callback(request: Request):
             if transfer_id:
                 # Échec payout d'un transfert : PAS de remboursement auto ici —
                 # l'escrow (send_amount+frais en devise source) ≠ payout
-                # (receive_amount en devise destination). On bascule le ticket
-                # en règlement manuel ops qui décidera (retry ou refund).
-                await db.payout_requests.update_one({"id": tx_id}, {"$set": {"settlement": "manual_ops"}})
+                # (receive_amount en devise destination). Le ticket repasse
+                # en PENDING + règlement manuel ops (retry ou refund) — un
+                # statut FAILED le rendrait invisible/inactionnable dans la file.
+                await db.payout_requests.update_one({"id": tx_id}, {"$set": {
+                    "status": "PENDING", "settlement": "manual_ops",
+                    "auto_error": "provider_callback_failed"}})
                 await db.transfers.update_one({"id": transfer_id}, {"$set": {"settlement": "manual_ops"}})
                 await create_notification(
                     payout["user_id"], "Transfert en vérification",

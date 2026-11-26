@@ -3,7 +3,7 @@ import logging
 from typing import Optional
 
 from fastapi import Request, Form, Query, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from core.db import db, now_utc, iso, clean_doc
 from core.security import verify_password, create_access_token, gen_id
@@ -301,6 +301,24 @@ async def admin_verify_submit(
     return RedirectResponse(url=f"{prefix}/admin/users?verify=ok&user_id={user_id}", status_code=303)
 
 
+@router.get("/web/admin/kyc-doc/{doc_id}")
+async def admin_kyc_document(request: Request, doc_id: str):
+    """Visionnage d'une pièce KYC par un admin connecté au panel (session
+    cookie — pas de JWT). Les liens 'doc://' du tableau conformité pointent ici."""
+    import base64 as _b64
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    doc = await db.kyc_documents.find_one({"id": doc_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document introuvable")
+    raw = _b64.b64decode(doc["data"])
+    return Response(
+        content=raw, media_type=doc["content_type"],
+        headers={"Content-Disposition": f'inline; filename="{doc["filename"]}"'},
+    )
+
+
 @router.get("/web/admin/requests", response_class=HTMLResponse)
 async def admin_requests(request: Request):
     """Centre des requêtes : recharge caisse/wallet, avances, litiges ouverts."""
@@ -312,7 +330,8 @@ async def admin_requests(request: Request):
     loan_reqs = await db.loan_requests.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     open_disputes = await db.disputes.find({"status": {"$in": ["open", "investigating"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
     limit_reqs = await db.limit_upgrade_requests.find({"status": "pending"}, {"_id": 0}).sort("created_at", -1).to_list(100)
-    payouts = await db.payout_requests.find({"status": "PENDING"}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    payouts = await db.payout_requests.find({"status": {"$in": ["PENDING", "PROCESSING"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    corp_kyc = await db.kyc_corporate.find({"status": "PENDING_REVIEW"}, {"_id": 0}).sort("created_at", -1).to_list(50)
     # Enrichir avec le nom de l'agent
     agent_ids = {r.get("agent_id") for r in cash_reqs + loan_reqs if r.get("agent_id")}
     names: dict = {}
@@ -330,7 +349,7 @@ async def admin_requests(request: Request):
         r["user_name"] = unames.get(r.get("user_id"), "—")
     ctx = _panel_base_ctx(request, "admin", user, section="requests", section_title="Requêtes & Alertes",
                           cash_requests=cash_reqs, loan_requests=loan_reqs, disputes=open_disputes,
-                          limit_requests=limit_reqs, payouts=payouts)
+                          limit_requests=limit_reqs, payouts=payouts, corp_kyc=corp_kyc)
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 

@@ -572,3 +572,55 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
         + f" — {refund} recrédités sur votre wallet.",
     )
     return {"ok": True, "status": "FAILED", "refunded": refund}
+
+
+# ─── KYC Entreprise — revue conformité ──────────────────────────────────────
+@router.get("/kyc-corporate")
+async def list_kyc_corporate(user: dict = Depends(get_current_user), status: Optional[str] = "PENDING_REVIEW", limit: int = 100):
+    """Dossiers KYC entreprise en attente de revue conformité."""
+    await _require_admin(user)
+    q: dict = {}
+    if status:
+        q["status"] = status
+    items = await db.kyc_corporate.find(q, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"items": items, "count": len(items)}
+
+
+@router.post("/kyc-corporate/{user_id}/decide")
+async def decide_kyc_corporate(user_id: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
+    """Approbation / refus d'un dossier entreprise par la conformité.
+    APPROVED débloque le plafond corporate 500 k€/an ; REJECTED renvoie le
+    dossier avec la raison pour que le client corrige et resoumette."""
+    await _require_admin(user)
+    dossier = await db.kyc_corporate.find_one({"user_id": user_id}, {"_id": 0})
+    if not dossier:
+        raise HTTPException(status_code=404, detail="Dossier entreprise introuvable")
+    if dossier.get("status") != "PENDING_REVIEW":
+        raise HTTPException(status_code=409, detail=f"Dossier déjà {dossier.get('status')}")
+    if payload.action not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="action doit être approve ou reject")
+    if payload.action == "reject" and not (payload.reason or "").strip():
+        raise HTTPException(status_code=400, detail="Motif de refus requis (visible par le client)")
+    if payload.action == "approve":
+        await db.kyc_corporate.update_one(
+            {"user_id": user_id},
+            {"$set": {"status": "APPROVED", "approved_at": iso(now_utc()),
+                      "approved_by": user.get("id")}})
+        await db.users.update_one(
+            {"id": user_id},
+            {"$set": {"corporate_verified": True, "corporate_limit_annual": 500000}})
+        await _audit(user, "kyc_corporate.approve", "kyc_corporate", dossier["id"], payload.reason)
+        await _notify_request_owner(
+            {"user_id": user_id, "id": dossier["id"]}, "kyc", "Entreprise vérifiée",
+            "Votre dossier entreprise a été approuvé — plafond annuel de 500 000 € débloqué.")
+        return {"ok": True, "status": "APPROVED"}
+    await db.kyc_corporate.update_one(
+        {"user_id": user_id},
+        {"$set": {"status": "REJECTED", "rejected_at": iso(now_utc()),
+                  "rejected_by": user.get("id"), "reject_reason": payload.reason}})
+    await db.users.update_one({"id": user_id}, {"$set": {"corporate_verified": False}})
+    await _audit(user, "kyc_corporate.reject", "kyc_corporate", dossier["id"], payload.reason)
+    await _notify_request_owner(
+        {"user_id": user_id, "id": dossier["id"]}, "kyc", "Dossier entreprise refusé",
+        f"Votre dossier a été refusé : {payload.reason}. Corrigez puis resoumettez.")
+    return {"ok": True, "status": "REJECTED"}

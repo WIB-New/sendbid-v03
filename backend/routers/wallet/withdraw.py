@@ -140,7 +140,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         "currency": wallet_ccy,
         "status": "PENDING",
         "provider_ref": None,
-        "eta_days": 0 if is_momo or is_paypal else 3,
+        "eta_days": 0 if is_momo else 3,
         "created_at": iso(now_utc()),
         **({"operator": details.get("operator"), "phone": details.get("phone")} if is_momo else
            ({"email": details.get("email")} if is_paypal else
@@ -175,6 +175,28 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         await db.payout_requests.update_one(
             {"id": payout["id"]},
             {"$set": {"status": "PROCESSING", "provider": res.get("provider"), "provider_ref": res.get("ref")}})
+    if is_paypal:
+        # Rail PayPal Payouts réel — seulement si PAYPAL_PAYOUTS_ENABLED=1.
+        # Refus → rollback complet (le client n'est jamais débité pour un
+        # payout impossible). Sans le flag : ticket ops manuel (PENDING).
+        from services import paypal_payout as _pp
+        if _pp.payouts_enabled():
+            res = await _pp.paypal_payout(
+                email=str(details.get("email")), amount=payload.amount,
+                currency=wallet_ccy, tx_id=payout["id"])
+            if not res.get("ok"):
+                await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
+                await db.wallet_tx.delete_one({"id": tx_id})
+                await db.payout_requests.delete_one({"id": payout["id"]})
+                raise HTTPException(
+                    status_code=502,
+                    detail="Le retrait PayPal a été refusé par le fournisseur. Réessayez ou contactez le support.",
+                )
+            # Payouts PayPal = réponse synchrone du batch — marqué PROCESSING,
+            # l'ops le clôture après vérification du versement côté PayPal.
+            await db.payout_requests.update_one(
+                {"id": payout["id"]},
+                {"$set": {"status": "PROCESSING", "provider": res.get("provider"), "provider_ref": res.get("ref")}})
 
     await create_notification(
         user["id"],

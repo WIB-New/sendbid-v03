@@ -372,7 +372,7 @@ async def _momo_transfer_payout(payout: dict):
         logger.warning(f"[transfer] momo payout auto refusé payout={payout['id']} → règlement manuel ops")
     else:
         await db.payout_requests.update_one(
-            {"id": payout["id"]}, {"$set": {"provider_ref": res.get("provider_ref"), "auto_dispatched_at": iso(now_utc())}})
+            {"id": payout["id"]}, {"$set": {"status": "PROCESSING", "provider": res.get("provider"), "provider_ref": res.get("ref"), "auto_dispatched_at": iso(now_utc())}})
 
 
 @router.post("/validate-code", dependencies=[Depends(rate_limit("transfer:validate-code", 12, 60))])

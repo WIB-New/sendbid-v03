@@ -464,18 +464,64 @@
         <tbody>
           {% for p in payouts %}
             <tr>
-              <td><code style="font-size:12px">{{ (p.user_id or '')[:10] }}</code></td>
-              <td><span class="pill pill-neutral">{{ p.method or '—' }}</span></td>
-              <td><b>{{ '{:,.2f}'.format(p.amount or 0) }}</b></td>
-              <td style="color:var(--text-muted); font-size:13px">{{ p.email or p.phone or p.iban or '—' }}</td>
+              <td><code style="font-size:12px">{{ (p.user_id or '')[:10] }}</code><br>
+                <span style="color:var(--text-muted); font-size:11px">{{ 'Transfert → ' + (p.beneficiary or '') if p.kind == 'transfer' else 'Retrait wallet' }}</span></td>
+              <td><span class="pill pill-neutral">{{ p.method or '—' }}</span>
+                {% if p.status == 'PROCESSING' %}<span class="pill" style="background:#F59E0B22;color:#B45309">chez provider</span>{% endif %}</td>
+              <td><b>{{ '{:,.2f}'.format(p.amount or 0) }}</b> {{ p.currency or '' }}</td>
+              <td style="color:var(--text-muted); font-size:13px">{{ p.email or p.phone or p.iban or '—' }}{% if p.auto_error %}<br><span style="color:#B45309;font-size:11px">auto échoué : {{ p.auto_error }}</span>{% endif %}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (p.created_at or '')[:16].replace('T', ' ') }}</td>
               <td>
+                {% if p.status == 'PENDING' %}
                 <button class="btn btn-sm" onclick="payoutAction('complete', '{{ p.id }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Versé</button>
                 <button class="btn btn-sm btn-danger" onclick="payoutAction('fail', '{{ p.id }}')">↩️ Refusé</button>
+                {% else %}
+                <span style="color:var(--text-muted); font-size:12px">Confirmé par le provider — en attente du callback. Ne pas clôturer manuellement.</span>
+                {% endif %}
               </td>
             </tr>
           {% else %}
             <tr><td colspan="6"><div class="empty"><div class="emoji"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun payout en attente.</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2><i data-lucide="building-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> KYC Entreprise en revue ({{ corp_kyc|length }})</h2></div>
+      <div class="hint" style="padding: 0 16px 12px">Approbation = plafond 500 000 €/an débloqué. Vérifiez les pièces avant de décider — un refus demande un motif visible par le client.</div>
+      <table>
+        <thead><tr><th>Entreprise</th><th>Niveau</th><th>Pièces</th><th>Soumis le</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for k in corp_kyc %}
+            <tr>
+              <td><b>{{ (k.level1 or {}).get('legal_name') or '—' }}</b><br>
+                <code style="font-size:11px">{{ (k.level1 or {}).get('registration_number') or '' }}</code></td>
+              <td><span class="pill pill-neutral">Niveau {{ k.level or '—' }}</span></td>
+              <td style="font-size:12px">
+                {% set docs = [
+                  ('Kbis', (k.level2 or {}).get('kbis_url')),
+                  ('Statuts', (k.level2 or {}).get('statutes_url')),
+                  ('ID', (k.level3 or {}).get('id_front_url')),
+                  ('Selfie', (k.level3 or {}).get('selfie_url')),
+                  ('Adresse', (k.level3 or {}).get('address_proof_url'))
+                ] %}
+                {% for label, u in docs %}
+                  {% if u and u.startswith('doc://') %}
+                    <a href="{{ url_prefix }}/admin/kyc-doc/{{ u[6:] }}" target="_blank">{{ label }}</a>
+                  {% elif u %}
+                    <span style="color:#B45309">{{ label }}: externe</span>
+                  {% endif %}
+                {% endfor %}
+              </td>
+              <td style="color:var(--text-muted); font-size:13px">{{ (k.created_at or '')[:16].replace('T', ' ') }}</td>
+              <td>
+                <button class="btn btn-sm" onclick="kycCorpAction('approve', '{{ k.user_id }}')"><i data-lucide="check" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Approuver</button>
+                <button class="btn btn-sm btn-danger" onclick="kycCorpAction('reject', '{{ k.user_id }}')">Refuser</button>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5"><div class="empty"><div class="emoji"><i data-lucide="building-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i></div>Aucun dossier entreprise en attente.</div></td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -992,6 +1038,22 @@
           try {
             const reason = document.getElementById('f-reason').value.trim();
             await apiCall('POST', '/admin/payouts/' + pid + '/' + action, {action, reason});
+            setStatus('OK', false);
+            setTimeout(() => location.reload(), 1200);
+          } catch (e) { setStatus(e.message, true); }
+        });
+    }
+
+    function kycCorpAction(action, uid) {
+      const isApprove = action === 'approve';
+      openModal(isApprove ? '✅ Approuver le dossier entreprise' : 'Refuser le dossier entreprise',
+        isApprove ? 'Le plafond corporate de 500 000 €/an sera débloqué pour ce client.'
+                  : 'Le client verra le motif et pourra corriger puis resoumettre.',
+        `<label>Note${isApprove ? ' (optionnel)' : ' — motif du refus (visible par le client)'}</label><input type="text" id="f-reason" />`,
+        async () => {
+          try {
+            const reason = document.getElementById('f-reason').value.trim();
+            await apiCall('POST', '/admin/kyc-corporate/' + uid + '/decide', {action, reason});
             setStatus('OK', false);
             setTimeout(() => location.reload(), 1200);
           } catch (e) { setStatus(e.message, true); }

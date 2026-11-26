@@ -248,7 +248,7 @@ export default function Withdraw() {
       setPendingMsg(method === "momo"
           ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours — la confirmation arrive par notification.`
           : method === "paypal"
-          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — délai 1 à 3 minutes.`
+          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — traité par nos équipes sous 1-3 jours ouvrés.`
           : `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`);
       setResult("pending");
       setQr(null);
@@ -297,7 +297,7 @@ export default function Withdraw() {
         <TText variant="caption" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
           {method === "cash" ? "Présentez le QR code à un agent pour recevoir votre argent. Code PIN requis."
            : method === "bank" ? "Virement SEPA / international vers votre compte bancaire. Délai 1-2 jours ouvrés."
-           : method === "paypal" ? "Crédit instantané sur votre compte PayPal. Délai 1-3 minutes"
+           : method === "paypal" ? "Virement vers votre compte PayPal. Traité par nos équipes sous 1-3 jours ouvrés."
            : "Crédit sur votre portefeuille mobile"}
         </TText>
       </View>

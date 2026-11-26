@@ -210,9 +210,9 @@ async def finance_dashboard(request: Request):
         {"$group": {"_id": None, "v": {"$sum": "$send_amount"}, "f": {"$sum": "$fee_amount"}}},
     ]):
         vol, fees = float(x.get("v") or 0), float(x.get("f") or 0)
-    payouts_pending = await db.payouts.count_documents({"status": "PENDING"})
+    payouts_pending = await db.payout_requests.count_documents({"status": "PENDING"})
     payout_amt = 0.0
-    async for x in db.payouts.aggregate([
+    async for x in db.payout_requests.aggregate([
         {"$match": {"status": "PENDING"}}, {"$group": {"_id": None, "t": {"$sum": "$amount"}}}]):
         payout_amt = float(x.get("t") or 0)
     float_total = 0.0
@@ -236,7 +236,7 @@ async def finance_payouts(request: Request):
     if not user:
         return _login_page(request, "finance")
     query = _q_filter(request, ["method", "currency"])
-    docs, pager = await _paginate(db.payouts, query, request)
+    docs, pager = await _paginate(db.payout_requests, query, request)
     ctx.update(
         section_title="Payouts — retraits et versements",
         columns=["Date", "Utilisateur", "Méthode", "Montant", "Frais", "Devise", "Statut"],
