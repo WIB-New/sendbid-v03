@@ -8,6 +8,8 @@
  */
 import React, { useEffect, useMemo, useState } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking, Modal } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { showToast } from "../../../src/toastBus";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -30,6 +32,18 @@ function fmtDate(iso?: string) {
     return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) +
       " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   } catch { return iso; }
+}
+
+// Maquette : « Date » et « Heure » en lignes séparées
+function fmtDay(iso?: string) {
+  if (!iso) return "—";
+  try { return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+  catch { return iso; }
+}
+function fmtTime(iso?: string) {
+  if (!iso) return "—";
+  try { return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+  catch { return "—"; }
 }
 
 export default function WalletOperationDetail() {
@@ -100,14 +114,14 @@ export default function WalletOperationDetail() {
           events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
         }
         events.push({
-          // Maquette : « Votre transfert est envoyé »
-          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : "Votre transfert est envoyé",
+          // Maquette : « Fonds envoyés en euros » (virement : banque)
+          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : `Fonds envoyés en ${ccyName}`,
           date: transfer.delivered_at || transfer.agent_assigned_at,
           done: transfer.status === "COMPLETED" || !!transfer.agent_id,
         });
         events.push({
-          // Maquette : « Transfert envoyé au bénéficiaire en attente de retrait »
-          label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Remise effectuée au bénéficiaire",
+          // Maquette : « Votre transfert est terminé »
+          label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Votre transfert est terminé",
           date: transfer.completed_at || transfer.delivered_at,
           done: transfer.status === "COMPLETED",
         });
@@ -203,9 +217,12 @@ export default function WalletOperationDetail() {
     router.push("/transfer/recap" as any);
   };
 
+  // Maquette : lien de suivi public partagé au bénéficiaire
+  const trackUrl = `sendbid.com/suivi/${transfer?.reference || transfer?.id?.slice(0, 9) || tx?.id?.slice(0, 9) || ""}`;
+
   const shareWithBen = async () => {
     if (!tx) return;
-    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nRéférence : ${tx.id.slice(0, 8).toUpperCase()}\n\nL'argent sera disponible sous peu.`;
+    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nSuivi du virement : https://${trackUrl}\n\nL'argent sera disponible sous peu.`;
     try {
       if (Platform.OS === "web" && (navigator as any).share) {
         await (navigator as any).share({ title: "Transfert SENDBID", text: txt });
@@ -216,6 +233,15 @@ export default function WalletOperationDetail() {
       }
       setShareSheet(false);
     } catch {}
+  };
+
+  const copyTrackLink = async () => {
+    try {
+      await Clipboard.setStringAsync(`https://${trackUrl}`);
+      showToast("Lien de suivi copié", "success");
+    } catch {
+      showToast("Copie impossible", "error");
+    }
   };
 
   if (err) {
@@ -233,6 +259,15 @@ export default function WalletOperationDetail() {
   const heroColors: [string, string] = isIncoming
     ? [colors.primary.base, colors.status.info]
     : [colors.primary.base, colors.primary.dark];
+
+  // Maquette réception espèces : badge ambre « À retirer » tant que le
+  // bénéficiaire n'a pas retiré les fonds (au lieu de « En cours »).
+  const pendingPickup = !!(transfer && isIncoming && transfer.delivery_mode === "cash"
+    && transfer.status !== "COMPLETED" && transfer.status !== "EXPIRED" && !transfer.refunded);
+  const statusBadge = pendingPickup
+    ? { text: "À retirer", bg: colors.overlays.pendingSoft, fg: colors.status.pending }
+    : { text: (transfer?.status === "COMPLETED" || tx?.status === "COMPLETED" || !transfer ? "Complété" : "En cours"),
+        bg: colors.overlays.successSoft, fg: colors.status.success };
 
   return (
     <View style={{ flex: 1, backgroundColor: themed.neutrals.background }}>
@@ -334,16 +369,12 @@ export default function WalletOperationDetail() {
                     />
                     {!isLast ? <View style={styles.timelineBar} /> : null}
                   </View>
+                  {/* Maquette : label puis date en petit juste en dessous */}
                   <View style={styles.timelineContent}>
-                    <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1 }}>
+                    <TText variant="caption" weight="semiBold" color={colors.neutrals.textPrimary}>
                       {e.label}
                     </TText>
-                    <TText
-                      variant="caption"
-                      weight={e.done ? "extraBold" : "semiBold"}
-                      style={{ flex: 1, textAlign: "right" }}
-                      numberOfLines={2}
-                    >
+                    <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                       {e.date ? fmtDate(e.date) : "—"}
                     </TText>
                   </View>
@@ -405,13 +436,16 @@ export default function WalletOperationDetail() {
               <TText variant="title" weight="extraBold">
                 {transfer ? (isIncoming ? "Détails du transfert" : "Détail de l'envoi") : "Détails de l'opération"}
               </TText>
-              <View style={[styles.progressBadge, { backgroundColor: colors.overlays.successSoft }]}>
-                <TText variant="label" weight="bold" color={colors.status.success}>
-                  {transfer?.status === "COMPLETED" || tx?.status === "COMPLETED" || !transfer ? "Complété" : "En cours"}
+              <View style={[styles.progressBadge, { backgroundColor: statusBadge.bg }]}>
+                <TText variant="label" weight="bold" color={statusBadge.fg}>
+                  {statusBadge.text}
                 </TText>
               </View>
             </View>
-            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+            {/* Maquette réception : sous le montant reçu, la contrepartie
+                en devise de destination (« + 98 390,50 F CFA ») */}
+            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold
+              sub={isIncoming && transfer?.receive_amount ? `+ ${Number(transfer.receive_amount).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}` : undefined} />
             {transfer ? (
               transfer.status === "EXPIRED" || transfer.refunded ? (
                 <>
@@ -429,6 +463,13 @@ export default function WalletOperationDetail() {
                     téléphone, Motif de l'opération, Origine des fonds,
                     Taux, Bénéficiaire reçoit, Code de retrait */}
                 <KV label="Mode de remise" value={modeLabel(transfer.delivery_mode)} />
+                {/* Maquette réception espèces : « Agence ou agent de dépôt »
+                    (« Partenaire PayBid » + agence en sous-ligne) */}
+                {isIncoming && transfer.delivery_mode === "cash" && (transfer.agent_snapshot || transfer.agent_id) ? (
+                  <KV label="Agence ou agent de dépôt"
+                    value={transfer.agent_snapshot?.full_name || "Partenaire PayBid"}
+                    sub={transfer.agent_snapshot?.agency_name || transfer.agent_snapshot?.agency || transfer.agent_snapshot?.city} />
+                ) : null}
                 {(transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator) ? (
                   <KV label="Opérateur" value={transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator} />
                 ) : null}
@@ -440,12 +481,14 @@ export default function WalletOperationDetail() {
                   <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
                 ) : null}
                 <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
-                {transfer.purpose ? <KV label="Motif de l'opération" value={transfer.purpose} /> : null}
+                {transfer.purpose ? <KV label="Motif du transfert" value={transfer.purpose} /> : null}
                 {transfer.source_of_funds ? <KV label="Origine des fonds" value={transfer.source_of_funds} /> : null}
                 {transfer.withdrawal_code ? <KV label="Code de retrait" value={transfer.withdrawal_code} pill /> : null}
-                <KV label="Référence" value={transfer.reference || transfer.id.slice(0, 8).toUpperCase()} pill />
+                <KV label="N° de transfert" value={`#${(transfer.reference || `SBD${transfer.id.slice(0, 8)}`).toUpperCase()}`} pill />
                 <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
-                <KV label="Date" value={fmtDate(transfer.created_at)} />
+                {/* Maquette : « Date » et « Heure » en lignes séparées */}
+                <KV label="Date" value={fmtDay(transfer.created_at)} />
+                <KV label="Heure" value={fmtTime(transfer.created_at)} />
 
                 {/* Maquette : « RIB de l'émetteur » / « Coordonnées
                     bancaires » — IBAN affiché en pill surligné */}
@@ -558,47 +601,52 @@ export default function WalletOperationDetail() {
         ) : null}
       </ScrollView>
 
-      {/* Bottom-sheet — « Aidez {bénéficiaire} à suivre son virement » :
-          explique le partage puis lance le partage natif (message pré-rempli). */}
+      {/* Bottom-sheet maquette — « Aidez {bénéficiaire} à suivre son
+          virement » : lien de suivi en pill + « Copier le lien » +
+          « Options de partage » */}
       <Modal visible={shareSheet} transparent animationType="slide" onRequestClose={() => setShareSheet(false)}>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheet(false)} />
         <View style={styles.sheet}>
           <View style={styles.sheetHandle} />
-          <View style={styles.sheetIcon}>
-            <Ionicons name="navigate-outline" size={26} color={colors.primary.base} />
-          </View>
-          <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 12 }}>
+          <TouchableOpacity onPress={() => setShareSheet(false)} style={styles.sheetClose}>
+            <Ionicons name="close" size={20} color={themed.neutrals.textSecondary} />
+          </TouchableOpacity>
+          <TText variant="subtitle" weight="extraBold" style={{ marginTop: 4 }}>
             Aidez {counterpart} à suivre son virement
           </TText>
-          <TText variant="caption" color={themed.neutrals.textSecondary} align="center" style={{ marginTop: 8, lineHeight: 19 }}>
-            Envoyez-lui le message de suivi : il saura exactement où en est son argent et quand le récupérer.
+          <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 19 }}>
+            Offrez à {counterpart} un peu de tranquillité d&apos;esprit : partagez-lui le lien ci-dessous pour lui permettre de suivre ce virement en toute sécurité.
           </TText>
-          <View style={styles.sheetPreview}>
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color={themed.neutrals.textSecondary} />
-            <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginLeft: 10, flex: 1 }}>
-              {"«"} Je viens de t'envoyer {Math.abs(amount).toFixed(2)} {txCcy} via SENDBID. Référence : {tx.id.slice(0, 8).toUpperCase()} {"»"}
+          <View style={styles.sheetLink}>
+            <Ionicons name="link-outline" size={16} color={themed.neutrals.textSecondary} />
+            <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }} numberOfLines={1}>
+              {trackUrl}
             </TText>
           </View>
-          <TouchableOpacity onPress={shareWithBen} style={styles.sheetCta} testID="share-ben">
-            <TText variant="body" weight="extraBold" color="white">Partager le suivi</TText>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setShareSheet(false)} style={styles.sheetCancel}>
-            <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary}>Plus tard</TText>
-          </TouchableOpacity>
+          <View style={styles.sheetBtnRow}>
+            <TouchableOpacity onPress={copyTrackLink} style={styles.sheetBtnOutline} testID="copy-track-link">
+              <Ionicons name="copy-outline" size={16} color={colors.neutrals.textPrimary} />
+              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier le lien</TText>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={shareWithBen} style={styles.sheetBtnGreen} testID="share-ben">
+              <TText variant="caption" weight="extraBold" color="white">Options de partage</TText>
+            </TouchableOpacity>
+          </View>
         </View>
       </Modal>
     </View>
   );
 }
 
-function KV({ label, value, bold, pill }: { label: string; value: string; bold?: boolean; pill?: boolean }) {
+function KV({ label, value, sub, bold, pill }: { label: string; value: string; sub?: string; bold?: boolean; pill?: boolean }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   return (
     <View style={styles.kv}>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ flex: 1 }}>{label}</TText>
       {/* Maquettes : les références/numéros sont surlignés dans une pill
-          verte claire */}
+          verte claire ; `sub` = ligne secondaire sous la valeur
+          (« Agence Douala Akwa », « + 98 390,50 F CFA ») */}
       <View style={pill ? styles.kvPill : { flex: 1 }}>
         <TText
           variant="caption"
@@ -609,6 +657,11 @@ function KV({ label, value, bold, pill }: { label: string; value: string; bold?:
         >
           {value}
         </TText>
+        {sub ? (
+          <TText variant="label" color={colors.neutrals.textSecondary} style={{ textAlign: "right", marginTop: 2 }}>
+            {sub}
+          </TText>
+        ) : null}
       </View>
     </View>
   );
@@ -655,10 +708,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   timelineContent: {
     flex: 1,
     marginLeft: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
     paddingVertical: 8,
-    gap: 12,
   },
 
   kv: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.neutrals.border, gap: 12 },
@@ -692,8 +742,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xxl, marginTop: -spacing.lg },
   sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.neutrals.border, alignSelf: "center", marginBottom: spacing.md },
-  sheetIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  sheetPreview: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.neutrals.background, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md },
-  sheetCta: { backgroundColor: c.primary.base, borderRadius: radii.full, paddingVertical: 14, alignItems: "center", marginTop: spacing.lg },
-  sheetCancel: { alignItems: "center", paddingVertical: 12 },
+  sheetClose: { position: "absolute", top: 14, right: 16, width: 32, height: 32, borderRadius: 16, backgroundColor: c.neutrals.background, alignItems: "center", justifyContent: "center" },
+  // Pill grise affichant le lien de suivi (maquette bottom-sheet)
+  sheetLink: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.background, borderRadius: radii.lg, paddingHorizontal: spacing.md, paddingVertical: 12, marginTop: spacing.md },
+  sheetBtnRow: { flexDirection: "row", gap: 10, marginTop: spacing.md },
+  sheetBtnOutline: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.full, paddingVertical: 12 },
+  sheetBtnGreen: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.status.success, borderRadius: radii.full, paddingVertical: 12 },
 });
