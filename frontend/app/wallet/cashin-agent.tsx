@@ -31,6 +31,7 @@ export default function CashinAgentScreen() {
   const [perm, requestPerm] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [manual, setManual] = useState("");
+  const [manualMode, setManualMode] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [resolved, setResolved] = useState<Resolved | null>(null);
   const [pinModal, setPinModal] = useState(false);
@@ -111,7 +112,7 @@ export default function CashinAgentScreen() {
           <Button title="Valider et recevoir" icon="checkmark-circle" loading={busy} onPress={() => setPinModal(true)} style={{ marginTop: 20 }} />
           <Button title="Annuler" variant="ghost" onPress={() => { setResolved(null); setToken(null); setScanned(false); }} style={{ marginTop: 8 }} />
         </View>
-      ) : Platform.OS !== "web" && perm?.granted ? (
+      ) : Platform.OS !== "web" && perm?.granted && !manualMode ? (
         <View style={{ flex: 1 }}>
           <CameraView style={StyleSheet.absoluteFillObject} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={scanned ? undefined : onScan} />
           <View style={styles.scanOverlay}>
@@ -119,20 +120,25 @@ export default function CashinAgentScreen() {
             <TText variant="caption" weight="bold" color="white" align="center" style={{ marginTop: 18, textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 }}>
               Scannez le QR affiché par l'agent
             </TText>
+            <TouchableOpacity onPress={() => setManualMode(true)} style={{ marginTop: 20, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.45)" }}>
+              <TText variant="caption" weight="semiBold" color="white">QR illisible ? Saisir le code manuellement</TText>
+            </TouchableOpacity>
           </View>
         </View>
       ) : (
         <View style={styles.centerBox}>
-          <Ionicons name={Platform.OS === "web" ? "laptop-outline" : "camera-outline"} size={56} color={colors.neutrals.textTertiary} />
-          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12, maxWidth: 300 }}>
-            {Platform.OS === "web" ? "Collez le code affiché par l'agent PAYBID" : "Autorisez la caméra ou collez le code de l'agent"}
+          <Ionicons name={Platform.OS === "web" ? "laptop-outline" : "keypad-outline"} size={56} color={colors.neutrals.textTertiary} />
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12, maxWidth: 320 }}>
+            {Platform.OS === "web"
+              ? "Sur navigateur, la caméra n'est pas disponible — saisissez le code que l'agent affiche sous son QR (lettres et chiffres)."
+              : "Saisissez le code que l'agent affiche sous son QR (lettres et chiffres)."}
           </TText>
           {Platform.OS !== "web" && perm && !perm.granted && perm.canAskAgain ? (
             <Button title="Autoriser la caméra" icon="camera" onPress={requestPerm} style={{ marginTop: 16 }} />
           ) : null}
           <View style={{ width: "100%", maxWidth: 320, marginTop: 16 }}>
-            <Input label="Code de l'agent" value={manual} onChangeText={setManual} autoCapitalize="none" icon="keypad" />
-            <Button title="Vérifier le code" icon="checkmark" loading={busy} disabled={manual.trim().length < 6} onPress={() => resolve(manual.trim())} style={{ marginTop: 10 }} />
+            <Input label="Code affiché par l'agent" value={manual} onChangeText={setManual} autoCapitalize="none" icon="keypad" placeholder="Ex : SB-8KQ2-M4" />
+            <Button title="Vérifier le code" icon="checkmark" loading={busy} disabled={manual.trim().length < 4} onPress={() => resolve(manual.trim())} style={{ marginTop: 10 }} />
           </View>
         </View>
       )}

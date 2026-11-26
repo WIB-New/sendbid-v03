@@ -63,17 +63,22 @@ export default function WalletOperationDetail() {
     if (!id) return;
     (async () => {
       try {
-        const { data } = await api.get("/wallet/transactions");
-        const found = (data || []).find((t: any) => t.id === id);
-        if (!found) { setErr("Opération introuvable"); return; }
-        setTx(found);
-        // Si la transaction est liée à un transfert, on charge ses détails (bénéficiaire, IBAN, etc.)
-        const linkedId = found.transfer_id || found.ref_transfer_id;
-        if (linkedId) {
-          try { const r = await api.get(`/transfers/${linkedId}`); setTransfer(r.data); } catch {}
+        // Endpoint dédié /wallet/transactions/{id} — avant on chargeait les
+        // 50 dernières opérations puis on cherchait l'ID dedans : toute
+        // opération plus ancienne affichait « introuvable » à tort.
+        const { data } = await api.get(`/wallet/transactions/${id}`);
+        setTx(data);
+        // Le détail embarque déjà le transfert rattaché (tx.transfer) —
+        // sinon repli sur l'ancien champ de jointure.
+        if (data.transfer) { setTransfer(data.transfer); }
+        else {
+          const linkedId = data.transfer_id || data.ref_transfer_id;
+          if (linkedId) {
+            try { const r = await api.get(`/transfers/${linkedId}`); setTransfer(r.data); } catch {}
+          }
         }
       } catch (e: any) {
-        setErr(e?.response?.data?.detail || "Erreur de chargement");
+        setErr(e?.response?.data?.detail || "Opération introuvable ou indisponible");
       }
     })();
   }, [id]);
