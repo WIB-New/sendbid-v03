@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, ScrollView, Alert } from "react-native";
+import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -14,6 +14,7 @@ import { paymentFeedback } from "../../src/scanFeedback";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
+import { goBack } from "../../src/utils/goBack";
 import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
@@ -43,8 +44,17 @@ const OP_BRANDS: Record<string, { color: string; icon: string }> = {
   expressunion: { color: "#0072CE", icon: "send" },
   default: { color: "#5B6B7C", icon: "phone-portrait" },
 };
-type Pkg = { id: string; amount: number; label: string };
 
+// Opérateurs proposables en saisie manuelle du numéro (sans compte enregistré).
+const MOMO_OPERATORS: { key: string; label: string }[] = [
+  { key: "orange", label: "Orange Money" },
+  { key: "mtn", label: "MTN MoMo" },
+  { key: "wave", label: "Wave" },
+  { key: "moov", label: "Moov Money" },
+  { key: "free", label: "Free Money" },
+  { key: "airtel", label: "Airtel Money" },
+];
+const normOp = (s: string) => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
 // Canaux de recharge : l'espèces via agent/agence est le canal PRINCIPAL
 // (modèle SENDBID — encaissement réciproque QR avec PAYBID), complété par
 // les canaux digitaux quand ils sont configurés.
@@ -94,6 +104,7 @@ export default function Recharge() {
       if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
       setCardEnabled(r?.data?.enabled !== false);
     }).catch(() => setCardEnabled(null));
+    api.get("/momo/status").then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
     api.get("/payment-methods").then((r) => {
       const cards = (r.data || []).filter((m: any) => m.type === "card");
       setSavedCards(cards);
@@ -120,8 +131,6 @@ export default function Recharge() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Card / Stripe
-  const [packages, setPackages] = useState<Pkg[]>([]);
-  const [selectedPkg, setSelectedPkg] = useState<string>("");
   const [customAmount, setCustomAmount] = useState("");
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -135,9 +144,6 @@ export default function Recharge() {
   const [momoCheckoutUrl, setMomoCheckoutUrl] = useState<string | null>(null);
   const [momoPendingTx, setMomoPendingTx] = useState<string | null>(null);
   const [momoPinModal, setMomoPinModal] = useState(false);
-  useEffect(() => {
-    api.get("/momo/status").then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
-  }, []);
   // Poll statut collecte — COMPLETED → crédit + succès ; FAILED → échec honnête.
   useEffect(() => {
     if (!momoPendingTx) return;
@@ -148,7 +154,7 @@ export default function Recharge() {
         if (data?.status === "COMPLETED") {
           stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
           await refreshMe(); paymentFeedback();
-          setPaid({ amount: parseFloat(amount), currency: walletCcy });
+          setPaid({ amount: parseFloat(amount.replace(",", ".")), currency: walletCcy });
         } else if (data?.status === "FAILED") {
           stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
           setErr("La collecte mobile money a échoué — réessayez ou changez de moyen de paiement.");
@@ -172,7 +178,6 @@ export default function Recharge() {
   // PayPal — vrai flow Sandbox
   const [pplOrderId, setPplOrderId] = useState<string | null>(null);
   const [pplApproveUrl, setPplApproveUrl] = useState<string | null>(null);
-  const [pplApproved, setPplApproved] = useState(false);
   const [pplPinModal, setPplPinModal] = useState(false);
   // Cash QR — vrai flow backend
   const [cashQrToken, setCashQrToken] = useState<string | null>(null);
@@ -200,11 +205,6 @@ export default function Recharge() {
   };
 
   useEffect(() => {
-    api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
-    api.get("/payments/packages").then((r) => {
-      setPackages(r.data?.packages || []);
-      if (r.data?.packages?.length) setSelectedPkg(r.data.packages[1]?.id || r.data.packages[0].id);
-    }).catch(() => {});
     return () => { if (pollTimer.current) clearTimeout(pollTimer.current); };
   }, []);
 
@@ -212,13 +212,12 @@ export default function Recharge() {
     setErr(null); setPaid(null);
     if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
     if (cardEnabled === false) { setErr("Le paiement par carte n'est pas encore activé sur ce compte. Veuillez utiliser une autre méthode disponible ou réessayer plus tard."); return; }
+    const v = parseFloat(customAmount.replace(",", "."));
+    if (!v || v <= 0) { setErr("Saisissez un montant valide"); return; }
+    if (v < cardLimits.min || v > cardMax) { setErr(`Montant compris entre ${cardLimits.min} € et ${cardMax} €`); return; }
     setLoading(true);
     try {
-      const body: any = { origin_url: ORIGIN };
-      if (selectedPkg === "custom") {
-        const v = parseFloat(customAmount.replace(",", ".")); if (!v) throw new Error("Montant invalide"); body.amount = v;
-      } else { body.package_id = selectedPkg; }
-      const { data } = await api.post("/payments/checkout/session", body);
+      const { data } = await api.post("/payments/checkout/session", { origin_url: ORIGIN, amount: v });
       setSessionId(data.session_id); setCheckoutUrl(data.url);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -273,7 +272,6 @@ export default function Recharge() {
       const { data } = await api.post("/paypal/order", { amount: a });
       setPplOrderId(data.order_id);
       setPplApproveUrl(data.approve_url);
-      setPplApproved(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -284,7 +282,7 @@ export default function Recharge() {
       return;
     }
     if (u.includes("/paypal/return")) {
-      setPplApproveUrl(null); setPplApproved(true); setPplPinModal(true);
+      setPplApproveUrl(null); setPplPinModal(true);
     }
   };
 
@@ -298,7 +296,7 @@ export default function Recharge() {
         transaction_token: transactionToken,
       });
       await refreshMe();
-      setPplPinModal(false); setPplApproved(false); setPplOrderId(null);
+      setPplPinModal(false); setPplOrderId(null);
       paymentFeedback(); // bip + vibration : paiement PayPal capturé
       setPaid({ amount: data.amount, currency: data.currency || walletCcy });
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
@@ -360,7 +358,7 @@ export default function Recharge() {
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
             {METHODS.map((m) => {
-              const available = m.key === "card" ? cardEnabled !== false : m.key === "paypal" ? paypalEnabled : m.available;
+              const available = m.key === "card" ? cardEnabled !== false : m.key === "paypal" ? paypalEnabled : m.key === "momo" ? momoEnabled : m.available;
               return (
               <TouchableOpacity
                 key={m.key}
@@ -410,6 +408,7 @@ export default function Recharge() {
               <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
               <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>Recharge confirmée</TText>
               <TText variant="body" color={colors.neutrals.textSecondary} align="center">+{paid.amount.toFixed(2)} {paid.currency || walletCcy} crédités</TText>
+              <Button title="Retour au portefeuille" icon="wallet-outline" onPress={() => goBack(router)} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
             </View>
           ) : (
             <View style={{ marginTop: spacing.lg }}>
@@ -451,7 +450,7 @@ export default function Recharge() {
                     testID="recharge-card-amount"
                     label="Montant à débiter sur la carte (EUR)"
                     value={customAmount}
-                    onChangeText={(v) => { setCustomAmount(v); setSelectedPkg("custom"); }}
+                    onChangeText={setCustomAmount}
                     keyboardType="decimal-pad"
                     icon="cash-outline"
                     placeholder="Ex : 50.00"
@@ -467,7 +466,7 @@ export default function Recharge() {
                       </TText>
                     </View>
                   ) : null}
-                  <Button testID="recharge-pay-card" title={polling ? "Vérification…" : "Payer par carte"} onPress={startCard} loading={loading || polling} icon="card" />
+                  <Button testID="recharge-pay-card" title={polling ? "Vérification…" : "Payer par carte"} onPress={startCard} loading={loading || polling} disabled={!(parseFloat(customAmount.replace(",", ".")) > 0)} icon="card" />
                 </>
               ) : method === "momo" ? (
                 <>
@@ -476,7 +475,7 @@ export default function Recharge() {
                   {savedMomos.length > 0 ? (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8, paddingBottom: 10 }}>
                       {savedMomos.map((m: any) => {
-                        const brand = OP_BRANDS[String(m.operator || m.provider || "").toLowerCase().replace(/[\s_-]+/g, "")] || OP_BRANDS.default;
+                        const brand = OP_BRANDS[normOp(m.operator || m.provider || "")] || OP_BRANDS.default;
                         const sel = selectedMomo?.id === m.id;
                         return (
                           <TouchableOpacity key={m.id} onPress={() => { setSelectedMomo(m); setMomoOp(m.operator || m.provider || m.label || "Mobile Money"); if (m.phone) setMomoNumber(m.phone); }}
@@ -494,6 +493,31 @@ export default function Recharge() {
                       })}
                     </ScrollView>
                   ) : null}
+                  {/* Opérateur — en saisie manuelle le choix détermine le provider
+                      appelé côté backend (sans compte enregistré on ne peut pas
+                      le deviner du numéro). */}
+                  <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+                    Opérateur
+                  </TText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8, paddingBottom: 10 }}>
+                    {MOMO_OPERATORS.map((op) => {
+                      const brand = OP_BRANDS[op.key] || OP_BRANDS.default;
+                      const active = normOp(momoOp) === op.key || normOp(momoOp).startsWith(op.key);
+                      return (
+                        <TouchableOpacity
+                          key={op.key}
+                          onPress={() => { setMomoOp(op.label); setSelectedMomo(null); }}
+                          style={[styles.opChipBrand, { minWidth: 0 }, active && { borderColor: brand.color, backgroundColor: brand.color + "14" }]}
+                        >
+                          <View style={[styles.opIconWrap, { backgroundColor: brand.color }]}>
+                            <Ionicons name={brand.icon as any} size={14} color="white" />
+                          </View>
+                          <TText variant="caption" weight={active ? "extraBold" : "semiBold"} color={colors.neutrals.textPrimary} numberOfLines={1}>{op.label}</TText>
+                          {active ? <Ionicons name="checkmark-circle" size={16} color={brand.color} /> : null}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
                   <Input label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
                   <Input label={`Montant (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
                   {/* État canal : collecte configurée → bouton actif ; sinon
@@ -518,7 +542,7 @@ export default function Recharge() {
                   {momoCheckoutUrl ? (
                     <Button title="Ouvrir la page de paiement" icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => {}); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
                   ) : null}
-                  <Button title={`Recharger via ${momoOp}`} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || !momoNumber || !!momoPendingTx || parseFloat(amount || "0") <= 0} icon="phone-portrait-outline" />
+                  <Button title={`Recharger via ${momoOp}`} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || !momoNumber || !!momoPendingTx || !(parseFloat(amount.replace(",", ".")) > 0)} icon="phone-portrait-outline" />
                 </>
               ) : method === "paypal" ? (
                 <>
@@ -568,7 +592,7 @@ export default function Recharge() {
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, marginTop: 4 }}>
                     Frais plateforme : 0%. Frais PayPal à prévoir
                   </TText>
-                  <Button testID="recharge-pay-paypal" title="Payer avec PayPal" onPress={submitPaypal} loading={loading} disabled={parseFloat(amount) <= 0} icon="logo-paypal" />
+                  <Button testID="recharge-pay-paypal" title="Payer avec PayPal" onPress={submitPaypal} loading={loading} disabled={!(parseFloat(amount.replace(",", ".")) > 0)} icon="logo-paypal" />
                 </>
               ) : method === "cash" ? (
                 <>
@@ -632,7 +656,7 @@ export default function Recharge() {
                       icon="qr-code"
                       variant="outline"
                       onPress={startCashQr}
-                      disabled={parseFloat(amount) <= 0}
+                      disabled={!(parseFloat(amount.replace(",", ".")) > 0)}
                     />
                   )}
                 </>
@@ -719,9 +743,12 @@ export default function Recharge() {
                 onPress={async () => {
                   try {
                     const r = await WebBrowser.openAuthSessionAsync(pplApproveUrl, `${ORIGIN}/api/paypal/return`);
-                    if (r.type === "success" || r.type === "dismiss") {
+                    if (r.type === "success") {
                       setPplApproveUrl(null);
                       setPplPinModal(true);
+                    } else {
+                      setPplApproveUrl(null); setPplOrderId(null);
+                      setErr("Paiement PayPal annulé");
                     }
                   } catch (e) { console.warn("paypal browser err", e); }
                 }}
@@ -788,14 +815,6 @@ export default function Recharge() {
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   methodsRow: { flexDirection: "row", gap: 6, marginBottom: spacing.md },
-  balanceBox: {
-    flexDirection: "row", alignItems: "center",
-    backgroundColor: c.overlays.primarySoft,
-    paddingHorizontal: 12, paddingVertical: 10,
-    borderRadius: radii.lg,
-    borderWidth: 1, borderColor: c.primary.base + "33",
-    marginBottom: spacing.md,
-  },
   methodChip: {
     flex: 1,
     flexDirection: "row", alignItems: "center", justifyContent: "center",
@@ -809,20 +828,11 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     backgroundColor: c.overlays.primarySoft, padding: spacing.md,
     borderRadius: radii.lg, marginBottom: spacing.lg,
   },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1.5, borderColor: c.neutrals.border, marginBottom: 8 },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
-  pkgGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: spacing.md },
-  pkgCard: { width: "48%", padding: spacing.md, borderRadius: radii.lg, borderWidth: 1.5, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center", minHeight: 88 },
-  pkgCardActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
   qrBox: { backgroundColor: c.neutrals.surface, padding: spacing.xl, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", marginTop: spacing.lg },
   successBox: { backgroundColor: c.overlays.successSoft, padding: spacing.xl, borderRadius: radii.xl, alignItems: "center", marginTop: spacing.lg },
-  opChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   opChipBrand: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, minWidth: 150 },
   opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   savedCardChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
   modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
   limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
-  cashInfoBox: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.successSoft, borderWidth: 1, borderColor: c.accent.base, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md },
-  pinSheetBg: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
-  pinSheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
 });

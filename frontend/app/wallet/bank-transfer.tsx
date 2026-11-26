@@ -34,10 +34,24 @@ export default function BankTransfer() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [saveBank, setSaveBank] = useState(true);
+  const [savedBanks, setSavedBanks] = useState<any[]>([]);
 
   useEffect(() => {
     api.get("/wallet").then((r) => setWallet(r.data)).catch(() => {});
+    api.get("/payment-methods").then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {});
   }, []);
+
+  // Solde du portefeuille de la devise affichée (pas toujours le principal).
+  const currentWallet = wallet ? ((wallet.wallets || []).find((x: any) => x.currency === ccy) || wallet) : null;
+
+  const pickBank = (b: any) => {
+    setIban(b.iban || "");
+    setHolder(b.holder || "");
+    setBank(b.bank_name || "");
+    setBic(b.bic_swift || "");
+    setErr(null);
+  };
 
   // Le tap sur t("walletOps.submit") → ouvre le PIN-gate au lieu d'exécuter directement
   const onPressSubmit = () => {
@@ -46,7 +60,7 @@ export default function BankTransfer() {
     const v = parseFloat(amount.replace(",", "."));
     if (!v || v <= 0) { setErr("Montant invalide"); return; }
     if (!iban || !holder) { setErr("IBAN et titulaire requis"); return; }
-    if (wallet && v > wallet.balance) { setErr("Solde insuffisant"); return; }
+    if (currentWallet && v > currentWallet.balance) { setErr("Solde insuffisant"); return; }
     setPinOpen(true);
   };
 
@@ -65,6 +79,17 @@ export default function BankTransfer() {
         transaction_token: transactionToken,
         details: { iban, holder, bank, bic },
       });
+      // Enregistrer le compte bancaire pour les prochains virements
+      // (demande explicite via la case à cocher — jamais silencieux).
+      if (saveBank && iban) {
+        const already = savedBanks.some((b: any) => (b.iban || "").replace(/\s+/g, "") === iban.replace(/\s+/g, ""));
+        if (!already) {
+          api.post("/payment-methods", {
+            type: "bank", label: bank ? `${bank} •••• ${iban.slice(-4)}` : `Compte •••• ${iban.slice(-4)}`,
+            holder, iban, bank_name: bank || undefined, bic_swift: bic || undefined, last4: iban.slice(-4),
+          }).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {});
+        }
+      }
       // Rafraîchir le solde localement + dans le store auth
       try {
         const r = await api.get("/wallet");
@@ -84,10 +109,7 @@ export default function BankTransfer() {
         <LinearGradient colors={[colors.primary.base, colors.primary.base]} style={styles.balanceCard}>
           <TText variant="caption" color="rgba(255,255,255,0.7)">Solde Portefeuille disponible</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-            {wallet ? (() => {
-              const w = ccy ? ((wallet.wallets || []).find((x: any) => x.currency === ccy) || wallet) : wallet;
-              return `${(w.balance || 0).toFixed(2)} ${w.currency || "EUR"}`;
-            })() : "…"}
+            {currentWallet ? `${(currentWallet.balance || 0).toFixed(2)} ${currentWallet.currency || "EUR"}` : "…"}
           </TText>
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={14} color="rgba(255,255,255,0.7)" />
@@ -95,18 +117,45 @@ export default function BankTransfer() {
           </View>
         </LinearGradient>
 
+        {/* Comptes bancaires enregistrés — pré-remplissage en un tap */}
+        {savedBanks.length > 0 ? (
+          <>
+            <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
+              Comptes enregistrés
+            </TText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {savedBanks.map((b: any) => {
+                const active = (b.iban || "").replace(/\s+/g, "") === iban.replace(/\s+/g, "") && !!b.iban;
+                return (
+                  <TouchableOpacity
+                    key={b.id || b.iban}
+                    onPress={() => pickBank(b)}
+                    style={[styles.bankChip, active && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
+                  >
+                    <Ionicons name="business-outline" size={15} color={colors.primary.base} />
+                    <TText variant="label" weight="bold" style={{ marginLeft: 6 }} numberOfLines={1}>
+                      {b.bank_name || "Banque"} •••• {String(b.iban || "").slice(-4)}
+                    </TText>
+                    {active ? <Ionicons name="checkmark-circle" size={15} color={colors.primary.base} style={{ marginLeft: 4 }} /> : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
         <Input testID="bt-amount" label={`Montant à virer (${ccy || wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
         <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" />
         <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
         <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" />
         <Input testID="bt-bic" label="BIC / SWIFT (optionnel)" value={bic} onChangeText={setBic} icon="key-outline" autoCapitalize="characters" />
 
-        <TouchableOpacity style={styles.saveCheck}>
+        <TouchableOpacity style={styles.saveCheck} onPress={() => setSaveBank((v) => !v)} activeOpacity={0.7}>
           <Ionicons name="bookmark-outline" size={18} color={colors.primary.base} />
           <TText variant="caption" color={colors.primary.base} weight="semiBold" style={{ marginLeft: 8, flex: 1 }}>
             Enregistrer ce compte bancaire pour mes prochains virements
           </TText>
-          <Ionicons name="checkmark-circle" size={18} color={colors.primary.base} />
+          <Ionicons name={saveBank ? "checkbox" : "square-outline"} size={18} color={colors.primary.base} />
         </TouchableOpacity>
 
         {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{err}</TText> : null}
@@ -133,4 +182,5 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   balanceCard: { borderRadius: radii.xxl, padding: spacing.lg, marginBottom: spacing.lg },
   infoRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.md },
   saveCheck: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, marginTop: spacing.sm },
+  bankChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
 });

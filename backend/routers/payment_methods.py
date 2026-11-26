@@ -23,6 +23,9 @@ class PaymentMethodIn(BaseModel):
     exp_year: Optional[int] = None
     phone: Optional[str] = None
     email: Optional[str] = None
+    iban: Optional[str] = None
+    bank_name: Optional[str] = None
+    bic_swift: Optional[str] = None
     save: Optional[bool] = True
 
 
