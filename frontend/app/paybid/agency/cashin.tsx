@@ -58,7 +58,7 @@ export default function PaybidAgencyCashin() {
     if (!intent) { stopPoll(); return; }
     pollRef.current = setInterval(async () => {
       try {
-        const r = await api.get(`/agent/cashin/${intent.id}`);
+        const r = await api.get(`/agent/cashin/${intent.id}`, { __silent: true } as any);
         if (r.data?.status === "VALIDATED") {
           stopPoll();
           setValidatedBy(r.data?.client_name || "Client");

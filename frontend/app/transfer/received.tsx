@@ -38,7 +38,8 @@ export default function ReceivedTransfers() {
 
   const load = useCallback(async () => {
     try {
-      const r = await api.get("/transfers/for-me");
+      // __silent : le catch affiche déjà le toast — pas de double toast intercepteur.
+      const r = await api.get("/transfers/for-me", { __silent: true } as any);
       setItems(r.data || []);
     } catch (e) {
       showToast(apiError(e), "error");
@@ -53,7 +54,7 @@ export default function ReceivedTransfers() {
     setOtpBusy(true);
     setOtpMsg(null);
     try {
-      const { data } = await api.post("/auth/resend-phone-otp");
+      const { data } = await api.post("/auth/resend-phone-otp", {}, { __silent: true } as any);
       if (data?.dev_phone_otp) setOtpCode(String(data.dev_phone_otp));
       setOtpOpen(true);
       setOtpMsg("Code envoyé par SMS");
@@ -69,7 +70,7 @@ export default function ReceivedTransfers() {
     setOtpBusy(true);
     setOtpMsg(null);
     try {
-      await api.post("/auth/verify-phone-otp", { code: otpCode.trim() });
+      await api.post("/auth/verify-phone-otp", { code: otpCode.trim() }, { __silent: true } as any);
       setOtpOpen(false);
       showToast("Numéro vérifié — votre code de retrait est disponible", "success");
       await refreshMe();

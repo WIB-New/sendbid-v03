@@ -47,7 +47,7 @@ export default function CashinAgentScreen() {
     if (busy) return;
     setBusy(true); setErr(null);
     try {
-      const r = await api.post("/wallet/cashin/resolve", { token: code });
+      const r = await api.post("/wallet/cashin/resolve", { token: code }, { __silent: true } as any);
       setResolved(r.data);
       setToken(code);
       scanFeedback();
@@ -66,7 +66,7 @@ export default function CashinAgentScreen() {
     if (!token || busy) return;
     setBusy(true); setErr(null);
     try {
-      await api.post("/wallet/cashin/confirm", { token, pin: pin || undefined, transaction_token: transactionToken });
+      await api.post("/wallet/cashin/confirm", { token, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setPinModal(false);
       setSent(true);
       showToast("Validé — l'agent finalise l'encaissement.", "success");

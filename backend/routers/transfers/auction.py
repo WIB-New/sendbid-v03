@@ -363,6 +363,11 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     await assign_agent(transfer_id, valid[0]["id"], auto=True)
                     return
 
+            # Fin de tour sans attribution — sans cet événement le bouton client
+            # « Contacter d'autres agents » (force-next) ne pouvait jamais
+            # s'afficher : il s'activait sur "round_ended", jamais émis.
+            await manager.broadcast(transfer_id, {"event": "round_ended", "round": round_idx + 1})
+
         # ============================== TOUR PREMIUM — TOP AGENTS ==============================
         # Avant d'expirer : dernier round automatique ciblant les 5 meilleurs
         # agents (meilleur score composite — réputation, historique, proximité).

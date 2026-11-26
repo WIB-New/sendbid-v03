@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { SendBidLogo } from "../../src/components/Logo";
-import { api, BASE } from "../../src/api";
+import { api, apiError, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { fmtAmount, fmtRate, modeLabel } from "../../src/txLabels";
@@ -31,12 +31,24 @@ export default function OfficialReceipt() {
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const [tx, setTx] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!transfer_id) return;
-    api.get(`/transfers/${transfer_id}`).then((r) => setTx(r.data));
+    api.get(`/transfers/${transfer_id}`, { __silent: true } as any)
+      .then((r) => setTx(r.data))
+      .catch((e: any) => setErr(apiError(e) || "Reçu indisponible"));
   }, [transfer_id]);
 
+  // Sans catch l'écran restait blanc à l'infini en cas d'erreur — on
+  // affiche l'erreur avec un retour au lieu d'un écran vide.
+  if (err) return (
+    <View style={{ flex: 1, backgroundColor: colors.neutrals.background, alignItems: "center", justifyContent: "center", padding: spacing.xl }}>
+      <Ionicons name="receipt-outline" size={56} color={colors.neutrals.textTertiary} />
+      <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 14, maxWidth: 300 }}>{err}</TText>
+      <Button title="Retour" icon="arrow-back" variant="secondary" onPress={() => goBack(router)} style={{ marginTop: 22 }} />
+    </View>
+  );
   if (!tx) return null;
 
   const status = tx.status as string;

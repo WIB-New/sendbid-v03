@@ -131,8 +131,8 @@ export default function WalletTab() {
     setConvBusy(true); setConvErr(null);
     try {
       const { data } = await api.get("/wallet/convert-quote", {
-        params: { from_: convFrom, to: convTo, amount: amt },
-      });
+        params: { from_: convFrom, to: convTo, amount: amt }, __silent: true,
+      } as any);
       setConvQuote(data);
     } catch (e: any) { setConvQuote(null); setConvErr(apiError(e)); }
     finally { setConvBusy(false); }

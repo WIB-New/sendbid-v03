@@ -207,7 +207,7 @@ export default function Recharge() {
     try {
       const { data } = await api.post("/wallet/cashin/confirm", {
         intent_id: pendingPinFor, pin: pin || undefined, transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       setPendingPinFor(null);
       setPendingCashins((l) => l.filter((i) => i.id !== pendingPinFor));
       showToast("Dépôt validé — l'agent finalise la remise.", "success");
@@ -227,7 +227,7 @@ export default function Recharge() {
     if (v < cardLimits.min || v > cardMax) { setErr(`Montant compris entre ${cardLimits.min} € et ${cardMax} €`); return; }
     setLoading(true);
     try {
-      const { data } = await api.post("/payments/checkout/session", { origin_url: ORIGIN, amount: v });
+      const { data } = await api.post("/payments/checkout/session", { origin_url: ORIGIN, amount: v }, { __silent: true } as any);
       setSessionId(data.session_id); setCheckoutUrl(data.url);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -259,7 +259,7 @@ export default function Recharge() {
       const { data } = await api.post("/momo/recharge", {
         amount: parseFloat(amount), phone: momoNumber, operator: momoOp,
         pin: pin || undefined, transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       if (data.checkout_url) {
         // Le provider héberge la page de paiement — l'app l'ouvre puis poll le statut.
         setMomoCheckoutUrl(data.checkout_url);
@@ -283,7 +283,7 @@ export default function Recharge() {
     try {
       const a = parseFloat(amount.replace(",", "."));
       if (!a || a <= 0) throw new Error("Montant invalide");
-      const { data } = await api.post("/paypal/order", { amount: a });
+      const { data } = await api.post("/paypal/order", { amount: a }, { __silent: true } as any);
       setPplOrderId(data.order_id);
       setPplApproveUrl(data.approve_url);
       pplApproveLink.current = data.approve_url;
@@ -330,7 +330,7 @@ export default function Recharge() {
         order_id: pplOrderId,
         pin: pin || undefined,
         transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       await refreshMe();
       setPplPinModal(false); setPplOrderId(null); pplApproveLink.current = null;
       paymentFeedback(); // bip + vibration : paiement PayPal capturé
@@ -388,7 +388,7 @@ export default function Recharge() {
         currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       setCashQrToken(data.qr_token);
       setCashQrExpiresAt(data.expires_at);
       setCashDepositId(data.deposit_id || null);

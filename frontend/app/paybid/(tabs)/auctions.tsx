@@ -46,7 +46,7 @@ export default function PaybidAuctions() {
     setBusyAct(kind);
     setErr(null);
     try {
-      await api.post(`/agent/auctions/${bidOpen.id}/decline`);
+      await api.post(`/agent/auctions/${bidOpen.id}/decline`, {}, { __silent: true } as any);
       setBidOpen(null);
       load();
     } catch (e: any) {
@@ -63,7 +63,7 @@ export default function PaybidAuctions() {
     setBusyAct("accept");
     setErr(null);
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`);
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`, {}, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
       setCommission({
@@ -85,13 +85,13 @@ export default function PaybidAuctions() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" } });
+      const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" }, __silent: true } as any);
       const items = data || [];
       // Filtre « Ma ville » vide → bascule automatiquement sur « Toutes »
       // plutôt qu'une liste vide trompeuse (les offres d'autres villes
       // restent acceptables par l'agent).
       if (filter === "city" && items.length === 0) {
-        const { data: all } = await api.get("/agent/auctions");
+        const { data: all } = await api.get("/agent/auctions", { __silent: true } as any);
         setList(all || []);
         setFilter("all");
       } else {
@@ -177,7 +177,7 @@ export default function PaybidAuctions() {
     }
     setBusyAct("bid");
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe });
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe }, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : enchère confirmée après PIN
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";

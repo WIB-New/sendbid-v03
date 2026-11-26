@@ -25,7 +25,7 @@ export default function PaybidEarnings() {
   const load = useCallback(async () => {
     setRefreshing(true);
     setLoadError(null);
-    try { const r = await api.get("/agent/earnings", { params: { days: 30 } }); setData(r.data); }
+    try { const r = await api.get("/agent/earnings", { params: { days: 30 }, __silent: true } as any); setData(r.data); }
     catch (e: any) { setLoadError(e?.response?.data?.detail || "Impossible de charger les gains. Tirez pour réessayer."); }
     setRefreshing(false);
   }, []);

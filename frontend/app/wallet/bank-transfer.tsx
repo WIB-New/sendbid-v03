@@ -101,7 +101,7 @@ export default function BankTransfer() {
         pin: pin || undefined,
         transaction_token: transactionToken,
         details: { iban, holder, bank, bic },
-      });
+      }, { __silent: true } as any);
       // Enregistrer le compte bancaire pour les prochains virements
       // (demande explicite via la case à cocher — jamais silencieux).
       if (saveBank && iban) {
@@ -110,7 +110,7 @@ export default function BankTransfer() {
           api.post("/payment-methods", {
             type: "bank", label: bank ? `${bank} •••• ${iban.slice(-4)}` : `Compte •••• ${iban.slice(-4)}`,
             holder, iban, bank_name: bank || undefined, bic_swift: bic || undefined, last4: iban.slice(-4),
-          }).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {
+          }, { __silent: true } as any).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {
             showToast("Le virement part, mais le compte n'a pas pu être enregistré.", "info");
           });
         }

@@ -55,9 +55,9 @@ export default function PaybidDashboard() {
     setLoadError(null);
     try {
       const [{ data: d }, { data: f }, { data: me }] = await Promise.all([
-        api.get("/agent/dashboard"),
-        api.get("/agent/float").catch(() => ({ data: { items: [] } })),
-        api.get("/agent/me").catch(() => ({ data: null })),
+        api.get("/agent/dashboard", { __silent: true } as any),
+        api.get("/agent/float", { __silent: true } as any).catch(() => ({ data: { items: [] } })),
+        api.get("/agent/me", { __silent: true } as any).catch(() => ({ data: null })),
       ]);
       setData(d);
       setAvailable(d.agent?.available !== false);
@@ -75,7 +75,7 @@ export default function PaybidDashboard() {
   const toggleAvail = async () => {
     const next = !available;
     setAvailable(next);
-    try { await api.post("/agent/availability", { available: next }); }
+    try { await api.post("/agent/availability", { available: next }, { __silent: true } as any); }
     catch (e: any) {
       setAvailable(!next);
       showToast(e?.response?.data?.detail || "Impossible de changer la disponibilité.", "error");

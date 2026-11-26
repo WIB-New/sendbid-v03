@@ -49,7 +49,7 @@ export default function LiveAuction() {
   // le transfert est reparti — puis un refresh montre le bon état.
   const verifyTerminalStatus = async (st: string) => {
     try {
-      const r = await api.get(`/transfers/${transfer_id}`);
+      const r = await api.get(`/transfers/${transfer_id}`, { __silent: true } as any);
       const live = String(r.data?.status || "").toUpperCase();
       if (live === st) {
         setStatus(st as any);
@@ -77,7 +77,7 @@ export default function LiveAuction() {
         setAssignedAgent(tr?.assigned_agent || tr?.agent || null);
         // Si pas d'objet agent dans la réponse, on récupère via l'endpoint dédié
         if (!(tr?.assigned_agent || tr?.agent) && tr?.agent_id) {
-          api.get(`/agents/${tr.agent_id}`).catch(() => null).then((ag) => ag && setAssignedAgent(ag.data));
+          api.get(`/agents/${tr.agent_id}`, { __silent: true } as any).catch(() => null).then((ag) => ag && setAssignedAgent(ag.data));
         }
       } else if (st === "ABSORBED" || st === "EXPIRED") verifyTerminalStatus(st);
       else if (st === "BIDDING" && tr?.searching) setStatus("SEARCHING");
@@ -128,10 +128,10 @@ export default function LiveAuction() {
           } else if (msg.event === "agent_assigned") {
             setStatus("ASSIGNED");
             showToast("Un agent PAYBID a été assigné à votre transfert", "success");
-            api.get(`/transfers/${transfer_id}`).then(r => {
+            api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => {
               setTransfer(r.data);
               setAssignedAgent(r.data?.assigned_agent || r.data?.agent || null);
-            });
+            }).catch(() => {});
           } else if (msg.event === "auction_expired") verifyTerminalStatus("EXPIRED");
           else if (msg.event === "auction_absorbed") verifyTerminalStatus("ABSORBED");
           else if (msg.event === "auction_searching") setStatus("SEARCHING");
@@ -260,7 +260,7 @@ export default function LiveAuction() {
               <TouchableOpacity
                 onPress={async () => {
                   try {
-                    await api.post(`/transfers/${transfer.id}/next-round`);
+                    await api.post(`/transfers/${transfer.id}/next-round`, {}, { __silent: true } as any);
                     setRoundEndedNoOffer(false);
                     showToast("Recherche étendue — d'autres agents à proximité sont contactés.", "success");
                   } catch (e: any) {
@@ -313,7 +313,7 @@ export default function LiveAuction() {
                 onPress={async () => {
                   try {
                     setStatus("BIDDING");
-                    await api.post(`/transfers/${transfer.id}/retry-auction`);
+                    await api.post(`/transfers/${transfer.id}/retry-auction`, {}, { __silent: true } as any);
                     showToast("Enchère relancée — les agents sont à nouveau invités.", "success");
                   } catch (e: any) {
                     setStatus("EXPIRED");

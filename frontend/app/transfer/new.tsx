@@ -199,7 +199,7 @@ export default function TransferStep1() {
     if (!country) { setFxRate(null); return; }
     let alive = true;
     setFxRate(null);
-    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency } })
+    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency }, __silent: true } as any)
       .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
       .catch(() => { if (alive) { setFxRate(null); setErr("Taux de change indisponible. Réessayez avant de poursuivre le transfert."); } });
     return () => { alive = false; };

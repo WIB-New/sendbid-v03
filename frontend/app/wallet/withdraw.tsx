@@ -219,7 +219,7 @@ export default function Withdraw() {
         currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       setQr(data); setPinModal(false);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
@@ -241,7 +241,7 @@ export default function Withdraw() {
         currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       await refreshMe();
       setPinModal(false);
       paymentFeedback();

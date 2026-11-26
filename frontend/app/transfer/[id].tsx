@@ -206,7 +206,7 @@ export default function TransferDetail() {
   const editAmount = async () => {
     setRelaunching(true);
     try {
-      await api.post(`/transfers/${id}/cancel`);
+      await api.post(`/transfers/${id}/cancel`, {}, { __silent: true } as any);
       setRelaunchOpen(false);
       router.push({
         pathname: "/transfer/new" as any,
@@ -230,7 +230,7 @@ export default function TransferDetail() {
     }
     setRelaunching(true);
     try {
-      await api.post(`/transfers/${id}/relaunch`, { fee_percent: fee });
+      await api.post(`/transfers/${id}/relaunch`, { fee_percent: fee }, { __silent: true } as any);
       showToast(`Offre relancée à ${fee.toFixed(1)} % — recherche d'agents en cours`, "success");
       setRelaunchOpen(false);
       load();
@@ -246,7 +246,7 @@ export default function TransferDetail() {
       async () => {
         setCancelling(true);
         try {
-          const r = await api.post(`/transfers/${id}/cancel`);
+          const r = await api.post(`/transfers/${id}/cancel`, {}, { __silent: true } as any);
           showToast(`Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés`, "success");
           load();
         } catch (e: any) {
@@ -263,8 +263,9 @@ export default function TransferDetail() {
       setLoadErr("Identifiant de transfert manquant.");
       return;
     }
+    // __silent : le catch affiche loadErr à l'écran — pas de double toast.
     api
-      .get(`/transfers/${id}`)
+      .get(`/transfers/${id}`, { __silent: true } as any)
       .then((r) => {
         setTx(r.data);
         setLoadErr(null);
@@ -282,6 +283,19 @@ export default function TransferDetail() {
       });
   };
   useEffect(load, [id]);
+
+  // Poll léger : l'écran de suivi doit refléter les changements de statut en
+  // temps réel (agent assigné, remise…) — sinon l'utilisateur reste sur un
+  // « En cours » périmé. 10 s suffisent ; arrêt dès statut terminal.
+  useEffect(() => {
+    const TERMINAL = ["COMPLETED", "FAILED", "CANCELLED_USER", "CANCELLED", "EXPIRED", "REFUNDED"];
+    const iv = setInterval(() => {
+      const st = String(tx?.status || "").toUpperCase();
+      if (tx && TERMINAL.includes(st)) return;
+      load();
+    }, 10000);
+    return () => clearInterval(iv);
+  }, [id, tx?.status]);
 
   const mode: Mode = useMemo(() => {
     const m = String(tx?.delivery_mode || "cash").toLowerCase();

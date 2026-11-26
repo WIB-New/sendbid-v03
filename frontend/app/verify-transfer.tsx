@@ -26,14 +26,17 @@ export default function VerifyTransfer() {
     try {
       // 1) Try direct GET (en cas de match exact d'ID)
       try {
-        const { data } = await api.get(`/transfers/${trimmed}`);
+        // __silent : un 404 est ATTENDU ici (la ref n'est pas un ID) — sans
+        // cela l'intercepteur toastait « introuvable » juste avant que la
+        // recherche par référence réussisse.
+        const { data } = await api.get(`/transfers/${trimmed}`, { __silent: true } as any);
         if (data?.id) {
           router.replace({ pathname: "/transfer/[id]", params: { id: data.id } } as any);
           return;
         }
       } catch {}
       // 2) Sinon chercher dans la liste (par référence terminale)
-      const { data } = await api.get("/transfers");
+      const { data } = await api.get("/transfers", { __silent: true } as any);
       const found = (data || []).find((t: any) => (t.id === trimmed) || (t.reference && t.reference.toUpperCase().includes(trimmed.toUpperCase())));
       if (found) {
         router.replace({ pathname: "/transfer/[id]", params: { id: found.id } } as any);

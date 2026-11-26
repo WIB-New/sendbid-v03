@@ -62,7 +62,7 @@ export default function PaybidScan() {
   const submit = async (input: string) => {
     setScanning(false);
     try {
-      const { data } = await api.post("/agent/scan/resolve", { code: input.trim() });
+      const { data } = await api.post("/agent/scan/resolve", { code: input.trim() }, { __silent: true } as any);
       setResult({ ok: true, code: input.trim(), ...data });
     } catch (e: any) {
       setResult({ ok: false, error: apiError(e) });
@@ -79,7 +79,7 @@ export default function PaybidScan() {
     try {
       if (result.kind === "withdraw" || result.kind === "recharge") {
         // Dépôt / retrait wallet — exécution immédiate après PIN
-        await api.post("/agent/wallet-qr/complete", { qr_token: result.code });
+        await api.post("/agent/wallet-qr/complete", { qr_token: result.code }, { __silent: true } as any);
         paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
@@ -88,7 +88,7 @@ export default function PaybidScan() {
           "success",
         );
       } else {
-        const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code });
+        const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code }, { __silent: true } as any);
         paymentFeedback(); // bip + vibration : remise confirmée
         showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
       }

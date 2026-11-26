@@ -55,7 +55,7 @@ export default function Transfers() {
         api.get("/transfers", { params: { page: 1 } }),
         // Transferts reçus : même logique que l'accueil — sinon "Voir tout"
         // ne montrait pas les transferts marqués "Reçu" sur l'accueil.
-        api.get("/transfers/for-me").catch(() => ({ data: [] })),
+        api.get("/transfers/for-me", { __silent: true } as any).catch(() => ({ data: [] })),
       ]);
       const sent = data?.items ? data.items : (Array.isArray(data) ? data : []);
       const received = (forMe.data || []).map((t: any) => ({ ...t, is_received: true }));

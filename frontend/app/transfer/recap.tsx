@@ -98,7 +98,7 @@ export default function TransferStep3() {
     setErr(null);
     try {
       if (!draftIdRef.current) {
-        const draftRes = await api.post("/transfers/draft", buildDraftPayload());
+        const draftRes = await api.post("/transfers/draft", buildDraftPayload(), { __silent: true } as any);
         draftIdRef.current = draftRes.data.id;
       }
       let confirmed;
@@ -107,14 +107,14 @@ export default function TransferStep3() {
           draft_id: draftIdRef.current,
           pin: pin || undefined,
           transaction_token: transactionToken,
-        });
+        }, { __silent: true } as any);
       } catch (e: any) {
         // Timeout/réseau sans réponse → le serveur a peut-être déjà créé le
         // transfert. On vérifie les transferts récents AVANT de laisser un
         // retry recréer un draft — sinon on débitait le wallet 2 fois.
         if (!e?.response) {
           try {
-            const recent = await api.get("/transfers", { params: { limit: 10 } });
+            const recent = await api.get("/transfers", { params: { limit: 10 }, __silent: true } as any);
             const rows = recent.data?.items || (Array.isArray(recent.data) ? recent.data : []);
             const match = rows.find((x: any) =>
               Math.abs((x.send_amount || 0) - draft.send_amount) < 0.01 &&
@@ -164,7 +164,7 @@ export default function TransferStep3() {
     if (attempts > 60) { setCardPay(null); setErr("Vérification du paiement expirée — si votre carte a été débitée, le transfert sera finalisé automatiquement."); return; }
     (async () => {
       try {
-        const { data } = await api.get(`/payments/checkout/status/${sessionId}`);
+        const { data } = await api.get(`/payments/checkout/status/${sessionId}`, { __silent: true } as any);
         if (data.payment_status === "paid" && !data.credited) {
           setCardPay((s) => s && { ...s, stage: "credit" });
         }
@@ -172,7 +172,7 @@ export default function TransferStep3() {
           setCardPay((s) => s && { ...s, stage: "transfer", creditedAmount: data.amount, creditedCurrency: data.currency });
           // Le serveur finalise le transfert — on le retrouve par draft_id.
           try {
-            const recent = await api.get("/transfers", { params: { limit: 10 } });
+            const recent = await api.get("/transfers", { params: { limit: 10 }, __silent: true } as any);
             const rows = recent.data?.items || (Array.isArray(recent.data) ? recent.data : []);
             const match = rows.find((x: any) => x.draft_id === draftId);
             if (match) {
@@ -205,7 +205,7 @@ export default function TransferStep3() {
       const origin = Platform.OS === "web" && typeof window !== "undefined"
         ? window.location.origin
         : (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
-      const { data } = await api.post("/transfers/pay-with-card", { draft_id: draftId, origin_url: origin });
+      const { data } = await api.post("/transfers/pay-with-card", { draft_id: draftId, origin_url: origin }, { __silent: true } as any);
       setCardPay({ sessionId: data.session_id, stage: "card" });
       if (data.url) {
         try { await WebBrowser.openBrowserAsync(data.url); } catch {}

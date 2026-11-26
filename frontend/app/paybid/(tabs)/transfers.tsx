@@ -45,7 +45,7 @@ export default function PaybidTransfers() {
     setRefreshing(true);
     setLoadError(null);
     try {
-      const { data } = await api.get("/agent/transfers");
+      const { data } = await api.get("/agent/transfers", { __silent: true } as any);
       setList(data || []);
     } catch (e: any) {
       setLoadError(e?.response?.data?.detail || "Impossible de charger les transferts. Tirez pour réessayer.");

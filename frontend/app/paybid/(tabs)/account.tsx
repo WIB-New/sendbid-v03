@@ -72,9 +72,9 @@ export default function PaybidAccount() {
     setLoadError(null);
     try {
       const promises: Promise<any>[] = [
-        api.get("/agent/float"),
-        api.get("/agent/float/movements?limit=50"),
-        api.get("/agent/transfers?limit=5"),
+        api.get("/agent/float", { __silent: true } as any),
+        api.get("/agent/float/movements?limit=50", { __silent: true } as any),
+        api.get("/agent/transfers?limit=5", { __silent: true } as any),
         api.get("/agent/cash-recharge", { __silent: true } as any).catch(() => ({ data: { items: [] } })),
         api.get("/agent/me", { __silent: true } as any).catch(() => ({ data: null })),
       ];
@@ -121,7 +121,7 @@ export default function PaybidAccount() {
               target: "zone_partner",
               auto: true,
               note: "Réapprovisionnement automatique — seuil 20 % atteint",
-            });
+            }, { __silent: true } as any);
             await AsyncStorage.setItem(flag, "1");
           }
         } catch {}
