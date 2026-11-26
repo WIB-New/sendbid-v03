@@ -38,7 +38,7 @@ export default function NewDispute() {
     if (description.trim().length < 10) { showToast("Description trop courte — Décrivez le problème en au moins 10 caractères.", "error"); return; }
     setBusy(true);
     try {
-      await api.post("/disputes", { transfer_id: transferId, reason, description });
+      await api.post("/disputes", { transfer_id: transferId, reason, description }, { __silent: true } as any);
       showToast("Litige ouvert — Notre équipe vous répondra sous 24h.", "success");
       goBack(router);
     } catch (e: any) {

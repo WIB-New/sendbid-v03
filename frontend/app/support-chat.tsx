@@ -45,7 +45,7 @@ export default function SupportChat() {
     setMessages((prev) => [...prev, tempUser]);
     setInput("");
     try {
-      const { data } = await api.post("/support/chat/send", { message: text });
+      const { data } = await api.post("/support/chat/send", { message: text }, { __silent: true } as any);
       // Remplace le temp par le vrai + ajoute la réponse bot
       setMessages((prev) => {
         const filtered = prev.filter((m) => m.id !== tempUser.id);

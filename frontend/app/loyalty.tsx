@@ -37,7 +37,7 @@ export default function Loyalty() {
   const [history, setHistory] = useState<any[]>([]);
 
   useEffect(() => {
-    api.get("/loyalty/history").then((r) => setHistory(r.data || [])).catch(() => setHistory([]));
+    api.get("/loyalty/history", { __silent: true } as any).then((r) => setHistory(r.data || [])).catch(() => setHistory([]));
   }, []);
 
   const level = (user?.loyalty_level as string) || "Bronze";

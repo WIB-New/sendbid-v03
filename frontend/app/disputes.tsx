@@ -29,7 +29,7 @@ export default function Disputes() {
 
   const load = useCallback(async () => {
     setLoadErr(null);
-    try { const r = await api.get("/disputes"); setList(r.data || []); }
+    try { const r = await api.get("/disputes", { __silent: true } as any); setList(r.data || []); }
     catch (e: any) { setLoadErr(e?.response?.data?.detail || "Impossible de charger vos litiges. Réessayez."); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));

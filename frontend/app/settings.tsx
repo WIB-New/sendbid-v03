@@ -102,7 +102,7 @@ export default function Settings() {
           const r = await LocalAuth.authenticateAsync({ promptMessage: "Activer la biométrie SENDBID" });
           if (!r.success) return;
         }
-        const { data } = await api.post("/auth/biometric-enable");
+        const { data } = await api.post("/auth/biometric-enable", {}, { __silent: true } as any);
         await saveBio(data.biometric_token);
         setBio(true);
         showToast(t("settings.toast.bioOn"), "success");

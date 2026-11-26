@@ -30,7 +30,7 @@ export default function Referral() {
   const [stats, setStats] = useState<any>({ invited: 0, earned: 0, bonuses: 0 });
 
   useEffect(() => {
-    api.get("/referral").then((r) => setStats(r.data || {})).catch(() => {});
+    api.get("/referral", { __silent: true } as any).then((r) => setStats(r.data || {})).catch(() => {});
   }, []);
 
   const code = (user?.referral_code || user?.profile_id || "SENDBID").toUpperCase();

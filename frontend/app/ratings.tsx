@@ -20,7 +20,7 @@ export default function Ratings() {
   const load = async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/ratings").catch(() => ({ data: null }));
+      const { data } = await api.get("/ratings", { __silent: true } as any).catch(() => ({ data: null }));
       if (data && Array.isArray(data)) {
         setItems(data);
       } else {

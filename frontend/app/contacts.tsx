@@ -129,7 +129,7 @@ export default function Contacts() {
       `Vous allez signaler ${target.full_name} pour comportement indélicat. Notre équipe de modération examinera votre signalement sous 24h.`,
       async () => {
         try {
-          const { data } = await api.post(`/contacts/${target.id}/report`, { reason: "Comportement indélicat" }).catch((e) => ({ data: { error: apiError(e) } } as any));
+          const { data } = await api.post(`/contacts/${target.id}/report`, { reason: "Comportement indélicat" }, { __silent: true } as any).catch((e) => ({ data: { error: apiError(e) } } as any));
           if (data?.error) showAlert("Signalement", "Signalement enregistré localement. Notre équipe sera notifiée.");
           else showAlert("Signalement envoyé", `Référence ticket : ${(data?.ticket_id || "").slice(0, 8).toUpperCase()}\nNous vous tiendrons informé sous 24h par messagerie interne.`);
         } catch (e: any) {
@@ -150,7 +150,7 @@ export default function Contacts() {
       `${target.full_name} sera retiré de votre réseau. Vous pourrez le rajouter plus tard via son ID SENDBID.`,
       async () => {
         try {
-          await api.delete(`/contacts/${target.id}`);
+          await api.delete(`/contacts/${target.id}`, { __silent: true } as any);
           setItems((prev) => prev.filter((x) => x.id !== target.id));
           showAlert("Contact supprimé", `${target.full_name} a été retiré de vos contacts.`);
         } catch (e: any) {
@@ -174,7 +174,7 @@ export default function Contacts() {
         profile_id: addProfileId.trim() || undefined,
         email: addEmail.trim() || undefined,
         phone: addPhone.trim() || undefined,
-      });
+      }, { __silent: true } as any);
       setItems((prev) => [data, ...prev.filter((x) => !x.id.startsWith("demo"))]);
       setAddOpen(false);
       setAddName(""); setAddProfileId(""); setAddEmail(""); setAddPhone("");
@@ -189,7 +189,7 @@ export default function Contacts() {
     const email = await promptAsync("Email à inviter :");
     if (!email) return;
     try {
-      await api.post("/contacts/invite", { email: email.trim() });
+      await api.post("/contacts/invite", { email: email.trim() }, { __silent: true } as any);
       showAlert("Invitation envoyée", `Une invitation SENDBID a été envoyée à ${email}.`);
     } catch (e: any) {
       showAlert("Erreur", apiError(e));
@@ -200,7 +200,7 @@ export default function Contacts() {
     const phone = await promptAsync("Numéro à inviter :");
     if (!phone) return;
     try {
-      await api.post("/contacts/invite", { phone: phone.trim() });
+      await api.post("/contacts/invite", { phone: phone.trim() }, { __silent: true } as any);
       showAlert("Invitation envoyée", `Une invitation SMS a été envoyée au ${phone}.`);
     } catch (e: any) {
       showAlert("Erreur", apiError(e));

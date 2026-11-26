@@ -95,7 +95,7 @@ export default function AddBeneficiary() {
   // résout nom, téléphone, pays et ville → création rapide du bénéficiaire.
   useEffect(() => {
     if (!params.sbtag || editId) return;
-    api.get(`/users/by-tag/${params.sbtag}`)
+    api.get(`/users/by-tag/${params.sbtag}`, { __silent: true } as any)
       .then((r) => {
         const u = r.data || {};
         const parts = String(u.full_name || "").trim().split(/\s+/);
@@ -131,7 +131,7 @@ export default function AddBeneficiary() {
   // bénéficiaire (venant de "Mettre à jour les informations").
   useEffect(() => {
     if (!editId || editLoaded) return;
-    api.get(`/beneficiaries/${editId}`)
+    api.get(`/beneficiaries/${editId}`, { __silent: true } as any)
       .then((r) => {
         const b = r.data || {};
         setFirstName(b.first_name || String(b.full_name || "").split(" ")[0] || "");
@@ -228,10 +228,10 @@ export default function AddBeneficiary() {
         momo_phone: defaultMode === "momo" ? momoPhone : undefined,
       };
       if (editId) {
-        await api.put(`/beneficiaries/${editId}`, body);
+        await api.put(`/beneficiaries/${editId}`, body, { __silent: true } as any);
         await AsyncStorage.setItem("last_ben_id", String(editId));
       } else {
-        const r = await api.post("/beneficiaries", body);
+        const r = await api.post("/beneficiaries", body, { __silent: true } as any);
         // L'endpoint renvoie la fiche existante (already_exists) si le
         // téléphone est déjà enregistré → on garde SON id pour que le
         // transfert sélectionne le bon bénéficiaire, pas un doublon.
