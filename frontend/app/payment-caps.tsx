@@ -43,7 +43,7 @@ export default function PaymentCaps() {
       }
     }).catch(() => {});
     if (walletCcy === "EUR") return;
-    api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
+    api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy }, __silent: true } as any)
       .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
   }, [walletCcy]);
   const conv = (eur: number) => Math.round(eur * rate).toLocaleString("fr-FR");

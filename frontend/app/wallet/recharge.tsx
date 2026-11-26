@@ -95,14 +95,17 @@ export default function Recharge() {
   const [savedMomos, setSavedMomos] = useState<any[]>([]);
   const [selectedMomo, setSelectedMomo] = useState<any | null>(null);
   useEffect(() => {
-    api.get("/payments/availability").then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
-    api.get("/payments/packages").then((r) => {
+    // __silent sur tous ces chargements : leurs catch gèrent déjà l'état
+    // (ou affichent leur propre toast) — l'intercepteur axios ne doit pas
+    // toaster « introuvable » en plus (ex : endpoints pas encore déployés).
+    api.get("/payments/availability", { __silent: true } as any).then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
+    api.get("/payments/packages", { __silent: true } as any).then((r) => {
       const c = r?.data?.custom;
       if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
       setCardEnabled(r?.data?.enabled !== false);
     }).catch(() => setCardEnabled(null));
-    api.get("/momo/status").then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
-    api.get("/payment-methods").then((r) => {
+    api.get("/momo/status", { __silent: true } as any).then((r) => setMomoEnabled(!!r.data?.collect_enabled)).catch(() => setMomoEnabled(false));
+    api.get("/payment-methods", { __silent: true } as any).then((r) => {
       const mm = (r.data || []).filter((m: any) => m.type === "momo");
       setSavedMomos(mm);
       if (mm.length) setSelectedMomo(mm[0]);
@@ -117,7 +120,7 @@ export default function Recharge() {
   const [fxRate, setFxRate] = useState<number | null>(null);
   useEffect(() => {
     if (walletCcy === "EUR") { setFxRate(null); return; }
-    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy } })
+    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy }, __silent: true } as any)
       .then((r) => setFxRate(Number(r.data?.rate) || null))
       .catch(() => setFxRate(null));
   }, [walletCcy]);
@@ -148,7 +151,7 @@ export default function Recharge() {
     let attempts = 0;
     const tick = async () => {
       try {
-        const { data } = await api.get(`/momo/recharge/${momoPendingTx}`);
+        const { data } = await api.get(`/momo/recharge/${momoPendingTx}`, { __silent: true } as any);
         if (data?.status === "COMPLETED") {
           stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
           await refreshMe(); paymentFeedback();
@@ -193,7 +196,7 @@ export default function Recharge() {
   const [pendingCashins, setPendingCashins] = useState<any[]>([]);
   const [pendingPinFor, setPendingPinFor] = useState<string | null>(null);
   useEffect(() => {
-    api.get("/wallet/cashin/pending").then((r) => setPendingCashins(r.data?.items || [])).catch(() => {
+    api.get("/wallet/cashin/pending", { __silent: true } as any).then((r) => setPendingCashins(r.data?.items || [])).catch(() => {
       // Un dépôt préparé par un agent pourrait passer inaperçu — on prévient.
       showToast("Impossible de vérifier vos dépôts en attente — rechargez la page.", "info");
     });
@@ -232,7 +235,7 @@ export default function Recharge() {
   const pollStatus = async (sid: string, attempts = 0) => {
     if (attempts > 30) { setPolling(false); setErr("Vérification expirée"); return; }
     try {
-      const { data } = await api.get(`/payments/checkout/status/${sid}`);
+      const { data } = await api.get(`/payments/checkout/status/${sid}`, { __silent: true } as any);
       if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); paymentFeedback(); await refreshMe(); return; }
       if (data.status === "expired") { setPolling(false); setErr("Session expirée"); return; }
     } catch {}
@@ -293,7 +296,7 @@ export default function Recharge() {
   const verifyPplApproved = async (): Promise<boolean> => {
     if (!pplOrderId) return false;
     try {
-      const { data } = await api.get(`/paypal/order/${pplOrderId}/status`);
+      const { data } = await api.get(`/paypal/order/${pplOrderId}/status`, { __silent: true } as any);
       return !!data?.approved;
     } catch { return true; }
   };
@@ -352,7 +355,7 @@ export default function Recharge() {
     const tick = async () => {
       if (stopped) return;
       try {
-        const { data } = await api.get(`/wallet/cash-deposit/${cashDepositId}`);
+        const { data } = await api.get(`/wallet/cash-deposit/${cashDepositId}`, { __silent: true } as any);
         if (data?.status === "COMPLETED") {
           stopped = true;
           setCashQrToken(null);
@@ -692,7 +695,7 @@ export default function Recharge() {
                     if (sessionId) {
                       if (r.type === "success") { setPolling(true); pollStatus(sessionId); return; }
                       try {
-                        const { data } = await api.get(`/payments/checkout/status/${sessionId}`);
+                        const { data } = await api.get(`/payments/checkout/status/${sessionId}`, { __silent: true } as any);
                         if (data?.payment_status === "paid") {
                           paymentFeedback(); await refreshMe();
                           setPaid({ amount: data.amount, currency: data.currency || walletCcy });

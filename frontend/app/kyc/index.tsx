@@ -34,7 +34,7 @@ export default function KycHome() {
     refreshMe();
     api.get("/kyc").then((r) => setKyc(r.data)).catch(() => {});
     if (walletCcy !== "EUR") {
-      api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy } })
+      api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy }, __silent: true } as any)
         .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
     }
   }, [walletCcy]));

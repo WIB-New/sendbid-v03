@@ -86,8 +86,8 @@ export default function Withdraw() {
   // L'option reste grisée tant qu'aucun compte n'existe ; dès qu'il y en a
   // un, on dégrise ET on pré-remplit opérateur + numéro.
   useEffect(() => {
-    api.get("/momo/status").then((r) => setMomoPayoutEnabled(!!r.data?.payouts_enabled)).catch(() => setMomoPayoutEnabled(false));
-    api.get("/payment-methods").then((r) => {
+    api.get("/momo/status", { __silent: true } as any).then((r) => setMomoPayoutEnabled(!!r.data?.payouts_enabled)).catch(() => setMomoPayoutEnabled(false));
+    api.get("/payment-methods", { __silent: true } as any).then((r) => {
       const momos = (r.data || []).filter((m: any) => m.type === "momo");
       setMomoMethods(momos);
       const momo = momos[0];
@@ -133,7 +133,7 @@ export default function Withdraw() {
     const tick = async () => {
       if (stopped) return;
       try {
-        const { data } = await api.get(`/wallet/cash-withdrawal/${qr.withdraw_id}`);
+        const { data } = await api.get(`/wallet/cash-withdrawal/${qr.withdraw_id}`, { __silent: true } as any);
         if (data?.status === "COMPLETED") {
           stopped = true;
           setResult("success");
@@ -174,7 +174,7 @@ export default function Withdraw() {
   const [fxRate, setFxRate] = useState<number | null>(null);
   useEffect(() => {
     if (walletCcy === "EUR") { setFxRate(1); return; }
-    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy } })
+    api.get(`/transfers/fx-rate`, { params: { from_currency: "EUR", to_currency: walletCcy }, __silent: true } as any)
       .then((r) => setFxRate(Number(r.data?.rate) || null))
       .catch(() => setFxRate(null));
   }, [walletCcy]);
@@ -182,7 +182,9 @@ export default function Withdraw() {
     setQuote(null);
     if (!(amt > 0)) return;
     const t = setTimeout(() => {
-      api.get("/wallet/withdraw-quote", { params: { method, amount: amt, currency: walletCcy } })
+      // __silent : endpoint pas encore déployé en prod → 404 ; l'estimation
+      // « ≈ » s'affiche en attendant, pas de toast « introuvable ».
+      api.get("/wallet/withdraw-quote", { params: { method, amount: amt, currency: walletCcy }, __silent: true } as any)
         .then((r) => setQuote(r.data))
         .catch(() => setQuote(null)); // l'estimation « ≈ » reste affichée
     }, 350);

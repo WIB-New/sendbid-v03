@@ -38,12 +38,14 @@ export default function BankTransfer() {
   const [savedBanks, setSavedBanks] = useState<any[]>([]);
 
   useEffect(() => {
-    api.get("/wallet").then((r) => setWallet(r.data)).catch(() => {
+    // __silent : les catch affichent leur propre toast — pas de double toast
+    // de l'intercepteur axios.
+    api.get("/wallet", { __silent: true } as any).then((r) => setWallet(r.data)).catch(() => {
       // Sans le solde on ne peut pas pré-valider — le backend refusera de
       // toute façon un dépassement, mais l'utilisateur doit être prévenu.
       showToast("Solde indisponible — le montant sera vérifié à la validation.", "info");
     });
-    api.get("/payment-methods").then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {
+    api.get("/payment-methods", { __silent: true } as any).then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {
       showToast("Vos comptes enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
     });
   }, []);
@@ -59,7 +61,7 @@ export default function BankTransfer() {
     setQuote(null);
     if (!(amtNum > 0)) return;
     const t = setTimeout(() => {
-      api.get("/wallet/withdraw-quote", { params: { method: "bank", amount: amtNum, currency: ccy || undefined } })
+      api.get("/wallet/withdraw-quote", { params: { method: "bank", amount: amtNum, currency: ccy || undefined }, __silent: true } as any)
         .then((r) => setQuote(r.data)).catch(() => setQuote(null));
     }, 350);
     return () => clearTimeout(t);
@@ -117,7 +119,7 @@ export default function BankTransfer() {
       // local est cosmétique (l'écran se ferme juste après) : on trace en
       // console au lieu d'un toast qui bruiserait le succès du virement.
       try {
-        const r = await api.get("/wallet");
+        const r = await api.get("/wallet", { __silent: true } as any);
         setWallet(r.data);
       } catch (e) { console.warn("[bank-transfer] refetch wallet après virement", e); }
       await refreshMe();

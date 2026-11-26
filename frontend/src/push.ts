@@ -70,7 +70,7 @@ export async function registerPushToken(): Promise<string | null> {
     cachedToken = tokenData.data;
     // Enregistre côté backend (non-bloquant)
     try {
-      await api.post("/notifications/register-token", { token: cachedToken, platform: Platform.OS });
+      await api.post("/notifications/register-token", { token: cachedToken, platform: Platform.OS }, { __silent: true } as any);
     } catch {}
     return cachedToken;
   } catch (e) {

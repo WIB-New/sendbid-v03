@@ -47,7 +47,7 @@ export default function Limits() {
     // devise du wallet pour l'affichage (XAF pour un camerounais…).
     const w = wallet?.currency || "EUR";
     setCcy(w);
-    if (w !== "EUR") api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: w } }).then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
+    if (w !== "EUR") api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: w }, __silent: true } as any).then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
   }, [wallet]);
 
   const requestUpgrade = async () => {

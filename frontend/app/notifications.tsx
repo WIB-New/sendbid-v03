@@ -81,7 +81,7 @@ export default function Notifications() {
   useAutoRefresh(load, 20000);
 
   const markRead = async (id: string) => {
-    try { await api.post(`/notifications/${id}/read`); } catch {}
+    try { await api.post(`/notifications/${id}/read`, {}, { __silent: true } as any); } catch {}
     load();
   };
 
@@ -89,7 +89,7 @@ export default function Notifications() {
     setSelected(item);
     if (!item.read) {
       // Marque comme lu mais ne recharge pas la liste immédiatement
-      try { await api.post(`/notifications/${item.id}/read`); } catch {}
+      try { await api.post(`/notifications/${item.id}/read`, {}, { __silent: true } as any); } catch {}
     }
   };
 

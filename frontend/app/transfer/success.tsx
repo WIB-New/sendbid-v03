@@ -60,7 +60,7 @@ export default function TransferSuccess() {
   useEffect(() => {
     if (!transfer_id) return;
     let alive = true;
-    const load = () => api.get(`/transfers/${transfer_id}`).then((r) => { if (alive) setT(r.data); }).catch(() => {});
+    const load = () => api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then((r) => { if (alive) setT(r.data); }).catch(() => {});
     load();
     paymentFeedback(); // bip + vibration : le transfert vient d'être validé
     const iv = setInterval(load, 3000);

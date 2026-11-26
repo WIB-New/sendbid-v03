@@ -74,7 +74,7 @@ export default function WalletOperationDetail() {
         else {
           const linkedId = data.transfer_id || data.ref_transfer_id;
           if (linkedId) {
-            try { const r = await api.get(`/transfers/${linkedId}`); setTransfer(r.data); } catch {}
+            try { const r = await api.get(`/transfers/${linkedId}`, { __silent: true } as any); setTransfer(r.data); } catch {}
           }
         }
       } catch (e: any) {
