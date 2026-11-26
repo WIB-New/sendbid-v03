@@ -377,6 +377,12 @@ async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: di
     }})
     # Nettoie l'enchère en cours si elle existait
     await db.bids.delete_many({"transfer_id": tr["id"]})
+    # Clôturer le ticket de règlement ops — sinon un opérateur verserait le
+    # payout d'un transfert déjà annulé/remboursé (double sortie de fonds).
+    await db.payout_requests.update_many(
+        {"transfer_id": tr["id"], "status": "PENDING"},
+        {"$set": {"status": "CANCELLED", "cancelled_at": iso(now_utc()),
+                  "note": "Transfert annulé par admin"}})
     await _log_action(user, "transfer.cancel_refund", "transfer", tr["id"],
                       before={"status": tr.get("status")}, after={"status": "CANCELLED_ADMIN", "refunded": 0 if paid_by_card else amount, "refund_via": "card_support" if paid_by_card else "wallet"},
                       reason=payload.reason)

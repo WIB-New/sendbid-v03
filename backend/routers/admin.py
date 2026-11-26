@@ -454,6 +454,13 @@ async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Dep
     """Marque un payout comme versé (le virement/cash-out a été effectué
     côté prestataire). Le wallet a déjà été débité à la demande."""
     await _require_admin(user)
+    # Payout lié à un transfert annulé/remboursé : le versement serait une
+    # double sortie de fonds — on refuse avant de marquer COMPLETED.
+    pre = await db.payout_requests.find_one({"id": pid}, {"_id": 0, "transfer_id": 1})
+    if pre and pre.get("transfer_id"):
+        t = await db.transfers.find_one({"id": pre["transfer_id"]}, {"_id": 0, "status": 1})
+        if t and str(t.get("status") or "").startswith("CANCELLED"):
+            raise HTTPException(status_code=409, detail="Le transfert lié a été annulé et remboursé — versement impossible.")
     upd = await db.payout_requests.find_one_and_update(
         {"id": pid, "status": "PENDING"},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()),
@@ -462,6 +469,27 @@ async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Dep
     if not upd:
         raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
     await _audit(user, "payout.complete", "payout_request", pid, payload.reason)
+    tid = upd.get("transfer_id")
+    if tid:
+        # Règlement d'un transfert : l'opérateur confirme que le virement/dépôt
+        # a réellement été effectué → le transfert passe COMPLETED (sauf si
+        # annulé entre-temps — le remboursement prime sur la remise).
+        t = await db.transfers.find_one_and_update(
+            {"id": tid, "status": {"$nin": ["COMPLETED", "CANCELLED_USER", "CANCELLED_ADMIN", "EXPIRED", "FAILED"]}},
+            {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "settled_via": pid}},
+        )
+        if t:
+            await _notify_request_owner(
+                {"user_id": t["user_id"], "id": tid}, "transfers", "Transfert livré",
+                f"Votre transfert de {t.get('receive_amount')} {t.get('destination_currency')} "
+                f"vers {(t.get('beneficiary') or {}).get('full_name') or 'le bénéficiaire'} a été remis.",
+            )
+            if t.get("beneficiary_user_id"):
+                await _notify_request_owner(
+                    {"user_id": t["beneficiary_user_id"], "id": tid}, "transfers", "Fonds reçus",
+                    f"Vous avez reçu {t.get('receive_amount')} {t.get('destination_currency')}.",
+                )
+        return {"ok": True, "status": "COMPLETED", "transfer_completed": bool(t)}
     await _notify_request_owner(
         upd, "payout_requests", "Retrait effectué",
         f"Votre retrait de {upd.get('amount')} vers {upd.get('method')} a été versé.", 
@@ -481,6 +509,44 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
     )
     if not upd:
         raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
+    # Payout lié à un transfert : le remboursement doit rendre l'ESCROW
+    # (send_amount + frais en devise source) — pas le montant payout
+    # (receive_amount en devise destination, hors change).
+    tid = upd.get("transfer_id")
+    if tid:
+        t = await db.transfers.find_one({"id": tid}, {"_id": 0})
+        escrow = round(float((t or {}).get("send_amount") or 0) + float((t or {}).get("fee_amount") or 0), 2)
+        escrow_ccy = (t or {}).get("send_currency") or upd.get("currency") or "EUR"
+        if t and not t.get("refunded") and escrow > 0:
+            from services.wallets import primary_wallet
+            _w = await primary_wallet(t["user_id"])
+            await db.wallets.find_one_and_update(
+                {"id": (_w or {}).get("id")},
+                {"$inc": {"balance": escrow}, "$set": {"updated_at": iso(now_utc())}},
+            )
+            await db.wallet_tx.insert_one({
+                "id": gen_id(), "user_id": t["user_id"],
+                "type": "refund", "amount": escrow,
+                "currency": escrow_ccy,
+                "counterparty": "SENDBID",
+                "label": "Remboursement — transfert non livré",
+                "note": f"Payout {pid[:8]} refusé : {payload.reason or '—'}",
+                "status": "COMPLETED", "created_at": iso(now_utc()),
+            })
+        await db.transfers.update_one({"id": tid}, {"$set": {
+            "status": "FAILED", "failed_at": iso(now_utc()),
+            "refunded": True, "refunded_at": iso(now_utc()),
+            "fail_reason": payload.reason or "",
+        }})
+        await _audit(user, "payout.fail", "payout_request", pid, payload.reason)
+        if t:
+            await _notify_request_owner(
+                {"user_id": t["user_id"], "id": tid}, "transfers", "Transfert non livré — remboursé",
+                f"La remise vers {(t.get('beneficiary') or {}).get('full_name') or 'le bénéficiaire'} n'a pas abouti"
+                + (f" ({payload.reason})" if payload.reason else "")
+                + f" — {escrow} {escrow_ccy} recrédités sur votre wallet.",
+            )
+        return {"ok": True, "status": "FAILED", "refunded": escrow, "transfer_failed": True}
     refund = round(float(upd.get("amount") or 0) + float(upd.get("fee") or 0), 2)
     if refund > 0:
         from services.wallets import primary_wallet

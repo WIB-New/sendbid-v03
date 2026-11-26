@@ -607,6 +607,16 @@ export default function TransferDetail() {
             />
           </View>
         ) : null}
+        {tx.status === "PROCESSING" && mode !== "cash" ? (
+          <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Règlement en cours</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
+              {mode === "momo"
+                ? "Le dépôt mobile money vers le bénéficiaire est en cours de traitement. Vous serez notifié dès qu'il est crédité."
+                : "Le virement vers le compte du bénéficiaire est traité par nos équipes (1–3 jours ouvrés). Vous serez notifié à la réception."}
+            </TText>
+          </View>
+        ) : null}
         {CANCELLABLE.includes(tx.status) ? (
           <Button
             testID="detail-cancel"

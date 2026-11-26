@@ -169,11 +169,12 @@ async def momo_callback(request: Request):
                 "— réessayez ou utilisez un autre moyen de paiement.", "wallet")
         return {"ok": True}
 
-    # Cas 2 : payout (retrait) — marquer le payout_request
+    # Cas 2 : payout (retrait wallet OU règlement de transfert) — marquer le payout_request
     payout = await db.payout_requests.find_one({"id": tx_id})
     if payout:
         if payout.get("status") == "COMPLETED":
             return {"ok": True}
+        transfer_id = payout.get("transfer_id")
         if ok_status:
             await db.payout_requests.update_one(
                 {"id": tx_id},
@@ -184,19 +185,51 @@ async def momo_callback(request: Request):
                     {"$set": {"status": "COMPLETED"}}),
                 f"momo payout tx status payout={tx_id}",
             )
-            await create_notification(
-                payout["user_id"], "Retrait effectué",
-                f"Votre retrait de {float(payout['amount']):.2f} {payout.get('currency','')} "
-                "a été crédité sur votre compte mobile money.", "wallet")
+            if transfer_id:
+                # Règlement d'un transfert momo : le transfert passe COMPLETED
+                # — jamais si annulé entre-temps (le remboursement prime).
+                t = await db.transfers.find_one_and_update(
+                    {"id": transfer_id, "status": {"$nin": ["COMPLETED", "CANCELLED_USER", "CANCELLED_ADMIN", "EXPIRED", "FAILED"]}},
+                    {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "settled_via": tx_id}},
+                )
+                if t:
+                    await create_notification(
+                        t["user_id"], "Transfert livré",
+                        f"Votre transfert de {float(t.get('receive_amount') or 0):.2f} {t.get('destination_currency','')} "
+                        f"vers {(t.get('beneficiary') or {}).get('full_name') or 'le bénéficiaire'} a été crédité sur son mobile money.",
+                        "transfer", transfer_id)
+                    if t.get("beneficiary_user_id"):
+                        await create_notification(
+                            t["beneficiary_user_id"], "Fonds reçus",
+                            f"Vous avez reçu {float(t.get('receive_amount') or 0):.2f} {t.get('destination_currency','')} sur votre mobile money.",
+                            "transfer", transfer_id)
+            else:
+                await create_notification(
+                    payout["user_id"], "Retrait effectué",
+                    f"Votre retrait de {float(payout['amount']):.2f} {payout.get('currency','')} "
+                    "a été crédité sur votre compte mobile money.", "wallet")
         elif fail_status:
-            # Rembourser le client — le payout a échoué. Claim atomique
-            # d'abord : un retry webhook ne doit pas rembourser deux fois.
+            # Claim atomique d'abord : un retry webhook ne doit pas traiter deux fois.
             claimed = await db.payout_requests.find_one_and_update(
                 {"id": tx_id, "status": {"$nin": ["FAILED", "REFUNDED"]}},
                 {"$set": {"status": "FAILED", "callback": body}},
             )
             if not claimed:
-                return {"ok": True}  # remboursement déjà traité
+                return {"ok": True}  # déjà traité
+            if transfer_id:
+                # Échec payout d'un transfert : PAS de remboursement auto ici —
+                # l'escrow (send_amount+frais en devise source) ≠ payout
+                # (receive_amount en devise destination). On bascule le ticket
+                # en règlement manuel ops qui décidera (retry ou refund).
+                await db.payout_requests.update_one({"id": tx_id}, {"$set": {"settlement": "manual_ops"}})
+                await db.transfers.update_one({"id": transfer_id}, {"$set": {"settlement": "manual_ops"}})
+                await create_notification(
+                    payout["user_id"], "Transfert en vérification",
+                    "Le dépôt mobile money vers le bénéficiaire a rencontré un problème — "
+                    "nos équipes traitent votre transfert en priorité.", "transfer", transfer_id)
+                logger.warning(f"[momo] transfer payout failed payout={tx_id} transfer={transfer_id} → manual_ops")
+                return {"ok": True}
+            # Retrait wallet → remboursement automatique (même devise, même compte).
             from services.wallets import primary_wallet
             _w = await primary_wallet(payout["user_id"])
             try:

@@ -293,11 +293,86 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
         # et le client timeoutait avant la réponse (crash/pessimiste). Le
         # transfert existe déjà en base : réponse immédiate, l'enchère vit.
         asyncio.create_task(start_auction(transfer_id))
-    # Non-cash (bank/momo) : reste PROCESSING jusqu'au règlement réel par
-    # les ops — aucune livraison simulée, même en dev.
+    else:
+        # Non-cash (bank/momo) : on inscrit le règlement dans la file
+        # payout_requests — la même que les retraits wallet. Sans cela le
+        # transfert restait PROCESSING invisible : les ops n'avaient aucun
+        # ticket à traiter et la remise n'arrivait jamais.
+        try:
+            await _register_transfer_payout(dict(transfer))
+        except Exception:
+            logger.exception(f"[transfer] payout registration failed transfer={transfer_id}")
 
     asyncio.create_task(create_notification(user["id"], "Transfert créé", f"Code retrait: {withdrawal_code}"))
     return clean_doc(dict(transfer))
+
+
+async def _register_transfer_payout(t: dict):
+    """Inscrit le règlement d'un transfert non-cash dans payout_requests.
+
+    - momo : si le provider payout est configuré → tentative automatique en
+      tâche de fond ; sinon → settlement "manual_ops" (un opérateur règle le
+      dépôt via /admin/payouts puis le transfert passe COMPLETED).
+    - bank : toujours "manual_ops" — pas de rail API, virement réel par les ops.
+    """
+    dd = t.get("delivery_details") or {}
+    mode = t.get("delivery_mode")
+    is_momo = mode == "momo"
+    auto = False
+    if is_momo:
+        from services import momo as _momo
+        auto = _momo.payouts_enabled()
+    payout = {
+        "id": gen_id(),
+        "user_id": t["user_id"],
+        "transfer_id": t["id"],
+        "kind": "transfer",
+        "method": mode,
+        "amount": t.get("receive_amount"),
+        "fee": 0,
+        "currency": t.get("destination_currency"),
+        "beneficiary": (t.get("beneficiary") or {}).get("full_name"),
+        "status": "PENDING",
+        "settlement": "auto_momo" if auto else "manual_ops",
+        "eta_days": 0 if is_momo else 3,
+        "created_at": iso(now_utc()),
+        **({"operator": dd.get("momo_operator"), "phone": dd.get("momo_number")}
+           if is_momo else
+           {"iban": dd.get("bank_account"), "bank": dd.get("bank_name"),
+            "holder": (t.get("beneficiary") or {}).get("full_name")}),
+    }
+    await db.payout_requests.insert_one(payout)
+    await db.transfers.update_one(
+        {"id": t["id"]},
+        {"$set": {"payout_id": payout["id"], "settlement": payout["settlement"]}},
+    )
+    if auto:
+        asyncio.create_task(_momo_transfer_payout(dict(payout)))
+
+
+async def _momo_transfer_payout(payout: dict):
+    """Payout momo réel pour un transfert.
+
+    Refus immédiat du provider → on NE rembourse PAS silencieusement : le
+    règlement reste dû au bénéficiaire, le ticket repasse en settlement
+    "manual_ops" pour que les ops le traitent (retry ou règlement manuel)."""
+    from services import momo as _momo
+    res = await _momo.momo_payout(
+        phone=str(payout.get("phone") or ""),
+        amount=float(payout.get("amount") or 0),
+        currency=str(payout.get("currency") or "XAF"),
+        tx_id=payout["id"],
+    )
+    if not res.get("ok"):
+        await db.payout_requests.update_one({"id": payout["id"]}, {"$set": {
+            "settlement": "manual_ops",
+            "auto_error": str(res.get("error") or res.get("detail") or "provider_refused")[:300],
+        }})
+        await db.transfers.update_one({"id": payout.get("transfer_id")}, {"$set": {"settlement": "manual_ops"}})
+        logger.warning(f"[transfer] momo payout auto refusé payout={payout['id']} → règlement manuel ops")
+    else:
+        await db.payout_requests.update_one(
+            {"id": payout["id"]}, {"$set": {"provider_ref": res.get("provider_ref"), "auto_dispatched_at": iso(now_utc())}})
 
 
 @router.post("/validate-code", dependencies=[Depends(rate_limit("transfer:validate-code", 12, 60))])
@@ -559,6 +634,13 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
     )
     if not upd:
         raise HTTPException(status_code=409, detail="Le statut du transfert vient de changer — rechargez et réessayez.")
+    # Clôturer le ticket de règlement ops s'il est encore en file — sinon un
+    # opérateur verserait le payout d'un transfert déjà annulé/remboursé.
+    await db.payout_requests.update_many(
+        {"transfer_id": transfer_id, "status": "PENDING"},
+        {"$set": {"status": "CANCELLED", "cancelled_at": iso(now_utc()),
+                  "note": "Transfert annulé par l'expéditeur"}},
+    )
     if amount > 0 and not paid_by_card:
         # Remboursement wallet atomique + transaction traçable
         _w = await primary_wallet(user["id"])
