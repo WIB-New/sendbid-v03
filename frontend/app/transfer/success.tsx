@@ -152,7 +152,7 @@ export default function TransferSuccess() {
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 6, lineHeight: 17, paddingHorizontal: spacing.xl }}>
               {searching
-                ? "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous recherchons l'agent disponible le plus proche de vous."
+                ? "Votre transfert sera pris en charge par un de nos agents PAYBID. Nous revenons vers vous dès qu'un agent est assigné."
                 : failed
                   ? "Aucun agent n'a répondu à votre offre dans le délai imparti. Consultez le détail du transfert pour vos options."
                 : needsAdjust

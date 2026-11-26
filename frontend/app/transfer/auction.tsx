@@ -80,6 +80,7 @@ export default function LiveAuction() {
           api.get(`/agents/${tr.agent_id}`).catch(() => null).then((ag) => ag && setAssignedAgent(ag.data));
         }
       } else if (st === "ABSORBED" || st === "EXPIRED") verifyTerminalStatus(st);
+      else if (st === "BIDDING" && tr?.searching) setStatus("SEARCHING");
       else if (typeof tr?.current_round === "number") setRound(tr.current_round);
     }).catch(() => {});
     api.get(`/transfers/${transfer_id}/bids`).then(r => setBids(r.data || [])).catch(() => {});
@@ -101,6 +102,9 @@ export default function LiveAuction() {
             // pour la logique de relance/expiration.
           }
           else if (msg.event === "round_started") {
+            // Un nouveau cycle démarre → on repasse en affichage live même
+            // si l'enchère était en pause « recherche prolongée ».
+            setStatus("BIDDING");
             if (typeof msg.round === "number") setRound(msg.round);
             setSecondsLeft(msg.duration_sec || ROUND_DURATION);
             setRoundEndedNoOffer(false);
@@ -130,6 +134,7 @@ export default function LiveAuction() {
             });
           } else if (msg.event === "auction_expired") verifyTerminalStatus("EXPIRED");
           else if (msg.event === "auction_absorbed") verifyTerminalStatus("ABSORBED");
+          else if (msg.event === "auction_searching") setStatus("SEARCHING");
         } catch {}
       };
     })();
@@ -268,6 +273,20 @@ export default function LiveAuction() {
                 <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Contacter d&apos;autres agents à proximité</TText>
               </TouchableOpacity>
             ) : null}
+          </View>
+        ) : null}
+
+        {/* ======================= RECHERCHE PROLONGÉE — jamais d'échec visible ======================= */}
+        {status === "SEARCHING" ? (
+          <View style={styles.emptyBidsCard}>
+            <Ionicons name="time-outline" size={36} color={colors.primary.base} style={{ alignSelf: "center" }} />
+            <TText variant="body" weight="extraBold" align="center" style={{ marginTop: spacing.sm }}>
+              Recherche d&apos;un agent en cours
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, lineHeight: 16 }}>
+              Nous revenons vers vous dès qu&apos;un agent est assigné.{"\n"}
+              Vous pouvez quitter cette page — vous serez notifié.
+            </TText>
           </View>
         ) : null}
 

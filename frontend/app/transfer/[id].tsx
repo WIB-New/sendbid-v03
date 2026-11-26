@@ -594,6 +594,14 @@ export default function TransferDetail() {
             <Button testID="detail-chat" title="Chat" icon="chatbubbles-outline" variant="outline" onPress={() => router.push(`/chat/${tx.id}` as any)} style={{ flex: 1 }} />
           </View>
         ) : null}
+        {tx.status === "BIDDING" && tx.searching ? (
+          <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft || colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Recherche d&apos;un agent en cours</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
+              Nous revenons vers vous dès qu&apos;un agent est assigné. Vous pouvez annuler pour être remboursé.
+            </TText>
+          </View>
+        ) : null}
         {tx.status === "AWAITING_ADJUSTMENT" ? (
           <View style={{ marginTop: 12, backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.pending }}>
             <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Aucun agent disponible</TText>

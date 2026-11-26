@@ -421,30 +421,55 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
 
 
 
+SEARCH_DELAY_SEC = int(os.getenv("AUCTION_SEARCH_DELAY_SEC", "120"))
+_research_pending: set = set()
+
+
 async def _run_fallback(transfer_id: str, send_amount: float, client_fee_pct: float):
-    """Fin des rounds sans agent. Nouvelle politique produit : PAS de
-    remboursement automatique. Le transfert passe en AWAITING_ADJUSTMENT —
-    les fonds restent bloqués, l'expéditeur est notifié pour ajuster ses
-    frais et relancer l'offre. Le remboursement n'arrive QUE si :
-      - l'expéditeur annule lui-même le transfert, ou
-      - un admin valide l'annulation (cas extrême)."""
+    """Fin des rounds sans agent. Politique produit : JAMAIS d'échec visible.
+    Le transfert RESTE en BIDDING + flag `searching` — l'enchère est relancée
+    en boucle jusqu'à ce qu'un agent soit assigné (ou que l'expéditeur annule,
+    seule porte de sortie → remboursement). Le client voit simplement
+    « nous revenons vers vous dès qu'un agent sera assigné »."""
+    transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not transfer or transfer.get("status") != "BIDDING":
+        return
+    already = bool(transfer.get("searching"))
     await db.transfers.update_one({"id": transfer_id}, {"$set": {
-        "status": "AWAITING_ADJUSTMENT",
+        "searching": True,
         "auction_exhausted_at": iso(now_utc()),
     }})
-    await manager.broadcast(transfer_id, {"event": "auction_exhausted"})
-    transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not already:
+        await manager.broadcast(transfer_id, {"event": "auction_searching"})
+        try:
+            await create_notification(
+                transfer["user_id"], "Recherche d'un agent en cours",
+                "Nous recherchons un agent pour votre transfert. "
+                "Nous reviendrons vers vous dès qu'un agent sera assigné.",
+                "transfer", transfer_id,
+            )
+        except Exception:
+            logger.exception(f"[auction] searching notify failed for {transfer_id}")
+    asyncio.create_task(_search_again(transfer_id))
+
+
+async def _search_again(transfer_id: str):
+    """Relance l'enchère après une pause — boucle tant que le transfert est
+    en BIDDING sans agent. `_research_pending` évite d'empiler les tâches
+    quand le watchdog appelle _run_fallback en plus."""
+    if transfer_id in _research_pending:
+        return
+    _research_pending.add(transfer_id)
     try:
-        cur = transfer.get("send_currency") or "EUR"
-        total = float(transfer.get("send_amount") or 0) + float(transfer.get("fee_amount") or 0)
-        await create_notification(
-            transfer["user_id"], "Aucun agent disponible",
-            f"Aucun agent n'a répondu à votre offre de {total:.2f} {cur}. "
-            "Vos fonds restent réservés — augmentez vos frais et relancez l'offre, ou annulez pour être remboursé.",
-            "transfer", transfer_id,
-        )
+        await asyncio.sleep(SEARCH_DELAY_SEC)
+        t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
+        if t and t.get("status") == "BIDDING" and not t.get("agent_id"):
+            logger.info(f"[auction] {transfer_id} searching → nouveau cycle d'enchère")
+            await start_auction(transfer_id)
     except Exception:
-        logger.exception(f"[auction] exhausted notify failed for {transfer_id}")
+        logger.exception(f"[auction] re-search failed for {transfer_id}")
+    finally:
+        _research_pending.discard(transfer_id)
 
 
 
@@ -485,6 +510,7 @@ async def assign_agent(transfer_id: str, bid_id: str, auto: bool = False):
             "status": "AGENT_ASSIGNED", "agent_id": bid["agent_id"],
             "agent_snapshot": agent, "selected_bid": bid,
             "agent_assigned_at": iso(now_utc()),
+            "searching": False,
             # true si l'offre gagnante était générée par le moteur (démo) —
             # l'agent n'a pas réellement soumis cette enchère.
             "simulated_assignment": bool(bid.get("simulated")),

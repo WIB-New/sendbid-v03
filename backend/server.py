@@ -434,11 +434,17 @@ async def _auction_watchdog_loop():
                     {"bidding_started_at": {"$lt": bcut}},
                     {"bidding_started_at": {"$exists": False}, "created_at": {"$lt": bcut}},
                 ]},
-                {"_id": 0, "id": 1, "send_amount": 1, "fee_percent": 1},
+                {"_id": 0, "id": 1, "send_amount": 1, "fee_percent": 1, "searching": 1},
             ).limit(50)
             async for t in stuck:
-                logger.warning(f"[watchdog] stuck BIDDING {t['id']} → fallback")
-                await _run_fallback(t["id"], float(t.get("send_amount") or 0), float(t.get("fee_percent") or 2.0))
+                if t.get("searching"):
+                    # Recherche prolongée dont la tâche de relance est morte
+                    # (redeploy/crash) → on relance directement un cycle.
+                    logger.warning(f"[watchdog] searching auction stalled {t['id']} → re-auction")
+                    await start_auction(t["id"])
+                else:
+                    logger.warning(f"[watchdog] stuck BIDDING {t['id']} → fallback")
+                    await _run_fallback(t["id"], float(t.get("send_amount") or 0), float(t.get("fee_percent") or 2.0))
             # 2) Agents assignés muets
             acut = _iso(now - _td(minutes=ASSIGNED_TTL_MIN))
             muted = _db.transfers.find(
