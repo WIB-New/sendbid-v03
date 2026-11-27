@@ -49,6 +49,11 @@ async def start_auction(transfer_id: str, widen: int = 0):
     # Base commune : Disponible + KYC tier 3 + pas suspendus + pas de retard
     base_conditions = [
         {"$or": [{"available": True}, {"available": {"$exists": False}}]},
+        # status approved obligatoire : un agent rejeté/suspendu GARDE kyc_tier 3
+        # dans son document — sans ce filtre il continuait de recevoir les offres
+        # et pouvait être retenu dans les pools (le booléen `suspended` n'est pas
+        # toujours synchronisé avec le statut).
+        {"status": "approved"},
         {"kyc_tier": {"$gte": 3}},
         {"suspended": {"$ne": True}},
         {"has_overdue_transfer": {"$ne": True}},
@@ -240,7 +245,10 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                 pass
 
             # Simulation : chaque agent répond (accept/decline/bid lower) dans la fenêtre 60s
-            schedule = sorted([random.uniform(2, ROUND_SECONDS - 3) for _ in pool])
+            # PROD (SIMULATE_BIDS off) : boucle vidée — sinon elle dormait ~57s
+            # à ne rien faire et le fast-finish ne pouvait jamais accélérer le
+            # round, même si tous les vrais agents avaient répondu en 5s.
+            schedule = sorted([random.uniform(2, ROUND_SECONDS - 3) for _ in pool]) if SIMULATE_BIDS else []
             start_ts = asyncio.get_event_loop().time()
             for at, agent in zip(schedule, pool):
                 wait = max(0, start_ts + at - asyncio.get_event_loop().time())
@@ -307,7 +315,7 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                 {"_id": 0, "bid_fee_percent": 1},
             ).to_list(50)
             valid_early = [b for b in early_bids_check if float(b.get("bid_fee_percent", 99)) <= client_fee_pct]
-            if valid_early:
+            if valid_early and SIMULATE_BIDS:
                 logger.info(
                     f"[auction] {transfer_id} round {round_idx+1} FAST-FINISH at {elapsed:.1f}s "
                     f"(all {len(pool)} agents responded · {len(valid_early)} valid offer(s))"
@@ -331,7 +339,7 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                     waited += 0.5
                     t_chk = await db.transfers.find_one(
                         {"id": transfer_id},
-                        {"_id": 0, "agent_id": 1, "auction_round_force_next": 1},
+                        {"_id": 0, "agent_id": 1, "auction_round_force_next": 1, "auction_invited_agent_ids": 1, "declined_agent_ids": 1},
                     )
                     if not t_chk:
                         return
@@ -344,21 +352,26 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
                             {"$unset": {"auction_round_force_next": "", "auction_round_force_next_at": ""}},
                         )
                         break
-                    # Re-check : une offre valide est-elle arrivée pendant l'attente ?
-                    late_bids = await db.bids.find(
-                        {"transfer_id": transfer_id, "round": round_idx + 1, "phase": "main"},
-                        {"_id": 0, "bid_fee_percent": 1},
-                    ).to_list(50)
-                    if any(float(b.get("bid_fee_percent", 99)) <= client_fee_pct for b in late_bids):
-                        # Une offre satisfaisante est apparue : on coupe l'attente
-                        await manager.broadcast(transfer_id, {
-                            "event": "round_ended_early",
-                            "round": round_idx + 1,
-                            "elapsed_sec": round(elapsed + waited, 1),
-                            "valid_bids": len([b for b in late_bids if float(b.get("bid_fee_percent", 99)) <= client_fee_pct]),
-                            "reason": "satisfactory_offer_received",
-                        })
-                        break
+                    # Fin anticipée UNIQUEMENT si TOUS les agents invités ont répondu
+                    # (enchère ou déclin). Couper au premier bid venu — l'ancienne
+                    # logique — tuait la concurrence descendante : le client payait
+                    # le premier prix proposé au lieu de profiter de la baisse.
+                    invited = t_chk.get("auction_invited_agent_ids") or []
+                    if invited:
+                        late_bids = await db.bids.find(
+                            {"transfer_id": transfer_id, "round": round_idx + 1, "phase": "main"},
+                            {"_id": 0, "agent_id": 1},
+                        ).to_list(50)
+                        responded = {b["agent_id"] for b in late_bids} | set(t_chk.get("declined_agent_ids") or [])
+                        if all(a in responded for a in invited):
+                            await manager.broadcast(transfer_id, {
+                                "event": "round_ended_early",
+                                "round": round_idx + 1,
+                                "elapsed_sec": round(elapsed + waited, 1),
+                                "valid_bids": len(late_bids),
+                                "reason": "all_agents_responded",
+                            })
+                            break
             t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
             if not t or t.get("agent_id"):
                 return

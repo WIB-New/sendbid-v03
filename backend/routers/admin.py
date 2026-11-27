@@ -128,6 +128,9 @@ async def moderate_agent(payload: AgentModerationIn, user: dict = Depends(get_cu
             # kyc_tier >= 3 alors que le signup laisse kyc_tier=0 — sans cela un
             # agent validé resterait définitivement exclu des pools d'enchères.
             **({"kyc_tier": 3} if new_status == "approved" else {}),
+            # Le booléen est lu par les pools d'enchères et la dispo — il doit
+            # refléter le statut exact (suspendu = True, tout le reste = False).
+            "suspended": new_status == "suspended",
         }},
     )
     if upd.matched_count == 0:

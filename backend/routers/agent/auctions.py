@@ -93,9 +93,9 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
     agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
     if target_country and agent_country and agent_country != target_country:
         local_exists = await db.agents.find_one(
-            {"country_code": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+            {"country_code": target_country, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
         ) or await db.agents.find_one(
-            {"country": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+            {"country": target_country, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
         )
         if local_exists:
             raise HTTPException(
@@ -194,12 +194,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
                 f"{agent['full_name']} propose {payload.bid_fee_percent:.2f}% — "
                 f"d'autres offres peuvent suivre, la meilleure gagne."
             )
-        elif is_new_best:
-            title, body = "Nouveau record !", (
-                f"{agent['full_name']} a baissé l'offre à {payload.bid_fee_percent:.2f}% "
-                f"(avant : {float(current_best['bid_fee_percent']):.2f}%) — vos frais diminuent."
-            )
-        if is_first or is_new_best:
+        if is_first:
             await create_notification(transfer["user_id"], title, body, "auction")
     except Exception:
         pass  # notif best-effort — ne casse jamais l'enchère
@@ -246,9 +241,9 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
     agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
     if target_country and agent_country and agent_country != target_country:
         local_exists = await db.agents.find_one(
-            {"country_code": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+            {"country_code": target_country, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
         ) or await db.agents.find_one(
-            {"country": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+            {"country": target_country, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
         )
         if local_exists:
             raise HTTPException(
