@@ -2,7 +2,7 @@ import React from "react";
 import { Stack } from "expo-router";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
-import AuctionAlert from "../../src/components/AuctionAlert";
+import AgentOfferWatcher from "../../src/components/AgentOfferWatcher";
 export default function PaybidRootLayout() {
   const paybidColors = useThemedPaybidColors();
   return (
@@ -15,7 +15,7 @@ export default function PaybidRootLayout() {
         <Stack.Screen name="scan" options={{ presentation: "modal" }} />
       </Stack>
       {/* Popup globale d'invitation d'enchère — visible depuis n'importe quel écran PAYBID */}
-      <AuctionAlert />
+      <AgentOfferWatcher />
     </>
   );
 }

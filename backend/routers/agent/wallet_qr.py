@@ -11,6 +11,7 @@ POST /agent/wallet-qr/complete → exécute le dépôt/retrait wallet
 Anti-rejeu : chaque token scanné est enregistré dans used_qr_tokens — un QR
 ne peut être honoré qu'une seule fois.
 """
+import logging
 import math
 from datetime import datetime
 from typing import Any, Dict, Optional
@@ -18,6 +19,8 @@ from typing import Any, Dict, Optional
 from fastapi import Body, Depends, HTTPException
 
 from core.db import db, now_utc, iso
+
+logger = logging.getLogger("sendbid.wallet_qr")
 from core.deps import get_current_user
 from core.rate_limit import rate_limit
 from core.security import gen_id, verify_qr_payload
@@ -44,12 +47,33 @@ async def _token_already_used(token: str) -> bool:
     return bool(await db.used_qr_tokens.find_one({"token": token}))
 
 
+async def _claim_token(token: str, kind: str, user_id: str, agent_id: str) -> bool:
+    """Claim atomique AVANT tout mouvement de fonds : l'index unique sur
+    `token` garantit qu'un seul scan concurrent passe. Si le flow échoue
+    ensuite, `_release_token` libère le claim pour permettre un retry."""
+    try:
+        await db.used_qr_tokens.insert_one({
+            "id": gen_id(), "token": token, "kind": kind,
+            "user_id": user_id, "agent_id": agent_id,
+            "status": "CLAIMED", "used_at": iso(now_utc()),
+        })
+        return True
+    except Exception:
+        return False
+
+
+async def _release_token(token: str):
+    await db.used_qr_tokens.delete_one({"token": token, "status": "CLAIMED"})
+
+
 async def _mark_token_used(token: str, kind: str, user_id: str, agent_id: str):
-    await db.used_qr_tokens.insert_one({
-        "id": gen_id(), "token": token, "kind": kind,
-        "user_id": user_id, "agent_id": agent_id,
-        "used_at": iso(now_utc()),
-    })
+    await db.used_qr_tokens.update_one(
+        {"token": token},
+        {"$set": {"token": token, "kind": kind, "user_id": user_id,
+                  "agent_id": agent_id, "status": "USED", "used_at": iso(now_utc())},
+         "$setOnInsert": {"id": gen_id()}},
+        upsert=True,
+    )
 
 
 async def _new_session(kind: str, code: str, decoded: dict, agent: dict, summary: dict):
@@ -224,10 +248,18 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
     if amount <= 0 or not client_id:
         raise HTTPException(status_code=400, detail="QR invalide")
 
-    from services.wallets import primary_wallet
-    wallet = await primary_wallet(client_id)
+    # Le QR encode la devise — on doit opérer sur le wallet de CETTE devise
+    # (sinon un QR 50 XAF débiterait 50 EUR du wallet principal).
+    from services.wallets import wallet_for, primary_wallet
+    wallet = await wallet_for(client_id, decoded.get("currency"))
     if not wallet:
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
+
+    # Claim atomique AVANT tout débit : deux scans concurrents du même QR
+    # ne doivent jamais produire un double débit/crédit. Libéré en cas
+    # d'échec pour permettre un retry.
+    if not await _claim_token(code, qtype or "unknown", client_id, user["id"]):
+        raise HTTPException(status_code=409, detail="Ce QR a déjà été utilisé.")
 
     if qtype == "withdraw":
         # Débit atomique du wallet client — échoue si solde insuffisant
@@ -236,6 +268,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             {"$inc": {"balance": -amount}, "$set": {"updated_at": iso(now_utc())}},
         )
         if not upd:
+            await _release_token(code)
             raise HTTPException(status_code=400, detail="Solde client insuffisant pour ce retrait.")
         # Débit ATOMIQUE de la caisse agent — l'agent remet physiquement les
         # espèces dans SA devise locale (le client retire en devise wallet).
@@ -255,6 +288,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 {"id": wallet["id"]},
                 {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
             )
+            await _release_token(code)
             cur = await _get_or_create_float(agent["id"], float_ccy)
             raise HTTPException(
                 status_code=400,
@@ -333,11 +367,13 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             ok_c, bal_c = await central_debit(agency_root_id(agent), agent_ccy, agent_debit,
                 f"Dépôt QR client {client_id}", actor_agent_id=agent["id"])
             if not ok_c:
+                await _release_token(code)
                 raise HTTPException(status_code=400,
                     detail=f"Wallet central agence insuffisant : {bal_c:.2f} {agent_ccy} disponibles, {agent_debit:.2f} requis. Réapprovisionnement requis.")
         else:
             agent_wallet = await primary_wallet(user["id"])
             if not agent_wallet:
+                await _release_token(code)
                 raise HTTPException(status_code=400, detail="Portefeuille agent introuvable — contactez le support.")
             agent_ccy = agent_wallet.get("currency", wallet_ccy)
             agent_debit = amount if agent_ccy == wallet_ccy else round(amount * await _fx.cross_rate(wallet_ccy, agent_ccy), 2)
@@ -347,6 +383,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 return_document=True,
             )
             if not adeb:
+                await _release_token(code)
                 cur = await primary_wallet(user["id"], {"_id": 0, "balance": 1, "currency": 1})
                 raise HTTPException(
                     status_code=400,
@@ -364,6 +401,7 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                     "Rollback crédit client échoué", actor_agent_id=agent["id"])
             else:
                 await db.wallets.update_one({"id": agent_wallet["id"]}, {"$inc": {"balance": agent_debit}})
+            await _release_token(code)
             raise
         if not is_agency:
             await db.wallet_tx.insert_one({
@@ -382,20 +420,24 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
             "note": "Dépôt espèces chez agent PAYBID",
             "status": "completed", "created_at": iso(now_utc()),
         })
-        # L'agent a reçu les espèces du client → sa caisse augmente
+        # L'agent a reçu les espèces du client → sa caisse augmente EN SA
+        # DEVISE LOCALE (conversion FX si le wallet client est dans une
+        # autre devise — sinon la caisse se gonfle d'une devise étrangère).
         currency = decoded.get("currency") or wallet.get("currency") or agent.get("currency", "XOF")
-        await _get_or_create_float(agent["id"], currency)
+        float_ccy = agent.get("float_currency") or agent.get("currency") or currency
+        float_amount = amount if float_ccy == currency else round(amount * await _fx.cross_rate(currency, float_ccy), 2)
+        await _get_or_create_float(agent["id"], float_ccy)
         fupd = await db.agent_floats.find_one_and_update(
-            {"agent_id": agent["id"], "currency": currency},
-            {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
+            {"agent_id": agent["id"], "currency": float_ccy},
+            {"$inc": {"balance": float_amount}, "$set": {"updated_at": iso(now_utc())}},
             return_document=True,
         )
         client_doc = await db.users.find_one({"id": client_id}, {"_id": 0, "full_name": 1, "profile_id": 1}) or {}
         client_ref = client_doc.get("full_name") or decoded.get("profile_id") or client_doc.get("profile_id") or "client"
         await record_float_movement(
             agent_id=agent["id"], movement_type="wallet_recharge",
-            amount_signed=amount, currency=currency,
-            reason=f"Dépôt espèces wallet — {client_ref}",
+            amount_signed=float_amount, currency=float_ccy,
+            reason=f"Dépôt espèces wallet — {client_ref} ({amount:.2f} {currency})",
             balance_after=(fupd or {}).get("balance"),
         )
         # Marquer le dépôt : priorité au deposit_id embarqué dans le QR signé
@@ -412,10 +454,23 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
                 {"$set": {"status": "COMPLETED", "completed_by_agent_id": agent["id"], "completed_at": iso(now_utc())}},
             )
         await _mark_token_used(code, "recharge", client_id, agent["id"])
+        # Alerte conformité espèces — le canal QR client ne remontait aucune
+        # alerte AML (seul le canal intents le faisait).
+        try:
+            dep = await db.cash_deposits.find_one({"id": decoded.get("deposit_id")}, {"_id": 0})
+            client_user = await db.users.find_one({"id": client_id}, {"_id": 0})
+            if dep and client_user:
+                from services.cashin_aml import cashin_aml_alert
+                await cashin_aml_alert(client_user,
+                    {"amount": dep.get("amount", amount), "currency": dep.get("currency", currency)},
+                    float(dep.get("amount_eur") or 0), float(dep.get("day_eur") or 0))
+        except Exception:
+            logger.warning(f"[wallet_qr] aml alert failed deposit={decoded.get('deposit_id')}")
         await create_notification(client_id, "Dépôt confirmé",
                                   f"Votre dépôt de {amount:.2f} {wallet.get('currency', 'EUR')} a été crédité par l'agent.", "wallet")
         return {"ok": True, "kind": "recharge", "amount": amount, "currency": wallet.get("currency", "EUR")}
 
+    await _release_token(code)
     raise HTTPException(status_code=400, detail="Type de QR non pris en charge.")
 
 
@@ -608,7 +663,7 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
         raise HTTPException(status_code=410, detail="Opération expirée — générez un nouveau QR.")
     it = await db.cashin_intents.find_one_and_update(
         {"id": intent_id, "agent_id": agent["id"], "status": "VALIDATED"},
-        {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "reserved": False}},
+        {"$set": {"status": "FINALIZING", "finalizing_at": iso(now_utc()), "reserved": False}},
     )
     if not it:
         raise HTTPException(status_code=409, detail="Opération non validée par le client ou déjà finalisée.")
@@ -616,6 +671,7 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
     from services.wallets import primary_wallet
     wallet = await primary_wallet(client_id)
     if not wallet:
+        await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "VALIDATED", "reserved": it.get("reserved", False)}})
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
     credit = amount
     if (wallet.get("currency") or currency) != currency:
@@ -631,8 +687,14 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
         ok_c, bal_c = await central_debit(agency_root_id(agent), currency, amount,
             f"Dépôt client {it.get('client_name') or client_id}", actor_agent_id=agent["id"], ref_id=intent_id)
     if not ok_c:
+        # Réversible : on repasse l'intent VALIDATED pour permettre un retry
+        # après réapprovisionnement — sinon la réservation fuit et l'opération
+        # est bloquée à vie avec un client jamais crédité.
+        await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "VALIDATED", "reserved": it.get("reserved", False)}})
         raise HTTPException(status_code=400,
             detail=f"Wallet central agence insuffisant ({bal_c:.0f} {currency}) — réapprovisionnement requis.")
+    await db.cashin_intents.update_one(
+        {"id": intent_id}, {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}})
     await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": credit}, "$set": {"updated_at": iso(now_utc())}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": client_id, "wallet_id": wallet.get("id"),

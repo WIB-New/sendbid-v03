@@ -24,7 +24,7 @@ import { spacing, radii } from "../src/theme";
 import { t, useLocale } from "../src/i18n";
 import { scanFeedback } from "../src/scanFeedback";
 
-const PAY_LINK_RE = /https?:\/\/sendbid\.app\/pay\/([A-Z0-9]{4,12})/i;
+const PAY_LINK_RE = /\/pay\/([A-Za-z]{2}\d{4,})/i;
 const PAYREQ_RE = /payreq\/([A-Za-z0-9-]{8,})/i;
 
 export default function QRScanScreen() {

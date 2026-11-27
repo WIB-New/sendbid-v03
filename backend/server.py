@@ -147,6 +147,12 @@ async def stripe_webhook(request: Request):
         # en devise du wallet, identique au polling /checkout/status.
         tx = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
         if tx and not tx.get("credited"):
+            # Wallet vérifié AVANT le marker — credited=True sans wallet =
+            # crédit perdu (cf. services/payments.py même garde).
+            from services.wallets import primary_wallet
+            wallet = await primary_wallet(tx["user_id"], {"_id": 0, "id": 1, "currency": 1})
+            if not wallet:
+                logger.critical(f"[stripe-webhook] WALLET MANQUANT user={tx['user_id']} session={session_id} — crédit non appliqué")
             marker = await db.payment_transactions.find_one_and_update(
                 {"session_id": session_id, "credited": {"$ne": True}},
                 {"$set": {
@@ -156,11 +162,9 @@ async def stripe_webhook(request: Request):
                     "status": "complete",
                     "updated_at": iso(now_utc()),
                 }},
-            )
+            ) if wallet else None
             if marker:
                 from services import fx
-                from services.wallets import primary_wallet
-                wallet = await primary_wallet(tx["user_id"], {"_id": 0, "id": 1, "currency": 1})
                 wallet_ccy = (wallet or {}).get("currency", "EUR")
                 credit_amount = tx["amount"]
                 if wallet_ccy != "EUR":

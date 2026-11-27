@@ -255,8 +255,11 @@ async def momo_payout(phone: str, amount: float, currency: str, tx_id: Optional[
             return await _custom_call(phone, amount, currency, tx_id, "payout")
         return {"ok": False, "error": f"Provider momo inconnu : {p or 'non configuré'}"}
     except Exception as e:
+        # Résultat inconnu (timeout, réseau, crash provider) ≠ refus explicite :
+        # le payout peut avoir réellement été envoyé. `unknown` dit à
+        # l'appelant de garder le ticket PROCESSING au lieu de rembourser.
         logger.exception("[momo] payout failed: %s", e)
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": str(e), "unknown": True}
 
 
 def momo_status() -> Dict[str, Any]:

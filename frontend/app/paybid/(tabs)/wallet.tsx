@@ -17,8 +17,9 @@ import { useAuth } from "../../../src/store";
 import { txLabel } from "../../../src/txLabels";
 import { StatusChip } from "../../../src/components/StatusChip";
 import { CountryFlag } from "../../../src/components/CountryFlag";
-import { colors, spacing, radii } from "../../../src/theme";
+import { spacing, radii } from "../../../src/theme";
 import { paybidColors } from "../../../src/paybidTheme";
+import { useThemedPaybidColors } from "../../../src/themeContext";
 import { formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../../src/utils/money";
 import WebShell from "../../../src/components/WebShell";
 
@@ -47,6 +48,8 @@ function getAmount(tx: any): number {
 const formatLabel = txLabel;
 
 export default function PaybidWalletTab() {
+  const colors = useThemedPaybidColors();
+  const styles = makeStyles(colors);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ convert?: string; from?: string }>();
@@ -219,9 +222,9 @@ export default function PaybidWalletTab() {
 
   return (
     <View style={styles.bg}>
-      <LinearGradient colors={paybidColors.gradients.hero} style={styles.hero}>
+      <LinearGradient colors={colors.gradients.hero} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
-      <WebShell background={paybidColors.neutrals.background}>
+      <WebShell background={colors.neutrals.background}>
           <View style={styles.heroTop}>
             {/* Maquette : avatar initiales à gauche, 2 boutons navy à droite */}
             <TouchableOpacity testID="wallet-avatar" onPress={() => router.push("/paybid/(tabs)/profile" as any)} style={styles.avatarBtn} activeOpacity={0.8}>
@@ -233,7 +236,7 @@ export default function PaybidWalletTab() {
               <TouchableOpacity testID="wallet-contacts" onPress={() => router.push("/contacts" as any)} style={styles.iconBtn}>
                 <Ionicons name="people-outline" size={18} color="white" />
               </TouchableOpacity>
-              <TouchableOpacity testID="wallet-qrscan" onPress={() => router.push("/qrscan" as any)} style={styles.iconBtn}>
+              <TouchableOpacity testID="wallet-qrscan" onPress={() => router.push("/paybid/scan" as any)} style={styles.iconBtn}>
                 <Ionicons name="qr-code-outline" size={18} color="white" />
               </TouchableOpacity>
             </View>
@@ -417,7 +420,7 @@ export default function PaybidWalletTab() {
           <View style={styles.menuCard}>
             <MenuRow icon="people-circle-outline" label="Mes contacts" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/contacts" as any)); }} />
             <MenuRow icon="speedometer-outline" label="Mes plafonds" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/payment-caps" as any)); }} />
-            <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/support" as any)); }} last />
+            <MenuRow icon="help-circle-outline" label={t("profile.support")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/paybid/help" as any)); }} last />
           </View>
         </TouchableOpacity>
       </Modal>
@@ -581,6 +584,7 @@ export default function PaybidWalletTab() {
 }
 
 function MenuRow({ icon, label, onPress, last }: { icon: any; label: string; onPress: () => void; last?: boolean }) {
+  const colors = useThemedPaybidColors();
   return (
     <TouchableOpacity onPress={onPress} style={[walletMenuStyles.row, !last && walletMenuStyles.rowBorder]}>
       <Ionicons name={icon} size={17} color={colors.primary.base} />
@@ -595,7 +599,7 @@ const walletMenuStyles = StyleSheet.create({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
 });
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: typeof paybidColors) => StyleSheet.create({
   bg: { flex: 1, backgroundColor: "#022a6b" },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },

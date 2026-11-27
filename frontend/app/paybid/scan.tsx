@@ -74,13 +74,13 @@ export default function PaybidScan() {
 
   const reset = () => { setResult(null); setScanning(true); };
 
-  const completePayout = async () => {
-    if (!result?.ok) return;
+  const completePayout = async (pin: string, transactionToken?: string) => {
+    if (!result?.ok || busy) return;
     setBusy(true);
     try {
       if (result.kind === "withdraw" || result.kind === "recharge") {
         // Dépôt / retrait wallet — exécution immédiate après PIN
-        await api.post("/agent/wallet-qr/complete", { qr_token: result.code }, { __silent: true } as any);
+        await api.post("/agent/wallet-qr/complete", { qr_token: result.code, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
         paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
@@ -89,7 +89,7 @@ export default function PaybidScan() {
           "success",
         );
       } else {
-        const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code }, { __silent: true } as any);
+        const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
         paymentFeedback(); // bip + vibration : remise confirmée
         showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
       }
@@ -290,7 +290,8 @@ export default function PaybidScan() {
         visible={pinConfirm}
         title="Confirmer la remise"
         subtitle="Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
-        onSuccess={() => { setPinConfirm(false); completePayout(); }}
+        onSuccess={() => {}}
+        returnPinToCaller={(pin, token) => { setPinConfirm(false); completePayout(pin, token); }}
         onCancel={() => setPinConfirm(false)}
         allowBiometric
       />

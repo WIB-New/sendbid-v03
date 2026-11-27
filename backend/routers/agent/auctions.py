@@ -22,6 +22,11 @@ def _require_eligible_agent(agent: dict) -> None:
     """Mêmes règles que start_auction, appliquées AU MOMENT de l'action —
     sinon un agent suspendu / non vérifié contourne le filtre d'éligibilité
     en appelant l'endpoint directement."""
+    if agent.get("status") in ("pending_verification", "rejected", "suspended"):
+        raise HTTPException(
+            status_code=403,
+            detail="Compte agent en attente de validation par nos équipes — les enchères sont désactivées jusqu'à l'approbation.",
+        )
     if agent.get("suspended"):
         raise HTTPException(status_code=403, detail="Compte agent suspendu — contactez le support.")
     if int(agent.get("kyc_tier") or 0) < 3:
@@ -223,6 +228,20 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if transfer.get("status") != "BIDDING" or transfer.get("agent_id"):
         raise HTTPException(status_code=409, detail="Offre déjà attribuée ou terminée")
+    # Même contrôle pays que place_bid — l'acceptation contournait la règle.
+    target_country = (transfer.get("destination_country") or "").upper()
+    agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
+    if target_country and agent_country and agent_country != target_country:
+        local_exists = await db.agents.find_one(
+            {"country_code": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+        ) or await db.agents.find_one(
+            {"country": target_country, "suspended": {"$ne": True}}, {"_id": 0, "id": 1}
+        )
+        if local_exists:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Vous ne pouvez prendre en charge que des transferts vers votre pays ({agent_country}).",
+            )
     # Caisse suffisante requise aussi pour l'acceptation directe
     dest_cur = (transfer.get("destination_currency") or "").upper()
     recv_amount = float(transfer.get("receive_amount") or 0)

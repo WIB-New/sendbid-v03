@@ -57,7 +57,7 @@ export default function PaybidAccount() {
   const [lowCashAlert, setLowCashAlert] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [agentType, setAgentType] = useState<string>("");
+  const [agentType, setAgentType] = useState<string>((user as any)?.agent_type || "");
 
   const isSuperAgent = (user as any)?.role === "super_agent"
     || (user as any)?.agent_type === "super_agent"
@@ -68,6 +68,7 @@ export default function PaybidAccount() {
   const canMonitor = isSuperAgent || agentType === "super_agent" || agentType === "controller" || agentType === "partner";
   // Seul le responsable agit (création guichet, demandes caisse)
   const canManage = isSuperAgent || agentType === "super_agent";
+  const canOperate = !!agentType && !["controller", "partner"].includes(agentType);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -357,6 +358,7 @@ export default function PaybidAccount() {
         })}
 
         {/* Opérations en Caisse — conservées (item 8) */}
+        {canOperate ? <>
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Opérations en Caisse</TText>
         <View style={styles.agencyContainer}>
           <AgencyBtn icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
@@ -364,6 +366,7 @@ export default function PaybidAccount() {
           <AgencyBtn icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
           <AgencyBtn icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} last />
         </View>
+        </> : null}
 
         {/* Mes opérations (transferts) */}
         <SectionHeader label="Mes opérations" onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />

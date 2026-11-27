@@ -47,6 +47,11 @@ async def create_checkout_session(
 ):
     if not payments_service.STRIPE_API_KEY:
         raise HTTPException(status_code=503, detail="Stripe non configuré")
+    # Cap KYC côté SERVEUR — le frontend limite visuellement mais un appel
+    # API direct contournait les plafonds par tier.
+    from core.deps import require_kyc_for_amount
+    if payload.amount:
+        require_kyc_for_amount(user, float(payload.amount))
     try:
         session = await payments_service.create_recharge_session(
             user,

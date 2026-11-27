@@ -15,6 +15,7 @@ export default function PaybidTabsLayout() {
   const insets = useSafeAreaInsets();
   const safeBottom = Math.max(insets.bottom, 8);
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -40,5 +41,6 @@ export default function PaybidTabsLayout() {
       <Tabs.Screen name="earnings" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: t("tabs.paybidProfile"), tabBarIcon: ({ color }) => <Icon name="person" color={color} /> }} />
     </Tabs>
+    </>
   );
 }

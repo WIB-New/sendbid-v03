@@ -50,7 +50,7 @@ export default function Profile() {
   useFocusEffect(React.useCallback(() => {
     refreshMe().catch(() => {});
     // Pastille rouge sur « Gérer les transferts » = transferts non terminés
-    api.get("/transfers", { params: { limit: 50 } }).then(({ data }) => {
+    api.get("/transfers", { params: { limit: 50 }, __silent: true } as any).then(({ data }) => {
       const pending = (data || []).filter((tr: any) =>
         !["completed", "received", "cancelled", "expired", "refunded", "failed"].includes(String(tr.status || "").toLowerCase())
       ).length;

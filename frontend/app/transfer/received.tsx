@@ -89,7 +89,7 @@ export default function ReceivedTransfers() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary.base} />}
       >
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-          Transferts en espèces qui vous sont adressés. Présentez le code ou le QR à l'agent PAYBID pour retirer l'argent.
+          Transferts qui vous sont adressés — en espèces (code/QR chez un agent PAYBID), par virement ou mobile money.
         </TText>
 
         {items.length === 0 && !loading ? (

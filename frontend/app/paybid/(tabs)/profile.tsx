@@ -39,7 +39,7 @@ import { AgentLevelBadge } from "../../../src/components/AgentLevelBadge";
 // theme hook intentionally not imported here — `paybidColors` is used statically.
 import { paybidColors } from "../../../src/paybidTheme";
 import CenteredModal from "../../../src/components/CenteredModal";
-import { confirmAction } from "../../../src/confirm";
+import ConfirmModal from "../../../src/components/ConfirmModal";
 import { showToast } from "../../../src/toastBus";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
@@ -72,6 +72,7 @@ export default function PaybidProfile() {
   const logoutStore = useAuth((s) => s.logout);
   const [me, setMe] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [togglingAvail, setTogglingAvail] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
@@ -166,7 +167,7 @@ export default function PaybidProfile() {
     2: { l: "Niveau 2", c: paybidColors.status.success },
     3: { l: "Niveau 3", c: paybidColors.status.info },
   };
-  const kyc = KYC[agent?.kyc_tier ?? user?.kyc_tier ?? 2] || KYC[2];
+  const kyc = KYC[agent?.kyc_tier ?? user?.kyc_tier ?? 0] || KYC[0];
 
   // Sections "hub" cliquables (analogues à Sendbid)
   const SECTIONS: {
@@ -595,15 +596,7 @@ export default function PaybidProfile() {
             <TouchableOpacity
               testID="paybid-logout-all"
               style={styles.disconnectAllRow}
-              onPress={() =>
-                confirmAction(
-                  "Se déconnecter de PAYBID",
-                  "Voulez-vous vraiment vous déconnecter ?",
-                  onLogout,
-                  "Se déconnecter",
-                  "Annuler"
-                )
-              }
+              onPress={() => setConfirmLogout(true)}
             >
               <View
                 style={[
@@ -673,7 +666,7 @@ export default function PaybidProfile() {
           <TouchableOpacity
             testID="paybid-profile-logout"
             style={styles.logoutBtn}
-            onPress={onLogout}
+            onPress={() => setConfirmLogout(true)}
             disabled={busy}
           >
             <Ionicons name="log-out-outline" size={22} color="white" />
@@ -690,6 +683,19 @@ export default function PaybidProfile() {
         </ScrollView>
       </WebShell>
       </SafeAreaView>
+
+      {/* ===== Confirmation déconnexion (action sensible) ===== */}
+      <ConfirmModal
+        visible={confirmLogout}
+        title="Se déconnecter de PAYBID"
+        message="Voulez-vous vraiment vous déconnecter ? Vous devrez vous reconnecter avec vos identifiants."
+        confirmLabel="Se déconnecter"
+        icon="log-out-outline"
+        danger
+        busy={busy}
+        onConfirm={() => { setConfirmLogout(false); onLogout(); }}
+        onCancel={() => setConfirmLogout(false)}
+      />
 
       {/* ===== Popup mise à jour disponible ===== */}
       <CenteredModal visible={!!updateInfo} onClose={() => setUpdateInfo(null)}>

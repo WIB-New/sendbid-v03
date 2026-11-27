@@ -30,6 +30,10 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
     await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     wallet = await wallet_for(user["id"], body.get("currency"))
     wallet_ccy = (wallet or {}).get("currency", "EUR")
+    # Plafond AML espèces — le canal QR client contournait le cashin_aml_precheck
+    # des intents (dépôts illimités invisibles pour la conformité).
+    from services.cashin_aml import cashin_aml_precheck
+    amount_eur, day_eur = await cashin_aml_precheck(user, {"amount": amount, "currency": wallet_ccy})
     deposit_id = gen_id()
     payload = {
         "type": "recharge", "user_id": user["id"], "profile_id": user["profile_id"],
@@ -41,6 +45,7 @@ async def wallet_recharge_qr(body: dict, user: dict = Depends(require_verified_u
         "id": deposit_id, "user_id": user["id"], "profile_id": user["profile_id"],
         "full_name": user.get("full_name"),
         "amount": amount, "currency": wallet_ccy, "status": "PENDING",
+        "amount_eur": amount_eur, "day_eur": day_eur,
         "created_at": iso(now_utc()),
         "expires_at": payload["exp"],
     })
@@ -153,16 +158,17 @@ async def cashin_confirm(body: dict, user: dict = Depends(require_verified_user)
         if exp and exp < iso(now_utc()):
             raise HTTPException(status_code=410, detail="QR expiré")
         intent_id = decoded["intent_id"]
-    # Contrôle AML avant PIN : plafond journalier de dépôts espèces par palier
-    # KYC + cumul des dépôts déjà validés aujourd'hui (helper partagé — le
-    # canal OTP agent applique les mêmes règles).
+    # PIN AVANT l'AML : vérifier le plafond avant auth révélait le dépassement
+    # à un appelant non authentifié par PIN.
+    await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
+    # Contrôle AML : plafond journalier de dépôts espèces par palier KYC +
+    # cumul des dépôts déjà validés aujourd'hui (helper partagé — le canal
+    # OTP agent applique les mêmes règles).
     from services.cashin_aml import cashin_aml_precheck
     it0 = await db.cashin_intents.find_one({"id": intent_id}, {"_id": 0})
     if not it0:
         raise HTTPException(status_code=404, detail="Opération introuvable")
     amount_eur, day_eur = await cashin_aml_precheck(user, it0)
-
-    await require_transaction_auth(user["id"], body.get("pin"), body.get("transaction_token"))
     # PIN validé → VALIDATED : l'agent est notifié et FINALISE (crédit effectif)
     it = await db.cashin_intents.find_one_and_update(
         {"id": intent_id, "status": "PENDING"},

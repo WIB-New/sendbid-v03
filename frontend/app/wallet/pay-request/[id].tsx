@@ -45,9 +45,10 @@ export default function PayRequestScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await api.get(`/wallet/payment-requests/${id}`);
+        const { data } = await api.get(`/wallet/payment-requests/${id}`, { __silent: true } as any);
         setReq(data);
-        if (data.status === "EXPIRED") setErr("Cette demande a expiré (validité 15 minutes) — demandez un nouveau lien à l'émetteur.");
+        if (data.is_owner) setErr("C'est votre propre demande — partagez-la pour être payé.");
+        else if (data.status === "EXPIRED") setErr("Cette demande a expiré (validité 15 minutes) — demandez un nouveau lien à l'émetteur.");
         else if (data.status === "CANCELLED") setErr("Cette demande a été annulée par l'émetteur.");
         else if (data.status === "PAID") setErr("Cette demande a déjà été payée.");
       } catch (e: any) {
@@ -62,7 +63,7 @@ export default function PayRequestScreen() {
     try {
       const { data } = await api.post(`/wallet/payment-requests/${id}/pay`, {
         pin: pin || undefined, transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       await refreshMe();
       setPinOpen(false);
       setDone(data);

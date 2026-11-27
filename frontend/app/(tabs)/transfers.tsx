@@ -29,8 +29,8 @@ const PERIODS = [
   { key: "quarter", labelKey: "wallet.period.quarter" },
 ];
 
-const IN_PROGRESS = ["DRAFT", "PENDING_PAYMENT", "BIDDING", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"];
-const DONE = ["COMPLETED", "EXPIRED", "CANCELLED_USER", "FAILED"];
+const IN_PROGRESS = ["DRAFT", "PENDING_PAYMENT", "BIDDING", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "ABSORBED", "NOTIFIED", "AWAITING_ADJUSTMENT"];
+const DONE = ["COMPLETED", "EXPIRED", "CANCELLED_USER", "CANCELLED_ADMIN", "FAILED"];
 
 export default function Transfers() {
   useLocale((st) => st.locale);
@@ -52,13 +52,18 @@ export default function Transfers() {
     setRefreshing(true);
     try {
       const [{ data }, forMe] = await Promise.all([
-        api.get("/transfers", { params: { page: 1 } }),
+        api.get("/transfers", { params: { page: 1 }, __silent: true } as any),
         // Transferts reçus : même logique que l'accueil — sinon "Voir tout"
         // ne montrait pas les transferts marqués "Reçu" sur l'accueil.
         api.get("/transfers/for-me", { __silent: true } as any).catch(() => ({ data: [] })),
       ]);
       const sent = data?.items ? data.items : (Array.isArray(data) ? data : []);
-      const received = (forMe.data || []).map((t: any) => ({ ...t, is_received: true }));
+      const sentIds = new Set(sent.map((t: any) => t.id));
+      // Transfert envoyé à son propre numéro : présent dans sent ET
+      // received → doublon + keyExtractor dupliqué. On déduplique par id.
+      const received = (forMe.data || [])
+        .filter((t: any) => !sentIds.has(t.id))
+        .map((t: any) => ({ ...t, is_received: true }));
       const merged = [...sent, ...received]
         .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       if (data?.items) {
@@ -78,7 +83,7 @@ export default function Transfers() {
     if (!hasMore || loadingMore) return;
     setLoadingMore(true);
     try {
-      const { data } = await api.get("/transfers", { params: { page: page + 1 } });
+      const { data } = await api.get("/transfers", { params: { page: page + 1 }, __silent: true } as any);
       if (data?.items?.length) {
         setList((prev) => [...prev, ...data.items]);
         setPage(page + 1);

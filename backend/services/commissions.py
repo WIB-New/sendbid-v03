@@ -106,6 +106,7 @@ def compute_fee(op_type: str, amount: float, currency: str = "EUR",
         "fee_amount": fee,
         "fee_currency_basis": "EUR" if "fee_flat_eur" in cfg or provider_fee else currency,
         "provider_fee_estimate_eur": provider_fee,
+        "provider_fee_fixed_eur": float(cfg.get("provider_fee_fixed_eur") or 0.0),
         "shares": distribute_fee(fee, cfg.get("shares")),
     }
 

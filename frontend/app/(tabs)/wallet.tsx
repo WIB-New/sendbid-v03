@@ -147,7 +147,7 @@ export default function WalletTab() {
       await api.post("/wallet/convert", {
         from_currency: convFrom, to_currency: convTo,
         amount: amt, pin: pin || undefined, transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       await refreshMe();
       setConvPinModal(false); setConvModal(false);
       setConvQuote(null); setConvAmount(""); setConvTo("");
@@ -163,7 +163,7 @@ export default function WalletTab() {
     setBusy(true);
     await refreshMe().catch(() => {});
     try {
-      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: 1 } });
+      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: 1 }, __silent: true } as any);
       setTxs(r.data?.items || r.data || []);
       setHasMore(!!r.data?.has_more);
       setPage(1);
@@ -176,7 +176,7 @@ export default function WalletTab() {
     setLoadingMore(true);
     try {
       const next = page + 1;
-      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: next } });
+      const r = await api.get("/wallet/transactions", { params: { limit: 50, page: next }, __silent: true } as any);
       const items = r.data?.items || [];
       setTxs((prev) => {
         const ids = new Set(prev.map((t: any) => t.id));

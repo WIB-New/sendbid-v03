@@ -39,6 +39,7 @@ export default function Contacts() {
   const insets = useSafeAreaInsets();
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const [items, setItems] = useState<Contact[]>([]);
   const [q, setQ] = useState("");
@@ -294,6 +295,8 @@ export default function Contacts() {
 }
 
 function Action({ icon, label, color, onPress, testID }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <TouchableOpacity testID={testID} style={styles.action} onPress={onPress}>
       <View style={[styles.actionIcon, { backgroundColor: color + "22" }]}><Ionicons name={icon} size={20} color={color} /></View>
@@ -303,12 +306,12 @@ function Action({ icon, label, color, onPress, testID }: any) {
   );
 }
 
-const styles = StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface, borderRadius: radii.full, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: spacing.md, marginTop: spacing.sm },
-  searchInput: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.neutrals.textPrimary, ...(Platform.OS === "web" ? { outlineStyle: "none" as any, outlineWidth: 0 as any } : {}) },
-  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 8 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
-  avatarLg: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  search: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.full, paddingHorizontal: 14, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: spacing.md, marginTop: spacing.sm },
+  searchInput: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: c.neutrals.textPrimary, ...(Platform.OS === "web" ? { outlineStyle: "none" as any, outlineWidth: 0 as any } : {}) },
+  row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  avatarLg: { width: 56, height: 56, borderRadius: 28, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
   action: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, marginBottom: 6 },

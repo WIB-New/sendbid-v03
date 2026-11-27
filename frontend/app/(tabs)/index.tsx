@@ -87,10 +87,10 @@ export default function Home() {
     await refreshMe();
     try {
       const [tRes, nRes, cRes, bRes] = await Promise.all([
-        api.get("/transfers", { params: { limit: 5 } }).catch(() => ({ data: [] })),
-        api.get("/notifications").catch(() => ({ data: [] })),
-        api.get("/corridors").catch(() => ({ data: { corridors: [] } })),
-        api.get("/beneficiaries").catch(() => ({ data: [] })),
+        api.get("/transfers", { params: { limit: 5 }, __silent: true } as any).catch(() => ({ data: [] })),
+        api.get("/notifications", { __silent: true } as any).catch(() => ({ data: [] })),
+        api.get("/corridors", { __silent: true } as any).catch(() => ({ data: { corridors: [] } })),
+        api.get("/beneficiaries", { __silent: true } as any).catch(() => ({ data: [] })),
       ]);
       setBens(bRes.data || []);
       // "Mes transferts" (maquette) : envoyés + reçus. Avatar = initiales,
@@ -111,7 +111,7 @@ export default function Home() {
       setCorridors(list);
       // Pas de présélection : le champ pays reste vide tant que
       // l'utilisateur n'a pas choisi de destination.
-      api.get("/transfers/for-me").then((r) => {
+      api.get("/transfers/for-me", { __silent: true } as any).then((r) => {
         const rec = r.data || [];
         setReceivedTransfers(rec);
         // Les transferts reçus apparaissent aussi dans "Mes transferts"
@@ -144,7 +144,7 @@ export default function Home() {
     let alive = true;
     setFxLoading(true);
     setFxRate(null);
-    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency } })
+    api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency }, __silent: true } as any)
       .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
       .catch(() => { if (alive) setFxRate(null); })
       .finally(() => { if (alive) setFxLoading(false); });

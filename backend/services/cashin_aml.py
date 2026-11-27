@@ -33,6 +33,14 @@ async def cashin_aml_precheck(user: dict, intent: dict) -> tuple[float, float]:
         {"$group": {"_id": "$currency", "t": {"$sum": "$amount"}}},
     ]):
         day_eur += await _fx.convert(float(r["t"] or 0), r["_id"] or intent["currency"], "EUR")
+    # Canal QR client (/wallet/recharge-qr → wallet-qr/complete) — écrit dans
+    # cash_deposits, pas cashin_intents : il doit compter dans le plafond.
+    async for r in db.cash_deposits.aggregate([
+        {"$match": {"user_id": user["id"], "status": "COMPLETED",
+                    "completed_at": {"$gte": since}}},
+        {"$group": {"_id": "$currency", "t": {"$sum": "$amount"}}},
+    ]):
+        day_eur += await _fx.convert(float(r["t"] or 0), r["_id"] or intent["currency"], "EUR")
     if cap is not None and day_eur > cap:
         raise HTTPException(status_code=403,
             detail=f"Plafond de dépôts espèces atteint pour le niveau de vérification du client ({cap:,.0f} EUR/jour) — KYC à compléter ou revenir demain.".replace(",", " "))

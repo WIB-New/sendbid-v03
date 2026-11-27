@@ -299,7 +299,7 @@ export default function PaybidDashboard() {
 
         {/* ===== Opérations au guichet — encaissement / décaissement =====
             Un contrôleur supervise sans opérer : actions masquées pour lui. */}
-        {agent.agent_type !== "controller" ? (
+        {!["controller", "partner"].includes(agent.agent_type) ? (
         <View style={{ marginTop: spacing.xl }}>
           <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
           <View style={styles.guichetOpsRow}>
@@ -329,7 +329,7 @@ export default function PaybidDashboard() {
         <View style={{ marginTop: spacing.xl }}>
           <TText variant="caption" weight="bold" style={{ fontSize: 12, marginBottom: 10 }}>Services</TText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-            {SERVICES.map((s) => (
+            {SERVICES.filter((s) => !["controller", "partner"].includes(agent.agent_type) || !["scan", "cash", "caisse"].includes(s.key)).map((s) => (
               <TouchableOpacity
                 key={s.key}
                 testID={`paybid-service-${s.key}`}

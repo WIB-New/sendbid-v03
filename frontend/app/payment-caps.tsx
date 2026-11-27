@@ -30,6 +30,7 @@ const DEFAULT_CAPS: Cap[] = [
 export default function PaymentCaps() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
   const walletCcy = wallet?.currency || "EUR";
   const [rate, setRate] = useState(1);
@@ -85,8 +86,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  banner: { flexDirection: "row", alignItems: "center", padding: spacing.md, backgroundColor: colors.overlays.primarySoft, borderRadius: radii.lg, marginBottom: spacing.lg },
-  row: { flexDirection: "row", padding: spacing.md, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 10 },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  banner: { flexDirection: "row", alignItems: "center", padding: spacing.md, backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, marginBottom: spacing.lg },
+  row: { flexDirection: "row", padding: spacing.md, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 10 },
+  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
 });

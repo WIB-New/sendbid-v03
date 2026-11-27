@@ -39,7 +39,8 @@ async def withdraw_quote(method: str, amount: float, currency: Optional[str] = N
         min_amount = 50.0 if ccy in ("XAF", "XOF") else 5.0
     elif method == "paypal":
         q = commissions.compute_fee("withdraw_paypal", amount, ccy)
-        fee = await fx.convert(round(q["fee_amount"] + q["provider_fee_estimate_eur"], 2), "EUR", ccy)
+        fee = round(q["fee_amount"] + (q["provider_fee_estimate_eur"] - q["provider_fee_fixed_eur"]), 2)
+        fee += round(await fx.convert(q["provider_fee_fixed_eur"], "EUR", ccy), 2)
         min_amount = None
     else:
         fee = await fx.convert(commissions.compute_fee("withdraw_bank", amount, ccy)["fee_amount"], "EUR", ccy)
@@ -90,7 +91,8 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         if not details.get("email") or "@" not in str(details["email"]):
             raise HTTPException(status_code=400, detail="Email PayPal requis")
         q = commissions.compute_fee("withdraw_paypal", payload.amount, ccy)
-        fee = await fx.convert(round(q["fee_amount"] + q["provider_fee_estimate_eur"], 2), "EUR", ccy)
+        fee = round(q["fee_amount"] + (q["provider_fee_estimate_eur"] - q["provider_fee_fixed_eur"]), 2)
+        fee += round(await fx.convert(q["provider_fee_fixed_eur"], "EUR", ccy), 2)
     else:
         if not details.get("iban") or not details.get("holder"):
             raise HTTPException(status_code=400, detail="IBAN et titulaire requis")
@@ -134,6 +136,7 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         "id": gen_id(),
         "user_id": user["id"],
         "wallet_tx_id": tx_id,
+        "wallet_id": wallet["id"],
         "method": payload.method,
         "amount": payload.amount,
         "fee": fee,
@@ -162,7 +165,16 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         res = await _momo.momo_payout(
             phone=str(details.get("phone")), amount=payload.amount,
             currency=wallet_ccy, tx_id=payout["id"])
-        if not res.get("ok"):
+        if not res.get("ok") and res.get("unknown"):
+            # Résultat inconnu (timeout/réseau) : le payout a pu partir chez
+            # le provider — rembourser ici = double sortie. Le ticket reste
+            # PROCESSING pour vérification ops (complete/fail manuel).
+            await db.payout_requests.update_one(
+                {"id": payout["id"]},
+                {"$set": {"status": "PROCESSING", "provider": res.get("provider"),
+                          "settlement": "manual_ops", "auto_error": "provider_unknown"}})
+            logger.warning(f"[withdraw] payout provider UNKNOWN result payout={payout['id']} → manual_ops")
+        elif not res.get("ok"):
             await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
             await db.wallet_tx.delete_one({"id": tx_id})
             await db.payout_requests.delete_one({"id": payout["id"]})
@@ -184,7 +196,14 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
             res = await _pp.paypal_payout(
                 email=str(details.get("email")), amount=payload.amount,
                 currency=wallet_ccy, tx_id=payout["id"])
-            if not res.get("ok"):
+            if not res.get("ok") and res.get("unknown"):
+                # Résultat inconnu : le payout a pu partir — le ticket reste
+                # PROCESSING/manual_ops au lieu d'un remboursement à risque.
+                await db.payout_requests.update_one(
+                    {"id": payout["id"]},
+                    {"$set": {"status": "PROCESSING", "provider": res.get("provider"),
+                              "settlement": "manual_ops", "auto_error": "provider_unknown"}})
+            elif not res.get("ok"):
                 await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": total}})
                 await db.wallet_tx.delete_one({"id": tx_id})
                 await db.payout_requests.delete_one({"id": payout["id"]})

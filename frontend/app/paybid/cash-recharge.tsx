@@ -48,10 +48,11 @@ export default function PaybidCashRecharge() {
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const r = await api.get("/agent/cash-recharge");
       setRequests(r.data?.items || []);
-    } catch { setLoadError("Impossible de charger — tirez pour réessayer."); }
+    } catch (e: any) { setLoadError(apiError(e)); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);

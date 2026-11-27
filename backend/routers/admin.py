@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from core.db import db, now_utc, iso
 from core.deps import get_current_user
 from routers.notifications import create_notification
+from services.safe import best_effort
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -462,12 +463,16 @@ async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Dep
         if t and str(t.get("status") or "").startswith("CANCELLED"):
             raise HTTPException(status_code=409, detail="Le transfert lié a été annulé et remboursé — versement impossible.")
     upd = await db.payout_requests.find_one_and_update(
-        {"id": pid, "status": "PENDING"},
+        {"id": pid, "status": {"$in": ["PENDING", "PROCESSING"]}},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()),
                   "completed_by": user.get("id"), "note": payload.reason or ""}},
     )
     if not upd:
         raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
+    await best_effort(
+        db.wallet_tx.update_one(
+            {"id": upd.get("wallet_tx_id")}, {"$set": {"status": "COMPLETED"}}),
+        f"payout complete tx status payout={pid}")
     await _audit(user, "payout.complete", "payout_request", pid, payload.reason)
     tid = upd.get("transfer_id")
     if tid:
@@ -503,12 +508,16 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
     frais) et notification du client. Jamais de perte de fonds."""
     await _require_admin(user)
     upd = await db.payout_requests.find_one_and_update(
-        {"id": pid, "status": "PENDING"},
+        {"id": pid, "status": {"$in": ["PENDING", "PROCESSING"]}},
         {"$set": {"status": "FAILED", "failed_at": iso(now_utc()),
                   "failed_by": user.get("id"), "fail_reason": payload.reason or ""}},
     )
     if not upd:
         raise HTTPException(status_code=404, detail="Payout introuvable ou déjà traité")
+    await best_effort(
+        db.wallet_tx.update_one(
+            {"id": upd.get("wallet_tx_id")}, {"$set": {"status": "FAILED"}}),
+        f"payout fail tx status payout={pid}")
     # Payout lié à un transfert : le remboursement doit rendre l'ESCROW
     # (send_amount + frais en devise source) — pas le montant payout
     # (receive_amount en devise destination, hors change).
@@ -518,8 +527,8 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
         escrow = round(float((t or {}).get("send_amount") or 0) + float((t or {}).get("fee_amount") or 0), 2)
         escrow_ccy = (t or {}).get("send_currency") or upd.get("currency") or "EUR"
         if t and not t.get("refunded") and escrow > 0:
-            from services.wallets import primary_wallet
-            _w = await primary_wallet(t["user_id"])
+            from services.wallets import wallet_for
+            _w = await wallet_for(t["user_id"], escrow_ccy)
             await db.wallets.find_one_and_update(
                 {"id": (_w or {}).get("id")},
                 {"$inc": {"balance": escrow}, "$set": {"updated_at": iso(now_utc())}},
@@ -549,8 +558,12 @@ async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends
         return {"ok": True, "status": "FAILED", "refunded": escrow, "transfer_failed": True}
     refund = round(float(upd.get("amount") or 0) + float(upd.get("fee") or 0), 2)
     if refund > 0:
-        from services.wallets import primary_wallet
-        _w = await primary_wallet(upd["user_id"])
+        from services.wallets import wallet_for
+        _w = None
+        if upd.get("wallet_id"):
+            _w = await db.wallets.find_one({"id": upd["wallet_id"]})
+        if not _w:
+            _w = await wallet_for(upd["user_id"], upd.get("currency"))
         await db.wallets.find_one_and_update(
             {"id": (_w or {}).get("id")},
             {"$inc": {"balance": refund}, "$set": {"updated_at": iso(now_utc())}},

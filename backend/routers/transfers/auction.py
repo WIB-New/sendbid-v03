@@ -582,7 +582,7 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
     transfer = await db.transfers.find_one({"id": transfer_id, "user_id": user["id"]}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
-    if transfer.get("status") not in ("EXPIRED", "BIDDING"):
+    if transfer.get("status") != "EXPIRED":
         raise HTTPException(status_code=400, detail="Enchère non éligible à une relance")
     if transfer.get("agent_id"):
         raise HTTPException(status_code=409, detail="Un agent a déjà été assigné")

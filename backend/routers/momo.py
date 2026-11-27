@@ -46,6 +46,9 @@ async def momo_recharge(payload: RechargeIn, user: dict = Depends(require_verifi
             detail="La recharge par portefeuille mobile est en cours d'activation — utilisez Carte ou Espèces pour le moment.",
         )
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+    # Les providers momo (CinetPay/MTN) collectent des ENTIERS — tronquer
+    # dès l'intent, sinon le provider collecte 10 et le wallet est crédité 10.99.
+    payload.amount = float(int(payload.amount))
     if payload.amount <= 0 or not payload.phone:
         raise HTTPException(status_code=400, detail="Montant ou numéro invalide")
 
@@ -91,6 +94,31 @@ async def momo_recharge_status(tx_id: str, user: dict = Depends(get_current_user
     return {"status": it.get("status"), "amount": it.get("amount"), "currency": it.get("currency")}
 
 
+@router.get("/callback")
+async def momo_callback_ping():
+    """CinetPay exige que la notify_url réponde 200 en GET (ping de
+    disponibilité, sinon elle désactive les notifications)."""
+    return {"ok": True}
+
+
+@router.get("/return")
+async def momo_return_page():
+    """return_url navigateur après paiement CinetPay — page de confirmation
+    propre au lieu d'un 405 (POST-only avant)."""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse("""<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paiement en cours</title></head>
+<body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f4f6fb">
+<div style="text-align:center;padding:32px;max-width:360px">
+  <div style="font-size:56px">&#9203;</div>
+  <h1 style="font-size:20px;color:#111827;margin:12px 0 8px">Paiement en cours de confirmation</h1>
+  <p style="color:#6b7280;font-size:14px;line-height:1.5">
+    Retournez dans l'application SendBid — votre solde se mettra à jour automatiquement dès confirmation.
+  </p>
+</div></body></html>""")
+
+
 @router.post("/callback")
 async def momo_callback(request: Request):
     """Webhook provider — le provider confirme une collection ou un payout.
@@ -103,11 +131,27 @@ async def momo_callback(request: Request):
     except Exception:
         body = dict(request.query_params)
 
-    # Extraction normalisée — adapte selon le provider réel
+    # Garde optionnelle : si MOMO_WEBHOOK_SECRET est configuré (recommandé —
+    # sinon un callback forgé {tx_id, status:FAILED} déclenche un remboursement
+    # indu sur son propre payout), le provider doit le renvoyer en header.
+    import os as _os
+    expected = _os.environ.get("MOMO_WEBHOOK_SECRET") or _os.environ.get("MOMO_AGGREGATOR_SECRET")
+    if expected:
+        got = (request.headers.get("x-webhook-secret") or request.headers.get("x-token")
+               or request.headers.get("authorization", "").removeprefix("Bearer "))
+        if got != expected:
+            logger.warning(f"[momo] callback rejeté — secret invalide ip={request.client.host if request.client else '?'}")
+            raise HTTPException(status_code=401, detail="Unauthorized")
+
+    # Extraction normalisée — chaque provider a son format ; CinetPay envoie
+    # cpm_trans_id + cpm_trans_status, MTN referenceId + status, etc.
     tx_id = str(body.get("client_transaction_id") or body.get("transaction_id")
+                or body.get("cpm_trans_id")
                 or body.get("client_reference") or body.get("referenceId")
                 or body.get("externalId") or "")
-    status = str(body.get("status") or body.get("code") or "").upper()
+    status = str(body.get("status") or body.get("code")
+                 or body.get("cpm_trans_status") or body.get("cpm_result")
+                 or body.get("cpm_error_message") or "").upper()
     provider = momo_svc.provider_name() or str(body.get("provider", ""))
 
     ok_status = status in ("SUCCESS", "SUCCESSFUL", "COMPLETED", "PAID", "0", "ACCEPTED", "200")
@@ -124,15 +168,17 @@ async def momo_callback(request: Request):
         if ok_status:
             # Claim atomique AVANT le crédit : si le crédit ou le journal
             # plante ensuite, le provider re-tente le webhook — le claim
-            # status=COMPLETED garantit qu'on ne crédite JAMAIS deux fois.
+            # garantit qu'on ne crédite JAMAIS deux fois. On refuse aussi
+            # de re-créditer un intent déjà marqué FAILED (statut terminal
+            # observé chez certains providers : FAILED puis SUCCESS).
             claimed = await db.momo_intents.find_one_and_update(
-                {"id": tx_id, "status": {"$ne": "COMPLETED"}},
+                {"id": tx_id, "status": {"$nin": ["COMPLETED", "FAILED", "REFUNDED"]}},
                 {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}},
             )
             if not claimed:
                 return {"ok": True}  # déjà crédité par un appel concurrent
-            from services.wallets import primary_wallet
-            _w = await primary_wallet(intent["user_id"])
+            from services.wallets import wallet_for
+            _w = await wallet_for(intent["user_id"], intent.get("currency"))
             try:
                 await db.wallets.update_one(
                     {"id": (_w or {}).get("id")},
@@ -176,9 +222,15 @@ async def momo_callback(request: Request):
             return {"ok": True}
         transfer_id = payout.get("transfer_id")
         if ok_status:
-            await db.payout_requests.update_one(
-                {"id": tx_id},
-                {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}})
+            # Claim atomique : un callback SUCCESS après un FAILED (ordre
+            # arrivé chez certains providers) ne doit JAMAIS re-compléter
+            # un payout déjà remboursé — sinon double sortie de fonds.
+            claimed_p = await db.payout_requests.find_one_and_update(
+                {"id": tx_id, "status": {"$nin": ["COMPLETED", "FAILED", "REFUNDED"]}},
+                {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "callback": body}},
+            )
+            if not claimed_p:
+                return {"ok": True}
             await best_effort(
                 db.wallet_tx.update_one(
                     {"id": payout.get("wallet_tx_id")},
@@ -232,9 +284,14 @@ async def momo_callback(request: Request):
                     "nos équipes traitent votre transfert en priorité.", "transfer", transfer_id)
                 logger.warning(f"[momo] transfer payout failed payout={tx_id} transfer={transfer_id} → manual_ops")
                 return {"ok": True}
-            # Retrait wallet → remboursement automatique (même devise, même compte).
-            from services.wallets import primary_wallet
-            _w = await primary_wallet(payout["user_id"])
+            # Retrait wallet → remboursement automatique : on recrédite le
+            # MÊME wallet que celui débité (payout.wallet_id), sinon la devise.
+            from services.wallets import wallet_for
+            _w = None
+            if payout.get("wallet_id"):
+                _w = await db.wallets.find_one({"id": payout["wallet_id"]})
+            if not _w:
+                _w = await wallet_for(payout["user_id"], payout.get("currency"))
             try:
                 await db.wallets.update_one(
                     {"id": (_w or {}).get("id")},

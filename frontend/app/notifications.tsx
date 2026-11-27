@@ -23,6 +23,7 @@ const TYPE_COLOR: Record<string, string> = {
 export default function Notifications() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [list, setList] = useState<any[]>([]);
@@ -234,7 +235,7 @@ export default function Notifications() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   row: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 12,
@@ -242,10 +243,10 @@ const styles = StyleSheet.create({
   unreadDot: { width: 8, height: 8, borderRadius: 4, marginRight: 8, alignSelf: "center" },
   icon: {
     width: 40, height: 40, borderRadius: radii.full,
-    backgroundColor: colors.overlays.primarySoft,
+    backgroundColor: c.overlays.primarySoft,
     alignItems: "center", justifyContent: "center",
   },
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "75%" },
-  actionBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 13, borderRadius: radii.full, marginTop: spacing.lg },
+  actionBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 13, borderRadius: radii.full, marginTop: spacing.lg },
 });

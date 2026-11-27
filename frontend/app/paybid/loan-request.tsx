@@ -34,10 +34,11 @@ export default function PaybidLoanRequest() {
 
   const load = useCallback(async () => {
     setRefreshing(true);
+    setLoadError(null);
     try {
       const r = await api.get("/agent/loan-request", { __silent: true } as any);
       setRequests(r.data?.items || []);
-    } catch { setLoadError("Impossible de charger — tirez pour réessayer."); }
+    } catch (e: any) { setLoadError(apiError(e)); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);

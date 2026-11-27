@@ -25,6 +25,7 @@ type Country = { country_code: string; country_name: string; flag?: string; curr
 export default function PersonalInfo() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [firstName, setFirstName] = useState("");
@@ -475,10 +476,10 @@ export default function PersonalInfo() {
   );
 }
 
-const styles = StyleSheet.create({
-  notice: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  notice: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
   inline: { padding: spacing.md, borderRadius: radii.lg, marginTop: spacing.md },
   fieldRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  editIconBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.overlays.primarySoft, marginBottom: 14 },
+  editIconBtn: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, marginBottom: 14 },
   picker: { borderWidth: 1, borderRadius: radii.lg, paddingHorizontal: 14, paddingVertical: 14, marginBottom: spacing.md, flexDirection: "row", alignItems: "center" },
 });

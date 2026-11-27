@@ -5,7 +5,7 @@ from datetime import timedelta, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from services import fx
 from services.safe import best_effort
-from services.wallets import primary_wallet
+from services.wallets import primary_wallet, wallet_for
 from html import escape
 from typing import Optional
 
@@ -23,7 +23,7 @@ from . import router
 from .models import TransferDraftIn, ConfirmTransferIn, ValidateCodeIn, ExtendPickupIn
 
 PICKUP_ELIGIBLE_STATUSES = {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "NOTIFIED", "ABSORBED"}
-TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER"}
+TERMINAL_STATUSES = {"COMPLETED", "FAILED", "EXPIRED", "CANCELLED_USER", "CANCELLED_ADMIN"}
 
 # Montant minimum d'envoi selon la devise du portefeuille (plancher AML/ops).
 # Toute devise absente de la table tombe sur DEFAULT_MIN_SEND.
@@ -144,6 +144,26 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
     if payload.send_amount < min_send:
         raise HTTPException(status_code=400, detail=f"Le montant minimum d'envoi est de {min_send:g} {send_currency}.")
     require_kyc_for_amount(user, await fx.convert(payload.send_amount, send_currency, "EUR"))
+    # Mode de livraison : whitelist + compatibilité corridor (un transfert
+    # momo vers un pays sans momo_available créait un payout impossible).
+    if payload.delivery_mode not in ("cash", "bank", "momo"):
+        raise HTTPException(status_code=400, detail="Mode de livraison non pris en charge")
+    corridor = await db.corridors.find_one(
+        {"country_code": str(payload.destination_country or "").upper(), "active": True}, {"_id": 0})
+    if corridor:
+        from routers.corridors import _capabilities
+        if payload.delivery_mode not in _capabilities(corridor):
+            raise HTTPException(status_code=400,
+                detail=f"La remise {payload.delivery_mode} n'est pas disponible vers {payload.destination_country}.")
+        # Frais : le corridor borne fee_percent_min/max — le frontend le
+        # respecte mais l'API acceptait tout (0% = agents non payés).
+        fmin = float(corridor.get("fee_percent_min", 0.5))
+        fmax = float(corridor.get("fee_percent_max", 10))
+        if not (fmin <= payload.fee_percent <= fmax):
+            raise HTTPException(status_code=400,
+                detail=f"Les frais pour cette destination doivent être entre {fmin:g}% et {fmax:g}%.")
+    elif payload.delivery_mode == "cash" and payload.fee_percent < 0.5:
+        raise HTTPException(status_code=400, detail="Les frais minimum pour une remise en espèces sont de 0.5%.")
     # L4 : destination opérable ? (registre pays — pays bloqués/en étude refusés)
     from services import countries as _countries
     await _countries.assert_destination_allowed(payload.destination_country)
@@ -157,7 +177,9 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
                 detail=f"Votre niveau de vérification limite les transferts vers cette destination à {_cap_cc:,.0f} EUR.".replace(",", " "),
             )
     rate = await fx.cross_rate(send_currency, payload.destination_currency)
-    receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    _ZERO_DEC = {"XAF", "XOF", "JPY", "KRW", "VND", "CLP", "GNF", "RWF", "BIF", "DJF"}
+    _q = Decimal("1") if payload.destination_currency in _ZERO_DEC else Decimal("0.01")
+    receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(_q, rounding=ROUND_HALF_UP))
     if abs(receive_amount - payload.receive_amount) > 0.5:
         raise HTTPException(status_code=409, detail="Le taux de change a évolué. Revenez au montant du transfert pour actualiser votre devis.")
     draft_id = gen_id()
@@ -175,6 +197,8 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
         "delivery_mode": payload.delivery_mode, "beneficiary": payload.beneficiary,
         "delivery_details": payload.delivery_details or {},
         "purpose": payload.purpose, "source_of_funds": payload.source_of_funds,
+        "sender_snapshot": {"full_name": user.get("full_name"), "country": user.get("country"),
+                            "profile_id": user.get("profile_id")},
         "status": "DRAFT",
         "created_at": iso(now_utc()),
     }
@@ -415,6 +439,8 @@ async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_curren
                 status_code=404,
                 detail="Aucun transfert trouvé pour ce code — vérifiez qu'il s'agit du QR/code de retrait du transfert.",
             )
+    if t.get("delivery_mode") != "cash":
+        raise HTTPException(status_code=400, detail="Ce transfert se règle par virement/dépôt — pas de retrait chez un agent.")
     if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est plus disponible.")
     # Strip out internal/sensitive fields
@@ -464,11 +490,15 @@ async def transfers_for_me(user: dict = Depends(get_current_user)):
       - le statut autorise physiquement le retrait.
     """
     my_digits = phone_match_digits(user.get("phone"))
+    # Filtre EN REQUÊTE : avant, on scannait les 200 derniers transferts
+    # globaux — un transfert reçu disparaissait dès que le volume dépassait.
+    _or = [{"beneficiary_user_id": user["id"]}]
+    if my_digits:
+        tail9 = my_digits[-9:] if len(my_digits) >= 9 else my_digits
+        _or.append({"beneficiary_phone_digits": {"$regex": tail9 + "$"}})
     cursor = db.transfers.find(
-        # Tous les modes : un virement bancaire ou MoMo adressé au numéro du
-        # compte doit aussi apparaître dans « Pour moi » (avant : cash seul,
-        # le destinataire ne voyait rien).
-        {"status": {"$nin": list(TERMINAL_STATUSES - {"COMPLETED"})}},
+        {"status": {"$nin": list(TERMINAL_STATUSES - {"COMPLETED"})},
+         "$or": _or},
         {"_id": 0},
     ).sort("created_at", -1)
     out = []
@@ -625,6 +655,16 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
     if st not in CANCELLABLE_BY_SENDER:
         raise HTTPException(status_code=409, detail="Annulation impossible à cette étape du transfert. Contactez le support.")
 
+    # Payout déjà dispatché au provider (PROCESSING) : rembourser maintenant
+    # ET laisser le payout partir = double sortie de fonds. On refuse tant
+    # que le provider n'a pas statué — les ops peuvent le marquer FAILED.
+    active_payout = await db.payout_requests.find_one(
+        {"transfer_id": transfer_id, "status": {"$in": ["PROCESSING"]}}, {"_id": 0, "id": 1})
+    if active_payout:
+        raise HTTPException(
+            status_code=409,
+            detail="Le versement vers le bénéficiaire est déjà en cours — annulation impossible. Contactez le support si le versement échoue.")
+
     amount = float(t.get("send_amount") or 0) + float(t.get("fee_amount") or 0)
     # Source de financement : un transfert payé par CARTE ne doit PAS être
     # recrédité sur le wallet — sinon le client garde le crédit wallet ET
@@ -649,8 +689,10 @@ async def cancel_transfer_by_sender(transfer_id: str, user: dict = Depends(get_c
                   "note": "Transfert annulé par l'expéditeur"}},
     )
     if amount > 0 and not paid_by_card:
-        # Remboursement wallet atomique + transaction traçable
-        _w = await primary_wallet(user["id"])
+        # Remboursement wallet atomique — sur le wallet de la devise du
+        # transfert (pas le wallet principal : sinon un user multi-devises
+        # recrédite une caisse d'une autre devise).
+        _w = await wallet_for(user["id"], t.get("send_currency"))
         await db.wallets.update_one(
             {"id": (_w or {}).get("id")},
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
@@ -762,6 +804,23 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
         "auction_round": 0, "confirmed_at": iso(now_utc()),
         "created_at": iso(now_utc()), "paid_by_card": True,
     }
+    ben_phone = (draft.get("beneficiary") or {}).get("phone") or ""
+    ben_digits = phone_match_digits(ben_phone) if ben_phone else ""
+    if ben_digits:
+        transfer["beneficiary_phone_digits"] = ben_digits
+        tail = ben_digits[-9:] if len(ben_digits) >= 9 else ben_digits
+        import re as _re
+        ben_user = await db.users.find_one({"phone": {"$regex": _re.escape(tail) + "$"}})
+        if ben_user and ben_user.get("phone_verified"):
+            transfer["beneficiary_user_id"] = ben_user["id"]
+            mode_txt = {"cash": "en espèces", "bank": "par virement bancaire",
+                        "momo": "sur votre portefeuille mobile"}.get(draft["delivery_mode"], "")
+            asyncio.create_task(create_notification(
+                ben_user["id"], "Vous avez reçu un transfert",
+                f"Un expéditeur vous envoie "
+                f"{transfer['receive_amount']:.0f} {transfer['destination_currency']} {mode_txt}. "
+                f"Retirez-le avec votre code dans l'onglet Transferts reçus.",
+            ))
     try:
         await db.transfers.insert_one(transfer)
     except Exception:
@@ -769,8 +828,25 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
         logger.exception(f"[transfer] insert failed after debit — refunded user={user_id} draft={draft_id}")
         raise
     transfer.pop("_id", None)
-    await create_notification(user_id, "Transfert payé par carte",
-        f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {draft['destination_country']} est confirmé.")
+
+    # Bénéficiaire sans compte : SMS code + lien (cash uniquement).
+    if draft["delivery_mode"] == "cash" and ben_phone:
+        asyncio.create_task(_notify_beneficiary_sms(dict(transfer)))
+
+    # Post-insert identique à confirm_transfer : sans ce bloc, les transferts
+    # payés par carte restaient PROCESSING à vie (aucun payout ticket, aucune
+    # enchère lancée) — le bénéficiaire n'était jamais payé.
+    from .auction import start_auction
+    if draft["delivery_mode"] == "cash":
+        asyncio.create_task(start_auction(transfer_id))
+    else:
+        try:
+            await _register_transfer_payout(dict(transfer))
+        except Exception:
+            logger.exception(f"[transfer] payout registration failed transfer={transfer_id}")
+
+    asyncio.create_task(create_notification(user_id, "Transfert payé par carte",
+        f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {draft['destination_country']} est confirmé."))
     return transfer
 
 

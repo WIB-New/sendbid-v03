@@ -22,12 +22,38 @@ import { paybidDarkColors } from "./paybidDarkTheme";
 import { useAuth } from "./store";
 import { api } from "./api";
 import Constants from "expo-constants";
+import { usePathname, useSegments } from "expo-router";
+
+function agentPalette(isDark: boolean): typeof lightColors {
+  const base = isDark ? darkColors : lightColors;
+  const agent = isDark ? paybidDarkColors : paybidColors;
+  return {
+    ...base,
+    primary: agent.primary,
+    accent: { ...base.accent, ...agent.accent },
+    status: agent.status,
+    neutrals: { ...base.neutrals, ...agent.neutrals },
+    gradients: {
+      ...base.gradients,
+      ...agent.gradients,
+      primary: [agent.gradients.hero[0], agent.gradients.hero[1]],
+      flooMoney: [agent.gradients.hero[0], agent.gradients.hero[1]],
+      premiumDark: [agent.gradients.hero[0], agent.gradients.hero[1]],
+      imperial: agent.gradients.hero,
+    },
+    overlays: { ...base.overlays, ...agent.overlays },
+  };
+}
 
 // v17 — Spec utilisateur : sur l'APK Paybid, useThemeTokens() doit retourner
 // les couleurs Paybid (marron) au lieu de SendBid (navy).
 // On détecte le variant au build via expoConfig.extra.appVariant.
 const IS_PAYBID = (() => {
+  // Signal principal : EXPO_PUBLIC_APP_VARIANT est inliné au bundle par Metro —
+  // fiable sur web dev, refresh, EAS et APK (le script preview-paybid-web et
+  // les profils eas la positionnent). Fallback : extra.appVariant d'app.config.
   try {
+    if (process.env.EXPO_PUBLIC_APP_VARIANT === "paybid") return true;
     const cfg: any = Constants.expoConfig || (Constants as any).manifest || {};
     return cfg?.extra?.appVariant === "paybid";
   } catch { return false; }
@@ -47,6 +73,18 @@ const ThemeCtx = createContext<Ctx>({ mode: "system", setMode: async () => {}, t
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const user = useAuth((s) => s.user);
+  const pathname = usePathname();
+  const segments = useSegments();
+  const root = segments[0] as string | undefined;
+  const isSendbidRoute = root === "(tabs)" ||
+    (root === "(auth)" && ["login", "signup", "welcome"].includes(segments[1] as string)) || pathname === "/";
+  const isPaybidRoute = root === "paybid" || pathname === "/paybid" || pathname.startsWith("/paybid/");
+  const [sharedPaybid, setSharedPaybid] = useState(IS_PAYBID);
+  const isPaybid = isSendbidRoute ? false : isPaybidRoute ? true : sharedPaybid;
+  useEffect(() => {
+    if (isSendbidRoute) setSharedPaybid(false);
+    else if (isPaybidRoute) setSharedPaybid(true);
+  }, [isSendbidRoute, isPaybidRoute]);
   // Défaut "light" : la palette sombre est partielle (inputs blancs → texte
   // invisible sur téléphones en mode sombre). Le dark reste activable
   // manuellement dans Préférences.
@@ -96,18 +134,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const isDark = mode === "dark";
   // v17 — En APK Paybid on retourne les couleurs Paybid pour que tous les écrans
   // partagés (Profil, Sécurité, KYC, Wallet, etc.) basculent en marron sans modif locale.
-  const tokens = (IS_PAYBID
-    ? (isDark ? paybidDarkColors : paybidColors)
-    : (isDark ? darkColors : lightColors)
-  ) as typeof lightColors;
+  const tokens = useMemo(() => isPaybid
+    ? agentPalette(isDark)
+    : (isDark ? darkColors : lightColors), [isPaybid, isDark]);
 
   // Bascule la palette ACTIVE — tous les `import { colors }` existants
   // lisent alors les tokens du thème courant (clair/sombre) automatiquement.
   useEffect(() => {
-    __setActivePalette((IS_PAYBID
-      ? (isDark ? paybidDarkColors : paybidColors)
-      : (isDark ? darkColors : lightColors)) as typeof lightColors);
-  }, [isDark]);
+    __setActivePalette(tokens);
+  }, [tokens]);
 
   const setMode = async (m: ThemeMode) => {
     setModeState(m);

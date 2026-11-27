@@ -87,7 +87,7 @@ export default function DeclareCashScreen() {
         note: m.reason || m.note,
       })));
     } catch (e: any) {
-      setLoadError(e?.response?.data?.detail || "Impossible de charger la caisse. Tirez pour réessayer.");
+      setLoadError(apiError(e));
     }
     finally { setRefreshing(false); }
   }, []);
@@ -112,7 +112,7 @@ export default function DeclareCashScreen() {
     const v = parseFloat((amount || "").replace(",", "."));
     setBusy(true);
     try {
-      await api.post("/agent/float/declare", { amount: v, note, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
+      await api.post("/agent/float/declare", { amount: v, currency: data.currency, reason: note.trim() || undefined, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setPinModal(false);
       setAmount(""); setNote(""); setShowDeclareForm(false);
       await load();

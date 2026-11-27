@@ -59,7 +59,7 @@ export default function RequestMoney() {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await api.get("/wallet/payment-requests", { params: { dir: "out" } });
+        const { data } = await api.get("/wallet/payment-requests", { params: { dir: "out" }, __silent: true } as any);
         setPendingList((data?.items || []).filter((r: any) => r.status === "PENDING"));
       } catch {}
     })();

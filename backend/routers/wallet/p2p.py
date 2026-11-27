@@ -27,8 +27,8 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
         raise HTTPException(status_code=400, detail="Portefeuille ou devise introuvable")
     sender_ccy = sender_wallet["currency"]
     require_kyc_for_amount(user, await fx.convert(payload.amount, sender_ccy, "EUR"))
-    """Atomic P2P transfer: balance debit guarded by find_one_and_update with conditional filter."""
-    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+    # PIN APRÈS les validations — vérifier le PIN avant rejetait des requêtes
+    # invalides tout en brûlant un pin_attempt (5 → lock 15 min).
     if payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Montant invalide")
 
@@ -51,6 +51,8 @@ async def wallet_p2p(payload: P2PTransferIn, user: dict = Depends(require_verifi
     credited_amount = round(payload.amount * rate, 2)
     if credited_amount <= 0:
         raise HTTPException(status_code=400, detail="Montant trop faible après conversion")
+
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
 
     # Atomic conditional debit: only succeeds if balance >= amount
     debited = await db.wallets.find_one_and_update(

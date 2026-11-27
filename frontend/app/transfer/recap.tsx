@@ -156,7 +156,7 @@ export default function TransferStep3() {
   // fait que suivre la progression via /payments/checkout/status.
   const ensureServerDraft = async (): Promise<string> => {
     if (!draftIdRef.current) {
-      const draftRes = await api.post("/transfers/draft", buildDraftPayload());
+      const draftRes = await api.post("/transfers/draft", buildDraftPayload(), { __silent: true } as any);
       draftIdRef.current = draftRes.data.id;
     }
     return draftIdRef.current as string;

@@ -38,6 +38,7 @@ export default function LiveAuction() {
   const [roundEndedNoOffer, setRoundEndedNoOffer] = useState(false);
   const [status, setStatus] = useState("BIDDING");
   const [transfer, setTransfer] = useState<any>(null);
+  const [loadErr, setLoadErr] = useState(false);
   const sendCcy = transfer?.send_currency || wallet?.currency || "EUR";
   const [assignedAgent, setAssignedAgent] = useState<any>(null);
   const cursorX = useRef(new Animated.Value(0)).current;
@@ -68,7 +69,7 @@ export default function LiveAuction() {
   useEffect(() => {
     if (!transfer_id) return;
     // Snapshot initial : si transfert déjà assigné/expiré, on calque le state directement
-    api.get(`/transfers/${transfer_id}`).then(r => {
+    api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => {
       const tr = r.data;
       setTransfer(tr);
       const st = String(tr?.status || "").toUpperCase();
@@ -81,9 +82,9 @@ export default function LiveAuction() {
         }
       } else if (st === "ABSORBED" || st === "EXPIRED") verifyTerminalStatus(st);
       else if (st === "BIDDING" && tr?.searching) setStatus("SEARCHING");
-      else if (typeof tr?.current_round === "number") setRound(tr.current_round);
-    }).catch(() => {});
-    api.get(`/transfers/${transfer_id}/bids`).then(r => setBids(r.data || [])).catch(() => {});
+      else if (typeof tr?.auction_round === "number") setRound(tr.auction_round);
+    }).catch(() => setLoadErr(true));
+    api.get(`/transfers/${transfer_id}/bids`, { __silent: true } as any).then(r => setBids(r.data || [])).catch(() => {});
 
     let ws: WebSocket | null = null;
     (async () => {
@@ -165,7 +166,9 @@ export default function LiveAuction() {
     ).start();
   }, [status]);
 
-  if (!transfer) return <Screen title="Traitement de votre transfert" back><TText>Chargement…</TText></Screen>;
+  if (!transfer) return <Screen title="Traitement de votre transfert" back>{loadErr
+    ? <><TText>Impossible de charger le transfert — vérifiez votre connexion.</TText><Button title="Réessayer" variant="outline" onPress={() => { setLoadErr(false); api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => setTransfer(r.data)).catch(() => setLoadErr(true)); }} style={{ marginTop: 12 }} /></>
+    : <TText>Chargement…</TText>}</Screen>;
 
   const pct = (secondsLeft / ROUND_DURATION) * 100;
   const isCash = transfer.delivery_mode === "cash";

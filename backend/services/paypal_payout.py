@@ -97,5 +97,6 @@ async def paypal_payout(email: str, amount: float, currency: str,
         logger.error("[paypal-payout] rejected %s: %s", r.status_code, r.text[:300])
         return {"ok": False, "provider": "paypal", "error": str(err)}
     except Exception as e:
+        # Résultat inconnu (timeout/réseau) ≠ refus : le payout a pu partir.
         logger.exception("[paypal-payout] payout failed: %s", e)
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": str(e), "unknown": True}

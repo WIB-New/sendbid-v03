@@ -51,7 +51,12 @@ async def _resolve_chat_access(transfer_id: str, user: dict) -> tuple[dict, str]
             t = await db.transfers.find_one({"id": transfer_id, "agent_id": agent_id}, {"_id": 0})
             if t:
                 return t, "agent"
-    # 3) Admin
+    # 3) Bénéficiaire (compte rattaché au transfert) — le rôle était documenté
+    # mais jamais accordé : le chat 3 parties renvoyait 404 pour lui.
+    t = await db.transfers.find_one({"id": transfer_id, "beneficiary_user_id": user["id"]}, {"_id": 0})
+    if t:
+        return t, "beneficiary"
+    # 4) Admin
     if role in ("admin", "super_admin", "partner_admin"):
         t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
         if t:

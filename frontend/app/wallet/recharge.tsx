@@ -233,7 +233,9 @@ export default function Recharge() {
   };
 
   const pollStatus = async (sid: string, attempts = 0) => {
-    if (attempts > 30) { setPolling(false); setErr("Vérification expirée"); return; }
+    // ~5 min : un 3DS lent dépasse les anciens 60 s et affichait un faux
+    // échec alors que le webhook créditait plus tard.
+    if (attempts > 150) { setPolling(false); setErr("Vérification en cours — votre crédit arrivera automatiquement, vérifiez votre solde dans quelques minutes."); return; }
     try {
       const { data } = await api.get(`/payments/checkout/status/${sid}`, { __silent: true } as any);
       if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); paymentFeedback(); await refreshMe(); return; }
@@ -257,7 +259,7 @@ export default function Recharge() {
       // VRAIE collecte via l'agrégateur — /momo/recharge initie le paiement
       // (checkout_url à ouvrir, ou push USSD sur le téléphone du client).
       const { data } = await api.post("/momo/recharge", {
-        amount: parseFloat(amount), phone: momoNumber, operator: momoOp,
+        amount: parseFloat(amount.replace(",", ".")), phone: momoNumber, operator: momoOp,
         pin: pin || undefined, transaction_token: transactionToken,
       }, { __silent: true } as any);
       if (data.checkout_url) {
@@ -375,6 +377,7 @@ export default function Recharge() {
 
   const startCashQr = async () => {
     setErr(null);
+    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
     setCashPinModal(true);
   };
 
@@ -577,7 +580,7 @@ export default function Recharge() {
                     </View>
                   ) : null}
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, marginTop: 4 }}>
-                    Frais plateforme : 0%. Frais PayPal à prévoir
+                    Frais plateforme : 0,5% — frais PayPal éventuels en sus
                   </TText>
                   <Button testID="recharge-pay-paypal" title="Payer avec PayPal" onPress={submitPaypal} loading={loading} disabled={!(parseFloat(amount.replace(",", ".")) > 0)} icon="logo-paypal" />
                 </>
@@ -618,7 +621,7 @@ export default function Recharge() {
                           Expire : {new Date(cashQrExpiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                         </TText>
                       ) : null}
-                      <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); }} style={{ marginTop: 12 }} />
+                      <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); setCashDepositId(null); }} style={{ marginTop: 12 }} />
                     </View>
                   ) : (
                     <View style={styles.cashCard}>

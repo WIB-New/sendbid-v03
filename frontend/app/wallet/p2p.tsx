@@ -57,7 +57,7 @@ export default function P2P() {
     setTagStatus("checking");
     const t = setTimeout(async () => {
       try {
-        const { data } = await api.get(`/users/by-tag/${encodeURIComponent(tag)}`);
+        const { data } = await api.get(`/users/by-tag/${encodeURIComponent(tag)}`, { __silent: true } as any);
         if (!alive) return;
         setTagStatus("found");
         if (data?.full_name) setRecipientName(data.full_name);
@@ -74,7 +74,7 @@ export default function P2P() {
     if (bens.length || benLoading) return;
     setBenLoading(true);
     try {
-      const r = await api.get("/beneficiaries");
+      const r = await api.get("/beneficiaries", { __silent: true } as any);
       setBens((r.data || []).filter((b: any) => b.phone));
     } catch (e: any) {
       setErr(apiError(e));
@@ -115,7 +115,7 @@ export default function P2P() {
         currency: walletCcy,
         pin: pin || undefined,
         transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       await refreshMe();
       setPinModal(false);
       setSuccess({ amount: sendAmt, balance: data.new_balance });

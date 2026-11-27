@@ -24,6 +24,7 @@ const CATS = ["all", "transfers", "payment", "account"];
 export default function Support() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const router = useRouter();
   const [cat, setCat] = useState("all");
   const [query, setQuery] = useState("");
@@ -88,6 +89,8 @@ export default function Support() {
 }
 
 function QuickBtn({ color, icon, label, onPress }: any) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   return (
     <TouchableOpacity onPress={onPress} style={[styles.quickBtn, { backgroundColor: color }]}>
       <Ionicons name={icon} size={22} color="white" />
@@ -96,7 +99,7 @@ function QuickBtn({ color, icon, label, onPress }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: typeof colors) => StyleSheet.create({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -104,10 +107,10 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: "white", marginLeft: 8, fontSize: 14, outlineStyle: "none" } as any,
   quickRow: { flexDirection: "row", gap: 10, marginTop: spacing.md },
   quickBtn: { flex: 1, padding: 14, borderRadius: radii.xl, alignItems: "center" },
-  card: { flex: 1, backgroundColor: colors.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
+  card: { flex: 1, backgroundColor: c.neutrals.background, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, marginTop: -spacing.lg },
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border, marginRight: 8 },
-  chipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
-  faqBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginTop: spacing.md },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, marginRight: 8 },
+  chipActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
+  faqBox: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginTop: spacing.md },
   faqRow: { flexDirection: "row", alignItems: "flex-start", padding: spacing.md },
 });

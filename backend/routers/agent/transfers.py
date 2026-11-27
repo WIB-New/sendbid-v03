@@ -53,6 +53,10 @@ async def start_pickup(transfer_id: str, user: dict = Depends(get_current_user))
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
+    # Garde de statut : sans elle, un agent pouvait ressusciter un transfert
+    # annulé/remboursé ou déjà complété → double sortie de fonds.
+    if t.get("status") not in {"AGENT_ASSIGNED", "PARTIALLY_PAID"}:
+        raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas en attente de prise en charge ({t.get('status')}).")
     new_status = "READY_FOR_PICKUP"
     await db.transfers.update_one(
         {"id": transfer_id},
@@ -74,7 +78,7 @@ async def verify_withdrawal_code(transfer_id: str, payload: CompleteIn, user: di
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"}:
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
@@ -101,11 +105,15 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
         raise HTTPException(status_code=404, detail="Transfert introuvable")
     if t.get("agent_id") != agent["id"]:
         raise HTTPException(status_code=403, detail="Ce transfert est pris en charge par un autre agent.")
-    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"}:
+    if t.get("status") not in {"AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"}:
         raise HTTPException(status_code=409, detail="Ce transfert n'est pas en attente de remise.")
     code = (payload.code or "").strip()
     if code != t.get("withdrawal_code") and code != t.get("qr_token"):
         raise HTTPException(status_code=400, detail="Code de retrait incorrect — vérifiez le code affiché par le bénéficiaire.")
+    # PIN agent : remise d'espèces = opération financière — exige la preuve
+    # d'identité (le frontend l'envoie mais le serveur ne le vérifiait pas).
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], getattr(payload, "pin", None), getattr(payload, "transaction_token", None))
     # Retrait partiel : montant remis < montant à recevoir → statut PARTIALLY_PAID
     total_due = float(t.get("receive_amount") or 0)
     paid_before = float(t.get("paid_amount") or 0)
@@ -137,14 +145,16 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     # Passage COMPLETED ATOMIQUE : la condition status empêche un double paiement
     # si deux appels concurrents arrivent (seul le premier passe).
     upd = await db.transfers.find_one_and_update(
-        {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"]}},
+        {"id": transfer_id, "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"]}},
         {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}},
     )
     if not upd:
         raise HTTPException(status_code=409, detail="Transfert déjà complété")
-    # v6 — Débit du cash_float agent en devise locale (espèces remises au bénéficiaire)
+    # v6 — Débit du cash_float agent en devise locale (espèces remises au
+    # bénéficiaire) — sur le restant si le transfert était PARTIALLY_PAID.
     from routers.agent_float import debit_agent_float_for_transfer
-    ok, msg = await debit_agent_float_for_transfer(agent["id"], t)
+    remaining_due = round(float(t.get("receive_amount") or 0) - float(t.get("paid_amount") or 0), 2)
+    ok, msg = await debit_agent_float_for_transfer(agent["id"], {**t, "receive_amount": remaining_due})
     if not ok:
         # Rollback du statut si float insuffisant (cas edge — agent aurait dû vérifier)
         await db.transfers.update_one(
@@ -154,15 +164,19 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
         raise HTTPException(status_code=400, detail=msg)
     # Credit agent earnings — converti en devise locale du wallet agent
     fee_pct = (t.get("selected_bid") or {}).get("bid_fee_percent", 0)
-    earned_eur = round((fee_pct / 100.0) * t.get("send_amount", 0), 2)
+    # send_amount est en send_currency — la commission se calcule dans cette
+    # devise puis se convertit vers la devise du wallet agent (sinon un
+    # transfert XAF créditait ~656× trop via un faux passage par l'EUR).
+    send_ccy = t.get("send_currency") or "EUR"
+    earned_send = round((fee_pct / 100.0) * float(t.get("send_amount") or 0), 2)
     from services.wallets import primary_wallet
     agent_wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
-    wallet_ccy = (agent_wallet or {}).get("currency", "EUR")
-    if wallet_ccy != "EUR":
+    wallet_ccy = (agent_wallet or {}).get("currency", send_ccy)
+    if wallet_ccy != send_ccy:
         from services import fx
-        earned = round(earned_eur * await fx.cross_rate("EUR", wallet_ccy), 2)
+        earned = round(earned_send * await fx.cross_rate(send_ccy, wallet_ccy), 2)
     else:
-        earned = earned_eur
+        earned = earned_send
     # Commission : le transfert est COMPLETED et le float débité — un échec
     # de crédit agent est un incident de réconciliation, pas un 500 mensonger.
     try:

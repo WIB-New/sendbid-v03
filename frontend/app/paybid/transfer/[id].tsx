@@ -27,6 +27,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { PinGate } from "../../../src/components/PinGate";
+import ConfirmModal from "../../../src/components/ConfirmModal";
 import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
@@ -125,6 +126,7 @@ export default function PaybidTransferDetail() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [pinModal, setPinModal] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(false);
 
   const load = async () => {
     try {
@@ -364,7 +366,7 @@ export default function PaybidTransferDetail() {
             testID="paybid-detail-start"
             title="Démarrer la livraison"
             icon="play"
-            onPress={start}
+            onPress={() => setConfirmStart(true)}
             loading={busy}
             style={{ backgroundColor: paybidColors.primary.base, marginBottom: spacing.md }}
           />
@@ -623,6 +625,17 @@ export default function PaybidTransferDetail() {
         onCancel={() => setPinModal(false)}
         submitError={err}
         allowBiometric
+      />
+      {/* Confirmation démarrage — le client est notifié que vous partez */}
+      <ConfirmModal
+        visible={confirmStart}
+        title="Démarrer la livraison ?"
+        message="Le client sera notifié que vous partez remettre les espèces au bénéficiaire."
+        confirmLabel="Démarrer"
+        icon="bicycle-outline"
+        busy={busy}
+        onConfirm={() => { setConfirmStart(false); start(); }}
+        onCancel={() => setConfirmStart(false)}
       />
       </WebShell>
     </View>

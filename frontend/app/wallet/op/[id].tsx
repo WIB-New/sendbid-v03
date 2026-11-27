@@ -68,7 +68,7 @@ export default function WalletOperationDetail() {
         // Endpoint dédié /wallet/transactions/{id} — avant on chargeait les
         // 50 dernières opérations puis on cherchait l'ID dedans : toute
         // opération plus ancienne affichait « introuvable » à tort.
-        const { data } = await api.get(`/wallet/transactions/${id}`);
+        const { data } = await api.get(`/wallet/transactions/${id}`, { __silent: true } as any);
         setTx(data);
         // Le détail embarque déjà le transfert rattaché (tx.transfer) —
         // sinon repli sur l'ancien champ de jointure.
@@ -225,11 +225,14 @@ export default function WalletOperationDetail() {
   };
 
   // Maquette : lien de suivi public partagé au bénéficiaire
-  const trackUrl = `sendbid.com/suivi/${transfer?.reference || transfer?.id?.slice(0, 9) || tx?.id?.slice(0, 9) || ""}`;
+  // Pas de page publique de suivi (/suivi n'existe pas) — on partage la
+  // référence réelle du transfert, la seule info vérifiable.
+  const transferRef = transfer?.reference || transfer?.id?.slice(0, 9) || tx?.id?.slice(0, 9) || "";
+  const trackUrl = `Réf. ${transferRef}`;
 
   const shareWithBen = async () => {
     if (!tx) return;
-    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nSuivi du virement : https://${trackUrl}\n\nL'argent sera disponible sous peu.`;
+    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nRéférence du transfert : ${transferRef}\n\nL'argent sera disponible sous peu.`;
     try {
       if (Platform.OS === "web" && (navigator as any).share) {
         await (navigator as any).share({ title: "Transfert SENDBID", text: txt });
@@ -244,8 +247,8 @@ export default function WalletOperationDetail() {
 
   const copyTrackLink = async () => {
     try {
-      await Clipboard.setStringAsync(`https://${trackUrl}`);
-      showToast("Lien de suivi copié", "success");
+      await Clipboard.setStringAsync(transferRef);
+      showToast("Référence copiée", "success");
     } catch {
       showToast("Copie impossible", "error");
     }
@@ -523,8 +526,8 @@ export default function WalletOperationDetail() {
                   MONTANTS &amp; FRAIS
                 </TText>
                 <KV label="Montant envoyé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
-                <KV label="Frais de retrait" value={`${Number(tx.fee || 0).toFixed(2)} ${txCcy}`} />
-                <KV label="Total débité du compte" value={`${(Math.abs(amount) + Number(tx.fee || 0)).toFixed(2)} ${txCcy}`} bold />
+                <KV label="Frais de retrait" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
+                <KV label="Total débité du compte" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
                   OPÉRATION &amp; POINT DE SERVICE
                 </TText>
@@ -532,15 +535,15 @@ export default function WalletOperationDetail() {
                 <KV label="Référence guichet" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
                 <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label="Date et heure" value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={["FAILED", "PENDING"].includes(String(tx.status || "COMPLETED").toUpperCase()) ? "En cours de clôture" : "Complété"} />
+                <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Complété" : st === "FAILED" ? "Échoué — remboursé" : "En cours"; })()} />
               </>
             ) : isRecharge ? (
               <>
                 {/* Recharge — maquette : Montant rechargé, Provenance,
                     Moyen utilisé, Référence, N° de l'opération, Date */}
                 <KV label="Montant rechargé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
-                {Number(tx.fee || 0) > 0 ? (
-                  <KV label="Frais" value={`${Number(tx.fee).toFixed(2)} ${txCcy}`} />
+                {Number(tx.fee ?? tx.meta?.fee ?? 0) > 0 ? (
+                  <KV label="Frais" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
                 ) : null}
                 {counterpart && counterpart !== "SENDBID" ? <KV label="Provenance" value={counterpart} /> : null}
                 {(tx.payment_method?.label || tx.method_label) ? (
@@ -622,10 +625,10 @@ export default function WalletOperationDetail() {
             Aidez {counterpart} à suivre son virement
           </TText>
           <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 19 }}>
-            Offrez à {counterpart} un peu de tranquillité d&apos;esprit : partagez-lui le lien ci-dessous pour lui permettre de suivre ce virement en toute sécurité.
+            Offrez à {counterpart} un peu de tranquillité d&apos;esprit : partagez-lui la référence du transfert pour le suivi.
           </TText>
           <View style={styles.sheetLink}>
-            <Ionicons name="link-outline" size={16} color={themed.neutrals.textSecondary} />
+            <Ionicons name="receipt-outline" size={16} color={themed.neutrals.textSecondary} />
             <TText variant="caption" weight="semiBold" color={themed.neutrals.textSecondary} style={{ marginLeft: 8, flex: 1 }} numberOfLines={1}>
               {trackUrl}
             </TText>
@@ -633,7 +636,7 @@ export default function WalletOperationDetail() {
           <View style={styles.sheetBtnRow}>
             <TouchableOpacity onPress={copyTrackLink} style={styles.sheetBtnOutline} testID="copy-track-link">
               <Ionicons name="copy-outline" size={16} color={colors.neutrals.textPrimary} />
-              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier le lien</TText>
+              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier la référence</TText>
             </TouchableOpacity>
             <TouchableOpacity onPress={shareWithBen} style={styles.sheetBtnGreen} testID="share-ben">
               <TText variant="caption" weight="extraBold" color="white">Options de partage</TText>

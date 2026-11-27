@@ -6,13 +6,16 @@ import { TText } from "../src/components/TText";
 import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { useLocalSearchParams } from "expo-router";
 type Msg = { id: string; sender: "user" | "bot" | "agent"; text: string; created_at: string };
 
 export default function SupportChat() {
   const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [escalation, setEscalation] = useState(0);
-  const [input, setInput] = useState("");
+  const { subject } = useLocalSearchParams<{ subject?: string }>();
+  const [input, setInput] = useState(subject || "");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,6 +57,7 @@ export default function SupportChat() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     } catch (e: any) {
       setErr(apiError(e));
+      setInput((current) => current || text);
       // Rollback optimistic
       setMessages((prev) => prev.filter((m) => m.id !== tempUser.id));
     } finally {
@@ -133,6 +137,8 @@ export default function SupportChat() {
 }
 
 function Bubble({ msg }: { msg: Msg }) {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
   const isUser = msg.sender === "user";
   const isBot = msg.sender === "bot";
   const bg = isUser ? colors.primary.base : isBot ? "#EEF1F9" : "#DCFCE7";
@@ -157,13 +163,13 @@ function Bubble({ msg }: { msg: Msg }) {
   );
 }
 
-const styles = StyleSheet.create({
-  statusBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: spacing.sm, backgroundColor: colors.neutrals.surface, borderRadius: radii.full, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: spacing.sm },
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  statusBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: spacing.sm, backgroundColor: c.neutrals.surface, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: spacing.sm },
   onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#10B981", marginRight: 8 },
   bubble: { maxWidth: "82%", padding: 10, borderRadius: radii.xl, marginVertical: 4 },
   bubbleLeft: { borderBottomLeftRadius: 4 },
   bubbleRight: { borderBottomRightRadius: 4 },
-  composer: { flexDirection: "row", alignItems: "flex-end", backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, padding: 8, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: spacing.sm },
-  input: { flex: 1, paddingHorizontal: 8, paddingVertical: 8, fontSize: 15, color: colors.neutrals.textPrimary, maxHeight: 120, ...(Platform.OS === "web" ? { outlineStyle: "none" as any, outlineWidth: 0 as any } : {}) },
-  sendBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center", marginLeft: 4 },
+  composer: { flexDirection: "row", alignItems: "flex-end", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, padding: 8, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: spacing.sm },
+  input: { flex: 1, paddingHorizontal: 8, paddingVertical: 8, fontSize: 15, color: c.neutrals.textPrimary, maxHeight: 120, ...(Platform.OS === "web" ? { outlineStyle: "none" as any, outlineWidth: 0 as any } : {}) },
+  sendBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", marginLeft: 4 },
 });

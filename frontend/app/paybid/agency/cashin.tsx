@@ -18,6 +18,7 @@ import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { PinGate } from "../../../src/components/PinGate";
 import ResultModal from "../../../src/components/ResultModal";
+import ConfirmModal from "../../../src/components/ConfirmModal";
 import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -33,6 +34,7 @@ export default function PaybidAgencyCashin() {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [finPinModal, setFinPinModal] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // Flux QR : intent généré + polling de validation client
   const [intent, setIntent] = useState<{ id: string; qr_token: string; amount: number; currency: string } | null>(null);
@@ -90,7 +92,7 @@ export default function PaybidAgencyCashin() {
     try {
       await api.post(`/agent/cashin/${intent.id}/finalize`, {
         pin: pin || undefined, transaction_token: transactionToken,
-      });
+      }, { __silent: true } as any);
       setDone(validatedBy || "Client");
       setValidatedBy(null);
       paymentFeedback();
@@ -101,10 +103,16 @@ export default function PaybidAgencyCashin() {
   };
 
   const cancel = async () => {
+    if (busy) return;
     if (!intent) { reset(); return; }
-    try { await api.post(`/agent/cashin/${intent.id}/cancel`, {}); } catch { /* déjà clôturé */ }
-    showToast("Opération annulée.", "info");
-    reset();
+    setBusy(true); setErr(null);
+    try {
+      await api.post(`/agent/cashin/${intent.id}/cancel`, {}, { __silent: true } as any);
+      showToast("Opération annulée.", "info");
+      reset();
+    } catch (e: any) { /* déjà clôturé */
+      const msg = apiError(e); setErr(msg); showToast(msg, "error");
+    } finally { setBusy(false); }
   };
 
   const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setAmount(""); };
@@ -168,7 +176,7 @@ export default function PaybidAgencyCashin() {
               </View>
             ))}
             <Button title="Finaliser la transaction" icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
-            <Button title="Annuler l'opération" variant="ghost" onPress={cancel} style={{ marginTop: 8 }} />
+            <Button title="Annuler l'opération" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
@@ -185,7 +193,7 @@ export default function PaybidAgencyCashin() {
                 En attente de la validation client… (valide 5 min)
               </TText>
             </View>
-            <Button title="Annuler" variant="ghost" onPress={cancel} style={{ marginTop: 10 }} />
+            <Button title="Annuler" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 10 }} />
           </View>
         ) : (
           <View style={styles.formCard}>
@@ -208,6 +216,17 @@ export default function PaybidAgencyCashin() {
         submitError={err}
         onCancel={() => setFinPinModal(false)}
         allowBiometric
+      />
+      {/* Confirmation annulation — le QR peut être en cours de scan client */}
+      <ConfirmModal
+        visible={confirmCancel}
+        title="Annuler l'opération ?"
+        message="L'encaissement en cours sera abandonné. Le client ne pourra plus valider ce QR."
+        confirmLabel="Annuler l'opération"
+        icon="close-circle-outline"
+        danger
+        onConfirm={() => { setConfirmCancel(false); cancel(); }}
+        onCancel={() => setConfirmCancel(false)}
       />
       </WebShell>
     </SafeAreaView>

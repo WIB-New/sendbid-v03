@@ -213,6 +213,7 @@ export default function TransferSuccess() {
             </View>
           ) : null}
 
+          {t.delivery_mode === "cash" ? (
           <View style={styles.codeCard}>
             <View style={styles.codeHeader}>
               <Ionicons name="key" size={16} color={colors.status.success} />
@@ -272,6 +273,7 @@ export default function TransferSuccess() {
               </TouchableOpacity>
             </View>
           </View>
+          ) : null}
 
           <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
             <TouchableOpacity

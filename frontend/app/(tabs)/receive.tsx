@@ -54,10 +54,10 @@ export default function Receive() {
     setRefreshing(true);
     try {
       const [rRes, tRes] = await Promise.all([
-        api.get("/wallet/payment-requests", { params: { dir: "in" } }).catch(() => ({ data: [] })),
-        api.get("/transfers/for-me").catch(() => ({ data: [] })),
+        api.get("/wallet/payment-requests", { params: { dir: "in" }, __silent: true } as any).catch(() => ({ data: [] })),
+        api.get("/transfers/for-me", { __silent: true } as any).catch(() => ({ data: [] })),
       ]);
-      const reqs = (rRes.data || []).filter((x: any) => x.status === "PENDING");
+      const reqs = (rRes.data?.items || rRes.data || []).filter((x: any) => x.status === "PENDING");
       setRequests(reqs);
       setReceivedTransfers(tRes.data || []);
     } catch {}

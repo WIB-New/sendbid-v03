@@ -69,8 +69,12 @@ async def _load_live(rid: str) -> dict:
     if not req:
         raise HTTPException(status_code=404, detail="Demande de paiement introuvable")
     if req.get("status") == "PENDING" and _expired(req):
-        await db.payment_requests.update_one({"id": rid}, {"$set": {"status": "EXPIRED"}})
-        req["status"] = "EXPIRED"
+        # Prédicat status: un paiement PENDING→PROCESSING qui démarre
+        # entre la lecture et l'écriture ne doit pas être écrasé.
+        upd = await db.payment_requests.find_one_and_update(
+            {"id": rid, "status": "PENDING"}, {"$set": {"status": "EXPIRED"}})
+        if upd:
+            req["status"] = "EXPIRED"
     return req
 
 
@@ -208,7 +212,10 @@ async def cancel_payment_request(rid: str, user: dict = Depends(get_current_user
         raise HTTPException(status_code=403, detail="Seul l'émetteur peut annuler cette demande")
     if req["status"] != "PENDING":
         raise HTTPException(status_code=409, detail="Cette demande est déjà clôturée")
-    await db.payment_requests.update_one({"id": rid}, {"$set": {"status": "CANCELLED"}})
+    upd = await db.payment_requests.find_one_and_update(
+        {"id": rid, "status": "PENDING"}, {"$set": {"status": "CANCELLED"}})
+    if not upd:
+        raise HTTPException(status_code=409, detail="Cette demande vient d'être payée ou traitée — annulation impossible")
     return {"ok": True, "status": "CANCELLED"}
 
 
@@ -253,8 +260,11 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
         raise HTTPException(status_code=409, detail="Cette demande a déjà été traitée")
 
     async def _revert():
+        # Prédicat sur notre claim : ne ressuscite pas une demande CANCELLED
+        # ou EXPIRED intervenue entre-temps.
         await db.payment_requests.update_one(
-            {"id": rid}, {"$set": {"status": "PENDING"}, "$unset": {"payer_id": ""}},
+            {"id": rid, "status": "PROCESSING", "payer_id": user["id"]},
+            {"$set": {"status": "PENDING"}, "$unset": {"payer_id": ""}},
         )
 
     # Débit conditionnel du payeur — échoue si solde insuffisant
@@ -273,11 +283,20 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
 
     # Crédit du destinataire (montant demandé, dans SA devise)
     recip_wallet = await primary_wallet(req["requester_id"])
-    credited = await db.wallets.find_one_and_update(
-        {"id": (recip_wallet or {}).get("id"), "currency": req["currency"]},
-        {"$inc": {"balance": req["amount"]}},
-        return_document=True,
-    )
+    try:
+        credited = await db.wallets.find_one_and_update(
+            {"id": (recip_wallet or {}).get("id"), "currency": req["currency"]},
+            {"$inc": {"balance": req["amount"]}},
+            return_document=True,
+        )
+    except Exception:
+        # Payeur déjà débité — rembourser + libérer la demande avant de
+        # signaler l'échec, sinon les fonds restent en l'air et la demande
+        # est figée en PROCESSING pour toujours.
+        logger.critical(f"[payreq] CRÉDIT DESTINATAIRE ÉCHOUÉ rid={rid} payer={user['id']} — débit annulé")
+        await db.wallets.update_one({"id": payer_wallet["id"]}, {"$inc": {"balance": debit}})
+        await _revert()
+        raise HTTPException(status_code=503, detail="Paiement indisponible — aucun montant débité. Réessayez.")
     if not credited:
         await db.wallets.update_one({"id": payer_wallet["id"]}, {"$inc": {"balance": debit}})
         await _revert()
@@ -290,11 +309,11 @@ async def pay_payment_request(rid: str, payload: PayRequestIn, user: dict = Depe
             {"id": tx_id + "-s", "user_id": user["id"], "type": "p2p_out", "amount": -debit,
              "currency": payer_ccy, "counterparty": req.get("requester_name"), "note": note,
              "fx_rate": rate, "counterpart_amount": req["amount"], "counterpart_currency": req["currency"],
-             "pay_request_id": rid, "created_at": iso(now_utc())},
+             "pay_request_id": rid, "status": "COMPLETED", "created_at": iso(now_utc())},
             {"id": tx_id + "-r", "user_id": req["requester_id"], "type": "p2p_in", "amount": req["amount"],
              "currency": req["currency"], "counterparty": user.get("full_name"), "note": note,
              "fx_rate": rate, "counterpart_amount": debit, "counterpart_currency": payer_ccy,
-             "pay_request_id": rid, "created_at": iso(now_utc())},
+             "pay_request_id": rid, "status": "COMPLETED", "created_at": iso(now_utc())},
         ]),
         f"payreq journal payer={user['id']} requester={req['requester_id']} tx={tx_id}",
     )

@@ -162,6 +162,14 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         raise HTTPException(status_code=400, detail="Commande déjà capturée")
 
     token = await _paypal_token()
+    # Le wallet DOIT exister avant la capture — capturer puis échouer le
+    # crédit laisse des fonds PayPal sans jamais les créditer, et tout retry
+    # tombe sur ORDER_ALREADY_CAPTURED (blocage définitif).
+    from services.wallets import primary_wallet
+    pre_wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1})
+    if not pre_wallet:
+        raise HTTPException(status_code=400, detail="Portefeuille introuvable — contactez le support avant de payer.")
+
     async with httpx.AsyncClient(timeout=20.0) as cx:
         r = await cx.post(
             f"{PAYPAL_BASE}/v2/checkout/orders/{payload.order_id}/capture",
@@ -203,7 +211,15 @@ async def capture_order(payload: CaptureOrderIn, user: dict = Depends(get_curren
         return_document=True,
     )
     if not credited:
-        raise HTTPException(status_code=500, detail="Crédit wallet échoué")
+        # Fonds CAPTURÉS mais non crédités — jamais un 500 brut : on marque
+        # l'ordre pour réconciliation manuelle au lieu de bloquer l'utilisateur
+        # (un retry tomberait sur ORDER_ALREADY_CAPTURED → blocage définitif).
+        logger.critical(f"[paypal] CAPTURED-NOT-CREDITED order={payload.order_id} user={user['id']} amount={amount} — réconciliation requise")
+        await db.payment_transactions.update_one(
+            {"id": order_doc["id"]},
+            {"$set": {"status": "CAPTURED", "credit_pending": True, "captured_at": iso(now_utc())}},
+        )
+        raise HTTPException(status_code=409, detail="Paiement capturé — crédit en cours de réconciliation par nos équipes.")
 
     tx_id = gen_id()
     await best_effort(

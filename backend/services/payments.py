@@ -224,16 +224,20 @@ async def credit_wallet_if_paid(
     credited_now = False
     if paid and not tx.get("credited"):
         # Crédit atomique : on ne crédite que si le flag est encore False
+        # Le wallet doit exister AVANT le marker : poser credited=True alors
+        # qu'aucun wallet ne matche = crédit perdu définitivement.
+        from services.wallets import primary_wallet
+        wallet = await primary_wallet(user_id, {"_id": 0, "id": 1, "currency": 1})
+        if not wallet:
+            logger.critical(f"[stripe] WALLET MANQUANT user={user_id} session={session_id} — crédit non appliqué")
         marker = await db.payment_transactions.find_one_and_update(
             {"session_id": session_id, "credited": {"$ne": True}},
             {"$set": {"credited": True, "credited_at": iso(now_utc())}},
-        )
+        ) if wallet else None
         if marker:
             # La carte est débitée en EUR ; le wallet est crédité dans SA devise
             # locale (conversion pivot EUR via corridors — ex. EUR → XAF).
             from services.fx import convert
-            from services.wallets import primary_wallet
-            wallet = await primary_wallet(user_id, {"_id": 0, "id": 1, "currency": 1})
             wallet_ccy = (wallet or {}).get("currency", "EUR")
             credit_amount = await convert(tx["amount"], "EUR", wallet_ccy)
             await db.wallets.update_one(

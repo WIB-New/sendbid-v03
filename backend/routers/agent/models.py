@@ -27,4 +27,6 @@ class BidIn(BaseModel):
 class CompleteIn(BaseModel):
     code: str  # withdrawal_code or qr_token
     amount: float | None = None  # retrait partiel — montant remis si < receive_amount
+    pin: str | None = None  # preuve d'identité agent (vérifiée côté serveur)
+    transaction_token: str | None = None  # token biométrie valide 5 min
 

@@ -340,16 +340,22 @@ async def admin_transfer_cancel_refund(payload: TransferCancelRefundIn, user: di
     if tr.get("picked_up_at") or tr.get("pickup_confirmed"):
         raise HTTPException(status_code=400, detail="Le bénéficiaire a déjà retiré les fonds — annulation impossible")
 
-    amount = float(tr.get("send_amount") or 0)
+    # Le client a été débité de total_amount = send + frais — le remboursement
+    # doit restituer le TOTAL, pas seulement send_amount.
+    amount = round(float(tr.get("send_amount") or 0) + float(tr.get("fee_amount") or 0), 2)
     user_id = tr.get("user_id")
     # Transfert payé par CARTE : pas de crédit wallet — le remboursement
     # doit revenir sur la carte (Stripe refund manuel) sinon double-spend
     # possible via chargeback. On marque refund_pending pour la file support.
     paid_by_card = bool(tr.get("paid_by_card"))
     if amount > 0 and user_id and not paid_by_card:
-        # Remboursement atomique du wallet expéditeur + transaction traçable
+        # Remboursement sur le wallet de la devise du transfert (pas le
+        # premier wallet trouvé — sinon un user multi-devises recrédite
+        # une caisse d'une autre devise).
+        from services.wallets import wallet_for
+        _w = await wallet_for(user_id, tr.get("send_currency"))
         await db.wallets.update_one(
-            {"user_id": user_id},
+            {"id": (_w or {}).get("id")},
             {"$inc": {"balance": amount}, "$set": {"updated_at": iso(now_utc())}},
         )
         await db.wallet_tx.insert_one({
