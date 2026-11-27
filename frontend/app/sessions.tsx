@@ -30,8 +30,14 @@ export default function Sessions() {
   };
   useEffect(() => { load(); }, []);
 
-  const revokeOne = async (id: string) => {
-    try { await api.post("/sessions/revoke", { session_id: id }, { __silent: true } as any); await load(); } catch (e: any) { showToast(apiError(e), "error"); }
+  const revokeOne = (id: string) => {
+    confirmAction("Déconnecter cet appareil ?", "La session de cet appareil sera fermée immédiatement.", async () => {
+      try {
+        await api.post("/sessions/revoke", { session_id: id }, { __silent: true } as any);
+        showToast("Appareil déconnecté.", "success");
+        await load();
+      } catch (e: any) { showToast(apiError(e), "error"); }
+    }, "Déconnecter");
   };
 
   const logoutAll = () => {

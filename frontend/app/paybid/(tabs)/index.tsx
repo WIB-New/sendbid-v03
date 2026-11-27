@@ -10,6 +10,7 @@ import { TText } from "../../../src/components/TText";
 import { SendBidLogo } from "../../../src/components/Logo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, apiError } from "../../../src/api";
+import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
@@ -30,6 +31,8 @@ export default function PaybidDashboard() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
+  const userId = useAuth((s) => s.user?.id);
+  const kycDismissKey = `pb_kyc_banner_dismissed_at:${userId || "anonymous"}`;
   const [data, setData] = useState<any>(null);
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
   const [walletBal, setWalletBal] = useState<{ balance: number; currency: string } | null>(null);
@@ -70,17 +73,17 @@ export default function PaybidDashboard() {
       setAgentMe(me?.agent || null);
       // Réaffichage différé du bandeau KYC : masqué 24 h après fermeture.
       try {
-        const ts = await AsyncStorage.getItem("pb_kyc_banner_dismissed_at");
+        const ts = await AsyncStorage.getItem(kycDismissKey);
         setKycBannerHidden(!!ts && Date.now() - Number(ts) < 24 * 3600 * 1000);
       } catch {}
     } catch (e: any) {
       setLoadError(e?.response ? apiError(e) : "Impossible de charger le tableau. Tirez pour réessayer.");
     }
     setRefreshing(false);
-  }, []);
+  }, [kycDismissKey]);
   const dismissKycBanner = async () => {
     setKycBannerHidden(true);
-    try { await AsyncStorage.setItem("pb_kyc_banner_dismissed_at", String(Date.now())); } catch {}
+    try { await AsyncStorage.setItem(kycDismissKey, String(Date.now())); } catch {}
   };
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);

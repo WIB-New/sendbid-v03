@@ -21,6 +21,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
+import { confirmAction } from "../../src/confirm";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { formatMoney } from "../../src/utils/money";
@@ -109,9 +110,14 @@ export default function RequestMoney() {
     } catch {} finally { setContactsLoading(false); }
   };
 
-  const cancel = async () => {
-    try { await api.post(`/wallet/payment-requests/${req.id}/cancel`, {}, { __silent: true } as any); setReq((r: any) => ({ ...r, status: "CANCELLED" })); }
-    catch (e: any) { showToast(apiError(e), "error"); }
+  const cancel = () => {
+    confirmAction("Annuler cette demande ?", "Le lien de paiement ne pourra plus être utilisé.", async () => {
+      try {
+        await api.post(`/wallet/payment-requests/${req.id}/cancel`, {}, { __silent: true } as any);
+        setReq((r: any) => ({ ...r, status: "CANCELLED" }));
+        showToast("Demande annulée.", "success");
+      } catch (e: any) { showToast(apiError(e), "error"); }
+    }, "Annuler la demande");
   };
 
   const shareLink = async () => {

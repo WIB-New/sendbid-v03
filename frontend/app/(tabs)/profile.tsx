@@ -12,6 +12,7 @@ import { useThemeTokens } from "../../src/themeContext";
 import { api } from "../../src/api";
 import { useVerifPopup } from "../../src/uiState";
 import { isFullyVerified } from "../../src/utils/verification";
+import ConfirmModal from "../../src/components/ConfirmModal";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
 
@@ -44,6 +45,7 @@ export default function Profile() {
   const logout = useAuth((s) => s.logout);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [busy, setBusy] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [pendingTransfers, setPendingTransfers] = useState(0);
   const showVerifPopup = useVerifPopup((s) => s.show);
 
@@ -169,7 +171,7 @@ export default function Profile() {
           </View>
 
           {/* Se déconnecter — pilule rose (maquette) */}
-          <TouchableOpacity testID="profile-logout" style={styles.logoutPill} onPress={onLogout} disabled={busy} activeOpacity={0.8}>
+          <TouchableOpacity testID="profile-logout" style={styles.logoutPill} onPress={() => setConfirmLogout(true)} disabled={busy} activeOpacity={0.8}>
             <Ionicons name="power-outline" size={16} color="#E11D48" />
             <TText variant="body" weight="bold" color="#E11D48" style={{ marginLeft: 6 }}>{busy ? t("common.loading") : t("common.logout")}</TText>
           </TouchableOpacity>
@@ -179,6 +181,18 @@ export default function Profile() {
           </TText>
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
+        <ConfirmModal
+          visible={confirmLogout}
+          title="Se déconnecter ?"
+          message="Vous devrez vous reconnecter pour accéder à votre compte."
+          confirmLabel="Se déconnecter"
+          icon="power-outline"
+          danger
+          busy={busy}
+          onConfirm={() => { setConfirmLogout(false); onLogout(); }}
+          onCancel={() => setConfirmLogout(false)}
+          colors={colors}
+        />
       </SafeAreaView>
     </View>
   );

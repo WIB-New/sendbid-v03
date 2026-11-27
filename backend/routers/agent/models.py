@@ -1,6 +1,17 @@
 """Pydantic models for Agent."""
 from typing import Optional, List
 from pydantic import BaseModel, EmailStr
+from fastapi import HTTPException
+
+
+def effective_agent_type(agent: dict) -> str:
+    kind = agent.get("agent_type") or "own"
+    return "mobile" if kind == "partner" and agent.get("parent_agent_id") else kind
+
+
+def require_agent_operator(agent: dict) -> None:
+    if effective_agent_type(agent) in {"controller", "partner"}:
+        raise HTTPException(status_code=403, detail="Ce profil dispose d'un accès de supervision en lecture seule.")
 
 
 class AgentSignupIn(BaseModel):

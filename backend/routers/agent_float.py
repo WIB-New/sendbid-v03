@@ -26,6 +26,7 @@ from core.deps import get_current_user
 from core.security import gen_id
 from services.labels import enrich_movement
 from services.safe import best_effort
+from routers.agent.models import require_agent_operator
 
 router = APIRouter(prefix="/agent/float", tags=["agent-float"])
 
@@ -173,6 +174,7 @@ async def declare_float(payload: DeclareIn, user: dict = Depends(get_current_use
     financière (une session compromise ne doit pas pouvoir gonfler le float).
     """
     agent = await _require_agent(user)
+    require_agent_operator(agent)
     from core.deps import require_transaction_auth
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     await _get_or_create_float(agent["id"], payload.currency)
@@ -204,6 +206,7 @@ async def settle_float(payload: SettlementIn, user: dict = Depends(get_current_u
     """Agent déclare un versement physique au siège (réduction du float).
     PIN/biométrie obligatoire — sortie d'espèces déclarée."""
     agent = await _require_agent(user)
+    require_agent_operator(agent)
     from core.deps import require_transaction_auth
     await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     upd = await db.agent_floats.find_one_and_update(

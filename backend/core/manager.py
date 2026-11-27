@@ -35,10 +35,16 @@ class ConnectionManager:
 
     # === Agent global channel (PAYBID) ===
     async def connect_agent(self, agent_id: str, ws: WebSocket):
-        await ws.accept()
+        # Le socket peut déjà être accepté (connect_agent appelé 2× pour
+        # enregistrer user_id + agent profile id) — accepter 2× = RuntimeError.
+        from starlette.websockets import WebSocketState
+        if ws.application_state == WebSocketState.CONNECTING:
+            await ws.accept()
         self.agents.setdefault(agent_id, []).append(ws)
-        # Also subscribe to "all" so broadcasts hit them
-        self.agents.setdefault("all", []).append(ws)
+        # Also subscribe to "all" so broadcasts hit them — une seule fois,
+        # sinon chaque broadcast part en double sur ce socket.
+        if ws not in self.agents.get("all", []):
+            self.agents.setdefault("all", []).append(ws)
 
     def disconnect_agent(self, agent_id: str, ws: WebSocket):
         for key in (agent_id, "all"):

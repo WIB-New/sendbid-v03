@@ -28,7 +28,8 @@ type Props = {
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-  colors?: typeof staticColors;
+  /** Palette SendBid ou PayBid — les deux partagent les clés utilisées ici. */
+  colors?: any;
 };
 
 export default function ConfirmModal({

@@ -68,7 +68,13 @@ export default function Beneficiaries() {
   };
   const remove = (b: any) => {
     // confirmAction fonctionne sur web ET natif (Alert.alert est muet sur web).
-    confirmAction(b.full_name, "Supprimer ce bénéficiaire ?", async () => { await api.delete(`/beneficiaries/${b.id}`); load(); }, "Supprimer");
+    confirmAction(b.full_name, "Supprimer ce bénéficiaire ?", async () => {
+      try {
+        await api.delete(`/beneficiaries/${b.id}`);
+        showToast("Bénéficiaire supprimé.", "success");
+        load();
+      } catch { showToast("Suppression impossible — réessayez.", "error"); }
+    }, "Supprimer");
   };
 
   return (

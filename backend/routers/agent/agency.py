@@ -27,6 +27,7 @@ from routers.notifications import create_notification
 from services.labels import enrich_movement
 
 from . import router
+from .models import effective_agent_type, require_agent_operator
 
 
 import math
@@ -46,7 +47,7 @@ def _parse_amount(payload: Dict[str, Any], field: str = "amount") -> float:
 _BLOCKED_AGENT_STATUSES = {"pending_verification", "rejected", "suspended"}
 
 
-async def _get_agent(user: Dict[str, Any]) -> Dict[str, Any]:
+async def _get_agent(user: Dict[str, Any], *, operational: bool = False) -> Dict[str, Any]:
     agent = await db.agents.find_one({"user_id": user.get("id")})
     if not agent:
         raise HTTPException(status_code=403, detail="Compte agent introuvable")
@@ -60,6 +61,9 @@ async def _get_agent(user: Dict[str, Any]) -> Dict[str, Any]:
             status_code=403,
             detail="Compte agent en attente de validation par nos équipes — les opérations sont désactivées jusqu'à l'approbation.",
         )
+    agent["agent_type"] = effective_agent_type(agent)
+    if operational:
+        require_agent_operator(agent)
     return agent
 
 
@@ -76,7 +80,7 @@ async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_curren
     auto   : True si déclenchée automatiquement (seuil 20 % de la caisse).
     Statuts : pending (envoyée) → in_progress → delivered → verified.
     """
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     amount = _parse_amount(payload)
     method = (payload.get("method") or "cash").lower()
     if method not in ("bank", "cash", "momo"):
@@ -89,7 +93,7 @@ async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_curren
         "agent_id": agent["id"],
         "user_id": user["id"],
         "amount": amount,
-        "currency": agent.get("currency", "XOF"),
+        "currency": agent.get("float_currency") or agent.get("currency") or "XOF",
         "method": method,
         "kind": kind,
         "target": (payload.get("target") or "zone_partner"),
@@ -127,14 +131,14 @@ async def list_loan_requests(user=Depends(get_current_user)):
 # ────────────────────────────────────────────────────────────────────
 @router.post("/loan-request")
 async def loan_request(payload: Dict[str, Any], user=Depends(get_current_user)):
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     amount = _parse_amount(payload)
     doc = {
         "id": gen_id(),
         "agent_id": agent["id"],
         "user_id": user["id"],
         "amount": amount,
-        "currency": agent.get("currency", "XOF"),
+        "currency": agent.get("float_currency") or agent.get("currency") or "XOF",
         "reason": (payload.get("reason") or "").strip() or None,
         "status": "pending",
         "created_at": iso(now_utc()),
@@ -163,7 +167,7 @@ async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user))
 # ────────────────────────────────────────────────────────────────────
 @router.post("/agency/cashout")
 async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)):
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     code = (payload.get("withdrawal_code") or "").strip().upper()
     if not code or len(code) < 6:
         raise HTTPException(status_code=400, detail="Code de retrait invalide")

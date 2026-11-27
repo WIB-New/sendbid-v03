@@ -13,10 +13,17 @@ import { api, apiError } from "../api";
 import { showToast } from "../toastBus";
 import { spacing, radii } from "../theme";
 import { useThemedColors } from "../themeContext";
+import { useAuth } from "../store";
 
 export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; onClose: () => void; onDone: () => void }) {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
+  const user = useAuth((st) => st.user);
+  // Email masqué montré AVANT l'envoi — l'utilisateur sait où part le code.
+  const userEmail = String(user?.email || "");
+  const maskedEmail = userEmail.includes("@")
+    ? userEmail[0] + "•••" + userEmail.slice(userEmail.indexOf("@"))
+    : "";
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [emailHint, setEmailHint] = useState("");
   const [code, setCode] = useState("");
@@ -87,9 +94,15 @@ export function PinRecovery({ visible, onClose, onDone }: { visible: boolean; on
           ) : null}
           {step === 1 ? (
             <>
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md, lineHeight: 19 }}>
-                Pour votre sécurité, nous allons envoyer un <TText weight="bold">code de vérification à l'adresse email</TText> enregistrée sur votre compte.
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.sm, lineHeight: 19 }}>
+                Pour votre sécurité, nous allons envoyer un code de vérification à l'adresse email enregistrée sur votre compte.
               </TText>
+              {maskedEmail ? (
+                <View style={styles.emailChip}>
+                  <Ionicons name="mail-outline" size={16} color={colors.primary.base} />
+                  <TText variant="caption" weight="bold" color={colors.primary.base} style={{ marginLeft: 8 }}>{maskedEmail}</TText>
+                </View>
+              ) : null}
               <Button title="Envoyer le code par email" icon="mail" loading={busy} onPress={sendCode} />
             </>
           ) : step === 2 ? (
@@ -133,6 +146,7 @@ const makeStyles = (c: any) => StyleSheet.create({
   card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, padding: spacing.lg },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
   errBox: { flexDirection: "row", alignItems: "center", padding: 10, borderRadius: radii.lg, backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error + "44", marginBottom: spacing.sm },
+  emailChip: { flexDirection: "row", alignItems: "center", alignSelf: "center", paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.full, backgroundColor: c.overlays.infoSoft, marginBottom: spacing.md },
   input: { borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, padding: 14, marginBottom: spacing.md, color: c.neutrals.textPrimary, backgroundColor: c.neutrals.background },
   big: { fontSize: 22, letterSpacing: 8, textAlign: "center", fontWeight: "700" },
 });

@@ -15,7 +15,7 @@ from routers.notifications import create_notification
 
 from . import router
 from .core import _require_agent, public_transfer_for_agent
-from .models import AgentSignupIn, BidIn, CompleteIn
+from .models import AgentSignupIn, BidIn, CompleteIn, require_agent_operator
 
 
 def _require_eligible_agent(agent: dict) -> None:

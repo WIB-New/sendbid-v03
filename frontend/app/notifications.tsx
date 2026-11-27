@@ -6,6 +6,7 @@ import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
+import { showToast } from "../src/toastBus";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
@@ -75,7 +76,10 @@ export default function Notifications() {
 
   const deleteAll = async () => {
     setList([]);
-    try { await api.delete("/notifications"); } catch {}
+    try {
+      await api.delete("/notifications");
+      showToast("Notifications effacées.", "success");
+    } catch { showToast("Impossible de tout effacer — réessayez.", "error"); }
   };
 
   useFocusEffect(useCallback(() => { load(); }, [load]));

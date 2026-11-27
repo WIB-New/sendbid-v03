@@ -97,7 +97,7 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
     Retourne {kind, ...} — kind ∈ transfer | withdraw | recharge.
     Le frontend route ensuite vers le bon flux de confirmation.
     """
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     code = (payload.get("code") or "").strip()
     if len(code) < 6:
         raise HTTPException(status_code=400, detail="Code invalide")
@@ -145,7 +145,7 @@ async def resolve_scanned_code(payload: Dict[str, Any], user: dict = Depends(get
 
     qtype = decoded.get("type")
     if qtype == "withdraw":
-        agent = await _get_agent(user)
+        agent = await _get_agent(user, operational=True)
         client = await db.users.find_one({"id": decoded.get("user_id")}, {"_id": 0, "full_name": 1, "profile_id": 1})
         amount = float(decoded.get("amount") or 0)
         src_ccy = decoded.get("currency", "EUR")
@@ -232,7 +232,9 @@ async def complete_wallet_qr(payload: Dict[str, Any], user: dict = Depends(get_c
       mouvement de caisse agent enregistré, cash_deposit marqué COMPLETED.
     Usage unique : le token est invalidé après exécution.
     """
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.get("pin"), payload.get("transaction_token"))
     code = (payload.get("qr_token") or "").strip()
     decoded = verify_qr_payload(code)
     if not decoded:
@@ -515,7 +517,7 @@ async def cashin_init(payload: Dict[str, Any], user: dict = Depends(get_current_
     """Étape 4 métier : l'agent génère le QR de recharge (montant saisi)."""
     from core.security import sign_qr_payload
     from datetime import timedelta
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     await _assert_single_pending_cashin(agent["id"])
     try:
         amount = float(payload.get("amount") or 0)
@@ -561,7 +563,7 @@ async def cashin_init_direct(payload: Dict[str, Any], user: dict = Depends(get_c
     Remplace l'ancien crédit immédiat agent-only qui contournait la
     validation client (brèche du principe métier)."""
     from datetime import timedelta
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     await _assert_single_pending_cashin(agent["id"])
     try:
         amount = float(payload.get("amount") or 0)
@@ -610,7 +612,7 @@ async def cashin_init_direct(payload: Dict[str, Any], user: dict = Depends(get_c
 @router.get("/cashin/{intent_id}")
 async def cashin_status(intent_id: str, user: dict = Depends(get_current_user)):
     """Poll agent — le QR reste affiché jusqu'à validation du client."""
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     it = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
     if not it:
         raise HTTPException(status_code=404, detail="Opération introuvable")
@@ -644,7 +646,7 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
     VALIDATED), l'agent signe la finalisation par le sien — une session
     agent compromise (PC partagé à l'agence, session ouverte) ne peut pas
     créditer seule."""
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     from core.deps import require_transaction_auth
     await require_transaction_auth(user["id"], (payload or {}).get("pin"), (payload or {}).get("transaction_token"))
     cur = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
@@ -724,7 +726,7 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
 async def cashin_cancel(intent_id: str, user: dict = Depends(get_current_user)):
     """Annulation agent — refuse une validation client (espèces non reçues,
     montant erroné, client parti) ou abandonne un QR encore en attente."""
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     it = await db.cashin_intents.find_one_and_update(
         {"id": intent_id, "agent_id": agent["id"], "status": {"$in": ["PENDING", "VALIDATED"]}},
         {"$set": {"status": "CANCELLED", "cancelled_at": iso(now_utc()),
@@ -761,7 +763,7 @@ async def cashin_send_otp(intent_id: str, user: dict = Depends(get_current_user)
        envoie et vérifie le code lui-même.
     2) Repli : code local envoyé par SMS (Twilio) — hash stocké, 5 essais."""
     from datetime import datetime, timedelta
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     it = await db.cashin_intents.find_one(
         {"id": intent_id, "agent_id": agent["id"], "channel": "direct"}, {"_id": 0})
     if not it:
@@ -841,7 +843,7 @@ async def cashin_verify_otp(intent_id: str, payload: Dict[str, Any] = Body(defau
     """L'agent saisit le code lu par le client → signature client enregistrée
     (VALIDATED). L'agent finalise ensuite par son PIN — double signature
     conservée, le code remplace uniquement le PIN du client."""
-    agent = await _get_agent(user)
+    agent = await _get_agent(user, operational=True)
     code = str((payload or {}).get("code") or "").strip()
     if not (4 <= len(code) <= 8):
         raise HTTPException(status_code=400, detail="Code invalide")

@@ -14,13 +14,28 @@ from core.security import gen_id, hash_password
 from routers.notifications import create_notification
 
 from . import router
-from .models import AgentSignupIn, BidIn, CompleteIn
+from .models import AgentSignupIn, BidIn, CompleteIn, effective_agent_type, require_agent_operator
 
 
 @router.post("/signup", dependencies=[Depends(rate_limit("agent:core:signup", 10, 60))])
 async def agent_signup(payload: AgentSignupIn):
     email = payload.email.lower().strip()
     phone = payload.phone.strip()
+    kind = effective_agent_type(payload.model_dump())
+    if kind not in {"own", "partner", "super_agent", "mobile"}:
+        raise HTTPException(status_code=400, detail="Type de profil agent invalide.")
+    if not payload.full_name.strip() or not payload.city.strip() or len(payload.country.strip()) != 2:
+        raise HTTPException(status_code=400, detail="Nom, ville et pays valides sont obligatoires.")
+    if not phone.startswith("+") or not phone[1:].isdigit() or not 8 <= len(phone[1:]) <= 15:
+        raise HTTPException(status_code=400, detail="Saisissez un numéro de téléphone international valide.")
+    if kind == "mobile":
+        parent = await db.agents.find_one({"id": payload.parent_agent_id}) if payload.parent_agent_id else None
+        if not parent or parent.get("agent_type") not in {"super_agent", "agency"} or parent.get("status") != "approved" or parent.get("country") != payload.country.strip().upper():
+            raise HTTPException(status_code=400, detail="Sélectionnez une agence ou un Super-Agent validé dans votre pays.")
+    elif payload.parent_agent_id:
+        raise HTTPException(status_code=400, detail="Ce profil ne peut pas être rattaché à un agent parent.")
+    if kind in {"partner", "super_agent"} and not (payload.legal_name or "").strip():
+        raise HTTPException(status_code=400, detail="Le nom de la société est obligatoire pour ce profil.")
     if len(payload.password) < 8:
         raise HTTPException(status_code=400, detail="Mot de passe trop court (min 8 caractères)")
     if await db.users.find_one({"$or": [{"email": email}, {"phone": phone}]}):
@@ -50,7 +65,7 @@ async def agent_signup(payload: AgentSignupIn):
         "total_transfers": 0, "total_earnings_eur": 0.0,
         "status": "pending_verification",
         # v6 — Hiérarchie & personne morale
-        "agent_type": payload.agent_type if payload.agent_type in {"own", "partner", "super_agent"} else "own",
+        "agent_type": kind,
         "parent_agent_id": payload.parent_agent_id,
         "legal_name": payload.legal_name,
         "registration_number": payload.registration_number,
@@ -84,7 +99,7 @@ async def list_super_agents_public(country: Optional[str] = None):
     de se rattacher à son Super-Agent parent. Pas d'authentification requise.
     Filtrable par pays ISO2 (optionnel).
     """
-    q: dict = {"agent_type": "super_agent", "status": {"$ne": "rejected"}}
+    q: dict = {"agent_type": "super_agent", "status": "approved"}
     if country:
         q["country"] = country.upper()
     cursor = db.agents.find(
@@ -127,6 +142,7 @@ async def _require_agent(user: dict) -> dict:
     agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(status_code=404, detail="Profil agent introuvable")
+    agent["agent_type"] = effective_agent_type(agent)
     return agent
 
 
@@ -141,7 +157,12 @@ async def agent_me(user: dict = Depends(get_current_user)):
 @router.post("/availability")
 async def set_availability(payload: dict, user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)
-    avail = bool(payload.get("available", True))
+    require_agent_operator(agent)
+    if agent.get("status") in {"pending_verification", "rejected", "suspended"}:
+        raise HTTPException(status_code=403, detail="Votre compte doit être validé et actif pour modifier votre disponibilité.")
+    avail = payload.get("available")
+    if not isinstance(avail, bool):
+        raise HTTPException(status_code=400, detail="La disponibilité doit être activée ou désactivée.")
     await db.agents.update_one({"id": agent["id"]}, {"$set": {"available": avail}})
     return {"ok": True, "available": avail}
 

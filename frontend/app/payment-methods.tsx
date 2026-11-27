@@ -161,7 +161,11 @@ export default function PaymentMethods() {
   const remove = async (m: any) => {
     const ok = await confirmAsync("Supprimer ce moyen de paiement ?", `${m.label || m.provider || m.type} sera retiré de votre compte.`);
     if (!ok) return;
-    try { await api.delete(`/payment-methods/${m.id}`); load(); } catch {}
+    try {
+      await api.delete(`/payment-methods/${m.id}`);
+      showToast("Moyen de paiement supprimé.", "success");
+      load();
+    } catch { showToast("Suppression impossible — réessayez.", "error"); }
   };
 
   // Helpers de rendu par section
