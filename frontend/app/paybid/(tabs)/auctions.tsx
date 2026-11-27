@@ -365,31 +365,32 @@ export default function PaybidAuctions() {
                 </TText>
               </View>
             </View>
-            {/* Concurrence — dynamique : meilleure offre en direct */}
-            <View style={{ backgroundColor: paybidColors.overlays.pendingSoft, borderColor: paybidColors.status.pending, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md }}>
-              <TText variant="caption" weight="extraBold" color={paybidColors.overlays.onPendingSoft}>
-                Enchère descendante — proposez votre taux le plus compétitif.
-              </TText>
-              {bidOpen?.best_bid_fee != null ? (
-                <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 4 }}>
-                  ⚡ Meilleure offre actuelle : {Number(bidOpen.best_bid_fee).toFixed(2)}% — un autre agent propose moins. Votre offre doit être strictement inférieure.
+            {/* Concurrence — une ligne compacte */}
+            {bidOpen?.best_bid_fee != null ? (
+              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: paybidColors.overlays.pendingSoft, borderRadius: radii.lg, paddingHorizontal: 12, paddingVertical: 8, marginBottom: spacing.md }}>
+                <Ionicons name="flash" size={14} color={paybidColors.status.error} />
+                <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginLeft: 6, flex: 1 }}>
+                  Meilleure offre : {Number(bidOpen.best_bid_fee).toFixed(2)}% — la vôtre doit être inférieure
                 </TText>
-              ) : (
-                <TText variant="label" color={paybidColors.overlays.onPendingSoft} style={{ marginTop: 2 }}>
-                  Aucune offre pour l'instant — vous pouvez être le premier.
-                </TText>
-              )}
-            </View>
-            {/* Éligibilité — si l'agent ne peut pas enchérir, on le dit tout de
-                suite plutôt que de le laisser remplir le formulaire pour rien */}
-            {!eligible && ineligibleReason ? (
-              <View style={{ backgroundColor: paybidColors.overlays.errorSoft || "#FDECEA", borderColor: paybidColors.status.error, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md, flexDirection: "row", alignItems: "center" }}>
-                <Ionicons name="lock-closed" size={16} color={paybidColors.status.error} />
-                <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginLeft: 8, flex: 1 }}>{ineligibleReason}</TText>
               </View>
             ) : null}
+            {/* Éligibilité — si l'agent ne peut pas enchérir : notice claire
+                seule, le formulaire est masqué (modal épuré, pas de champs grisés) */}
+            {!eligible && ineligibleReason ? (
+              <View style={{ backgroundColor: paybidColors.overlays.errorSoft || "#FDECEA", borderWidth: 1, borderColor: paybidColors.status.error, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md }}>
+                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+                  <Ionicons name="lock-closed" size={16} color={paybidColors.status.error} />
+                  <TText variant="caption" weight="extraBold" color={paybidColors.status.error} style={{ marginLeft: 8 }}>Enchère indisponible</TText>
+                </View>
+                <TText variant="caption" color={paybidColors.neutrals.textPrimary} style={{ lineHeight: 19 }}>{ineligibleReason}</TText>
+                <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 16 }}>
+                  Reouvrez ce modal dans quelques secondes — si votre compte vient d'être validé, l'éligibilité se rafraîchit automatiquement.
+                </TText>
+              </View>
+            ) : null}
+            {eligible ? (<>
             {/* Champs compacts côte à côte — pro */}
-            <View style={{ flexDirection: "row", gap: 8, opacity: eligible ? 1 : 0.4 }} pointerEvents={eligible ? "auto" : "none"}>
+            <View style={{ flexDirection: "row", gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Input
                   label="Votre taux (%)"
@@ -428,6 +429,16 @@ export default function PaybidAuctions() {
                 <TText color={paybidColors.neutrals.textSecondary} weight="semiBold">{busyAct === "decline" ? "Refus…" : "Décliner cette offre"}</TText>
               </TouchableOpacity>
             </View>
+            </>) : (
+              <TouchableOpacity
+                onPress={() => act("decline")}
+                disabled={busyAct === "decline"}
+                hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
+                style={{ alignSelf: "center", paddingVertical: 6, marginTop: spacing.sm }}
+              >
+                <TText color={paybidColors.neutrals.textSecondary} weight="semiBold">{busyAct === "decline" ? "Refus…" : "Décliner cette offre"}</TText>
+              </TouchableOpacity>
+            )}
           </View>
       </CenteredModal>
 
