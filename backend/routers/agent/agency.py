@@ -246,14 +246,18 @@ async def _descendant_ids(agent: Dict[str, Any]) -> list:
     ids.update(child_ids)
     if child_ids:  # 2e niveau : guichets des agences filles (holding)
         grands = await db.agents.find({"parent_agent_id": {"$in": child_ids}}, {"id": 1, "_id": 0}).to_list(500)
-        ids.update(g["id"] for g in grands)
+        grand_ids = [g["id"] for g in grands]
+        ids.update(grand_ids)
+        if grand_ids:  # 3e niveau : guichets des agences (partenaire de zone → SA → agence → guichet)
+            great = await db.agents.find({"parent_agent_id": {"$in": grand_ids}}, {"id": 1, "_id": 0}).to_list(500)
+            ids.update(g["id"] for g in great)
     return list(ids)
 
 
 @router.get("/agency/operations")
 async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency", "partner"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
     sub_ids = await _descendant_ids(agent)
     # Ledger canonique agent_float_movements + legacy float_movements fusionnés
@@ -282,7 +286,7 @@ async def agency_operations(limit: int = 50, user=Depends(get_current_user)):
 async def list_cashboxes(user=Depends(get_current_user)):
     """Renvoie la liste des caisses (sub-agents) sous la responsabilité du super-agent."""
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency", "partner"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
     cursor = db.agents.find(
         {"parent_agent_id": _monitor_root(agent)},
@@ -310,9 +314,12 @@ async def list_cashboxes(user=Depends(get_current_user)):
 @router.get("/agency/cashboxes/{cashbox_id}")
 async def get_cashbox_detail(cashbox_id: str, user=Depends(get_current_user)):
     agent = await _get_agent(user)
-    if agent.get("agent_type") not in ("super_agent", "controller", "agency"):
+    if agent.get("agent_type") not in ("super_agent", "controller", "agency", "partner"):
         raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
-    sa = await db.agents.find_one({"id": cashbox_id, "parent_agent_id": _monitor_root(agent)}, {"_id": 0, "password_hash": 0})
+    # La caisse doit appartenir à la zone supervisée (descendants transitifs —
+    # couvre le partenaire dont les guichets sont à 3 niveaux).
+    sub_ids = await _descendant_ids(agent)
+    sa = await db.agents.find_one({"id": cashbox_id, "parent_agent_id": {"$in": sub_ids}}, {"_id": 0, "password_hash": 0})
     if not sa:
         raise HTTPException(status_code=404, detail="Caisse introuvable")
     floats = await db.agent_floats.find({"agent_id": cashbox_id}, {"_id": 0}).to_list(10)

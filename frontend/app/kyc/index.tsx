@@ -56,7 +56,7 @@ export default function KycHome() {
   const checks = [
     { label: "Email vérifié", verified: !!(user as any)?.email_verified, icon: "mail-outline" as const },
     { label: "Téléphone vérifié", verified: !!(user as any)?.phone_verified, icon: "call-outline" as const },
-    { label: "Informations personnelles", verified: !!(kyc?.full_name || kyc?.dob || kyc?.submitted_at), icon: "person-outline" as const },
+    { label: "Informations personnelles", verified: !!(kyc?.full_name || kyc?.date_of_birth || kyc?.submitted_at), icon: "person-outline" as const },
     { label: "Adresse", verified: !!(kyc?.address && kyc?.country), icon: "home-outline" as const },
     { label: "Pièce d'identité", verified: (kyc?.tier ?? 0) >= 2 && kyc?.status === "verified", icon: "card-outline" as const },
     { label: "Selfie vidéo (biométrie)", verified: (kyc?.tier ?? 0) >= 2 && kyc?.status === "verified", icon: "videocam-outline" as const },

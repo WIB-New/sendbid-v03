@@ -73,7 +73,7 @@ module.exports = ({ config }) => ({
         category: ["BROWSABLE", "DEFAULT"],
       }] : []),
     ],
-    softwareKeyboardLayoutMode: "pan",
+    softwareKeyboardLayoutMode: "resize",
     // ⚠️ DOIT MATCHER les package_name déclarés dans google-services.json (sinon le
     //     task ':app:processReleaseGoogleServices' du build Android échoue avec
     //     "No matching client found for package name 'XXX'").

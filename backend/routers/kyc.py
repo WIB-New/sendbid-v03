@@ -29,9 +29,19 @@ class KycTier1In(BaseModel):
 
 @router.get("")
 async def get_kyc(user: dict = Depends(get_current_user)):
-    return await db.kyc.find_one({"user_id": user["id"]}, {"_id": 0}) or {
-        "tier": user.get("kyc_tier", 0), "status": user.get("kyc_status", "none"),
-    }
+    """Dossier KYC complet : base `kyc` (source de vérité du tier) complétée
+    par les champs du profil utilisateur.
+
+    Un compte promu manuellement (validation admin) a `kyc_tier>=1` mais un
+    doc `kyc` partiel — sans la fusion profil, le client afficherait des
+    données absentes (adresse…) alors qu'elles existent sur le compte."""
+    doc = await db.kyc.find_one({"user_id": user["id"]}, {"_id": 0}) or {}
+    for k in ("full_name", "date_of_birth", "nationality", "address", "city", "country"):
+        if not doc.get(k) and user.get(k):
+            doc[k] = user[k]
+    doc["tier"] = user.get("kyc_tier", doc.get("tier", 0))
+    doc["status"] = doc.get("status", user.get("kyc_status", "none"))
+    return doc
 
 
 @router.post("/tier1")

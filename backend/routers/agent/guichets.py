@@ -32,7 +32,7 @@ from . import router
 from .agency import _get_agent
 from .core import public_transfer_for_agent
 
-MONITOR_TYPES = {"super_agent", "controller", "agency"}
+MONITOR_TYPES = {"super_agent", "controller", "agency", "partner"}
 
 
 async def _monitor_agent(user: Dict[str, Any]) -> Dict[str, Any]:
