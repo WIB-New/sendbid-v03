@@ -14,6 +14,7 @@ import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useThemedPaybidColors } from "../../src/themeContext";
+import { useKeyboardVisible } from "../../src/useKeyboardVisible";
 import { spacing, radii } from "../../src/theme";
 import WebShell from "../../src/components/WebShell";
 import { SendBidLogo } from "../../src/components/Logo";
@@ -35,6 +36,7 @@ const AGENT_TYPES: { value: AgentType; label: string; desc: string; icon: string
 ];
 
 export default function PaybidSignup() {
+  const kbVisible = useKeyboardVisible();
   const paybidColors = useThemedPaybidColors();
   const router = useRouter();
 
@@ -125,6 +127,7 @@ export default function PaybidSignup() {
   return (
     <View style={{ flex: 1, backgroundColor: paybidColors.primary.dark }}>
       <WebShell background={paybidColors.primary.dark} maxWidth={520}>
+      {kbVisible ? null : (
       <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
@@ -147,6 +150,7 @@ export default function PaybidSignup() {
           </View>
         </SafeAreaView>
       </LinearGradient>
+      )}
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={styles.cardInner} keyboardShouldPersistTaps="handled">

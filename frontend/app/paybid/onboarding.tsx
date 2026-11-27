@@ -45,7 +45,7 @@ export default function PaybidOnboarding() {
     <WebShell background={c.neutrals.background} maxWidth={520}>
       <LinearGradient colors={c.gradients.hero} style={{ flex: 1 }}>
         <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={{ flexGrow: 1, padding: spacing.xl }}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <SendBidLogo size={48} brand="paybid" />
               <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" style={{ padding: 12 }}>
@@ -63,10 +63,18 @@ export default function PaybidOnboarding() {
                 {SLIDES.map((item, index) => <View key={item.title} style={{ height: 8, width: index === step ? 28 : 8, borderRadius: radii.full, backgroundColor: index === step ? "#FFA500" : "rgba(255,255,255,0.3)" }} />)}
               </View>
             </View>
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: spacing.lg, paddingBottom: spacing.xl }}>
               <Button title={step === SLIDES.length - 1 ? t("paybidOnboarding.createAccount") : t("common.next")} onPress={() => step === SLIDES.length - 1 ? finish(true) : setStep(step + 1)} style={{ backgroundColor: c.primary.base }} />
-              {step > 0 ? <Button title={t("common.back")} variant="ghost" onPress={() => setStep(step - 1)} textColor="white" /> : null}
-              <Button title={t("paybidOnboarding.login")} variant="ghost" onPress={() => finish(false)} textColor="white" />
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xxl, paddingVertical: spacing.sm }}>
+                {step > 0 ? (
+                  <TouchableOpacity onPress={() => setStep(step - 1)} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
+                    <TText weight="semiBold" color="rgba(255,255,255,0.85)">{t("common.back")}</TText>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
+                  <TText weight="semiBold" color="rgba(255,255,255,0.85)" style={{ textDecorationLine: "underline" }}>{t("paybidOnboarding.login")}</TText>
+                </TouchableOpacity>
+              </View>
             </View>
           </ScrollView>
         </SafeAreaView>

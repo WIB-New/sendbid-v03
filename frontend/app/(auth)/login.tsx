@@ -19,6 +19,7 @@ import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { useKeyboardVisible } from "../../src/useKeyboardVisible";
 import { t, useLocale } from "../../src/i18n";
 /**
  * Login v4.0 — Dark navy gradient header with logo + "Bon retour parmi nous",
@@ -26,6 +27,7 @@ import { t, useLocale } from "../../src/i18n";
  * separator "OU", biometric option, forgot password link, signup link.
  */
 export default function Login() {
+  const kbVisible = useKeyboardVisible();
   useLocale((state) => state.locale);
   const colors = useThemedColors();
   const router = useRouter();
@@ -167,6 +169,7 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
+      {kbVisible ? null : (
       <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.headerTop}>
@@ -186,6 +189,7 @@ export default function Login() {
           </View>
         </SafeAreaView>
       </LinearGradient>
+      )}
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}

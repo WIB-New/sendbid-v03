@@ -64,6 +64,12 @@ async def create_checkout_session(
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as exc:  # noqa: BLE001
         logger.exception("[stripe] checkout session creation failed: %s", exc)
+        # Clé Stripe expirée/invalide = indisponibilité temporaire du moyen de
+        # paiement, pas une faute du client : 503 + message orienté action.
+        import stripe as _stripe
+        if isinstance(exc, _stripe.error.AuthenticationError):
+            logger.critical("[stripe] CLÉ API EXPIRÉE OU INVALIDE — renouveler STRIPE_API_KEY sur le serveur")
+            raise HTTPException(status_code=503, detail="Le paiement par carte est temporairement indisponible. Réessayez plus tard ou utilisez un autre moyen de paiement.")
         raise HTTPException(status_code=500, detail="Création de la session Stripe impossible")
     return {"url": session.url, "session_id": session.session_id}
 
