@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from "react-native";
 import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
@@ -43,6 +43,8 @@ export default function PaybidAuctions() {
   const [pinBidOpen, setPinBidOpen] = useState(false);
   const [pendingAccept, setPendingAccept] = useState(false);
   const [busyAct, setBusyAct] = useState<string | null>(null);
+  const router = useRouter();
+  const [validationReq, setValidationReq] = useState<"idle" | "sending" | "sent">("idle");
   const wsRef = useRef<WebSocket | null>(null);
 
   const act = async (kind: "accept" | "decline") => {
@@ -383,9 +385,48 @@ export default function PaybidAuctions() {
                   <TText variant="caption" weight="extraBold" color={paybidColors.status.error} style={{ marginLeft: 8 }}>Enchère indisponible</TText>
                 </View>
                 <TText variant="caption" color={paybidColors.neutrals.textPrimary} style={{ lineHeight: 19 }}>{ineligibleReason}</TText>
-                <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 16 }}>
-                  Reouvrez ce modal dans quelques secondes — si votre compte vient d'être validé, l'éligibilité se rafraîchit automatiquement.
-                </TText>
+
+                {/* Actions selon la cause — l'agent ne doit jamais rester bloqué sans chemin */}
+                {!agentMe ? (
+                  <Button title="Réessayer" variant="outline" icon="refresh" style={{ marginTop: spacing.md }} onPress={() => refreshAgentMe()} />
+                ) : agentMe.has_overdue_transfer ? (
+                  <Button title="Régulariser mon transfert en retard" icon="arrow-forward" style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }}
+                    onPress={() => { setBidOpen(null); router.push("/paybid/(tabs)/transfers" as any); }} />
+                ) : ["controller", "partner"].includes(agentMe.agent_type) ? null : ["suspended", "rejected"].includes(agentMe.status) || agentMe.suspended ? (
+                  <Button title="Contacter le support" variant="outline" icon="chatbubble-ellipses-outline" style={{ marginTop: spacing.md }}
+                    onPress={() => { setBidOpen(null); router.push("/support-chat" as any); }} />
+                ) : validationReq === "sent" ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", marginTop: spacing.md, backgroundColor: paybidColors.overlays.successSoft, borderRadius: radii.lg, padding: 10 }}>
+                    <Ionicons name="checkmark-circle" size={16} color="#10B981" />
+                    <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 6, flex: 1 }}>
+                      Demande envoyée — vous serez notifié dès activation. Rouvrez ce modal dans quelques instants.
+                    </TText>
+                  </View>
+                ) : (
+                  <View style={{ gap: 8, marginTop: spacing.md }}>
+                    <Button
+                      title={validationReq === "sending" ? "Envoi…" : "Demander la validation de mon compte"}
+                      icon="shield-checkmark-outline"
+                      loading={validationReq === "sending"}
+                      style={{ backgroundColor: paybidColors.primary.base }}
+                      onPress={async () => {
+                        if (validationReq !== "idle") return;
+                        setValidationReq("sending");
+                        try {
+                          const { data } = await api.post("/agent/request-validation", {}, { __silent: true } as any);
+                          setValidationReq("sent");
+                          if (data?.already_approved) refreshAgentMe();
+                        } catch (e: any) {
+                          setValidationReq("idle");
+                          setErr(apiError(e));
+                        }
+                      }}
+                    />
+                    <TouchableOpacity onPress={() => { setBidOpen(null); router.push("/support-chat" as any); }} style={{ alignSelf: "center", paddingVertical: 4 }}>
+                      <TText variant="label" weight="semiBold" color={paybidColors.neutrals.textSecondary}>Une question ? Contacter le support</TText>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             ) : null}
             {eligible ? (<>

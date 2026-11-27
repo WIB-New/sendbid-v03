@@ -227,3 +227,51 @@ async def dashboard(user: dict = Depends(get_current_user)):
     }
 
 
+
+
+@router.post("/request-validation", dependencies=[Depends(rate_limit("agent:request-validation", 3, 300))])
+async def request_validation(user: dict = Depends(get_current_user)):
+    """L'agent demande la validation de son compte (KYC niveau 3).
+
+    Sans ce endpoint, un agent « Enchère indisponible » n'avait AUCUNE action
+    possible dans l'app — il devait deviner qu'un admin devait intervenir.
+    Ici : les admins/managers sont notifiés, l'agent reçoit un accusé, et la
+    demande est tracée. Idempotent : une seule demande ouverte à la fois."""
+    agent = await _require_agent(user)
+    if agent.get("status") == "approved" and (agent.get("kyc_tier") or 0) >= 3:
+        return {"ok": True, "already_approved": True}
+    if agent.get("status") == "suspended":
+        raise HTTPException(status_code=403, detail="Compte suspendu — contactez le support, la validation automatique est impossible.")
+    if agent.get("status") == "rejected":
+        raise HTTPException(status_code=403, detail="Candidature refusée — contactez le support pour régulariser votre dossier.")
+
+    existing = await db.agent_validation_requests.find_one({"agent_id": agent["id"], "status": "pending"}, {"_id": 0, "id": 1})
+    if existing:
+        return {"ok": True, "already_requested": True}
+
+    await db.agent_validation_requests.insert_one({
+        "id": gen_id(), "agent_id": agent["id"], "user_id": user["id"],
+        "agent_name": agent.get("full_name"), "city": agent.get("city"), "country": agent.get("country"),
+        "agent_type": agent.get("agent_type"), "status": "pending",
+        "created_at": iso(now_utc()),
+    })
+    # Notifier admins + managers — la demande doit être traitée, pas perdue.
+    staff = await db.users.find({"role": {"$in": ["admin", "super_admin", "manager"]}}, {"_id": 0, "id": 1}).to_list(50)
+    for s in staff:
+        try:
+            await create_notification(
+                s["id"], "Validation agent demandée",
+                f"{agent.get('full_name') or 'Un agent'} ({agent.get('city') or '—'}, {agent.get('country') or '—'}) demande la validation de son compte PAYBID.",
+                "admin",
+            )
+        except Exception:
+            pass
+    try:
+        await create_notification(
+            user["id"], "Demande envoyée",
+            "Votre demande de validation a été transmise. Vous serez notifié dès que votre compte est activé.",
+            "agent",
+        )
+    except Exception:
+        pass
+    return {"ok": True, "already_requested": False}
