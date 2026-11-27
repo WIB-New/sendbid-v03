@@ -1,23 +1,9 @@
 name: Build mobile APKs (EAS)
 
-# Déclenché par push sur `main` ou manuellement (Actions → Run workflow).
-# Le commit de `backend/apk_links.json` ne re-déclenche pas ce workflow
-# grâce à paths-ignore sur backend/**.
+# MANUEL UNIQUEMENT — demande utilisateur : chaque build EAS consomme le
+# quota du compte, donc plus de déclenchement automatique sur push.
+# Lancer depuis Actions → "Build mobile APKs (EAS)" → Run workflow.
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - 'backend/**'
-      - 'backend/apk_links.json'
-      - '.github/**'
-      - 'DEPLOY_VPS.md'
-      - 'README.md'
-      - '.gitignore'
-      - 'apk/**'
-      - '*.md'
-      - '*.py'
-      - 'doployapikey'
   workflow_dispatch:
     inputs:
       apps:
