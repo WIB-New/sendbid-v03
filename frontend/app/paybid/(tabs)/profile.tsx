@@ -186,7 +186,7 @@ export default function PaybidProfile() {
     },
     {
       title: "Gestion de l'agence",
-      subtitle: "Caisse commune, guichets, encours et pilotage",
+      subtitle: "Caisse commune, collaborateurs, encours et pilotage",
       route: "/paybid/(tabs)/account",
       icon: "briefcase",
       tint: paybidColors.primary.base,

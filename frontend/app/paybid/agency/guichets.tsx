@@ -64,7 +64,7 @@ export default function AgencyGuichets() {
     } catch (e: any) {
       const code = e?.response?.status;
       if (code === 403) setForbidden(true);
-      setLoadError(e?.response ? apiError(e) : "Impossible de charger les guichets.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger les collaborateurs.");
     } finally {
       setRefreshing(false);
     }
@@ -93,7 +93,7 @@ export default function AgencyGuichets() {
         phone: form.phone.trim(),
         password: form.password,
       });
-      showToast(`Guichet « ${form.label} » créé — connexion possible avec ${form.email.trim()}.`, "success");
+      showToast(`Compte collaborateur « ${form.label} » créé — connexion possible avec ${form.email.trim()}.`, "success");
       setForm({ label: "", full_name: "", email: "", phone: "", password: "" });
       setShowForm(false);
       await load();
@@ -124,7 +124,7 @@ export default function AgencyGuichets() {
           <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={20} color={paybidColors.neutrals.textPrimary} />
           </TouchableOpacity>
-          <TText variant="subtitle" weight="extraBold" style={{ flex: 1, marginLeft: 10 }}>Guichets de l'agence</TText>
+          <TText variant="subtitle" weight="extraBold" style={{ flex: 1, marginLeft: 10 }}>Comptes collaborateurs</TText>
           {canCreate ? (
             <TouchableOpacity onPress={() => setShowForm((v) => !v)} style={styles.addBtn}>
               <Ionicons name={showForm ? "close" : "add"} size={18} color="white" />
@@ -147,17 +147,17 @@ export default function AgencyGuichets() {
           {/* ── Formulaire de création (responsable) ── */}
           {showForm && canCreate ? (
             <View style={styles.formCard}>
-              <TText weight="extraBold" style={{ marginBottom: 10 }}>Nouveau guichet</TText>
-              <Field label="Libellé du guichet" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Guichet 3 — Caisse rapide" />
+              <TText weight="extraBold" style={{ marginBottom: 10 }}>Nouveau compte collaborateur</TText>
+              <Field label="Nom du collaborateur" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Amina Diallo — Caisse principale" />
               <Field label="Nom du collaborateur" value={form.full_name} onChange={(v: string) => setForm({ ...form, full_name: v })} placeholder="Prénom Nom" />
               <Field label="Email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} placeholder="collaborateur@agence.com" keyboardType="email-address" autoCapitalize="none" />
               <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
               <Field label="Mot de passe (min 8)" value={form.password} onChange={(v: string) => setForm({ ...form, password: v })} placeholder="••••••••" secureTextEntry />
               <TouchableOpacity testID="guichet-create-submit" onPress={createGuichet} disabled={submitting} style={[styles.submitBtn, submitting && { opacity: 0.6 }]}>
-                <TText weight="extraBold" color="white">{submitting ? "Création…" : "Créer le guichet"}</TText>
+                <TText weight="extraBold" color="white">{submitting ? "Création…" : "Créer le compte collaborateur"}</TText>
               </TouchableOpacity>
               <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
-                Le collaborateur se connecte à son guichet — il ne voit que sa caisse et ses opérations.
+                Le collaborateur se connecte avec son propre compte — il ne voit que sa caisse et ses opérations.
               </TText>
             </View>
           ) : null}
@@ -167,7 +167,7 @@ export default function AgencyGuichets() {
             <View style={styles.empty}>
               <Ionicons name="cube-outline" size={32} color={paybidColors.neutrals.textTertiary} />
               <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }} align="center">
-                Aucun guichet.{canCreate ? " Touchez + pour en créer un." : ""}
+                Aucun compte collaborateur.{canCreate ? " Touchez + pour en créer un." : ""}
               </TText>
             </View>
           ) : (
@@ -209,7 +209,7 @@ export default function AgencyGuichets() {
           </TText>
           {operations.length === 0 ? (
             <View style={styles.empty}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Aucune opération de guichet pour l'instant</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Aucune opération de collaborateur pour l'instant</TText>
             </View>
           ) : (
             operations.slice(0, 15).map((m: any) => {

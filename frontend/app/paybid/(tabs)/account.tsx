@@ -276,7 +276,7 @@ export default function PaybidAccount() {
         {canMonitor ? (
           <>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg, marginBottom: 6 }}>
-              <TText variant="body" weight="extraBold">Guichets</TText>
+              <TText variant="body" weight="extraBold">Collaborateurs</TText>
               <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
                 <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Gérer</TText>
               </TouchableOpacity>
@@ -285,7 +285,7 @@ export default function PaybidAccount() {
               <View style={styles.empty}>
                 <Ionicons name="cube-outline" size={32} color={paybidColors.neutrals.textTertiary} />
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>
-                  Aucun guichet rattaché
+                  Aucun collaborateur rattaché
                 </TText>
               </View>
             ) : (
@@ -301,7 +301,7 @@ export default function PaybidAccount() {
                     <Ionicons name="person" size={18} color={cb.available ? paybidColors.status.success : paybidColors.neutrals.textTertiary} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText weight="extraBold" style={{ fontSize: 13 }}>{`Guichet ${idx + 1}`}</TText>
+                    <TText weight="extraBold" style={{ fontSize: 13 }}>{`Collaborateur ${idx + 1}`}</TText>
                     <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
                       {cb.full_name || "—"} · {cb.city || "—"}
                     </TText>
@@ -404,7 +404,7 @@ export default function PaybidAccount() {
               <DL label="Type" value={(detail.type || detail.movement_type || "—").replace(/_/g, " ")} />
               <DL label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : "—"} />
               <DL label="Devise" value={detail.currency || "—"} />
-              {detail.agent_name ? <DL label="Guichet" value={detail.agent_name} /> : null}
+              {detail.agent_name ? <DL label="Collaborateur" value={detail.agent_name} /> : null}
               {detail.reference ? <DL label="Référence" value={detail.reference} mono /> : null}
               {detail.note ? <DL label="Note" value={detail.note} /> : null}
               <DL label="ID" value={detail.id || "—"} mono />
