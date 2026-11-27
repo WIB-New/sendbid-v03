@@ -166,7 +166,7 @@ async def agent_remise_complete(request: Request, transfer_id: str, code: str = 
 
 @router.post("/web/agent/auctions/{transfer_id}/bid")
 async def agent_web_bid(request: Request, transfer_id: str,
-                        bid_fee_percent: float = Form(...), eta_minutes: int = Form(30), pin: str = Form(...)):
+                        bid_fee_percent: float = Form(..., gt=0, allow_inf_nan=False), eta_minutes: int = Form(30, gt=0, le=1440), pin: str = Form(...)):
     user, agent = await _session_agent(request)
     if not user:
         return _login_page(request, "agent")

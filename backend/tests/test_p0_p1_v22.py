@@ -178,6 +178,7 @@ def test_agent_signup_partner_with_parent(session):
         "email": f"TEST_agent_partner_{u}@example.com",
         "phone": f"+33622{u[:6]}",
         "full_name": "TEST Sub Agent",
+        "legal_name": "TEST Zone Partner SARL" if not parent_id else None,
         "password": "Paybid@123!",
         "city": "Yaoundé",
         "country": "CM",

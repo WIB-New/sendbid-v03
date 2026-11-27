@@ -16,7 +16,7 @@ class PaybidRoleSafetyTests(unittest.TestCase):
                 require_agent_operator({"agent_type": kind, "status": "approved", "kyc_tier": 3})
 
     def test_monitoring_roles_are_read_only(self):
-        for kind in ("partner", "controller"):
+        for kind in ("partner", "controller", "unknown"):
             with self.subTest(kind=kind), self.assertRaises(HTTPException) as error:
                 require_agent_operator({"agent_type": kind, "status": "approved", "kyc_tier": 3})
             self.assertEqual(error.exception.status_code, 403)
