@@ -60,6 +60,7 @@ export default function WalletTab() {
   // Pagination serveur : page courante + has_more (backend /transactions?page=N)
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
+  const [txError, setTxError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
   // ── Multi-devises ──
@@ -167,7 +168,8 @@ export default function WalletTab() {
       setTxs(r.data?.items || r.data || []);
       setHasMore(!!r.data?.has_more);
       setPage(1);
-    } catch {}
+      setTxError(false);
+    } catch { setTxError(true); }
     setBusy(false);
   }, [refreshMe]);
 
@@ -332,10 +334,20 @@ export default function WalletTab() {
 
         <View style={styles.listBox}>
           {visible.length === 0 ? (
+            txError ? (
+              <TouchableOpacity onPress={() => load()} style={{ padding: spacing.xl, alignItems: "center" }} activeOpacity={0.7}>
+                <Ionicons name="cloud-offline-outline" size={28} color={colors.neutrals.textTertiary} />
+                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6, textAlign: "center" }}>
+                  Impossible de charger vos opérations — vérifiez votre connexion.
+                </TText>
+                <TText variant="caption" weight="bold" color="#F59E0B" style={{ marginTop: 6 }}>Réessayer</TText>
+              </TouchableOpacity>
+            ) : (
             <View style={{ padding: spacing.xl, alignItems: "center" }}>
               <Ionicons name="receipt-outline" size={28} color={colors.neutrals.textTertiary} />
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("wallet.noOpsPeriod")}</TText>
             </View>
+            )
           ) : visible.map((tx: any, i: number) => {
             const amt = getAmount(tx);
             const date = new Date(tx.created_at || tx.date || 0);
