@@ -102,3 +102,7 @@ shots/
 docs/captures-c39719bc/
 backend/uvicorn.log
 doployapikey
+
+# APK locaux (binaires de build)
+apk/
+*.apk
