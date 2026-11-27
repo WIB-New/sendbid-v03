@@ -13,6 +13,11 @@ on:
       - '.github/**'
       - 'DEPLOY_VPS.md'
       - 'README.md'
+      - '.gitignore'
+      - 'apk/**'
+      - '*.md'
+      - '*.py'
+      - 'doployapikey'
   workflow_dispatch:
     inputs:
       apps:
