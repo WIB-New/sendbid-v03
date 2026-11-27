@@ -152,7 +152,7 @@ export default function PaybidSignup() {
       </LinearGradient>
       )}
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
         <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={styles.cardInner} keyboardShouldPersistTaps="handled">
 
           {/* Sélecteur type d'agent — premier choix structurant */}

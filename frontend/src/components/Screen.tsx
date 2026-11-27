@@ -80,9 +80,10 @@ export function Screen({
 
   // Offset Android pour la status bar quand le clavier monte.
   const kbOffset = Platform.select({ ios: 0, android: 0 }) as number;
-  // Android : pas de KAV — le manifest utilise adjustPan (edge-to-edge casse
-  // behavior="height", le clavier masquait les champs). Le pan natif suffit.
-  const kbBehavior = Platform.OS === "ios" ? ("padding" as const) : undefined;
+  // Edge-to-edge (SDK 54) : Android ignore softwareKeyboardLayoutMode — la
+  // fenêtre ne redimensionne PAS, adjustPan ne suffit pas (champs masqués).
+  // behavior="padding" est le seul mode fiable dans ce mode, sur les 2 OS.
+  const kbBehavior = "padding" as const;
 
   // Padding bas dynamique : safe area + gutter modéré.
   // 60px ≥ hauteur typique d'un tab bar (≈ 56) + petite marge respiratoire,

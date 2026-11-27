@@ -132,6 +132,30 @@ async def moderate_agent(payload: AgentModerationIn, user: dict = Depends(get_cu
     )
     if upd.matched_count == 0:
         raise HTTPException(status_code=404, detail="Agent introuvable")
+    # L'agent doit être informé — in-app + push (activation, refus, suspension).
+    # Sans cela la modération est silencieuse : l'agent découvre son statut
+    # uniquement en tombant sur un 403.
+    agent = await db.agents.find_one({"id": payload.agent_id}, {"_id": 0, "user_id": 1})
+    if agent and agent.get("user_id"):
+        from routers.notifications import create_notification
+        titles = {
+            "approved": "Compte agent approuvé",
+            "rejected": "Candidature agent refusée",
+            "suspended": "Compte agent suspendu",
+        }
+        bodies = {
+            "approved": "Votre compte PAYBID a été validé. Vous pouvez maintenant recevoir des offres et opérer.",
+            "rejected": "Votre candidature PAYBID a été refusée. Contactez le support pour régulariser votre dossier.",
+            "suspended": "Votre compte PAYBID a été suspendu. Contactez le support pour plus d'informations.",
+        }
+        title = titles.get(new_status, "Statut de votre compte agent mis à jour")
+        body = bodies.get(new_status, f"Votre compte agent est maintenant « {new_status} ».")
+        if payload.reason:
+            body += f" Motif : {payload.reason}"
+        try:
+            await create_notification(agent["user_id"], title, body, "agent")
+        except Exception:
+            pass
     return {"ok": True, "status": new_status}
 
 

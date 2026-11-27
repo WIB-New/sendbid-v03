@@ -54,7 +54,7 @@ export default function Chat() {
 
   return (
     <Screen title="Chat 3 parties" back scroll={false}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={"padding"} keyboardVerticalOffset={80}>
         <View style={styles.banner}>
           <Ionicons name="people" size={16} color={colors.primary.base} />
           <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>

@@ -130,7 +130,7 @@ export default function PaybidLogin() {
         </SafeAreaView>
       </LinearGradient>
       )}
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.formWrap}>
+      <KeyboardAvoidingView behavior={"padding"} style={styles.formWrap}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           // @ts-ignore — inset clavier auto (iOS 13+ / Android)

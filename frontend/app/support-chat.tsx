@@ -7,7 +7,7 @@ import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { useLocalSearchParams } from "expo-router";
-type Msg = { id: string; sender: "user" | "bot" | "agent"; text: string; created_at: string };
+type Msg = { id: string; sender: "user" | "bot" | "staff" | "agent"; text: string; created_at: string };
 
 export default function SupportChat() {
   const colors = useThemedColors();
@@ -67,7 +67,7 @@ export default function SupportChat() {
 
   return (
     <Screen title="Chat en direct" back hero scroll={false}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
         <View style={styles.statusBar}>
           <View style={styles.onlineDot} />
           <TText variant="caption" color={colors.neutrals.textSecondary}>Assistant SENDBID en ligne — réponse &lt; 30s</TText>

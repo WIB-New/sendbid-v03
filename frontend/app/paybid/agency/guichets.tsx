@@ -119,7 +119,7 @@ export default function AgencyGuichets() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
       <WebShell background={paybidColors.neutrals.background}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={"padding"}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={20} color={paybidColors.neutrals.textPrimary} />

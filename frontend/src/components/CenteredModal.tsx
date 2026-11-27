@@ -63,7 +63,7 @@ export default function CenteredModal({
         style={styles.flex}
         // Android gère le clavier via adjustResize (manifest) — "height"
         // compressait la carte et la faisait déborder hors écran.
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={"padding"}
       >
         <TouchableOpacity
           activeOpacity={1}

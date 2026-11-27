@@ -555,6 +555,55 @@ async def admin_support(request: Request):
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 
+@router.get("/web/admin/support/{ticket_id}", response_class=HTMLResponse)
+async def admin_support_thread(request: Request, ticket_id: str):
+    """Vue conversation complète d'un ticket — messages user/bot/staff + formulaire de réponse."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        return _login_page(request, "admin")
+    t = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not t:
+        raise HTTPException(404, "Ticket introuvable")
+    msgs = await db.support_messages.find({"ticket_id": ticket_id}, {"_id": 0}).sort("created_at", 1).to_list(300)
+    u = await db.users.find_one({"id": t.get("user_id")}, {"_id": 0, "full_name": 1, "email": 1, "profile_id": 1, "role": 1}) or {}
+    ctx = _panel_base_ctx(request, "admin", user, section="support", section_title=f"Ticket #{ticket_id[:8]}",
+                          thread=t, thread_messages=msgs, thread_user=u)
+    return templates.TemplateResponse("panels/admin.html", ctx)
+
+
+@router.post("/web/admin/support/{ticket_id}/reply", response_class=HTMLResponse)
+async def admin_support_reply(request: Request, ticket_id: str, message: str = Form(...)):
+    """Réponse humaine (sender=staff) — visible dans le chat de l'app + notif push/in-app au client."""
+    user = await _resolve_session("admin", request)
+    if not user:
+        raise HTTPException(403, "Non authentifié")
+    t = await db.support_tickets.find_one({"id": ticket_id}, {"_id": 0})
+    if not t:
+        raise HTTPException(404, "Ticket introuvable")
+    text = message.strip()[:2000]
+    if not text:
+        return RedirectResponse(url=_u(request, f"/admin/support/{ticket_id}"), status_code=303)
+    from core.security import gen_id
+    await db.support_messages.insert_one({
+        "id": gen_id(), "ticket_id": ticket_id, "sender": "staff",
+        "staff_name": user.get("full_name") or user.get("email") or "Support",
+        "text": text, "created_at": iso(now_utc()),
+    })
+    await db.support_tickets.update_one(
+        {"id": ticket_id},
+        {"$set": {"updated_at": iso(now_utc()), "escalation_level": 0, "last_staff_reply_at": iso(now_utc())}},
+    )
+    if t.get("user_id"):
+        from routers.notifications import create_notification
+        try:
+            await create_notification(t["user_id"], "Réponse du support",
+                f"Un conseiller a répondu à votre demande : {(text[:80] + '…') if len(text) > 80 else text}", "support",
+                {"type": "support", "ticket_id": ticket_id})
+        except Exception:
+            pass
+    return RedirectResponse(url=_u(request, f"/admin/support/{ticket_id}"), status_code=303)
+
+
 @router.post("/web/admin/support/{ticket_id}/status", response_class=HTMLResponse)
 async def admin_support_status(request: Request, ticket_id: str, status: str = Form("resolved")):
     user = await _resolve_session("admin", request)

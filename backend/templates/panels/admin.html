@@ -734,7 +734,53 @@
     </div>
   {% endif %}
 
-  {% if section == 'support' %}
+  {% if section == 'support' and thread %}
+    <div class="card">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center">
+        <h2>💬 Ticket #{{ thread.id[:8] }} — {{ thread_user.full_name or 'Client' }} {% if thread.queue == 'agent' %}<span class="pill" style="background:#54280f; color:#fff">PAYBID</span>{% endif %}</h2>
+        <a class="btn btn-sm" href="{{ url_prefix }}/admin/support">← Tous les tickets</a>
+      </div>
+      <div style="padding:16px">
+        <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px">
+          {{ thread_user.email or '' }} · statut <span class="pill pill-{{ thread.status }}">{{ thread.status }}</span> · ouvert {{ (thread.created_at or '')[:16] }}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; max-height:480px; overflow-y:auto; padding:8px; background:var(--bg-soft, #f8f7f5); border-radius:10px; margin-bottom:16px">
+          {% for m in thread_messages %}
+            {% if m.sender == 'user' %}
+              <div style="align-self:flex-end; max-width:75%; background:var(--primary, #022a6b); color:#fff; padding:10px 14px; border-radius:14px 14px 4px 14px">
+                <div style="font-size:14px">{{ m.text }}</div>
+                <div style="font-size:10px; opacity:0.7; margin-top:4px; text-align:right">{{ (m.created_at or '')[11:16] }}</div>
+              </div>
+            {% elif m.sender == 'staff' %}
+              <div style="align-self:flex-start; max-width:75%; background:#DCF8C6; color:#1a1a1a; padding:10px 14px; border-radius:14px 14px 14px 4px">
+                <div style="font-size:11px; font-weight:700; color:#2d6a4f; margin-bottom:2px">🧑‍💼 {{ m.staff_name or 'Support' }}</div>
+                <div style="font-size:14px">{{ m.text }}</div>
+                <div style="font-size:10px; opacity:0.6; margin-top:4px">{{ (m.created_at or '')[11:16] }}</div>
+              </div>
+            {% else %}
+              <div style="align-self:flex-start; max-width:75%; background:#fff; border:1px solid var(--border); padding:10px 14px; border-radius:14px 14px 14px 4px">
+                <div style="font-size:11px; font-weight:700; color:#92400E; margin-bottom:2px">🤖 Assistant auto</div>
+                <div style="font-size:14px">{{ m.text }}</div>
+                <div style="font-size:10px; opacity:0.6; margin-top:4px">{{ (m.created_at or '')[11:16] }}</div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <form method="post" action="{{ url_prefix }}/admin/support/{{ thread.id }}/reply" style="display:flex; gap:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <textarea name="message" required maxlength="2000" rows="2" placeholder="Votre réponse au client…" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:10px; font-family:inherit; resize:vertical"></textarea>
+          <button type="submit" class="btn">Envoyer</button>
+        </form>
+        {% if thread.status == 'open' %}
+        <form method="post" action="{{ url_prefix }}/admin/support/{{ thread.id }}/status" style="margin-top:10px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="status" value="resolved">
+          <button type="submit" class="btn btn-sm">✓ Marquer résolu</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  {% elif section == 'support' %}
     <div class="card">
       <div class="card-header"><h2>💬 Tickets support clients</h2></div>
       {% if tickets %}
@@ -743,12 +789,13 @@
         <tbody>
           {% for t in tickets %}
             <tr>
-              <td><b>{{ t.user_name }}</b><br><small style="color:var(--text-muted)">{{ t.user_email or t.user_tag or '—' }}</small></td>
+              <td><a href="{{ url_prefix }}/admin/support/{{ t.id }}" style="color:var(--primary); font-weight:600; text-decoration:none"><b>{{ t.user_name }}</b></a><br><small style="color:var(--text-muted)">{{ t.user_email or t.user_tag or '—' }}</small>{% if t.queue == 'agent' %}<br><span class="pill" style="background:#54280f; color:#fff; font-size:10px">PAYBID</span>{% endif %}</td>
               <td>{{ t.subject or '—' }}</td>
               <td style="max-width:280px; font-size:13px; color:var(--text-muted)">{{ (t.message or '')[:120] }}</td>
               <td><span class="pill pill-{{ t.status }}">{{ t.status }}</span>{% if t.escalation_level and t.status == 'open' %}<br><span class="pill pill-pending" style="margin-top:4px; background:#FEF3C7; color:#92400E">{{ '🔥 URGENT' if t.escalation_level >= 2 else '⚠️ Priorité' }}</span>{% endif %}</td>
               <td style="color:var(--text-muted); font-size:13px">{{ (t.created_at or '')[:16] }}</td>
               <td>
+                <a class="btn btn-sm" href="{{ url_prefix }}/admin/support/{{ t.id }}" style="margin-bottom:4px">💬 Répondre</a>
                 {% if t.status == 'open' %}
                 <form method="post" action="{{ url_prefix }}/admin/support/{{ t.id }}/status" style="display:inline">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
