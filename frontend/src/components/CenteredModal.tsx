@@ -77,14 +77,13 @@ export default function CenteredModal({
           ]}
           onPress={disableBackdropClose ? undefined : onClose}
         >
-          <TouchableOpacity activeOpacity={1} onPress={() => {}}>
+          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ width: "100%", maxWidth }}>
             <View
               style={[
                 styles.card,
                 {
                   backgroundColor: colors.neutrals.surface,
                   borderColor: colors.neutrals.border,
-                  maxWidth,
                   maxHeight: "88%",
                 },
               ]}

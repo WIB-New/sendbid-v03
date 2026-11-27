@@ -116,11 +116,25 @@ export default function PaybidAuctions() {
   // Profil agent chargé une fois — sert à bloquer l'UI quand l'agent est
   // inéligible (KYC<3, suspendu, remise en retard) AVANT qu'il ne remplisse
   // le formulaire et saisisse son PIN pour rien.
-  useEffect(() => {
-    api.get("/agent/me", { __silent: true } as any)
-      .then(({ data }) => setAgentMe(data?.agent || data || null))
-      .catch((e) => setErr(apiError(e)));
+  const refreshAgentMe = useCallback(async () => {
+    try {
+      const { data } = await api.get("/agent/me", { __silent: true } as any);
+      setAgentMe(data?.agent || data || null);
+    } catch (e) {
+      setErr(apiError(e));
+    }
   }, []);
+
+  useEffect(() => {
+    refreshAgentMe();
+  }, [refreshAgentMe]);
+
+  // Re-vérifier l'éligibilité à chaque ouverture du modal — un compte validé
+  // par l'admin PENDANT que l'app est ouverte doit être débloqué sans
+  // avoir à tuer/relaunch l'app.
+  useEffect(() => {
+    if (bidOpen) refreshAgentMe();
+  }, [bidOpen, refreshAgentMe]);
 
   const eligible = !!agentMe && !["controller", "partner"].includes(agentMe.agent_type) && !["pending_verification", "rejected", "suspended"].includes(agentMe.status) && !agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer;
   const ineligibleReason = !agentMe ? "Vérification de votre éligibilité en cours. Réessayez si votre profil ne se charge pas."
