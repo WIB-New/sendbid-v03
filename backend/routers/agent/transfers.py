@@ -169,7 +169,19 @@ async def complete_transfer(transfer_id: str, payload: CompleteIn, user: dict = 
     # devise puis se convertit vers la devise du wallet agent (sinon un
     # transfert XAF créditait ~656× trop via un faux passage par l'EUR).
     send_ccy = t.get("send_currency") or "EUR"
-    earned_send = round((fee_pct / 100.0) * float(t.get("send_amount") or 0), 2)
+    earned_gross_send = round((fee_pct / 100.0) * float(t.get("send_amount") or 0), 2)
+    # Part société déduite — cohérent avec la promesse faite à l'enchère
+    # (« votre gain net » = fee − ~20 % plateforme). Sans ça l'agent était
+    # crédité du frais BRUT : ~25 % de plus que le net annoncé.
+    from services import commissions as _comm
+    _shares = {e["role"]: e["amount"] for e in _comm.transfer_fee_breakdown(earned_gross_send)}
+    company_share_send = round(_shares.get("company", 0.0), 2)
+    earned_send = round(earned_gross_send - company_share_send, 2)
+    if send_ccy != "EUR":
+        from services import fx as _fx
+        earned_eur = round(earned_send * await _fx.cross_rate(send_ccy, "EUR"), 2)
+    else:
+        earned_eur = earned_send
     from services.wallets import primary_wallet
     agent_wallet = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
     wallet_ccy = (agent_wallet or {}).get("currency", send_ccy)
