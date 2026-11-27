@@ -175,6 +175,26 @@ async def kyc_tier2_complete(body: dict, user: dict = Depends(get_current_user))
     return {"ok": True, "tier": 2}
 
 
+@router.get("/tier2/webhook")
+async def kyc_tier2_webhook_page():
+    """Didit réutilise l'URL `callback` comme redirect navigateur en fin de
+    vérification — un POST-only renvoyait « Method Not Allowed » affiché à
+    l'utilisateur. Cette page GET de confirmation ferme proprement le flux."""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse("""<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vérification terminée</title></head>
+<body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f4f6fb">
+<div style="text-align:center;padding:32px;max-width:360px">
+  <div style="font-size:56px">&#10003;</div>
+  <h1 style="font-size:20px;color:#111827;margin:12px 0 8px">Vérification envoyée</h1>
+  <p style="color:#6b7280;font-size:14px;line-height:1.5">
+    Votre vérification d'identité a été transmise.<br>
+    Vous pouvez retourner dans l'application SendBid — le résultat s'affiche automatiquement.
+  </p>
+</div></body></html>""")
+
+
 @router.post("/tier2/webhook")
 async def kyc_tier2_webhook(request: Request):
     """Didit webhook receiver. Updates the kyc_sessions doc and promotes the user

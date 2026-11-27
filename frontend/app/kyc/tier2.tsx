@@ -101,7 +101,7 @@ export default function KycTier2() {
     // Didit redirects to its own /complete page on success/cancel.
     // We don't have a strict redirect URL, so we trigger polling whenever
     // the user navigates back to a page that looks "post-flow" or closes.
-    if (u.includes("/complete") || u.includes("/success") || u.includes("/cancel")) {
+    if (u.includes("/complete") || u.includes("/success") || u.includes("/cancel") || u.includes("/kyc/tier2/webhook")) {
       setOpen(false);
       if (!u.includes("/cancel")) {
         setPolling(true);
