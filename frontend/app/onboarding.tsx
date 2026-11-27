@@ -174,15 +174,14 @@ export default function Onboarding() {
         <View style={styles.cta}>
           <View style={styles.ctaRow}>
             {step > 0 && (
-              <Button
+              <TouchableOpacity
                 testID="onboarding-prev"
-                title={t("ob.previous")}
                 onPress={() => setStep((s) => Math.max(0, s - 1))}
-                icon="arrow-back"
-                fullWidth={false}
-                textColor="#FFFFFF"
                 style={styles.prevBtn}
-              />
+                accessibilityLabel={t("ob.previous")}
+              >
+                <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
             )}
             <Button
               testID={`onboarding-next-${step}`}
@@ -241,7 +240,8 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   cta: { padding: spacing.lg, paddingBottom: spacing.xl },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   prevBtn: {
-    flex: 1,
+    width: 56, height: 56, borderRadius: radii.xl,
+    alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.14)",
     borderWidth: 1, borderColor: "rgba(255,255,255,0.35)",
   },

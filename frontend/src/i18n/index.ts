@@ -103,10 +103,10 @@ export async function initLocale(): Promise<LocaleCode> {
   if (code === "ar" && !I18nManager.isRTL) {
     try { I18nManager.allowRTL(true); I18nManager.forceRTL(true); } catch {}
   }
-  // Premier lancement (aucun choix mémorisé) → l'écran de choix s'affiche
-  // après le splash. La langue système est pré-cochée si elle est supportée ;
-  // sinon repli sur "fr" + message "langue non supportée" dans l'écran.
-  useLocale.setState({ locale: code, settled: true, needsLangPick: true, deviceUnsupported: !supported });
+  // Premier lancement : la langue du téléphone est appliquée DIRECTEMENT
+  // (supportée → locale système, sinon repli "fr") — plus d'écran de choix
+  // imposé ; l'utilisateur peut toujours changer la langue dans Paramètres.
+  useLocale.setState({ locale: code, settled: true, needsLangPick: false, deviceUnsupported: !supported });
   return code;
 }
 
