@@ -1,10 +1,10 @@
 {
   "sendbid": {
-    "status": "building",
-    "url": ""
+    "status": "ready",
+    "url": "https://expo.dev/artifacts/eas/AyQJGvxkE-5tC6xZJeVhuhhsoR-K_Rc7Z-eOCZId5i8.apk"
   },
   "paybid": {
-    "status": "building",
-    "url": ""
+    "status": "ready",
+    "url": "https://expo.dev/artifacts/eas/R2_NgysTrIFFQQc3l6ii6OgNYdGP7ub-hsPgVZf_ACY.apk"
   }
 }
