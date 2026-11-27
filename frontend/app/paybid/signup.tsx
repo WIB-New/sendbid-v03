@@ -16,6 +16,7 @@ import { flagEmoji } from "../../src/utils/dialCodes";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { spacing, radii } from "../../src/theme";
 import WebShell from "../../src/components/WebShell";
+import { SendBidLogo } from "../../src/components/Logo";
 
 /** PAYBID agent signup — Lot 5 :
  *  - Sélecteur de TYPE d'agent (Agent propre · Super-Agent · Sub-Agent rattaché)
@@ -135,7 +136,7 @@ export default function PaybidSignup() {
           </View>
           <View style={styles.heroBody}>
             <View style={styles.logoChip}>
-              <Ionicons name="briefcase" size={36} color="white" />
+              <SendBidLogo size={48} brand="paybid" />
             </View>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 12 }}>
               Devenir agent PAYBID

@@ -166,7 +166,7 @@ async def agent_remise_complete(request: Request, transfer_id: str, code: str = 
 
 @router.post("/web/agent/auctions/{transfer_id}/bid")
 async def agent_web_bid(request: Request, transfer_id: str,
-                        bid_fee_percent: float = Form(...), eta_minutes: int = Form(30)):
+                        bid_fee_percent: float = Form(...), eta_minutes: int = Form(30), pin: str = Form(...)):
     user, agent = await _session_agent(request)
     if not user:
         return _login_page(request, "agent")
@@ -175,20 +175,20 @@ async def agent_web_bid(request: Request, transfer_id: str,
     try:
         await place_bid(transfer_id, BidIn(transfer_id=transfer_id,
                                            bid_fee_percent=bid_fee_percent,
-                                           eta_minutes=eta_minutes), user)
+                                           eta_minutes=eta_minutes, pin=pin), user)
     except HTTPException as e:
         return _redir(request, "/agent/auctions", err=str(e.detail))
     return _redir(request, "/agent/auctions", ok=f"Offre envoyée à {bid_fee_percent}% — en attente de sélection.")
 
 
 @router.post("/web/agent/auctions/{transfer_id}/accept")
-async def agent_web_accept(request: Request, transfer_id: str):
+async def agent_web_accept(request: Request, transfer_id: str, pin: str = Form(...)):
     user, agent = await _session_agent(request)
     if not user:
         return _login_page(request, "agent")
     from routers.agent.auctions import accept_auction
     try:
-        await accept_auction(transfer_id, user)
+        await accept_auction(transfer_id, user, {"pin": pin})
     except HTTPException as e:
         return _redir(request, "/agent/auctions", err=str(e.detail))
     return _redir(request, "/agent/transfers", ok="Offre acceptée — vous êtes assigné au transfert.")

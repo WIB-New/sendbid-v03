@@ -137,7 +137,7 @@ export default function PaybidDashboard() {
             <TText variant="subtitle" weight="extraBold">{(agent.full_name || "Agent").split(" ")[0]}</TText>
             <TText variant="label" color={paybidColors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{agent.profile_id || "PB000000"}</TText>
           </View>
-          <SendBidLogo size={32} />
+          <SendBidLogo size={32} brand="paybid" />
           <TouchableOpacity onPress={() => router.push("/notifications" as any)} style={styles.notifBtn}>
             <Ionicons name="notifications-outline" size={20} color={paybidColors.neutrals.textPrimary} />
             {unread > 0 ? <View style={styles.badge}><TText variant="label" weight="bold" color="white">{unread > 9 ? "9+" : unread}</TText></View> : null}

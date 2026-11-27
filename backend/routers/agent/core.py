@@ -124,7 +124,7 @@ async def list_super_agents_public(country: Optional[str] = None):
 # (plafond de l'enchère descendante). S'ils fuyaient dans la réponse API,
 # n'importe quel agent lisant le réseau enchérirait juste en dessous du
 # plafond au lieu de proposer son vrai meilleur taux.
-AGENT_HIDDEN_FIELDS = {"fee_percent", "fee_amount", "total_amount"}
+AGENT_HIDDEN_FIELDS = {"fee_percent", "fee_amount", "total_amount", "auction_invited_agent_ids"}
 
 
 def public_transfer_for_agent(t: dict) -> dict:

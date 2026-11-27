@@ -650,7 +650,11 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
     from core.deps import require_transaction_auth
     await require_transaction_auth(user["id"], (payload or {}).get("pin"), (payload or {}).get("transaction_token"))
     cur = await db.cashin_intents.find_one({"id": intent_id, "agent_id": agent["id"]}, {"_id": 0})
-    if cur and cur.get("expires_at") and cur["expires_at"] < iso(now_utc()):
+    if cur and cur.get("status") == "COMPLETED" and cur.get("settlement_recorded"):
+        return {"ok": True, "already_completed": True, "amount": cur["credited_amount"], "currency": cur["credited_currency"]}
+    if cur and cur.get("status") == "FINALIZING":
+        raise HTTPException(status_code=409, detail="Finalisation en cours de vérification. Ne recommencez pas le dépôt ; vérifiez son statut ou contactez le support.")
+    if cur and cur.get("status") in {"PENDING", "VALIDATED"} and cur.get("expires_at") and cur["expires_at"] < iso(now_utc()):
         claimed = await db.cashin_intents.find_one_and_update(
             {"id": intent_id, "status": {"$in": ["PENDING", "VALIDATED"]}},
             {"$set": {"status": "EXPIRED", "expired_at": iso(now_utc()), "reserved": False}})
@@ -677,8 +681,12 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
         raise HTTPException(status_code=404, detail="Portefeuille client introuvable")
     credit = amount
     if (wallet.get("currency") or currency) != currency:
-        from services import fx as _fx
-        credit = round(amount * await _fx.cross_rate(currency, wallet.get("currency", "EUR")), 2)
+        try:
+            from services import fx as _fx
+            credit = round(amount * await _fx.cross_rate(currency, wallet.get("currency", "EUR")), 2)
+        except Exception:
+            await db.cashin_intents.update_one({"id": intent_id, "status": "FINALIZING"}, {"$set": {"status": "VALIDATED", "reserved": it.get("reserved", False)}})
+            raise
     from routers.agency_wallet import agency_root_id, central_debit, central_consume
     if it.get("reserved"):
         # Fonds déjà sortis du solde à l'init — on solde juste la réservation.
@@ -695,8 +703,6 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
         await db.cashin_intents.update_one({"id": intent_id}, {"$set": {"status": "VALIDATED", "reserved": it.get("reserved", False)}})
         raise HTTPException(status_code=400,
             detail=f"Wallet central agence insuffisant ({bal_c:.0f} {currency}) — réapprovisionnement requis.")
-    await db.cashin_intents.update_one(
-        {"id": intent_id}, {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc())}})
     await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": credit}, "$set": {"updated_at": iso(now_utc())}})
     await db.wallet_tx.insert_one({
         "id": gen_id(), "user_id": client_id, "wallet_id": wallet.get("id"),
@@ -717,9 +723,15 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
     await record_float_movement(agent_id=agent["id"], movement_type="agent_cashin",
         amount_signed=amount, currency=currency, reason=f"Dépôt client {(it.get('client_name') or '')}",
         balance_after=(fupd or {}).get("balance"))
-    await create_notification(client_id, "Dépôt confirmé",
-        f"Votre dépôt de {credit:.2f} {wallet.get('currency', currency)} a été crédité.", "wallet")
-    return {"ok": True, "amount": credit, "currency": wallet.get("currency", currency)}
+    credited_currency = wallet.get("currency", currency)
+    await db.cashin_intents.update_one(
+        {"id": intent_id, "status": "FINALIZING"},
+        {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "settlement_recorded": True,
+                  "credited_amount": credit, "credited_currency": credited_currency}})
+    from services.safe import best_effort
+    await best_effort(create_notification(client_id, "Dépôt confirmé",
+        f"Votre dépôt de {credit:.2f} {credited_currency} a été crédité.", "wallet"), f"cashin notification intent={intent_id}")
+    return {"ok": True, "amount": credit, "currency": credited_currency}
 
 
 @router.post("/cashin/{intent_id}/cancel")

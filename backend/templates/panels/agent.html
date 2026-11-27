@@ -91,11 +91,13 @@
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                   <input type="number" name="bid_fee_percent" step="0.1" min="0" max="15" placeholder="Taux %" required style="width:80px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
                   <input type="number" name="eta_minutes" min="5" max="240" placeholder="ETA min" value="30" required style="width:80px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
+                  <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="PIN agent" aria-label="PIN agent" required style="width:100px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
                   <button type="submit" class="btn" style="padding:6px 12px">Enchérir</button>
                 </form>
                 <div style="display:flex; gap:6px; margin-top:6px">
                   <form method="post" action="{{ url_prefix }}/agent/auctions/{{ a.id }}/accept" onsubmit="return confirm('Accepter cette offre ? Vous serez immédiatement assigné au transfert.')">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="PIN agent" aria-label="PIN agent" required style="width:100px; padding:6px 8px; border:1px solid var(--border,#ddd); border-radius:8px">
                     <button type="submit" class="btn btn-ghost" style="padding:4px 10px; color:#059669">✓ Accepter</button>
                   </form>
                   <form method="post" action="{{ url_prefix }}/agent/auctions/{{ a.id }}/decline">

@@ -45,16 +45,20 @@ export default function AgencyGuichets() {
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ label: "", full_name: "", email: "", phone: "", password: "" });
 
-  const canCreate = (user as any)?.role !== "controller";
+  const [agentType, setAgentType] = useState((user as any)?.agent_type || "");
+  const canCreate = ["super_agent", "agency"].includes(agentType);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     setLoadError(null);
     try {
-      const [g, m] = await Promise.all([
+      const [g, m, me] = await Promise.all([
         api.get("/agent/guichets"),
         api.get("/agent/agency/monitor?limit=30"),
+        api.get("/agent/me", { __silent: true } as any),
       ]);
+      setAgentType(me.data?.agent?.agent_type || "");
+      setForbidden(false);
       setGuichets(g.data?.items || []);
       setOperations(m.data?.operations || []);
     } catch (e: any) {

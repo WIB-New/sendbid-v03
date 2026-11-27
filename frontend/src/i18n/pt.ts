@@ -1,4 +1,14 @@
 export default {
+  paybidOnboarding: {
+    roleTitle: "O seu espaço profissional de agente",
+    roleDescription: "Comerciante, agente móvel, agência ou parceiro de zona: os acessos dependem do perfil e da ligação à rede.",
+    cashTitle: "Uma caixa com operações rastreáveis",
+    cashDescription: "Distinga o dinheiro físico da carteira. Leia os QR dos clientes e confirme o valor antes de cada entrega.",
+    securityTitle: "Verificação e confirmação segura",
+    securityDescription: "Peça a aprovação da sua conta. Proteja as operações com o PIN e contacte o apoio a agentes em caso de dificuldade.",
+    createAccount: "Criar a minha conta de agente",
+    login: "Iniciar sessão",
+  },
   common: {
     continue: "Continuar",
     next: "Próximo",

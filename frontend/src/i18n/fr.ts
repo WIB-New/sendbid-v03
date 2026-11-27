@@ -1,4 +1,14 @@
 export default {
+  paybidOnboarding: {
+    roleTitle: "Votre espace professionnel agent",
+    roleDescription: "Commerce, agent mobile, agence ou partenaire de zone : vos accès dépendent de votre profil et de votre rattachement.",
+    cashTitle: "Une caisse, des opérations traçables",
+    cashDescription: "Distinguez vos espèces et votre portefeuille. Scannez les QR clients et vérifiez le montant avant chaque remise.",
+    securityTitle: "Vérification et confirmation sécurisée",
+    securityDescription: "Faites valider votre compte par la plateforme. Protégez vos opérations avec votre PIN et contactez le support agent en cas de difficulté.",
+    createAccount: "Créer mon compte agent",
+    login: "Se connecter",
+  },
   common: {
     continue: "Continuer",
     next: "Suivant",

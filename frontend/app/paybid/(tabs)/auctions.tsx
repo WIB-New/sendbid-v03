@@ -62,13 +62,13 @@ export default function PaybidAuctions() {
   };
 
   // Appelé après validation PIN — acceptation directe de l'offre
-  const doAccept = async () => {
+  const doAccept = async (pin: string, transactionToken?: string) => {
     setPendingAccept(false);
     if (!bidOpen || busyAct) return;
     setBusyAct("accept");
     setErr(null);
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`, {}, { __silent: true } as any);
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`, { pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
       setCommission({
@@ -103,7 +103,7 @@ export default function PaybidAuctions() {
         setList(items);
       }
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || "Impossible de charger les offres. Tirez pour réessayer.");
+      setErr(apiError(e));
     } finally {
       setRefreshing(false);
     }
@@ -119,11 +119,13 @@ export default function PaybidAuctions() {
   useEffect(() => {
     api.get("/agent/me", { __silent: true } as any)
       .then(({ data }) => setAgentMe(data?.agent || data || null))
-      .catch(() => {});
+      .catch((e) => setErr(apiError(e)));
   }, []);
 
-  const eligible = !agentMe || (!agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer);
-  const ineligibleReason = !agentMe ? null
+  const eligible = !!agentMe && !["controller", "partner"].includes(agentMe.agent_type) && !["pending_verification", "rejected", "suspended"].includes(agentMe.status) && !agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer;
+  const ineligibleReason = !agentMe ? "Vérification de votre éligibilité en cours. Réessayez si votre profil ne se charge pas."
+    : ["controller", "partner"].includes(agentMe.agent_type) ? "Votre profil permet la supervision, sans enchérir."
+    : ["pending_verification", "rejected", "suspended"].includes(agentMe.status) ? "Votre compte doit être validé et actif pour enchérir. Contactez le support agent."
     : agentMe.suspended ? "Compte suspendu — contactez le support."
     : Number(agentMe.kyc_tier || 0) < 3 ? `Vérification agent (KYC niveau 3) requise — votre niveau : ${agentMe.kyc_tier || 0}. Contactez votre agence.`
     : agentMe.has_overdue_transfer ? "Vous avez une remise en retard — régularisez avant d'enchérir."
@@ -200,7 +202,7 @@ export default function PaybidAuctions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list]);
 
-  const submitBid = async () => {
+  const submitBid = async (pin: string, transactionToken?: string) => {
     if (busyAct) return;
     setErr(null);
     // Le plafond (taux fixé par l'expéditeur) n'est JAMAIS envoyé au client :
@@ -219,7 +221,7 @@ export default function PaybidAuctions() {
     }
     setBusyAct("bid");
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe }, { __silent: true } as any);
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : enchère confirmée après PIN
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
@@ -441,7 +443,8 @@ export default function PaybidAuctions() {
         visible={pinBidOpen}
         title="Confirmer votre offre"
         subtitle="Cette enchère vous engage — confirmez avec votre empreinte ou votre code PIN"
-        onSuccess={() => { setPinBidOpen(false); pendingAccept ? doAccept() : submitBid(); }}
+        onSuccess={() => {}}
+        returnPinToCaller={(pin, token) => { setPinBidOpen(false); pendingAccept ? doAccept(pin, token) : submitBid(pin, token); }}
         onCancel={() => { setPinBidOpen(false); setPendingAccept(false); }}
         allowBiometric
       />

@@ -156,8 +156,8 @@ export default function RootLayout() {
         // Pages légales (CGU, confidentialité…) — consultables sans compte,
         // sinon le lien "conditions générales" du signup rebouclait vers login.
         const onLegal = segments[0] === "legal";
-        if (!onLegal && !onLangPick && !onSharedAuth && (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup"))) {
-          router.replace("/paybid/login" as any);
+        if (!onLegal && !onLangPick && !onSharedAuth && (!inPaybid || (segments[1] !== "login" && segments[1] !== "signup" && segments[1] !== "onboarding"))) {
+          router.replace("/paybid/onboarding" as any);
         }
         return;
       }
@@ -238,9 +238,9 @@ export default function RootLayout() {
       // (ou un client SENDBID connecté) est renvoyé vers l'écran de login agent.
       // Le return final est indispensable : sinon /paybid/login retombe dans la
       // règle générique `!user && !isPublic` → /welcome et masque tout PAYBID.
-      const onPaybidAuth = segments[1] === "login" || segments[1] === "signup";
+      const onPaybidAuth = segments[1] === "login" || segments[1] === "signup" || segments[1] === "onboarding";
       if ((!user || !isAgent) && !onPaybidAuth) {
-        router.replace("/paybid/login" as any);
+        router.replace("/paybid/onboarding" as any);
       }
       return;
     }

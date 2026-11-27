@@ -116,7 +116,7 @@ export default function PaybidLogin() {
         <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
           <View style={styles.heroContent}>
             <View style={styles.logoBox}>
-              <SendBidLogo size={64} />
+              <SendBidLogo size={64} brand="paybid" />
             </View>
             <TText variant="display" weight="extraBold" color="white" align="center" style={{ letterSpacing: 1 }}>PAYBID</TText>
             <TText variant="subtitle" color="rgba(255,255,255,0.92)" align="center">Accept. Deliver. Earn.</TText>

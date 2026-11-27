@@ -1,4 +1,14 @@
 export default {
+  paybidOnboarding: {
+    roleTitle: "Ihr professioneller Agentenbereich",
+    roleDescription: "Händler, mobiler Agent, Agentur oder Gebietspartner: Ihr Zugang hängt von Ihrem Profil und Ihrer Netzwerkzugehörigkeit ab.",
+    cashTitle: "Eine Kasse mit nachvollziehbaren Vorgängen",
+    cashDescription: "Trennen Sie Bargeld und Wallet. Scannen Sie Kunden-QR-Codes und prüfen Sie vor jeder Auszahlung den Betrag.",
+    securityTitle: "Prüfung und sichere Bestätigung",
+    securityDescription: "Lassen Sie Ihr Konto freigeben. Schützen Sie Vorgänge mit Ihrer PIN und wenden Sie sich bei Problemen an den Agentensupport.",
+    createAccount: "Agentenkonto erstellen",
+    login: "Anmelden",
+  },
   common: {
     continue: "Weiter",
     next: "Nächstes",

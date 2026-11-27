@@ -65,9 +65,9 @@ export default function PaybidAccount() {
     || (user as any)?.role === "agent_admin";
   // Responsable + contrôleur + partenaire de zone : accès monitoring
   // (le partenaire supervise en lecture les guichets de sa zone).
-  const canMonitor = isSuperAgent || agentType === "super_agent" || agentType === "controller" || agentType === "partner";
+  const canMonitor = isSuperAgent || ["super_agent", "agency", "controller", "partner"].includes(agentType);
   // Seul le responsable agit (création guichet, demandes caisse)
-  const canManage = isSuperAgent || agentType === "super_agent";
+  const canManage = isSuperAgent || ["super_agent", "agency"].includes(agentType);
   const canOperate = !!agentType && !["controller", "partner"].includes(agentType);
 
   const load = useCallback(async () => {

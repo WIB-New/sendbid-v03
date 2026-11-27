@@ -31,14 +31,21 @@ export default function AgentOfferWatcher() {
   const router = useRouter();
   const pathname = usePathname();
   const [offer, setOffer] = useState<any | null>(null);
+  const [pending, setPending] = useState<any[]>([]);
   const [now, setNow] = useState(Date.now());
   const shownRef = useRef<Set<string>>(new Set());
   const wsRef = useRef<WebSocket | null>(null);
 
   const isAgent = ["agent", "super_agent", "agent_admin"].includes(role || "");
   const onAuctionsScreen = (pathname || "").includes("auctions");
-  const onAuthScreen = /\/(login|signup)$/.test(pathname);
-  useEffect(() => { shownRef.current.clear(); setOffer(null); }, [token]);
+  const onAuthScreen = /\/(login|signup|onboarding)$/.test(pathname);
+  useEffect(() => { shownRef.current.clear(); setOffer(null); setPending([]); }, [token]);
+  useEffect(() => {
+    if (offer || !pending.length) return;
+    const [next, ...rest] = pending;
+    setPending(rest);
+    if (next.popupDeadline > Date.now()) { setOffer(next); setNow(Date.now()); }
+  }, [offer, pending]);
 
   // Horloge locale pour le countdown du popup
   useEffect(() => {
@@ -53,10 +60,42 @@ export default function AgentOfferWatcher() {
   }, [now, offer]);
 
   useEffect(() => {
-    setOffer(null);
+    setOffer(null); setPending([]);
     if (!token || !isAgent || onAuctionsScreen || onAuthScreen) return;
     let alive = true;
     let retry: any = null;
+    const refresh = async (transferId?: string) => {
+      try {
+        const [{ data }, { data: me }] = await Promise.all([
+          api.get("/agent/auctions", { __silent: true } as any),
+          api.get("/agent/me", { __silent: true } as any),
+        ]);
+        if (!alive) return;
+        const agent = me?.agent;
+        if (!agent || ["controller", "partner"].includes(agent.agent_type) || ["pending_verification", "rejected", "suspended"].includes(agent.status) || agent.suspended || Number(agent.kyc_tier || 0) < 3 || agent.has_overdue_transfer) {
+          setOffer(null); setPending([]); return;
+        }
+        const items = Array.isArray(data) ? data : [];
+        const time = Date.now();
+        const fresh: any[] = [];
+        for (const item of items) {
+          if (transferId ? item.id !== transferId : !item.invited_for_current_round) continue;
+          const key = `${item.id}:${item.auction_round || 1}`;
+          if (shownRef.current.has(key)) continue;
+          const started = Date.parse(item.bidding_started_at || "");
+          const deadline = item.round_expires_in_sec != null
+            ? time + Number(item.round_expires_in_sec) * 1000
+            : Number.isFinite(started) ? started + (item.auction_round || 1) * ROUND_SECONDS * 1000 : time + ROUND_SECONDS * 1000;
+          if (!Number.isFinite(deadline) || deadline <= time) continue;
+          shownRef.current.add(key);
+          fresh.push({ ...item, popupDeadline: deadline });
+        }
+        setOffer((current: any) => current && items.some((item: any) => item.id === current.id && item.auction_round === current.auction_round) ? current : null);
+        setPending((current) => [...current.filter((entry) => items.some((item: any) => item.id === entry.id && item.auction_round === entry.auction_round)), ...fresh]);
+      } catch {}
+    };
+    const poll = setInterval(() => refresh(), 15000);
+    refresh();
     const connect = () => {
       if (!alive) return;
       try {
@@ -67,15 +106,7 @@ export default function AgentOfferWatcher() {
             const msg = JSON.parse(ev.data);
             if (msg.event !== "auction_invite" && msg.event !== "round_started") return;
             if (onAuctionsScreen) return; // déjà visible dans la liste
-            const { data } = await api.get("/agent/auctions", { __silent: true } as any);
-            const items = Array.isArray(data) ? data : [];
-            const found = items.find((it: any) => it.id === msg.transfer_id);
-            if (!alive || !found) return;
-            const key = `${found.id}:${found.auction_round || 1}`;
-            if (shownRef.current.has(key)) return;
-            shownRef.current.add(key);
-            setOffer(found);
-            setNow(Date.now());
+            if (msg.transfer_id) await refresh(msg.transfer_id);
           } catch {}
         };
         ws.onclose = () => { if (alive) retry = setTimeout(connect, 8000); };
@@ -87,15 +118,14 @@ export default function AgentOfferWatcher() {
     connect();
     return () => {
       alive = false;
+      clearInterval(poll);
       if (retry) clearTimeout(retry);
       try { wsRef.current?.close(); } catch {}
     };
   }, [token, isAgent, onAuctionsScreen, onAuthScreen]);
 
   const secsLeft = () => {
-    if (!offer?.bidding_started_at) return ROUND_SECONDS;
-    const dl = new Date(offer.bidding_started_at).getTime() + (offer.auction_round || 1) * ROUND_SECONDS * 1000;
-    return Math.max(0, Math.round((dl - now) / 1000));
+    return Math.max(0, Math.ceil(((offer?.popupDeadline || now) - now) / 1000));
   };
 
   if (!offer) return null;

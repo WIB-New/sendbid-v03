@@ -24,7 +24,7 @@ module.exports = ({ config }) => ({
   // owner: will be set automatically by EAS
   version: "1.0.0",
   orientation: "portrait",
-  icon: "./assets/images/icon.png",
+  icon: `./assets/images/${variant}-icon.png`,
   scheme: isPaybid ? "paybid" : "sendbid",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
@@ -60,8 +60,8 @@ module.exports = ({ config }) => ({
   android: {
     ...(config.android || {}),
     adaptiveIcon: {
-      foregroundImage: "./assets/images/adaptive-icon.png",
-      backgroundColor: isPaybid ? "#994A26" : "#00147E",
+      foregroundImage: `./assets/images/${variant}-adaptive.png`,
+      backgroundColor: isPaybid ? "#54280f" : "#022a6b",
     },
     package: isPaybid ? "com.paybid.app" : "com.sendbid.app",
     intentFilters: [
@@ -104,7 +104,7 @@ module.exports = ({ config }) => ({
   web: {
     bundler: "metro",
     output: "static",
-    favicon: "./assets/images/favicon.png",
+    favicon: `./assets/images/${variant}-favicon.png`,
   },
   plugins: [
     "expo-router",
@@ -115,18 +115,18 @@ module.exports = ({ config }) => ({
     [
       "expo-notifications",
       {
-        icon: "./assets/images/notification-icon.png",
-        color: isPaybid ? "#B1581E" : "#00147E",
+        icon: `./assets/images/${variant}-notification.png`,
+        color: isPaybid ? "#54280f" : "#022a6b",
         defaultChannel: "default",
       },
     ],
     [
       "expo-splash-screen",
       {
-        image: "./assets/images/splash-icon.png",
+        image: `./assets/images/${variant}-splash.png`,
         imageWidth: 200,
         resizeMode: "contain",
-        backgroundColor: isPaybid ? "#B1581E" : "#00147E",
+        backgroundColor: isPaybid ? "#54280f" : "#022a6b",
       },
     ],
     "expo-web-browser",

@@ -1,4 +1,14 @@
 export default {
+  paybidOnboarding: {
+    roleTitle: "Your professional agent workspace",
+    roleDescription: "Merchant, mobile agent, agency or zone partner: access depends on your profile and network affiliation.",
+    cashTitle: "A cashbox with traceable operations",
+    cashDescription: "Keep physical cash and your wallet separate. Scan customer QR codes and check the amount before each payout.",
+    securityTitle: "Verification and secure confirmation",
+    securityDescription: "Have your account approved by the platform. Protect operations with your PIN and contact agent support if you need help.",
+    createAccount: "Create my agent account",
+    login: "Sign in",
+  },
   common: {
     continue: "Continue",
     next: "Next",

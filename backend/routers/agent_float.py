@@ -148,7 +148,7 @@ async def debit_agent_float_for_transfer(agent_id: str, transfer: dict) -> tuple
 
 
 class DeclareIn(BaseModel):
-    amount: float = Field(..., gt=0)
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
     currency: str = "XOF"
     reason: Optional[str] = "Déclaration d'approvisionnement"
     pin: Optional[str] = None
@@ -194,7 +194,7 @@ async def declare_float(payload: DeclareIn, user: dict = Depends(get_current_use
 
 
 class SettlementIn(BaseModel):
-    amount: float = Field(..., gt=0)
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
     currency: str = "XOF"
     reason: Optional[str] = "Versement au siège"
     pin: Optional[str] = None

@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import Depends, HTTPException
+from fastapi import Body, Depends, HTTPException
 from pydantic import BaseModel
 
 from core.db import db, now_utc, iso, clean_doc
@@ -58,6 +58,13 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
             sort=[("bid_fee_percent", 1)],
         )
         a["best_bid_fee"] = best.get("bid_fee_percent") if best else None
+        a["invited_for_current_round"] = agent["id"] in (a.get("auction_invited_agent_ids") or [])
+        if a.get("auction_round_deadline"):
+            try:
+                deadline = datetime.fromisoformat(a["auction_round_deadline"].replace("Z", "+00:00"))
+                a["round_expires_in_sec"] = max(0, (deadline - now_utc()).total_seconds())
+            except (TypeError, ValueError):
+                a["round_expires_in_sec"] = 0
         out.append(public_transfer_for_agent(a))
     if only_same_city:
         out = [a for a in out if a["same_city"]]
@@ -70,6 +77,8 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
 async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)
     _require_eligible_agent(agent)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -219,11 +228,14 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
 
 
 @router.post("/auctions/{transfer_id}/accept")
-async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user)):
+async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user), payload: dict = Body(default={})):
     """L'agent ACCEPTE l'offre telle quelle (taux max du client) → assignation
     immédiate sans attendre la fin du round. Atomique : une seule acceptation passe."""
     agent = await _require_agent(user)
     _require_eligible_agent(agent)
+    from core.deps import require_transaction_auth
+    proof = payload if isinstance(payload, dict) else {}
+    await require_transaction_auth(user["id"], proof.get("pin"), proof.get("transaction_token"))
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")

@@ -4,6 +4,7 @@ import logging
 import os
 import random
 from typing import List, Optional
+from datetime import timedelta
 
 from fastapi import Depends, HTTPException, WebSocket, WebSocketDisconnect, Query
 
@@ -155,7 +156,11 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
         send_amount = float(transfer.get("send_amount") or 0)
 
         # Pre-rank all agents by composite score
-        ranked = sorted(agents, key=lambda a: _composite_score(a, target_city, target_country))
+        from routers.agent.models import effective_agent_type
+        ranked = sorted(
+            (a for a in agents if effective_agent_type(a) not in {"controller", "partner"}),
+            key=lambda a: _composite_score(a, target_city, target_country),
+        )
         used_ids: set = set()
         ROUNDS = 5
         PER_ROUND = 10
@@ -166,9 +171,12 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
             t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
             if not t or t["status"] != "BIDDING" or t.get("agent_id"):
                 return
-            await db.transfers.update_one({"id": transfer_id}, {"$set": {"auction_round": round_idx + 1}})
-
             pool = [a for a in ranked if a["id"] not in used_ids][:PER_ROUND]
+            await db.transfers.update_one({"id": transfer_id}, {"$set": {
+                "auction_round": round_idx + 1,
+                "auction_invited_agent_ids": [a["id"] for a in pool],
+                "auction_round_deadline": iso(now_utc() + timedelta(seconds=ROUND_SECONDS)),
+            }})
             if not pool:
                 # Pool vide (aucun agent éligible connecté) : on broadcast quand
                 # même le début du tour et on attend sa durée réelle — sinon les
@@ -378,7 +386,11 @@ async def run_auction(transfer_id: str, transfer: dict, agents: List[dict]):
             t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0, "status": 1, "agent_id": 1})
             if t and t["status"] == "BIDDING" and not t.get("agent_id"):
                 logger.info(f"[auction] {transfer_id} premium round → top {len(premium)} agents")
-                await db.transfers.update_one({"id": transfer_id}, {"$set": {"auction_round": ROUNDS + 1}})
+                await db.transfers.update_one({"id": transfer_id}, {"$set": {
+                    "auction_round": ROUNDS + 1,
+                    "auction_invited_agent_ids": [a["id"] for a in premium],
+                    "auction_round_deadline": iso(now_utc() + timedelta(seconds=ROUND_SECONDS)),
+                }})
                 await manager.broadcast(transfer_id, {
                     "event": "round_started", "round": ROUNDS + 1, "total_rounds": ROUNDS + 1,
                     "duration_sec": ROUND_SECONDS, "transfer_id": transfer_id,
