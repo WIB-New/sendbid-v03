@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
 from core.security import gen_id
+from core.rate_limit import rate_limit
 from routers.notifications import create_notification
 from services.labels import enrich_movement
 
@@ -165,7 +166,7 @@ async def agency_cashin(payload: Dict[str, Any], user=Depends(get_current_user))
 # ────────────────────────────────────────────────────────────────────
 # 4) Décaissement client (Agency CASH-OUT par code de retrait)
 # ────────────────────────────────────────────────────────────────────
-@router.post("/agency/cashout")
+@router.post("/agency/cashout", dependencies=[Depends(rate_limit("agent:cashout", 10, 60))])
 async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)):
     agent = await _get_agent(user, operational=True)
     code = (payload.get("withdrawal_code") or "").strip().upper()
@@ -174,7 +175,7 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
     tx = await db.transfers.find_one({"withdrawal_code": code})
     if not tx:
         raise HTTPException(status_code=404, detail="Code introuvable ou expiré")
-    if tx.get("status") not in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED"):
+    if tx.get("status") not in ("AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED", "PARTIALLY_PAID"):
         raise HTTPException(status_code=400, detail="Statut du transfert incompatible avec cette opération.")
     # Seul l'agent ASSIGNE peut encaisser — sinon n'importe quel agent avec le
     # code pourrait voler la commission du vrai agent assigné.
@@ -185,8 +186,23 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
     from core.deps import require_transaction_auth
     await require_transaction_auth(user["id"], payload.get("pin"), payload.get("transaction_token"))
 
-    amount = float(tx.get("receive_amount") or 0)
+    # Montant RESTANT à remettre — un transfert PARTIALLY_PAID ne paie que le
+    # reliquat, sinon double sortie des espèces déjà versées.
+    total_due = float(tx.get("receive_amount") or 0)
+    amount = round(total_due - float(tx.get("paid_amount") or 0), 2)
+    if amount <= 0:
+        raise HTTPException(status_code=409, detail="Ce transfert est déjà intégralement remis.")
     currency = tx.get("destination_currency") or agent.get("float_currency") or "XOF"
+
+    # Complétion ATOMIQUE d'abord : sans condition de statut, deux appels
+    # concurrents (ou un doublon avec complete_transfer) passaient tous les
+    # deux le contrôle et débitaient la caisse DEUX FOIS pour une seule remise.
+    claim = await db.transfers.find_one_and_update(
+        {"id": tx["id"], "status": {"$in": ["AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "ABSORBED", "PARTIALLY_PAID"]}},
+        {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "completed_by_agent_id": agent["id"]}},
+    )
+    if not claim:
+        raise HTTPException(status_code=409, detail="Transfert déjà remis — rafraîchissez la liste.")
 
     # Débit ATOMIQUE de la caisse de l'agent/guichet — espèces remises au client
     from routers.agent_float import record_float_movement, _get_or_create_float
@@ -196,17 +212,48 @@ async def agency_cashout(payload: Dict[str, Any], user=Depends(get_current_user)
         return_document=True,
     )
     if not fupd:
+        # Rollback de la complétion — l'agent n'a pas les espèces, la remise
+        # ne peut pas avoir lieu : on rend le transfert à son statut antérieur.
+        await db.transfers.update_one(
+            {"id": tx["id"], "completed_by_agent_id": agent["id"]},
+            {"$set": {"status": tx.get("status")}, "$unset": {"completed_at": "", "completed_by_agent_id": ""}},
+        )
         cur = await _get_or_create_float(agent["id"], currency)
         raise HTTPException(
             status_code=400,
             detail=f"Caisse insuffisante : {cur['balance']:.0f} {currency} disponibles, {amount:.0f} requis.",
         )
 
-    # Marquer le transfert comme complété
-    await db.transfers.update_one(
-        {"id": tx["id"]},
-        {"$set": {"status": "COMPLETED", "completed_at": iso(now_utc()), "completed_by_agent_id": agent["id"]}}
-    )
+    # Commission agent — alignée sur complete_transfer (net plateforme déduit,
+    # converti en devise du wallet). Sans ça, le cashout agence payait le
+    # bénéficiaire mais ne versait JAMAIS la commission à l'agent.
+    try:
+        fee_pct = (tx.get("selected_bid") or {}).get("bid_fee_percent", 0)
+        send_ccy = tx.get("send_currency") or "EUR"
+        gross_send = round((fee_pct / 100.0) * float(tx.get("send_amount") or 0), 2)
+        from services import commissions as _comm
+        _sh = {e["role"]: e["amount"] for e in _comm.transfer_fee_breakdown(gross_send)}
+        net_send = round(gross_send - round(_sh.get("company", 0.0), 2), 2)
+        if net_send > 0:
+            from services.wallets import primary_wallet
+            aw = await primary_wallet(user["id"], {"_id": 0, "id": 1, "currency": 1})
+            wccy = (aw or {}).get("currency", send_ccy)
+            if wccy != send_ccy:
+                from services import fx as _fx
+                net_send = round(net_send * await _fx.cross_rate(send_ccy, wccy), 2)
+            await db.wallets.update_one({"id": (aw or {}).get("id")}, {"$inc": {"balance": net_send}})
+            await db.wallet_tx.insert_one({
+                "id": gen_id(), "user_id": user["id"], "type": "agent_earnings",
+                "amount": net_send, "currency": wccy,
+                "counterparty": (tx.get("beneficiary") or {}).get("full_name", "Bénéficiaire"),
+                "note": f"Commission cashout {tx['id'][:8].upper()}",
+                "transfer_id": tx["id"], "method": "transfer", "status": "completed",
+                "created_at": iso(now_utc()),
+            })
+    except Exception:
+        import logging
+        logging.getLogger("sendbid.agent.agency").critical(
+            f"[agency-cashout] commission non créditée transfer={tx['id']} agent={agent['id']} — réconciliation requise")
     await record_float_movement(
         agent_id=agent["id"], movement_type="agency_cashout",
         amount_signed=-amount, currency=currency,
