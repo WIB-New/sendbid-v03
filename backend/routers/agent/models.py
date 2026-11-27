@@ -12,6 +12,13 @@ def effective_agent_type(agent: dict) -> str:
 def require_agent_operator(agent: dict) -> None:
     if effective_agent_type(agent) in {"controller", "partner"}:
         raise HTTPException(status_code=403, detail="Ce profil dispose d'un accès de supervision en lecture seule.")
+    status = agent.get("status")
+    if status == "suspended" or agent.get("suspended"):
+        raise HTTPException(status_code=403, detail="Compte agent suspendu — contactez le support.")
+    if status == "rejected":
+        raise HTTPException(status_code=403, detail="Vérification du compte refusée — contactez le support pour régulariser votre dossier.")
+    if status == "pending_verification" or (agent.get("kyc_tier") or 0) < 3:
+        raise HTTPException(status_code=403, detail="La validation de votre compte agent (KYC niveau 3) est requise pour cette opération.")
 
 
 class AgentSignupIn(BaseModel):

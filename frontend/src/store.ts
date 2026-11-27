@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { api, apiError } from "./api";
+import { unregisterPushToken } from "./push";
 import { i18n, setLocale, SUPPORTED_LOCALES } from "./i18n";
 
 /** Applique la langue enregistrée sur le compte (profil = source de vérité
@@ -121,6 +122,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
   logout: async () => {
+    await unregisterPushToken().catch(() => {});
     await AsyncStorage.removeItem("sb_token");
     await AsyncStorage.removeItem("sb_user");
     set({ user: null, wallet: null, token: null });

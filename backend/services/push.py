@@ -125,9 +125,17 @@ async def _send_fcm(token: str, title: str, body: str, data: dict) -> dict:
         return {"ok": False, "provider": "fcm", "detail": str(exc)}
 
 
-async def send_to_user(db, user_id: str, title: str, body: str, data: Optional[dict] = None) -> list[dict]:
-    """Look up all registered push tokens for a user and send to each."""
+async def send_to_user(db, user_id: str, title: str, body: str, data: Optional[dict] = None, respect_prefs: bool = True) -> list[dict]:
+    """Look up all registered push tokens for a user and send to each.
+
+    Respecte `notif_prefs.push == False` (opt-out) sauf si respect_prefs=False
+    (endpoint /test-push — l'utilisateur teste explicitement sa propre réception).
+    """
     import json
+    if respect_prefs:
+        u = await db.users.find_one({"id": user_id}, {"_id": 0, "notif_prefs": 1})
+        if u and (u.get("notif_prefs") or {}).get("push") is False:
+            return []
     rows = await db.push_tokens.find({"user_id": user_id, "active": True}, {"_id": 0}).to_list(20)
     if not rows:
         # Silencieux jusqu'ici : l'utilisateur web/emulateur n'enregistre pas

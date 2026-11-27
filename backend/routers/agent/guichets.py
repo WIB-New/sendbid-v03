@@ -45,7 +45,7 @@ async def _monitor_agent(user: Dict[str, Any]) -> Dict[str, Any]:
 
 def _agency_root_id(agent: Dict[str, Any]) -> str:
     """Id de l'agence à monitorer : soi-même si responsable, parent si contrôleur."""
-    if agent.get("agent_type") == "super_agent":
+    if agent.get("agent_type") in {"super_agent", "agency", "partner"}:
         return agent["id"]
     return agent.get("parent_agent_id") or agent["id"]
 

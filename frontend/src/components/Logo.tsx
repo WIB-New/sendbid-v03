@@ -9,6 +9,7 @@ type Props = {
   showText?: boolean;
   variant?: "light" | "dark";
   withBackground?: boolean;
+  brand?: "sendbid" | "paybid";
 };
 
 /**
@@ -16,7 +17,7 @@ type Props = {
  * Inspiré du logo officiel v03 fourni par l'utilisateur.
  * Palette exacte : #2D7DFF (bleu royal) → #22C4E8 (cyan) → #2FDFB0 (teal) → #5CE1A6 (vert menthe)
  */
-export function SendBidLogo({ size = 56, showText = false, variant = "dark", withBackground = true }: Props) {
+export function SendBidLogo({ size = 56, showText = false, variant = "dark", withBackground = true, brand = "sendbid" }: Props) {
   const textColor = variant === "light" ? "#FFFFFF" : colors.neutrals.textPrimary;
   return (
     <View style={styles.row}>
@@ -24,10 +25,10 @@ export function SendBidLogo({ size = 56, showText = false, variant = "dark", wit
         <Defs>
           {/* Fond tuile iOS : gradient diagonal bleu → cyan → teal → vert */}
           <LinearGradient id="sbBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor="#2D7DFF" />
-            <Stop offset="0.35" stopColor="#22C4E8" />
-            <Stop offset="0.75" stopColor="#2FDFB0" />
-            <Stop offset="1" stopColor="#5CE1A6" />
+            <Stop offset="0" stopColor={brand === "paybid" ? "#54280f" : "#2D7DFF"} />
+            <Stop offset="0.35" stopColor={brand === "paybid" ? "#6E380F" : "#22C4E8"} />
+            <Stop offset="0.75" stopColor={brand === "paybid" ? "#B1581E" : "#2FDFB0"} />
+            <Stop offset="1" stopColor={brand === "paybid" ? "#FFA500" : "#5CE1A6"} />
           </LinearGradient>
           {/* Top crown : cyan clair brillant */}
           <LinearGradient id="sbTop" x1="20" y1="22" x2="44" y2="38" gradientUnits="userSpaceOnUse">
@@ -73,10 +74,10 @@ export function SendBidLogo({ size = 56, showText = false, variant = "dark", wit
       {showText ? (
         <View style={{ marginLeft: spacing.sm }}>
           <TText variant="title" weight="extraBold" color={textColor} style={{ letterSpacing: 1 }}>
-            SENDBID
+            {brand === "paybid" ? "PAYBID" : "SENDBID"}
           </TText>
           <TText variant="caption" color={variant === "light" ? "rgba(255,255,255,0.8)" : colors.neutrals.textSecondary}>
-            Transférez. Simplement.
+            {brand === "paybid" ? "Acceptez. Remettez. Gagnez." : "Transférez. Simplement."}
           </TText>
         </View>
       ) : null}

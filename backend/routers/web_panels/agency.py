@@ -128,7 +128,7 @@ async def agency_create_guichet(
     from routers.agent.guichets import _create_agent_user
     from routers.agent_float import _get_or_create_float
 
-    agent_type = "guichet" if kind == "guichet" else "partner"  # partner = agent mobile rattaché
+    agent_type = "guichet" if kind == "guichet" else "mobile"  # partner = agent mobile rattaché
     try:
         ids = await _create_agent_user(
             email=email, phone=phone, password=password,

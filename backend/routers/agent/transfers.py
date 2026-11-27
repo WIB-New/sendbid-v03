@@ -19,7 +19,7 @@ logger = logging.getLogger("sendbid.agent.transfers")
 
 from . import router
 from .core import _require_agent, public_transfer_for_agent
-from .models import AgentSignupIn, BidIn, CompleteIn
+from .models import AgentSignupIn, BidIn, CompleteIn, require_agent_operator
 
 
 async def _require_operating_agent(user: dict) -> dict:
@@ -27,6 +27,7 @@ async def _require_operating_agent(user: dict) -> dict:
     `_require_agent` (core) reste ouvert aux lectures (/me, disponibilité) :
     un compte pending doit pouvoir voir son statut, pas encaisser."""
     agent = await _require_agent(user)
+    require_agent_operator(agent)
     if agent.get("status") in ("pending_verification", "rejected", "suspended"):
         raise HTTPException(
             status_code=403,

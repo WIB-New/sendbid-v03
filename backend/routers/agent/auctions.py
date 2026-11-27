@@ -22,6 +22,7 @@ def _require_eligible_agent(agent: dict) -> None:
     """Mêmes règles que start_auction, appliquées AU MOMENT de l'action —
     sinon un agent suspendu / non vérifié contourne le filtre d'éligibilité
     en appelant l'endpoint directement."""
+    require_agent_operator(agent)
     if agent.get("status") in ("pending_verification", "rejected", "suspended"):
         raise HTTPException(
             status_code=403,

@@ -144,5 +144,6 @@ async def test_push(user: dict = Depends(get_current_user)):
         title="🔔 SENDBID — Test push",
         body="Si vous voyez ce message, vos notifications sont bien configurées.",
         data={"type": "test"},
+        respect_prefs=False,
     )
     return {"ok": True, "sent": len(results), "results": results}

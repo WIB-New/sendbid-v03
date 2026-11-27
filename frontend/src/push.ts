@@ -14,6 +14,7 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./api";
 
 let cachedToken: string | null = null;
@@ -68,9 +69,11 @@ export async function registerPushToken(): Promise<string | null> {
     }
     const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
     cachedToken = tokenData.data;
-    // Enregistre côté backend (non-bloquant)
+    // Enregistre côté backend (non-bloquant) + mémorise localement pour
+    // pouvoir désenregistrer au logout même après un redémarrage de l'app.
     try {
       await api.post("/notifications/register-token", { token: cachedToken, platform: Platform.OS }, { __silent: true } as any);
+      await AsyncStorage.setItem("sb_push_token", cachedToken);
     } catch {}
     return cachedToken;
   } catch (e) {
@@ -84,6 +87,21 @@ export const registerForPushAndSync = registerPushToken;
 
 export async function getCachedPushToken(): Promise<string | null> {
   return cachedToken;
+}
+
+/** Désenregistre le token push de l'appareil courant (appelé au logout).
+ *  Sans ça, l'appareil continue à recevoir les notifications du compte
+ *  précédent — fuite de confidentialité sur appareil partagé. */
+export async function unregisterPushToken(): Promise<void> {
+  if (Platform.OS === "web") return;
+  try {
+    const token = cachedToken ?? (await AsyncStorage.getItem("sb_push_token"));
+    if (!token) return;
+    await api.post("/notifications/unregister-token", { token, platform: Platform.OS }, { __silent: true } as any);
+  } catch {} finally {
+    cachedToken = null;
+    await AsyncStorage.removeItem("sb_push_token").catch(() => {});
+  }
 }
 
 export function configurePushHandlers() {

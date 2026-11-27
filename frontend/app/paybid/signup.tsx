@@ -23,13 +23,14 @@ import WebShell from "../../src/components/WebShell";
  *  - Sélecteur de Super-Agent parent (si Sub-Agent)
  *  - PhoneFieldSplit (indicatif + numéro)
  */
-type AgentType = "own" | "super_agent" | "partner";
+type AgentType = "own" | "super_agent" | "partner" | "mobile";
 type SuperAgent = { id: string; label: string; city?: string; country?: string };
 
 const AGENT_TYPES: { value: AgentType; label: string; desc: string; icon: string }[] = [
   { value: "own", label: "Agent indépendant", desc: "Vous opérez seul (personne physique)", icon: "person-outline" },
   { value: "super_agent", label: "Super-Agent (société)", desc: "Vous dirigez une société qui supervise plusieurs agents", icon: "business-outline" },
-  { value: "partner", label: "Sub-Agent partenaire", desc: "Vous opérez sous un Super-Agent existant", icon: "git-network-outline" },
+  { value: "partner", label: "Partenaire de zone", desc: "Votre société supervise le réseau de votre zone", icon: "git-network-outline" },
+  { value: "mobile", label: "Agent mobile rattaché", desc: "Vous opérez sur le terrain sous un Super-Agent validé", icon: "walk-outline" },
 ];
 
 export default function PaybidSignup() {
@@ -56,14 +57,17 @@ export default function PaybidSignup() {
 
   // Charger la liste des Super-Agents quand le type passe à "partner"
   useEffect(() => {
-    if (agentType !== "partner") return;
-    api.get(`/agent/super-agents/public?country=${country}`)
-      .then((r) => setSuperAgents(r.data || []))
-      .catch(() => setSuperAgents([]));
+    let active = true;
+    setParentAgentId(null); setParentAgentLabel(""); setSuperAgents([]);
+    if (agentType !== "mobile") return;
+    api.get(`/agent/super-agents/public?country=${country}`, { __silent: true } as any)
+      .then((r) => { if (active) setSuperAgents(Array.isArray(r.data) ? r.data : []); })
+      .catch((e) => { if (active) setErr(apiError(e)); });
+    return () => { active = false; };
   }, [agentType, country]);
 
   const needsCompany = agentType === "super_agent" || agentType === "partner";
-  const needsParent = agentType === "partner";
+  const needsParent = agentType === "mobile";
 
   const submit = async () => {
     setErr(null);
