@@ -55,7 +55,7 @@ export default function KycTier1() {
     try {
       await api.post("/kyc/tier1", f, { __silent: true } as any);
       await refreshMe();
-      const msg = "KYC validé — votre niveau est passé à Silver !";
+      const msg = "KYC validé — votre niveau est passé à Bronze !";
       setOkMsg(msg);
       // Sur web, Alert.alert est silencieux. On affiche un message inline + on revient.
       if (Platform.OS === "web") {
