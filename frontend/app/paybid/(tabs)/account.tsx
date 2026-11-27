@@ -27,7 +27,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Button } from "../../../src/components/Button";
 import CenteredModal from "../../../src/components/CenteredModal";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
@@ -130,7 +130,7 @@ export default function PaybidAccount() {
         setLowCashAlert(null);
       }
     } catch (e: any) {
-      setLoadError(e?.response?.data?.detail || "Impossible de charger les données de l'agence. Tirez pour réessayer.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger les données de l'agence. Tirez pour réessayer.");
     } finally { setRefreshing(false); }
   }, [user, isSuperAgent, canManage]);
   useFocusEffect(useCallback(() => { load(); }, [load]));

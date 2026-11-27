@@ -358,6 +358,11 @@ _MESSAGES = {
         "it": "Token CSRF non valido", "pt": "Token CSRF inválido"},
 }
 
+# Deuxième lot de traductions (messages_extra.py) — fusionné ici pour garder
+# ce fichier lisible.
+from services.messages_extra import _EXTRA
+_MESSAGES.update(_EXTRA)
+
 
 def tr(detail: str, lang: Optional[str]) -> str:
     """Traduit un message `detail` serveur dans la langue demandée.

@@ -585,8 +585,9 @@ async def cashin_finalize(intent_id: str, payload: Dict[str, Any] = Body(default
     """Étape 7 métier : l'agent finalise après validation PIN du client —
     crédit wallet client + espèces en caisse agent + notifications.
 
-    Spec : la finalisation exige le PIN (ou biométrie) de l'AGENT —
-    double signature agent+client, aucune session compromise ne peut
+    Double signature agent+client : le client a signé par son PIN (statut
+    VALIDATED), l'agent signe la finalisation par le sien — une session
+    agent compromise (PC partagé à l'agence, session ouverte) ne peut pas
     créditer seule."""
     agent = await _get_agent(user)
     from core.deps import require_transaction_auth

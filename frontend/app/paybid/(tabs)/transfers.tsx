@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
@@ -49,7 +49,7 @@ export default function PaybidTransfers() {
       const { data } = await api.get("/agent/transfers", { __silent: true } as any);
       setList(data || []);
     } catch (e: any) {
-      setLoadError(e?.response?.data?.detail || "Impossible de charger les transferts. Tirez pour réessayer.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger les transferts. Tirez pour réessayer.");
     }
     setRefreshing(false);
   }, []);

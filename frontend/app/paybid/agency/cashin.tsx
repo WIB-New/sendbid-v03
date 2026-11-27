@@ -1,9 +1,9 @@
 /**
  * /paybid/agency/cashin.tsx — Encaissement client (recharger compte d'un client).
  *
- * Flux réciproque (logique métier) : l'agent saisit le montant reçu en espèces,
- * génère un QR dynamique → le client le scanne sur SENDBID et valide par PIN.
- * Fallback : saisie directe de l'ID client + PIN agent (client absent/éloigné).
+ * Flux (spec refonte P3) : l'agent saisit le montant reçu en espèces, génère un
+ * QR dynamique → le client le scanne sur SENDBID et valide par son PIN →
+ * l'agent finalise SANS PIN. Le numéro SendBid du client n'est jamais saisi.
  */
 import React, { useState, useEffect, useRef } from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
@@ -30,8 +30,6 @@ export default function PaybidAgencyCashin() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
-  const [mode, setMode] = useState<"qr" | "id">("qr");
-  const [clientId, setClientId] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [finPinModal, setFinPinModal] = useState(false);
@@ -41,14 +39,7 @@ export default function PaybidAgencyCashin() {
   const [done, setDone] = useState<string | null>(null);
   const [validatedBy, setValidatedBy] = useState<string | null>(null);
   const [clientProfileId, setClientProfileId] = useState<string | null>(null);
-  const [validatedHint, setValidatedHint] = useState<string | null>(null);
   const [source, setSource] = useState("Espèces");
-  // Canal direct — code de confirmation envoyé au téléphone du client
-  // (téléphone basique / app indisponible) : l'agent saisit le code lu par
-  // le client, qui tient lieu de validation.
-  const [otpInfo, setOtpInfo] = useState<{ channel: string; phone: string } | null>(null);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpBusy, setOtpBusy] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
@@ -91,38 +82,8 @@ export default function PaybidAgencyCashin() {
     } finally { setBusy(false); }
   };
 
-  // Mode direct (ID client) — le client ne scanne pas : il reçoit une
-  // notification et doit VALIDER dans SENDBID par son PIN (double signature
-  // conservée — plus de crédit immédiat agent-seul).
-  const submitDirect = async () => {
-    if (busy) return;
-    const n = parseFloat(amount.replace(",", "."));
-    setBusy(true); setErr(null);
-    try {
-      const r = await api.post("/agent/cashin/init-direct", {
-        profile_id: clientId.trim().toUpperCase(), amount: n,
-        payment_source: source.trim() || "Espèces",
-      });
-      setIntent({ id: r.data.intent_id, qr_token: null as any, amount: r.data.amount, currency: r.data.currency });
-      setValidatedBy(null);
-      // Le nom du client identifié est connu dès l'init — on l'affiche dans
-      // l'attente ET dans le récap si le poll ne le renvoie pas.
-      setClientProfileId(r.data.client_profile_id || null);
-      setDone(null);
-      setValidatedHint(r.data.client_name || null);
-      showToast(`Notification envoyée à ${r.data.client_name || "au client"} — en attente de sa validation.`, "success");
-    } catch (e: any) {
-      const msg = apiError(e); setErr(msg); showToast(msg, "error");
-    } finally { setBusy(false); }
-  };
-
-  const openDirect = () => {
-    const n = parseFloat(amount.replace(",", "."));
-    if (!clientId.trim()) { showToast("Veuillez saisir l'ID du client", "error"); return; }
-    if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
-    setErr(null); submitDirect();
-  };
-
+  // Double signature : le client a validé par son PIN (statut VALIDATED),
+  // l'agent signe la finalisation par le sien.
   const finalize = async (pin: string, transactionToken?: string) => {
     if (!intent || busy) return;
     setBusy(true); setErr(null);
@@ -139,34 +100,6 @@ export default function PaybidAgencyCashin() {
     } finally { setBusy(false); }
   };
 
-  // Envoie le code de confirmation au téléphone du client (PhoneVerify
-  // d'abord — Telegram/WhatsApp/Signal/SMS — puis repli SMS).
-  const sendOtp = async () => {
-    if (!intent || otpBusy) return;
-    setOtpBusy(true); setErr(null);
-    try {
-      const r = await api.post(`/agent/cashin/${intent.id}/send-otp`);
-      setOtpInfo({ channel: r.data.channel_label || r.data.channel, phone: r.data.phone_masked });
-      showToast(`Code envoyé par ${r.data.channel_label || "SMS"} au ${r.data.phone_masked}`, "success");
-    } catch (e: any) {
-      const msg = apiError(e); setErr(msg); showToast(msg, "error");
-    } finally { setOtpBusy(false); }
-  };
-
-  // Le client lit le code à l'agent — il tient lieu de validation PIN.
-  const verifyOtp = async () => {
-    if (!intent || otpBusy || !otpCode.trim()) return;
-    setOtpBusy(true); setErr(null);
-    try {
-      const r = await api.post(`/agent/cashin/${intent.id}/verify-otp`, { code: otpCode.trim() }, { __silent: true } as any);
-      setValidatedBy(r.data.client_name || "Client");
-      setClientProfileId(r.data.client_profile_id || clientProfileId);
-      paymentFeedback();
-    } catch (e: any) {
-      const msg = apiError(e); setErr(msg); showToast(msg, "error");
-    } finally { setOtpBusy(false); }
-  };
-
   const cancel = async () => {
     if (!intent) { reset(); return; }
     try { await api.post(`/agent/cashin/${intent.id}/cancel`, {}); } catch { /* déjà clôturé */ }
@@ -174,7 +107,7 @@ export default function PaybidAgencyCashin() {
     reset();
   };
 
-  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setValidatedHint(null); setAmount(""); setClientId(""); setOtpInfo(null); setOtpCode(""); };
+  const reset = () => { setIntent(null); setDone(null); setValidatedBy(null); setClientProfileId(null); setAmount(""); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
@@ -186,6 +119,12 @@ export default function PaybidAgencyCashin() {
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Encaisser</TText>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        {err ? (
+          <View style={{ flexDirection: "row", alignItems: "center", padding: spacing.md, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error, marginBottom: spacing.md }}>
+            <Ionicons name="alert-circle" size={18} color={paybidColors.status.error} />
+            <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{err}</TText>
+          </View>
+        ) : null}
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
           <Ionicons name="arrow-down-circle" size={36} color="white" />
           <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Recharger un compte client</TText>
@@ -215,8 +154,8 @@ export default function PaybidAgencyCashin() {
               <Ionicons name="person-circle" size={44} color={paybidColors.primary.base} />
               <TText variant="subtitle" weight="extraBold" style={{ marginTop: 6 }}>Récapitulatif</TText>
             </View>
-            {/* Récap complet (spec) : montant, client + compte, moyen de
-                paiement, guichet — puis PIN agent pour finaliser. */}
+            {/* Récap complet : montant, client + compte, moyen de paiement —
+                puis PIN agent pour signer la finalisation. */}
             {[
               { l: "Montant à créditer", v: `${formatMoney(intent.amount)} ${intent.currency}` },
               { l: "Client", v: validatedBy },
@@ -234,88 +173,32 @@ export default function PaybidAgencyCashin() {
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
             <TText variant="subtitle" weight="extraBold">{formatMoney(intent.amount)} {intent.currency}</TText>
-            {intent.qr_token ? (
-              <>
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-                  Présentez ce QR au client — il le scanne et valide par son PIN.
-                </TText>
-                <View style={styles.qrBox}>
-                  <QRCode value={intent.qr_token} size={210} />
-                </View>
-                <View style={styles.waitRow}>
-                  <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
-                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
-                    En attente de la validation client… (valide 5 min)
-                  </TText>
-                </View>
-              </>
-            ) : (
-              <>
-                {/* Canal direct : pas de QR — le client valide dans son app. */}
-                <Ionicons name="paper-plane" size={40} color={paybidColors.primary.base} style={{ marginTop: 10 }} />
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
-                  Notification envoyée{validatedHint ? ` à ${validatedHint}` : " au client"} — il doit valider le dépôt dans SENDBID par son PIN.
-                </TText>
-                <View style={styles.waitRow}>
-                  <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
-                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
-                    En attente de la validation client… (valide 15 min)
-                  </TText>
-                </View>
-                {/* Secours : client sans app — code par SMS/WhatsApp/etc. */}
-                <View style={{ width: "100%", marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: paybidColors.neutrals.border }}>
-                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center">
-                    Client sans application ? Envoyez-lui un code de confirmation.
-                  </TText>
-                  {!otpInfo ? (
-                    <Button title="Envoyer un code au client" icon="chatbubble-ellipses-outline" loading={otpBusy} onPress={sendOtp} style={{ marginTop: 8 }} />
-                  ) : (
-                    <>
-                      <TText variant="caption" color={paybidColors.status.success} align="center" style={{ marginTop: 8 }}>
-                        Code envoyé par {otpInfo.channel} au {otpInfo.phone} — saisissez le code lu par le client.
-                      </TText>
-                      <Input label="Code de confirmation" value={otpCode} onChangeText={setOtpCode} icon="keypad" keyboardType="number-pad" placeholder="000000" />
-                      <Button title="Valider le code" icon="checkmark-circle" loading={otpBusy} disabled={!otpCode.trim()} onPress={verifyOtp} style={{ marginTop: 8, backgroundColor: paybidColors.status.success }} />
-                      <Button title="Renvoyer le code" variant="ghost" loading={otpBusy} onPress={sendOtp} style={{ marginTop: 4 }} />
-                    </>
-                  )}
-                </View>
-              </>
-            )}
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
+              Présentez ce QR au client — il le scanne et valide par son PIN.
+            </TText>
+            <View style={styles.qrBox}>
+              <QRCode value={intent.qr_token} size={210} />
+            </View>
+            <View style={styles.waitRow}>
+              <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
+                En attente de la validation client… (valide 5 min)
+              </TText>
+            </View>
             <Button title="Annuler" variant="ghost" onPress={cancel} style={{ marginTop: 10 }} />
           </View>
         ) : (
           <View style={styles.formCard}>
-            <View style={styles.modeRow}>
-              <TouchableOpacity style={[styles.modeBtn, mode === "qr" && styles.modeBtnOn]} onPress={() => setMode("qr")}>
-                <Ionicons name="qr-code" size={18} color={mode === "qr" ? "white" : paybidColors.neutrals.textSecondary} />
-                <TText weight="bold" color={mode === "qr" ? "white" : paybidColors.neutrals.textSecondary} style={{ marginLeft: 6, fontSize: 13 }}>QR client</TText>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.modeBtn, mode === "id" && styles.modeBtnOn]} onPress={() => setMode("id")}>
-                <Ionicons name="finger-print" size={18} color={mode === "id" ? "white" : paybidColors.neutrals.textSecondary} />
-                <TText weight="bold" color={mode === "id" ? "white" : paybidColors.neutrals.textSecondary} style={{ marginLeft: 6, fontSize: 13 }}>ID client</TText>
-              </TouchableOpacity>
-            </View>
-            {mode === "id" ? (
-              <Input label="ID profil client (ex: SB-ABC123)" value={clientId} onChangeText={setClientId} icon="finger-print" autoCapitalize="characters" />
-            ) : (
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 10 }}>
-                Saisissez le montant reçu — le client s'identifie en scannant votre QR.
-              </TText>
-            )}
-            <View style={{ marginTop: mode === "id" ? 10 : 0 }}>
-              <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
-            </View>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 10 }}>
+              Saisissez le montant reçu — le client s'identifie en scannant votre QR. Son numéro n'est jamais demandé.
+            </TText>
+            <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
             <Input label="Source de paiement" value={source} onChangeText={setSource} icon="receipt-outline" placeholder="Espèces" />
-            {mode === "qr" ? (
-              <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
-            ) : (
-              <Button title="Notifier le client" icon="paper-plane" loading={busy} disabled={!clientId || !amount} onPress={openDirect} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
-            )}
+            <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
           </View>
         )}
       </ScrollView>
-      {/* PIN agent — signature de la finalisation (double validation spec) */}
+      {/* PIN agent — signature de la finalisation (double validation) */}
       <PinGate
         visible={finPinModal}
         title="Finaliser l'encaissement"
@@ -336,9 +219,6 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   backBtn: { padding: 6 },
   brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
-  modeRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
-  modeBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, borderRadius: radii.lg, backgroundColor: c.neutrals.background },
-  modeBtnOn: { backgroundColor: c.primary.base },
   qrBox: { backgroundColor: "white", padding: 16, borderRadius: radii.lg, marginTop: 14, alignSelf: "center" },
   waitRow: { flexDirection: "row", alignItems: "center", marginTop: 14 },
   recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },

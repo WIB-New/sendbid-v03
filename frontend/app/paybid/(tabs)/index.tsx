@@ -8,7 +8,8 @@ import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { SendBidLogo } from "../../../src/components/Logo";
-import { api } from "../../../src/api";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
@@ -37,6 +38,9 @@ export default function PaybidDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showBalance, setShowBalance] = useState(true);
+  // Bandeau KYC fermable — réapparaît 24 h plus tard tant que le compte n'est
+  // pas validé ; disparaît définitivement une fois KYC 3 / approved.
+  const [kycBannerHidden, setKycBannerHidden] = useState(false);
   const [pulse] = useState(new Animated.Value(0.4));
 
   // Animation discrète "live" pour le badge offres
@@ -64,11 +68,20 @@ export default function PaybidDashboard() {
       if (first) setFloat({ balance: first.balance || 0, currency: first.currency || "XOF" });
       if (me?.wallet) setWalletBal({ balance: me.wallet.balance || 0, currency: me.wallet.currency || "EUR" });
       setAgentMe(me?.agent || null);
+      // Réaffichage différé du bandeau KYC : masqué 24 h après fermeture.
+      try {
+        const ts = await AsyncStorage.getItem("pb_kyc_banner_dismissed_at");
+        setKycBannerHidden(!!ts && Date.now() - Number(ts) < 24 * 3600 * 1000);
+      } catch {}
     } catch (e: any) {
-      setLoadError(e?.response?.data?.detail || "Impossible de charger le tableau. Tirez pour réessayer.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger le tableau. Tirez pour réessayer.");
     }
     setRefreshing(false);
   }, []);
+  const dismissKycBanner = async () => {
+    setKycBannerHidden(true);
+    try { await AsyncStorage.setItem("pb_kyc_banner_dismissed_at", String(Date.now())); } catch {}
+  };
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
 
@@ -78,7 +91,7 @@ export default function PaybidDashboard() {
     try { await api.post("/agent/availability", { available: next }, { __silent: true } as any); }
     catch (e: any) {
       setAvailable(!next);
-      showToast(e?.response?.data?.detail || "Impossible de changer la disponibilité.", "error");
+      showToast(e?.response ? apiError(e) : "Impossible de changer la disponibilité.", "error");
     }
   };
 
@@ -130,7 +143,7 @@ export default function PaybidDashboard() {
 
         {/* ===== Bandeau statut agent — rappel visible dès l'accueil quand le
             compte n'est pas pleinement validé (enchères exigent KYC 3). ===== */}
-        {agentMe && (agentMe.suspended || agentMe.status !== "approved" || Number(agentMe.kyc_tier || 0) < 3) ? (
+        {agentMe && !kycBannerHidden && (agentMe.suspended || agentMe.status !== "approved" || Number(agentMe.kyc_tier || 0) < 3) ? (
           <View style={[styles.kycBanner, { borderColor: agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending, backgroundColor: agentMe.suspended ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft }]}>
             <Ionicons name={agentMe.suspended ? "ban" : "shield-checkmark-outline"} size={20} color={agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending} />
             <View style={{ flex: 1, marginLeft: 10 }}>
@@ -143,9 +156,16 @@ export default function PaybidDashboard() {
                   : `KYC niveau ${agentMe.kyc_tier ?? 0}/3 — vous pourrez enchérir une fois votre agence validée par la plateforme.`}
               </TText>
             </View>
-            <TouchableOpacity onPress={() => router.push("/support" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base }]}>
-              <TText variant="label" weight="extraBold" color="white">Support</TText>
+            <TouchableOpacity onPress={() => router.push("/support-chat" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base }]}>
+              <TText variant="label" weight="extraBold" color="white">{agentMe.status === "rejected" ? "Contester" : "Contacter le support"}</TText>
             </TouchableOpacity>
+            {/* Compte suspendu : bandeau non fermable — l'agent doit régulariser.
+                Autres cas : fermable 24 h (rappel non agressif). */}
+            {!agentMe.suspended ? (
+              <TouchableOpacity onPress={dismissKycBanner} style={{ marginLeft: 8, padding: 4 }} hitSlop={8}>
+                <Ionicons name="close" size={16} color={paybidColors.neutrals.textTertiary} />
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : null}
 
@@ -277,7 +297,9 @@ export default function PaybidDashboard() {
           )}
         </View>
 
-        {/* ===== Opérations au guichet — encaissement / décaissement ===== */}
+        {/* ===== Opérations au guichet — encaissement / décaissement =====
+            Un contrôleur supervise sans opérer : actions masquées pour lui. */}
+        {agent.agent_type !== "controller" ? (
         <View style={{ marginTop: spacing.xl }}>
           <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
           <View style={styles.guichetOpsRow}>
@@ -297,6 +319,7 @@ export default function PaybidDashboard() {
             </TouchableOpacity>
           </View>
         </View>
+        ) : null}
 
         {/* Quick actions SUPPRIMÉES — chaque bouton dupliquait un raccourci
             SERVICES ou une opération guichet déjà présente (Scanner ×2,

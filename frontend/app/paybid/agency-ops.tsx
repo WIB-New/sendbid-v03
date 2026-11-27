@@ -8,7 +8,7 @@ import { useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
-import { api } from "../../src/api";
+import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
@@ -34,7 +34,7 @@ export default function PaybidAgencyOps() {
       setError(
         status === 403
           ? "Vue réservée au responsable d'agence. Un guichet ne voit que ses propres opérations (compte commun)."
-          : e?.response?.data?.detail || "Impossible de charger les opérations. Tirez pour réessayer."
+          : e?.response ? apiError(e) : "Impossible de charger les opérations. Tirez pour réessayer."
       );
     } finally { setRefreshing(false); }
   }, []);

@@ -12,7 +12,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
@@ -38,7 +38,7 @@ export default function CashboxDetail() {
       const r = await api.get(`/agent/agency/cashboxes/${id}`);
       setData(r.data);
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || t("paybidCashbox.loadError"));
+      setErr(e?.response ? apiError(e) : t("paybidCashbox.loadError"));
     } finally { setRefreshing(false); }
   }, [id]);
   useEffect(() => { load(); }, [load]);

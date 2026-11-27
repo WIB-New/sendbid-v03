@@ -18,7 +18,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
@@ -60,7 +60,7 @@ export default function AgencyGuichets() {
     } catch (e: any) {
       const code = e?.response?.status;
       if (code === 403) setForbidden(true);
-      setLoadError(e?.response?.data?.detail || "Impossible de charger les guichets.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger les guichets.");
     } finally {
       setRefreshing(false);
     }
@@ -94,7 +94,7 @@ export default function AgencyGuichets() {
       setShowForm(false);
       await load();
     } catch (e: any) {
-      showToast(e?.response?.data?.detail || "Création impossible.", "error");
+      showToast(e?.response ? apiError(e) : "Création impossible.", "error");
     } finally {
       setSubmitting(false);
     }

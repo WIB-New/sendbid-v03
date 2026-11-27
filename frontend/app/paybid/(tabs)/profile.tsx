@@ -33,7 +33,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { AgentLevelBadge } from "../../../src/components/AgentLevelBadge";
 // theme hook intentionally not imported here — `paybidColors` is used statically.
@@ -100,7 +100,7 @@ export default function PaybidProfile() {
       const r = await api.get("/agent/me");
       setMe(r.data);
     } catch (e: any) {
-      setLoadError(e?.response?.data?.detail || "Impossible de charger le profil. Réessayez.");
+      setLoadError(e?.response ? apiError(e) : "Impossible de charger le profil. Réessayez.");
     }
   }, []);
   useFocusEffect(
@@ -139,7 +139,7 @@ export default function PaybidProfile() {
       await api.post("/agent/availability", { available: next }, { __silent: true } as any);
       await load();
     } catch (e: any) {
-      showToast(e?.response?.data?.detail || "Impossible de basculer", "error");
+      showToast(e?.response ? apiError(e) : "Impossible de basculer", "error");
     } finally {
       setTogglingAvail(false);
     }
@@ -219,9 +219,9 @@ export default function PaybidProfile() {
       tint: paybidColors.status.pending,
     },
     {
-      title: "Support",
-      subtitle: "Aide, conditions, signaler un problème",
-      route: "/profile-help",
+      title: "Centre d'aide",
+      subtitle: "Parcours agent, agence, tickets support",
+      route: "/paybid/help",
       icon: "help-circle",
       tint: paybidColors.status.success,
     },

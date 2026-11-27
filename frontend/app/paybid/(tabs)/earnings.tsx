@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { api } from "../../../src/api";
+import { api, apiError } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -27,7 +27,7 @@ export default function PaybidEarnings() {
     setRefreshing(true);
     setLoadError(null);
     try { const r = await api.get("/agent/earnings", { params: { days: 30 }, __silent: true } as any); setData(r.data); }
-    catch (e: any) { setLoadError(e?.response?.data?.detail || "Impossible de charger les gains. Tirez pour réessayer."); }
+    catch (e: any) { setLoadError(e?.response ? apiError(e) : "Impossible de charger les gains. Tirez pour réessayer."); }
     setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
