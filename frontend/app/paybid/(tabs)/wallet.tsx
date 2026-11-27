@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, 
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
@@ -19,6 +20,7 @@ import { CountryFlag } from "../../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../../src/theme";
 import { paybidColors } from "../../../src/paybidTheme";
 import { formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../../src/utils/money";
+import WebShell from "../../../src/components/WebShell";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
 const CURRENCIES = SUPPORTED_CURRENCIES;
@@ -45,6 +47,7 @@ function getAmount(tx: any): number {
 const formatLabel = txLabel;
 
 export default function PaybidWalletTab() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ convert?: string; from?: string }>();
   const user = useAuth((s) => s.user);
@@ -218,6 +221,7 @@ export default function PaybidWalletTab() {
     <View style={styles.bg}>
       <LinearGradient colors={paybidColors.gradients.hero} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
+      <WebShell background={paybidColors.neutrals.background}>
           <View style={styles.heroTop}>
             {/* Maquette : avatar initiales à gauche, 2 boutons navy à droite */}
             <TouchableOpacity testID="wallet-avatar" onPress={() => router.push("/paybid/(tabs)/profile" as any)} style={styles.avatarBtn} activeOpacity={0.8}>
@@ -282,6 +286,7 @@ export default function PaybidWalletTab() {
               ≈ {formatMoney((wallet as any).preferred_estimate, (wallet as any).preferred_currency)} · {t("wallet.preferredCurrency")}
             </TText>
           ) : null}
+      </WebShell>
         </SafeAreaView>
       </LinearGradient>
 
@@ -420,7 +425,7 @@ export default function PaybidWalletTab() {
       {/* Modal — ouvrir une devise */}
       <Modal visible={addCurModal} transparent animationType="slide" onRequestClose={() => setAddCurModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setAddCurModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("wallet.addCurrency")}</TText>
             <ScrollView style={{ maxHeight: 400 }}>
               {CURRENCIES.filter((c) => !wallets.some((w: any) => w.currency === c)).map((c) => (
@@ -439,7 +444,7 @@ export default function PaybidWalletTab() {
           (Vous convertissez ⇅ Vous recevez), devises repliées, calcul auto */}
       <Modal visible={convModal} transparent animationType="slide" onRequestClose={() => setConvModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setConvModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold">{t("wallet.convert")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, marginBottom: 14 }}>
               Échanger de l'argent entre vos portefeuilles

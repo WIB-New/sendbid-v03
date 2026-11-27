@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, Modal, FlatList, TextInput } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
@@ -51,6 +52,7 @@ const MIN_SEND_AMOUNTS: Record<string, number> = {
 };
 
 export default function Home() {
+  const insets = useSafeAreaInsets();
   // Abonnement Zustand pour forcer un re-render à chaque changement de locale
   useLocale((s) => s.locale);
   const user = useAuth((s) => s.user);
@@ -432,7 +434,7 @@ export default function Home() {
       {/* === Sélecteur de bénéficiaire — remplit aussi le pays destination === */}
       <Modal visible={showBen} transparent animationType="slide" onRequestClose={() => setShowBen(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { paddingBottom: spacing.xl + insets.bottom }]}>
             <View style={styles.modalHeader}>
               <TText variant="subtitle" weight="extraBold">Choisir un bénéficiaire</TText>
               <TouchableOpacity onPress={() => setShowBen(false)}>

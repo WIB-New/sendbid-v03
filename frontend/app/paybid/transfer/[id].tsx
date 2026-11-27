@@ -32,6 +32,8 @@ import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
+import WebShell from "../../../src/components/WebShell";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 
 const openExternal = async (
   kind: "phone" | "sms" | "whatsapp" | "maps",
@@ -135,6 +137,9 @@ export default function PaybidTransferDetail() {
   useEffect(() => {
     load();
   }, [id]);
+  // Suivi live : le statut peut changer sans action de l'agent (annulation
+  // client, passage READY_FOR_PICKUP…) — poll silencieux toutes les 15s.
+  useAutoRefresh(load, 15000);
 
   const start = async () => {
     setBusy(true);
@@ -231,6 +236,7 @@ export default function PaybidTransferDetail() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.neutrals.background }}>
+      <WebShell background={paybidColors.primary.dark} maxWidth={640}>
       {/* ===== Hero ===== */}
       <LinearGradient colors={bgGradient} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
@@ -618,6 +624,7 @@ export default function PaybidTransferDetail() {
         submitError={err}
         allowBiometric
       />
+      </WebShell>
     </View>
   );
 }

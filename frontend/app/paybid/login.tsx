@@ -18,6 +18,7 @@ import { useAuth } from "../../src/store";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
+import WebShell from "../../src/components/WebShell";
 
 export default function PaybidLogin() {
   const paybidColors = useThemedPaybidColors();
@@ -110,6 +111,7 @@ export default function PaybidLogin() {
 
   return (
     <View style={{ flex: 1 }}>
+      <WebShell background={paybidColors.primary.dark} maxWidth={480}>
       <LinearGradient colors={paybidColors.gradients.splash} style={styles.hero}>
         <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
           <View style={styles.heroContent}>
@@ -188,6 +190,7 @@ export default function PaybidLogin() {
         onSuccess={onPinGateSuccess}
         onCancel={onPinGateCancel}
       />
+      </WebShell>
     </View>
   );
 }

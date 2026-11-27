@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput, InteractionManager } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -53,6 +54,7 @@ type Corridor = {
 };
 
 export default function TransferStep1() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -621,7 +623,7 @@ export default function TransferStep1() {
       {/* Country picker modal */}
       <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowCountry(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.modalSheetTall}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheetTall, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold">Pays de destination</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
               {corridors.length} pays disponibles
@@ -650,7 +652,7 @@ export default function TransferStep1() {
       {/* Beneficiary picker modal */}
       <Modal visible={showBenSelect} transparent animationType="slide" onRequestClose={() => setShowBenSelect(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowBenSelect(false)}>
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold" style={{ marginBottom: 12 }}>{t("screens.beneficiaries")}</TText>
             {(() => {
               // Filtre par pays de destination : impossible de choisir un

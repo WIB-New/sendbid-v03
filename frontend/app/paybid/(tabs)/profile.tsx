@@ -55,6 +55,7 @@ function isNewerVersion(latest: string, current: string): boolean {
 }
 import { useLocale } from "../../../src/i18n";
 import { spacing, radii } from "../../../src/theme";
+import WebShell from "../../../src/components/WebShell";
 
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: "logo-facebook", url: "https://facebook.com/paybid" },
@@ -234,6 +235,7 @@ export default function PaybidProfile() {
       end={{ x: 0, y: 1 }}
     >
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+      <WebShell background={paybidColors.neutrals.background}>
         {/* Header */}
         <View style={styles.header}>
           <TText variant="title" weight="extraBold" color="white">
@@ -686,6 +688,7 @@ export default function PaybidProfile() {
           </TouchableOpacity>
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
+      </WebShell>
       </SafeAreaView>
 
       {/* ===== Popup mise à jour disponible ===== */}

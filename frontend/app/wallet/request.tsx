@@ -8,6 +8,7 @@
  * Le statut est pollé toutes les 5 s : PAID → succès, EXPIRED → relance.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, ActivityIndicator, Share, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -27,6 +28,7 @@ import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
 export default function RequestMoney() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -225,7 +227,7 @@ export default function RequestMoney() {
         {/* Modale contacts */}
         <Modal visible={contactsOpen} transparent animationType="slide" onRequestClose={() => setContactsOpen(false)}>
           <View style={styles.backdrop}>
-            <View style={[styles.sheet, { backgroundColor: colors.neutrals.surface }]}>
+            <View style={[styles.sheet, { backgroundColor: colors.neutrals.surface, paddingBottom: spacing.lg + insets.bottom }]}>
               <View style={styles.sheetHead}>
                 <TText variant="subtitle" weight="extraBold">Envoyer à un contact</TText>
                 <TouchableOpacity onPress={() => setContactsOpen(false)}><Ionicons name="close" size={22} color={colors.neutrals.textSecondary} /></TouchableOpacity>

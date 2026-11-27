@@ -7,6 +7,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Modal, Keyboa
 import { useFocusEffect, useRouter } from "expo-router";
 import { goBack } from "../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
@@ -60,6 +61,7 @@ const promptAsync = (msg: string): Promise<string | null> =>
   });
 
 export default function PaymentMethods() {
+  const insets = useSafeAreaInsets();
   useLocale((st) => st.locale);
   const themed = useThemedColors();
   const router = useRouter();
@@ -345,7 +347,7 @@ export default function PaymentMethods() {
       <Modal visible={momoModalOpen} transparent animationType="slide" onRequestClose={() => setMomoModalOpen(false)}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setMomoModalOpen(false)}>
-          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface, paddingBottom: spacing.lg + insets.bottom }]} onPress={(e) => e.stopPropagation && e.stopPropagation()}>
             <View style={[styles.modalHandle, { backgroundColor: themed.neutrals.border }]} />
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }} color={themed.neutrals.textPrimary}>Ajouter un portefeuille mobile</TText>
@@ -432,7 +434,7 @@ export default function PaymentMethods() {
       <Modal visible={pplModalOpen} transparent animationType="slide" onRequestClose={() => setPplModalOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setPplModalOpen(false)}>
-          <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation && e.stopPropagation()} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface }]}>
+          <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation && e.stopPropagation()} style={[styles.modalSheet, { backgroundColor: themed.neutrals.surface, paddingBottom: spacing.lg + insets.bottom }]}>
             <View style={styles.modalHandle} />
             <Ionicons name="logo-paypal" size={30} color="#003087" style={{ alignSelf: "center" }} />
             <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 8 }}>

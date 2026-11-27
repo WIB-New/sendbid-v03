@@ -399,7 +399,7 @@ export default function Recharge() {
   return (
     <Screen title="Ajouter de l'argent" back hero scroll={false}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
             {METHODS.map((m) => {
@@ -604,18 +604,6 @@ export default function Recharge() {
                       ))}
                     </View>
                   ) : null}
-                  {/* Pas d'encart d'info ici — la description de la méthode
-                      en haut de l'écran explique déjà le flux (doublon retiré). */}
-                  <Button
-                    testID="recharge-cash-scan"
-                    title="Scanner le QR de l'agent"
-                    icon="scan"
-                    onPress={() => router.push("/wallet/cashin-agent" as any)}
-                  />
-                  {/* Alternative sans scanner : le client présente SON QR.
-                      Le montant est groupé avec ce bouton — il ne concerne
-                      pas le scan du QR de l'agent ci-dessus. */}
-                  <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" style={{ marginTop: spacing.lg }} />
                   {cashQrToken ? (
                     <View style={styles.qrBox}>
                       <QRCode value={cashQrToken} size={200} color={colors.primary.base} backgroundColor="white" />
@@ -633,14 +621,39 @@ export default function Recharge() {
                       <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); }} style={{ marginTop: 12 }} />
                     </View>
                   ) : (
-                    <Button
-                      testID="recharge-cash-qr"
-                      title="Ou présentez votre QR à l'agent"
-                      icon="qr-code"
-                      variant="outline"
-                      onPress={startCashQr}
-                      disabled={!(parseFloat(amount.replace(",", ".")) > 0)}
-                    />
+                    <View style={styles.cashCard}>
+                      {/* Option 1 — le client scanne le QR affiché par l'agent */}
+                      <TouchableOpacity testID="recharge-cash-scan" style={styles.cashOption} onPress={() => router.push("/wallet/cashin-agent" as any)} activeOpacity={0.7}>
+                        <View style={styles.cashOptionIcon}>
+                          <Ionicons name="scan" size={20} color={colors.primary.base} />
+                        </View>
+                        <View style={{ flex: 1, marginLeft: spacing.md }}>
+                          <TText variant="body" weight="bold">Scanner le QR de l'agent</TText>
+                          <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                            L'agent affiche son code — scannez et déposez
+                          </TText>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
+                      </TouchableOpacity>
+
+                      <View style={styles.cashDivider}>
+                        <View style={styles.cashDividerLine} />
+                        <TText variant="label" weight="bold" color={colors.neutrals.textTertiary} style={{ marginHorizontal: spacing.sm }}>OU</TText>
+                        <View style={styles.cashDividerLine} />
+                      </View>
+
+                      {/* Option 2 — le client présente SON QR à l'agent */}
+                      <TText variant="label" weight="bold" color={colors.neutrals.textSecondary}>Présentez votre QR à l'agent</TText>
+                      <Input label={`Montant à déposer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+                      <Button
+                        testID="recharge-cash-qr"
+                        title="Générer mon QR"
+                        icon="qr-code"
+                        variant="outline"
+                        onPress={startCashQr}
+                        disabled={!(parseFloat(amount.replace(",", ".")) > 0)}
+                      />
+                    </View>
                   )}
                 </>
               ) : null}
@@ -667,7 +680,7 @@ export default function Recharge() {
       </KeyboardAvoidingView>
 
       <Modal visible={!!checkoutUrl} animationType="slide" onRequestClose={() => setCheckoutUrl(null)}>
-        <View style={{ flex: 1, backgroundColor: colors.neutrals.surface }}>
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.surface, paddingBottom: insets.bottom }}>
           <View style={[styles.modalHeader, { paddingTop: insets.top + spacing.sm }]}>
             <TouchableOpacity onPress={() => setCheckoutUrl(null)} style={{ padding: 8 }}><Ionicons name="close" size={24} color={colors.neutrals.textPrimary} /></TouchableOpacity>
             <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>Paiement sécurisé</TText>
@@ -843,4 +856,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   opIconWrap: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   modalHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: c.neutrals.border },
   limitsRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, padding: 14, borderRadius: radii.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: c.primary.base + "33" },
+  cashCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.lg },
+  cashOption: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.xs },
+  cashOptionIcon: { width: 44, height: 44, borderRadius: radii.lg, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
+  cashDivider: { flexDirection: "row", alignItems: "center", marginVertical: spacing.lg },
+  cashDividerLine: { flex: 1, height: 1, backgroundColor: c.neutrals.border },
 });

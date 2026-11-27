@@ -17,6 +17,7 @@ import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { scanFeedback, paymentFeedback } from "../../src/scanFeedback";
+import WebShell from "../../src/components/WebShell";
 
 /**
  * PAYBID Scanner — agent-side QR/code validator + complete payout.
@@ -112,6 +113,7 @@ export default function PaybidScan() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
@@ -292,11 +294,13 @@ export default function PaybidScan() {
         onCancel={() => setPinConfirm(false)}
         allowBiometric
       />
+      </WebShell>
     </SafeAreaView>
   );
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  const paybidColors = useThemedPaybidColors();
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border }}>
       <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{label}</TText>

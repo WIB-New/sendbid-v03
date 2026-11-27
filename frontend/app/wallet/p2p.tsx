@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,6 +19,7 @@ import { useThemedColors } from "../../src/themeContext";
 // Virement P2P gratuit v6.4 — refonte design lisible (hero gradient + cards séparées,
 // solde en évidence, contrastes corrects, layout aéré).
 export default function P2P() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
@@ -298,7 +300,7 @@ export default function P2P() {
       )}
 
       <Modal visible={benOpen} animationType="slide" onRequestClose={() => setBenOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: colors.neutrals.background, paddingTop: 50 }}>
+        <View style={{ flex: 1, backgroundColor: colors.neutrals.background, paddingTop: Math.max(insets.top, 12), paddingBottom: insets.bottom }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 14 }}>
             <TouchableOpacity onPress={() => setBenOpen(false)} style={{ padding: 6 }}>
               <Ionicons name="close" size={26} color={colors.neutrals.textPrimary} />

@@ -33,6 +33,7 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney, maskMoney } from "../../../src/utils/money";
 import { useThemedPaybidColors } from "../../../src/themeContext";
+import WebShell from "../../../src/components/WebShell";
 
 const LOW_CASH_RATIO = 0.2;
 const todayKey = () => new Date().toISOString().slice(0, 10);
@@ -158,6 +159,7 @@ export default function PaybidAccount() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+      <WebShell background={paybidColors.neutrals.background} maxWidth={640}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ padding: spacing.lg }}>
         <TText variant="title" weight="extraBold" style={{ marginBottom: spacing.md }}>Mon agence</TText>
 
@@ -406,6 +408,7 @@ export default function PaybidAccount() {
           </View>
         ) : null}
       </CenteredModal>
+      </WebShell>
     </SafeAreaView>
   );
 }

@@ -9,6 +9,7 @@ import { api } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
+import WebShell from "../../../src/components/WebShell";
 
 const CATS = [
   { key: "all", label: "Tous" },
@@ -63,6 +64,7 @@ export default function PaybidTransfers() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
       <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
         <TText variant="title" weight="extraBold">Mes transferts</TText>
       </View>
@@ -147,6 +149,7 @@ export default function PaybidTransfers() {
           );
         }}
       />
+      </WebShell>
     </SafeAreaView>
   );
 }

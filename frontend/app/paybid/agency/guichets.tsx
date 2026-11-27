@@ -23,6 +23,7 @@ import { useAuth } from "../../../src/store";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
+import WebShell from "../../../src/components/WebShell";
 
 type Guichet = {
   id: string; label: string; full_name?: string; profile_id?: string;
@@ -113,6 +114,7 @@ export default function AgencyGuichets() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
@@ -230,6 +232,7 @@ export default function AgencyGuichets() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      </WebShell>
     </SafeAreaView>
   );
 }

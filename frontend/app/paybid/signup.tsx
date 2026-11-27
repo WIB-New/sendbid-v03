@@ -15,6 +15,7 @@ import { markFreshLogin } from "../../src/components/AppLockGate";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { spacing, radii } from "../../src/theme";
+import WebShell from "../../src/components/WebShell";
 
 /** PAYBID agent signup — Lot 5 :
  *  - Sélecteur de TYPE d'agent (Agent propre · Super-Agent · Sub-Agent rattaché)
@@ -118,6 +119,7 @@ export default function PaybidSignup() {
 
   return (
     <View style={{ flex: 1, backgroundColor: paybidColors.primary.dark }}>
+      <WebShell background={paybidColors.primary.dark} maxWidth={520}>
       <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
@@ -338,6 +340,7 @@ export default function PaybidSignup() {
         </SafeAreaView>
       </View>
       ) : null}
+      </WebShell>
     </View>
   );
 }

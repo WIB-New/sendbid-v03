@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, StyleSheet, TouchableOpacity, Modal, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -29,6 +30,7 @@ const THEMES = [
 const CURRENCIES = SUPPORTED_CURRENCIES;
 
 export default function PreferencesScreen() {
+  const insets = useSafeAreaInsets();
   // Selector pattern Zustand — récupère uniquement le string locale (pas l'objet entier),
   // garantissant un re-render à chaque changement effectif de la langue.
   const locale = useLocale((s) => s.locale);
@@ -122,7 +124,7 @@ export default function PreferencesScreen() {
       {/* Modal sélection DEVISE SECONDAIRE */}
       <Modal visible={openCur} transparent animationType="slide" onRequestClose={() => setOpenCur(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenCur(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Devise secondaire</TText>
             <ScrollView style={{ maxHeight: 400 }}>
               {CURRENCIES.filter((c) => c !== primary).map((c) => (
@@ -140,7 +142,7 @@ export default function PreferencesScreen() {
       {/* Modal sélection LANGUE */}
       <Modal visible={openLang} transparent animationType="slide" onRequestClose={() => setOpenLang(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenLang(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Langue</TText>
             <ScrollView>
               {LANGUAGES.map((l) => (
@@ -158,7 +160,7 @@ export default function PreferencesScreen() {
       {/* Modal sélection THÈME */}
       <Modal visible={openTheme} transparent animationType="slide" onRequestClose={() => setOpenTheme(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenTheme(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Thème</TText>
             <ScrollView>
               {THEMES.map((t) => (

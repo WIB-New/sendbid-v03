@@ -18,6 +18,7 @@ import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { t, useLocale } from "../../../src/i18n";
+import WebShell from "../../../src/components/WebShell";
 
 export default function CashboxDetail() {
   useLocale((st) => st.locale);
@@ -48,6 +49,7 @@ export default function CashboxDetail() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+      <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
@@ -119,6 +121,7 @@ export default function CashboxDetail() {
           </>
         )}
       </ScrollView>
+      </WebShell>
     </SafeAreaView>
   );
 }

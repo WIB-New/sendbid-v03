@@ -13,6 +13,7 @@ import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { PinGate } from "../../src/components/PinGate";
 import { useThemedPaybidColors } from "../../src/themeContext";
+import WebShell from "../../src/components/WebShell";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { txLabel } from "../../src/txLabels";
@@ -96,6 +97,7 @@ export default function AgentFloat() {
 
   return (
     <Screen title="Gestion des espèces" back scroll={false}>
+      <WebShell background={paybidColors.neutrals.background}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
         {loadError ? (
           <View style={{ flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error, marginTop: spacing.sm }}>
@@ -195,6 +197,7 @@ export default function AgentFloat() {
         onCancel={() => setPinMode(null)}
         allowBiometric
       />
+      </WebShell>
     </Screen>
   );
 }

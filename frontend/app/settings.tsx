@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { showToast } from "../src/toastBus";
 import { View, StyleSheet, Switch, TouchableOpacity, Platform, Modal, ScrollView } from "react-native";
 import * as LocalAuth from "expo-local-authentication";
@@ -28,6 +29,7 @@ const CURRENCIES = [
 ];
 
 export default function Settings() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -160,7 +162,7 @@ export default function Settings() {
       {/* Modal Langue */}
       <Modal visible={showLang} transparent animationType="slide" onRequestClose={() => setShowLang(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setShowLang(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.modalSheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Choisir la langue</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 16 }}>L&apos;application sera traduite immédiatement.</TText>
             <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
@@ -182,7 +184,7 @@ export default function Settings() {
       {/* Modal Thème */}
       <Modal visible={showTheme} transparent animationType="slide" onRequestClose={() => setShowTheme(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setShowTheme(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.modalSheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Choisir le thème</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 16 }}>Apparence de l&apos;application. Le mode sombre arrive prochainement.</TText>
             {THEMES.map((t) => (
@@ -201,7 +203,7 @@ export default function Settings() {
       {/* Modal Devise */}
       <Modal visible={showCur} transparent animationType="slide" onRequestClose={() => setShowCur(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setShowCur(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.modalSheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Devise secondaire</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 16 }}>Devise affichée au second plan en complément de votre devise principale (EUR par défaut).</TText>
             <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>

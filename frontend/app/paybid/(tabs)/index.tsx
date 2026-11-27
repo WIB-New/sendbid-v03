@@ -12,19 +12,17 @@ import { api } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
+import WebShell from "../../../src/components/WebShell";
 
-// SERVICES — une destination unique par bouton (v10 : les doublons "Mon agence"
-// / "Verser au siège" → float, "Mes gains" / "Statistiques" → earnings et
-// "Scanner QR" / "Scanner" rendaient la navigation confuse et peu pro).
+// SERVICES — une destination unique par bouton, et uniquement des destinations
+// absentes du reste de la page : "Offres", "Transferts" et "Profil" étaient
+// déjà accessibles via le CTA live, "Voir plus", l'avatar et la tab bar.
 const SERVICES = [
   { key: "sbtag",   label: "Mon PBTag",      icon: "qr-code-outline"     as const, route: "/sbtag" },
-  { key: "auct",    label: "Offres live",    icon: "flash-outline"       as const, route: "/paybid/(tabs)/auctions" },
-  { key: "tr",      label: "Mes transferts", icon: "paper-plane-outline" as const, route: "/paybid/(tabs)/transfers" },
   { key: "scan",    label: "Scanner QR",     icon: "scan-outline"        as const, route: "/paybid/scan" },
   { key: "cash",    label: "Déclarer espèces", icon: "cash-outline"      as const, route: "/paybid/cash" },
   { key: "caisse",  label: "Ma caisse",      icon: "business-outline"    as const, route: "/paybid/float" },
   { key: "gains",   label: "Mes gains",      icon: "trophy-outline"      as const, route: "/paybid/(tabs)/earnings" },
-  { key: "profile", label: "Mon profil",     icon: "person-outline"      as const, route: "/paybid/(tabs)/profile" },
 ];
 
 export default function PaybidDashboard() {
@@ -34,6 +32,7 @@ export default function PaybidDashboard() {
   const [data, setData] = useState<any>(null);
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
   const [walletBal, setWalletBal] = useState<{ balance: number; currency: string } | null>(null);
+  const [agentMe, setAgentMe] = useState<any | null>(null);
   const [available, setAvailable] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -64,6 +63,7 @@ export default function PaybidDashboard() {
       const first = (f.items || [])[0];
       if (first) setFloat({ balance: first.balance || 0, currency: first.currency || "XOF" });
       if (me?.wallet) setWalletBal({ balance: me.wallet.balance || 0, currency: me.wallet.currency || "EUR" });
+      setAgentMe(me?.agent || null);
     } catch (e: any) {
       setLoadError(e?.response?.data?.detail || "Impossible de charger le tableau. Tirez pour réessayer.");
     }
@@ -83,16 +83,20 @@ export default function PaybidDashboard() {
   };
 
   if (!data) return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
-      <Ionicons name="cloud-offline-outline" size={40} color={paybidColors.neutrals.textTertiary} />
-      <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
-        {loadError || "Chargement…"}
-      </TText>
-      {loadError ? (
-        <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
-          <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
-        </TouchableOpacity>
-      ) : null}
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: spacing.lg }}>
+          <Ionicons name="cloud-offline-outline" size={40} color={paybidColors.neutrals.textTertiary} />
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10 }}>
+            {loadError || "Chargement…"}
+          </TText>
+          {loadError ? (
+            <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
+              <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </WebShell>
     </SafeAreaView>
   );
   const { agent = {}, stats = {}, active_transfers = [], auctions_preview = [] } = data;
@@ -101,6 +105,7 @@ export default function PaybidDashboard() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
@@ -122,6 +127,27 @@ export default function PaybidDashboard() {
             {unread > 0 ? <View style={styles.badge}><TText variant="label" weight="bold" color="white">{unread > 9 ? "9+" : unread}</TText></View> : null}
           </TouchableOpacity>
         </View>
+
+        {/* ===== Bandeau statut agent — rappel visible dès l'accueil quand le
+            compte n'est pas pleinement validé (enchères exigent KYC 3). ===== */}
+        {agentMe && (agentMe.suspended || agentMe.status !== "approved" || Number(agentMe.kyc_tier || 0) < 3) ? (
+          <View style={[styles.kycBanner, { borderColor: agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending, backgroundColor: agentMe.suspended ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft }]}>
+            <Ionicons name={agentMe.suspended ? "ban" : "shield-checkmark-outline"} size={20} color={agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <TText variant="label" weight="extraBold" color={agentMe.suspended ? paybidColors.status.error : "#92400E"}>
+                {agentMe.suspended ? "Compte suspendu" : agentMe.status === "rejected" ? "Vérification refusée" : "Compte en cours de validation"}
+              </TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                {agentMe.suspended
+                  ? "Contactez le support pour régulariser votre situation."
+                  : `KYC niveau ${agentMe.kyc_tier ?? 0}/3 — vous pourrez enchérir une fois votre agence validée par la plateforme.`}
+              </TText>
+            </View>
+            <TouchableOpacity onPress={() => router.push("/support" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base }]}>
+              <TText variant="label" weight="extraBold" color="white">Support</TText>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {/* ===== Caisse Card (v8 — fond MARRON UNI #54280f selon demande utilisateur) ===== */}
         <View style={[styles.heroCard, shadows.lg, { backgroundColor: "#54280f" }]}>
@@ -297,6 +323,7 @@ export default function PaybidDashboard() {
           </ScrollView>
         </View>
       </ScrollView>
+      </WebShell>
     </SafeAreaView>
   );
 }
@@ -308,6 +335,8 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   avatarImg: { width: "100%", height: "100%" },
   notifBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.status.error, alignItems: "center", justifyContent: "center" },
+  kycBanner: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: radii.xl, padding: 12, marginBottom: spacing.sm },
+  kycBannerCta: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.full, marginLeft: 8 },
 
   // Hero CAISSE card
   heroCard: { borderRadius: radii.xxl, paddingHorizontal: spacing.md, paddingVertical: spacing.md, overflow: "hidden" },

@@ -29,6 +29,7 @@ import { formatMoney } from "../../src/utils/money";
 import { txLabel } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import CenteredModal from "../../src/components/CenteredModal";
+import WebShell from "../../src/components/WebShell";
 
 // Item 9 — Types de mouvements considérés comme "gestion des espèces".
 // Tous les autres (commissions, transferts, gains) sont exclus de cette vue.
@@ -123,6 +124,7 @@ export default function DeclareCashScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+      <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
@@ -249,6 +251,7 @@ export default function DeclareCashScreen() {
         onCancel={() => setPinModal(false)}
         allowBiometric
       />
+      </WebShell>
     </SafeAreaView>
   );
 }

@@ -8,6 +8,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { StepIndicator } from "../../src/components/StepIndicator";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
@@ -16,6 +17,7 @@ import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/veri
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function TransferStep3() {
+  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -401,7 +403,7 @@ export default function TransferStep3() {
           finalisation automatique du transfert */}
       <Modal visible={!!cardPay} transparent animationType="fade" onRequestClose={cancelCardPay}>
         <View style={styles.modalOverlay}>
-          <View style={styles.cardPaySheet}>
+          <View style={[styles.cardPaySheet, { marginBottom: insets.bottom }]}>
             <TText variant="title" weight="extraBold" align="center">Paiement en cours</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.lg }}>
               Votre transfert reprendra automatiquement une fois le portefeuille rechargé.

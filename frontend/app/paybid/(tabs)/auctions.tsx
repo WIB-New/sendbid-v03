@@ -16,6 +16,8 @@ import { useThemedPaybidColors } from "../../../src/themeContext";
 import { fmtAmount } from "../../../src/txLabels";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
+import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
+import WebShell from "../../../src/components/WebShell";
 
 const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
@@ -33,6 +35,9 @@ export default function PaybidAuctions() {
   const [eta, setEta] = useState("30");
   const [err, setErr] = useState<string | null>(null);
   const [wsAlive, setWsAlive] = useState(false);
+  const [agentMe, setAgentMe] = useState<any | null>(null);
+  const [deadlines, setDeadlines] = useState<Record<string, number>>({});
+  const [now, setNow] = useState(Date.now());
   // Confirmation commission — données structurées (titre + lignes label/valeur)
   const [commission, setCommission] = useState<{ title: string; rows: { label: string; value: string }[]; note?: string } | null>(null);
   const [pinBidOpen, setPinBidOpen] = useState(false);
@@ -104,6 +109,40 @@ export default function PaybidAuctions() {
     }
   }, [filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Fallback polling : si le WS temps réel est indisponible, les nouvelles
+  // offres continuent d'arriver (sinon l'agent ne voit rien sans refresh manuel).
+  useAutoRefresh(load, 15000);
+
+  // Profil agent chargé une fois — sert à bloquer l'UI quand l'agent est
+  // inéligible (KYC<3, suspendu, remise en retard) AVANT qu'il ne remplisse
+  // le formulaire et saisisse son PIN pour rien.
+  useEffect(() => {
+    api.get("/agent/me", { __silent: true } as any)
+      .then(({ data }) => setAgentMe(data?.agent || data || null))
+      .catch(() => {});
+  }, []);
+
+  const eligible = !agentMe || (!agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer);
+  const ineligibleReason = !agentMe ? null
+    : agentMe.suspended ? "Compte suspendu — contactez le support."
+    : Number(agentMe.kyc_tier || 0) < 3 ? `Vérification agent (KYC niveau 3) requise — votre niveau : ${agentMe.kyc_tier || 0}. Contactez votre agence.`
+    : agentMe.has_overdue_transfer ? "Vous avez une remise en retard — régularisez avant d'enchérir."
+    : null;
+
+  // Horloge 1s pour le countdown des rounds (fenêtre d'enchère = 60s).
+  useEffect(() => {
+    const iv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const ROUND_SECONDS = 60;
+  const secsLeft = (item: any): number | null => {
+    const dl = deadlines[item?.id] ?? (item?.bidding_started_at
+      ? new Date(item.bidding_started_at).getTime() + (item.auction_round || 1) * ROUND_SECONDS * 1000
+      : null);
+    if (!dl) return null;
+    return Math.max(0, Math.round((dl - now) / 1000));
+  };
 
   // === WebSocket bidirectionnel PAYBID — invitations temps réel + reconnexion ===
   useEffect(() => {
@@ -120,6 +159,9 @@ export default function PaybidAuctions() {
         ws.onmessage = (ev) => {
           try {
             const msg = JSON.parse(ev.data);
+            if (msg.event === "round_started" && msg.transfer_id && msg.duration_sec) {
+              setDeadlines((d) => ({ ...d, [msg.transfer_id]: Date.now() + msg.duration_sec * 1000 }));
+            }
             if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started" || msg.event === "auction_closed" || msg.event === "auction_expired") {
               load();
             }
@@ -200,6 +242,7 @@ export default function PaybidAuctions() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <TText variant="title" weight="extraBold">Offres en direct</TText>
@@ -251,8 +294,20 @@ export default function PaybidAuctions() {
               </View>
             </View>
             <View style={styles.cardFoot}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Round {item.auction_round || 1}/5 · Enchère descendante</TText>
-              <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Enchérir →</TText>
+              <View style={{ flex: 1 }}>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+                  Round {item.auction_round || 1}/5 · Enchère descendante{secsLeft(item) != null ? ` · ${secsLeft(item)}s` : ""}
+                </TText>
+                {item.best_bid_fee != null ? (
+                  <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 2 }}>
+                    Meilleure offre : {Number(item.best_bid_fee).toFixed(2)}%
+                  </TText>
+                ) : null}
+              </View>
+              <View style={[styles.bidCta, { backgroundColor: eligible ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
+                <Ionicons name="flash" size={13} color="white" />
+                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>Enchérir</TText>
+              </View>
             </View>
           </TouchableOpacity>
         )}
@@ -309,8 +364,16 @@ export default function PaybidAuctions() {
                 </TText>
               )}
             </View>
+            {/* Éligibilité — si l'agent ne peut pas enchérir, on le dit tout de
+                suite plutôt que de le laisser remplir le formulaire pour rien */}
+            {!eligible && ineligibleReason ? (
+              <View style={{ backgroundColor: paybidColors.overlays.errorSoft || "#FDECEA", borderColor: paybidColors.status.error, borderWidth: 1, borderRadius: 8, padding: 10, marginBottom: spacing.md, flexDirection: "row", alignItems: "center" }}>
+                <Ionicons name="lock-closed" size={16} color={paybidColors.status.error} />
+                <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginLeft: 8, flex: 1 }}>{ineligibleReason}</TText>
+              </View>
+            ) : null}
             {/* Champs compacts côte à côte — pro */}
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8, opacity: eligible ? 1 : 0.4 }} pointerEvents={eligible ? "auto" : "none"}>
               <View style={{ flex: 1 }}>
                 <Input
                   label="Votre taux (%)"
@@ -330,11 +393,12 @@ export default function PaybidAuctions() {
             </View>
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
-            <Button title="Enchérir — envoyer mon offre" onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+            <Button title="Enchérir — envoyer mon offre" disabled={!eligible} onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
             <Button
               title="Accepter au taux plafond"
               icon="checkmark-circle-outline"
               variant="outline"
+              disabled={!eligible}
               loading={busyAct === "accept"}
               onPress={() => act("accept")}
               style={{ marginTop: 8 }}
@@ -381,6 +445,7 @@ export default function PaybidAuctions() {
         onCancel={() => { setPinBidOpen(false); setPendingAccept(false); }}
         allowBiometric
       />
+      </WebShell>
     </SafeAreaView>
   );
 }
@@ -398,6 +463,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   cityBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.primary.base, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
   cardBody: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   cardFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: c.neutrals.border },
+  bidCta: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
   empty: { alignItems: "center", padding: 40 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg },

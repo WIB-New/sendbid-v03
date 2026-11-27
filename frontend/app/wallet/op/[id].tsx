@@ -13,6 +13,7 @@ import { showToast } from "../../../src/toastBus";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -47,6 +48,7 @@ function fmtTime(iso?: string) {
 }
 
 export default function WalletOperationDetail() {
+  const insets = useSafeAreaInsets();
   const themed = useThemedColors();
   const colors = themed;
   const styles = makeStyles(themed);
@@ -611,7 +613,7 @@ export default function WalletOperationDetail() {
           « Options de partage » */}
       <Modal visible={shareSheet} transparent animationType="slide" onRequestClose={() => setShareSheet(false)}>
         <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShareSheet(false)} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
           <View style={styles.sheetHandle} />
           <TouchableOpacity onPress={() => setShareSheet(false)} style={styles.sheetClose}>
             <Ionicons name="close" size={20} color={themed.neutrals.textSecondary} />

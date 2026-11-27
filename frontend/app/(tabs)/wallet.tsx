@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal, 
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../src/hooks/useAutoRefresh";
 import { LinearGradient } from "expo-linear-gradient";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
@@ -43,6 +44,7 @@ function getAmount(tx: any): number {
 const formatLabel = txLabel;
 
 export default function WalletTab() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ convert?: string; from?: string }>();
   const user = useAuth((s) => s.user);
@@ -418,7 +420,7 @@ export default function WalletTab() {
       {/* Modal — ouvrir une devise */}
       <Modal visible={addCurModal} transparent animationType="slide" onRequestClose={() => setAddCurModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setAddCurModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("wallet.addCurrency")}</TText>
             <ScrollView style={{ maxHeight: 400 }}>
               {CURRENCIES.filter((c) => !wallets.some((w: any) => w.currency === c)).map((c) => (
@@ -437,7 +439,7 @@ export default function WalletTab() {
           (Vous convertissez ⇅ Vous recevez), devises repliées, calcul auto */}
       <Modal visible={convModal} transparent animationType="slide" onRequestClose={() => setConvModal(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setConvModal(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold">{t("wallet.convert")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, marginBottom: 14 }}>
               Échanger de l'argent entre vos portefeuilles

@@ -30,16 +30,13 @@ export default function PaybidTabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("tabs.paybidHome"), tabBarIcon: ({ color }) => <Icon name="home" color={color} /> }} />
-      {/* Item 2 — Onglet Offres SUPPRIMÉ du tab bar, intégré dans Transferts */}
+      {/* Offres intégrées dans Transferts (bouton dédié) + carte sur l'accueil */}
       <Tabs.Screen name="auctions" options={{ href: null }} />
       <Tabs.Screen name="transfers" options={{ title: t("tabs.paybidTransfers"), tabBarIcon: ({ color }) => <Icon name="paper-plane" color={color} /> }} />
-      {/* Portefeuille retiré de la barre — accessible via Profil → Wallet */}
+      {/* Portefeuille accessible via Profil → Wallet */}
       <Tabs.Screen name="wallet" options={{ href: null }} />
-      {/* "Gestion" retirée de la barre (navigation allégée à 3 onglets :
-          Accueil / Transferts / Profil) — l'écran reste routable via
-          Profil → "Gestion de l'agence". */}
-      <Tabs.Screen name="account" options={{ href: null }} />
-      {/* Item 5 — Onglet "Gains" masqué : l'historique des commissions est dans Portefeuille */}
+      <Tabs.Screen name="account" options={{ title: t("tabs.paybidManagement"), tabBarIcon: ({ color }) => <Icon name="briefcase" color={color} /> }} />
+      {/* Gains masqué : l'historique des commissions est dans Portefeuille */}
       <Tabs.Screen name="earnings" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ title: t("tabs.paybidProfile"), tabBarIcon: ({ color }) => <Icon name="person" color={color} /> }} />
     </Tabs>
