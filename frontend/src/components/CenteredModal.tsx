@@ -26,6 +26,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { spacing, radii, colors as themeColors } from "../theme";
 
 type ModalColors = { neutrals: { surface: string; border: string } };
@@ -88,10 +89,24 @@ export default function CenteredModal({
                 },
               ]}
             >
+              <TouchableOpacity
+                onPress={onClose}
+                accessibilityLabel="Fermer"
+                accessibilityRole="button"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={{
+                  position: "absolute", top: 10, right: 10, zIndex: 10,
+                  width: 30, height: 30, borderRadius: 15,
+                  backgroundColor: "rgba(0,0,0,0.06)",
+                  alignItems: "center", justifyContent: "center",
+                }}
+              >
+                <Ionicons name="close" size={17} color="#666" />
+              </TouchableOpacity>
               <ScrollView
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: spacing.lg }}
+                contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl }}
               >
                 {children}
               </ScrollView>

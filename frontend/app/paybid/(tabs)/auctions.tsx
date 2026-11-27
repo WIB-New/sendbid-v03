@@ -332,8 +332,8 @@ export default function PaybidAuctions() {
       <CenteredModal visible={!!bidOpen && !pinBidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
             {/* Titre modale + badge round — identifié en un coup d'œil */}
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm }}>
-              <TText variant="subtitle" weight="extraBold">Offre de transfert</TText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: spacing.md, paddingRight: 28 }}>
+              <TText variant="subtitle" weight="extraBold" style={{ flexShrink: 1 }}>Offre de transfert</TText>
               <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>Round {bidOpen?.auction_round || 1}/5</TText>
               </View>
@@ -409,23 +409,25 @@ export default function PaybidAuctions() {
             </View>
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
-            <Button title="Enchérir — envoyer mon offre" disabled={!eligible} onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
-            <Button
-              title="Accepter au taux plafond"
-              icon="checkmark-circle-outline"
-              variant="outline"
-              disabled={!eligible}
-              loading={busyAct === "accept"}
-              onPress={() => act("accept")}
-              style={{ marginTop: 8 }}
-            />
-            <TouchableOpacity
-              onPress={() => act("decline")}
-              disabled={busyAct === "decline"}
-              style={{ alignSelf: "center", marginTop: 10 }}
-            >
-              <TText color={paybidColors.status.error} weight="semiBold">{busyAct === "decline" ? "Refus…" : "Décliner cette offre"}</TText>
-            </TouchableOpacity>
+            <View style={{ gap: spacing.md, marginTop: spacing.md }}>
+              <Button title="Enchérir — envoyer mon offre" disabled={!eligible} onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+              <Button
+                title="Accepter au taux plafond"
+                icon="checkmark-circle-outline"
+                variant="outline"
+                disabled={!eligible}
+                loading={busyAct === "accept"}
+                onPress={() => act("accept")}
+              />
+              <TouchableOpacity
+                onPress={() => act("decline")}
+                disabled={busyAct === "decline"}
+                hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
+                style={{ alignSelf: "center", paddingVertical: 6 }}
+              >
+                <TText color={paybidColors.neutrals.textSecondary} weight="semiBold">{busyAct === "decline" ? "Refus…" : "Décliner cette offre"}</TText>
+              </TouchableOpacity>
+            </View>
           </View>
       </CenteredModal>
 
