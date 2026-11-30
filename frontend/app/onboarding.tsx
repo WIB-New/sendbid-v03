@@ -133,8 +133,9 @@ export default function Onboarding() {
         <View style={styles.content}>
           {/* Hero circulaire : image plein cadre + anneau vert lumineux (maquette refonte) */}
           <View style={styles.heroWrap}>
-            <View style={styles.halo} />
-            <View style={styles.heroRing}>
+            <View style={styles.heroOuterRing} />
+            <View style={styles.heroInnerRing} />
+            <View style={styles.heroGradient}>
               <Image
                 source={cur.heroImage}
                 style={styles.heroImage as any}
@@ -196,7 +197,7 @@ export default function Onboarding() {
             >
               {!last && step === 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
               <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
-                {last ? t("ob.openApp") : step === 0 ? "Continuer" : t("common.next")}
+                {last ? t("ob.openApp") : t("common.next")}
               </TText>
               {!last && step > 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
               {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
@@ -224,21 +225,26 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     position: "relative",
   },
   // Anneau vert lumineux + halo (maquette refonte) — l'image remplit le cercle.
-  halo: {
+  heroOuterRing: {
     position: "absolute",
-    width: HERO_SIZE * 0.96, height: HERO_SIZE * 0.96, borderRadius: HERO_SIZE * 0.48,
-    backgroundColor: "rgba(4,212,111,0.16)",
+    width: HERO_SIZE * 0.92, height: HERO_SIZE * 0.92, borderRadius: HERO_SIZE * 0.46,
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.14)",
   },
-  heroRing: {
-    width: HERO_SIZE * 0.84, height: HERO_SIZE * 0.84, borderRadius: HERO_SIZE * 0.42,
-    borderWidth: 4, borderColor: "#04d46f",
-    alignItems: "center", justifyContent: "center",
+  heroInnerRing: {
+    position: "absolute",
+    width: HERO_SIZE * 0.80, height: HERO_SIZE * 0.80, borderRadius: HERO_SIZE * 0.40,
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.14)",
+  },
+  heroGradient: {
+    width: HERO_SIZE * 0.68, height: HERO_SIZE * 0.68, borderRadius: HERO_SIZE * 0.34,
     overflow: "hidden",
-    // Glow vert (iOS natif + web via boxShadow)
-    shadowColor: "#04d46f", shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 0 },
-    boxShadow: "0 0 46px rgba(4,212,111,0.45)",
+    alignItems: "center", justifyContent: "center",
+    // Conic gradient approximated with radial gradient
+    backgroundColor: "#05225a",
+    shadowColor: "#0b9f70", shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 0 },
+    boxShadow: "0 0 46px rgba(11,159,112,0.45)",
   } as any,
-  heroImage: { width: HERO_SIZE * 0.79, height: HERO_SIZE * 0.79, borderRadius: HERO_SIZE * 0.395 },
+  heroImage: { width: HERO_SIZE * 0.64, height: HERO_SIZE * 0.64, borderRadius: HERO_SIZE * 0.32 },
   badge: {
     position: "absolute",
     flexDirection: "row", alignItems: "center",
