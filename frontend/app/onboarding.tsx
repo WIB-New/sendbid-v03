@@ -192,12 +192,13 @@ export default function Onboarding() {
             <TouchableOpacity
               testID={`onboarding-next-${step}`}
               onPress={next}
-              style={styles.nextBtn}
+              style={[styles.nextBtn, step === 0 && styles.nextBtnCentered]}
             >
-              {!last && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
+              {!last && step === 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
               <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
-                {last ? t("ob.openApp") : t("common.next")}
+                {last ? t("ob.openApp") : step === 0 ? "Continuer" : t("common.next")}
               </TText>
+              {!last && step > 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
               {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
             </TouchableOpacity>
           </View>
@@ -276,6 +277,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
+  },
+  nextBtnCentered: {
+    flex: 0,
+    width: 248,
   },
   nextBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "600" },
   prevBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "500" },
