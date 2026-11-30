@@ -190,22 +190,20 @@ export default function Onboarding() {
                 </TText>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              testID={`onboarding-next-${step}`}
-              onPress={next}
-              style={[
-                styles.nextBtn,
-                step === 0 && { width: 248, flex: 0 },
-                { backgroundColor: "#0b9f70" }
-              ]}
-            >
-              {!last && step === 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
-              <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
-                {last ? t("ob.openApp") : t("common.next")}
-              </TText>
-              {!last && step > 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
-              {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
-            </TouchableOpacity>
+            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? 248 : undefined, flex: step === 0 ? 0 : 1, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+              <TouchableOpacity
+                testID={`onboarding-next-${step}`}
+                onPress={next}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 }}
+              >
+                {!last && step === 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
+                <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
+                  {last ? t("ob.openApp") : t("common.next")}
+                </TText>
+                {!last && step > 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
+                {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </SafeAreaView>
