@@ -170,7 +170,7 @@ export default function Onboarding() {
         </View>
 
         <View style={styles.cta}>
-          <View style={styles.ctaRow}>
+          <View style={[styles.ctaRow, step === 0 && styles.ctaRowCentered]}>
             {step > 0 && (
               <TouchableOpacity
                 testID="onboarding-prev"
@@ -186,10 +186,11 @@ export default function Onboarding() {
               onPress={next}
               style={styles.nextBtn}
             >
+              {!last && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
               <TText variant="body" weight="bold" style={styles.nextBtnText}>
                 {last ? t("ob.openApp") : t("common.next")}
               </TText>
-              <Ionicons name={last ? "rocket" : "arrow-forward"} size={22} color="#FFFFFF" />
+              {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
             </TouchableOpacity>
           </View>
         </View>
@@ -242,6 +243,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 24, fontSize: 15, color: "rgba(255,255,255,0.82)" },
   cta: { padding: spacing.lg, paddingBottom: spacing.xl + 8 },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  ctaRowCentered: { justifyContent: "center" },
   prevBtn: {
     width: 60, height: 60, borderRadius: radii.xl,
     alignItems: "center", justifyContent: "center",
