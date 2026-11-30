@@ -183,7 +183,10 @@ export default function Onboarding() {
                 style={styles.prevBtn}
                 accessibilityLabel={t("ob.previous")}
               >
-                <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+                <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+                <TText variant="body" weight="medium" style={styles.prevBtnText}>
+                  {t("ob.previous")}
+                </TText>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -192,7 +195,7 @@ export default function Onboarding() {
               style={styles.nextBtn}
             >
               {!last && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
-              <TText variant="body" weight="bold" style={styles.nextBtnText}>
+              <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
                 {last ? t("ob.openApp") : t("common.next")}
               </TText>
               {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
@@ -248,22 +251,32 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md, fontSize: 24, fontWeight: "800" },
   desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 24, fontSize: 15, color: "rgba(255,255,255,0.82)" },
   cta: { padding: spacing.lg, paddingBottom: spacing.xl + 8 },
-  ctaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ctaRowCentered: { justifyContent: "center" },
   prevBtn: {
-    width: 60, height: 60, borderRadius: radii.xl,
+    flex: 1,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.3)",
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.35)",
+    flexDirection: "row",
+    gap: 10,
   },
   nextBtn: {
     flex: 1,
-    height: 60,
-    borderRadius: radii.xl,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#04d46f",
+    backgroundColor: "#0b9f70",
     flexDirection: "row",
-    gap: 8,
+    gap: 10,
+    shadowColor: "#02296a",
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  nextBtnText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
+  nextBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "600" },
+  prevBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "500" },
 });
