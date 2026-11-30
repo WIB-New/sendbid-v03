@@ -13,6 +13,7 @@ type Badge = {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
+  borderColor: string;
   pos: { top?: number | string; left?: number | string; right?: number | string; bottom?: number | string };
 };
 
@@ -34,8 +35,8 @@ const STEPS: Step[] = [
     heroImage: "https://images.pexels.com/photos/6631421/pexels-photo-6631421.jpeg",
     heroGradient: [colors.primary.base, colors.primary.dark, "#04d46f"],
     badges: [
-      { label: "Instantané", icon: "flash", color: "#04d46f", pos: { top: 8, right: -8 } },
-      { label: "Meilleurs taux", icon: "trending-up", color: "#04d46f", pos: { bottom: 20, left: -12 } },
+      { label: "Meilleurs taux", icon: "trending-up", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "44%" as any, left: -20 } },
+      { label: "Instantané", icon: "flash", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "60%" as any, left: -30 } },
     ],
   },
   {
@@ -45,9 +46,9 @@ const STEPS: Step[] = [
     heroImage: "https://images.pexels.com/photos/545065/pexels-photo-545065.jpeg",
     heroGradient: [colors.accent.dark, "#04d46f", colors.primary.base],
     badges: [
-      { label: "Cash", icon: "cash", color: "#04d46f", pos: { top: 12, left: -10 } },
-      { label: "Mobile Money", icon: "phone-portrait", color: "#F97316", pos: { top: "42%" as any, right: -16 } },
-      { label: "Virement", icon: "business", color: "#04d46f", pos: { bottom: 12, left: "38%" as any } },
+      { label: "Cash", icon: "cash", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 12, left: -10 } },
+      { label: "Mobile Money", icon: "phone-portrait", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "42%" as any, right: -16 } },
+      { label: "Virement", icon: "business", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 12, left: "38%" as any } },
     ],
   },
   {
@@ -57,11 +58,11 @@ const STEPS: Step[] = [
     heroImage: "https://images.unsplash.com/photo-1660732106134-f3009a1e90ea",
     heroGradient: ["#011645", colors.primary.base, colors.primary.dark],
     badges: [
-      { label: "PIN", icon: "keypad", color: "#04d46f", pos: { top: 10, left: -8 } },
-      { label: "KYC", icon: "ribbon", color: "#04d46f", pos: { top: 10, right: -8 } },
-      { label: "AML", icon: "checkmark-done-circle", color: "#04d46f", pos: { top: "52%" as any, left: -16 } },
-      { label: "RGPD", icon: "lock-closed", color: "#04d46f", pos: { top: "52%" as any, right: -16 } },
-      { label: "Biométrie", icon: "finger-print", color: "#04d46f", pos: { bottom: 14, left: "40%" as any } },
+      { label: "PIN", icon: "keypad", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, left: -8 } },
+      { label: "KYC", icon: "ribbon", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, right: -8 } },
+      { label: "AML", icon: "checkmark-done-circle", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "52%" as any, left: -16 } },
+      { label: "RGPD", icon: "lock-closed", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "52%" as any, right: -16 } },
+      { label: "Biométrie", icon: "finger-print", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 14, left: "40%" as any } },
     ],
   },
   {
@@ -71,9 +72,9 @@ const STEPS: Step[] = [
     heroImage: "https://images.pexels.com/photos/12960362/pexels-photo-12960362.jpeg",
     heroGradient: [colors.primary.base, "#04d46f", colors.accent.dark],
     badges: [
-      { label: "5 jours", icon: "repeat", color: "#04d46f", pos: { top: 10, right: -8 } },
-      { label: "60s", icon: "timer", color: "#04d46f", pos: { top: "52%" as any, left: -16 } },
-      { label: "Live", icon: "radio", color: "#04d46f", pos: { bottom: 16, right: -10 } },
+      { label: "5 jours", icon: "repeat", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, right: -8 } },
+      { label: "60s", icon: "timer", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "52%" as any, left: -16 } },
+      { label: "Live", icon: "radio", color: "#f2a31e", borderColor: "#f2a31e", pos: { bottom: 16, right: -10 } },
     ],
   },
 ];
@@ -151,10 +152,14 @@ export default function Onboarding() {
             {cur.badges.map((b) => (
               <View
                 key={b.label}
-                style={[styles.badge, b.pos as any]}
+                style={[
+                  styles.badge,
+                  b.pos as any,
+                  { borderColor: b.borderColor },
+                ]}
               >
-                <Ionicons name={b.icon} size={14} color={b.color} />
-                <TText variant="label" weight="extraBold" style={{ marginLeft: 5, color: b.color, fontSize: 13 }}>
+                <Ionicons name={b.icon} size={19} color={b.color} />
+                <TText variant="label" weight="extraBold" style={{ marginLeft: 8, color: b.color, fontSize: 16.5 }}>
                   {b.label}
                 </TText>
               </View>
@@ -233,11 +238,12 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   badge: {
     position: "absolute",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 14, paddingVertical: 8,
+    paddingHorizontal: 18, paddingVertical: 10,
     borderRadius: radii.full,
     backgroundColor: "#FFFFFF",
-    shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    borderWidth: 3,
+    shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md, fontSize: 24, fontWeight: "800" },
   desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 24, fontSize: 15, color: "rgba(255,255,255,0.82)" },
