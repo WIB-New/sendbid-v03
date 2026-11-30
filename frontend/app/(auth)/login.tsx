@@ -210,7 +210,8 @@ export default function Login() {
             icon="person-outline"
             autoCapitalize="none"
             autoCorrect={false}
-            keyboardType="default"
+            keyboardType="email-address"
+            placeholder="votre@email.com"
             boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
             style={{ color: "#0F172A" }}
             placeholderTextColor="#6B7280"
@@ -224,6 +225,7 @@ export default function Login() {
             icon="lock-closed-outline"
             passwordToggle
             secureTextEntry
+            placeholder="••••••••"
             boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
             style={{ color: "#0F172A" }}
             placeholderTextColor="#6B7280"

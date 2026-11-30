@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from "react";
-import { TextInput, View, StyleSheet, TextInputProps, TouchableOpacity, Platform } from "react-native";
+import { TextInput, View, StyleSheet, TextInputProps, TouchableOpacity, Platform, Dimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { radii, spacing, fontFamily, fontSize } from "../theme";
 import { useThemeTokens } from "../themeContext";
@@ -97,9 +97,12 @@ export const Input = forwardRef<TextInput, Props>(function Input(
   );
 });
 
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const INPUT_HEIGHT = SCREEN_WIDTH < 380 ? 52 : 56;
+
 const styles = StyleSheet.create({
   box: {
-    height: 56,
+    height: INPUT_HEIGHT,
     borderRadius: radii.xl,
     borderWidth: 1,
     paddingHorizontal: spacing.lg,

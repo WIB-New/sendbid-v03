@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, TouchableOpacity, Image as RNImage } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Image as RNImage, Dimensions } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
-import { Button } from "../src/components/Button";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { t, useLocale } from "../src/i18n";
@@ -180,17 +179,19 @@ export default function Onboarding() {
                 style={styles.prevBtn}
                 accessibilityLabel={t("ob.previous")}
               >
-                <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+                <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
               </TouchableOpacity>
             )}
-            <Button
+            <TouchableOpacity
               testID={`onboarding-next-${step}`}
-              title={last ? t("ob.openApp") : t("common.next")}
               onPress={next}
-              icon={last ? "rocket" : "arrow-forward"}
-              fullWidth={step === 0}
-              style={{ ...styles.greenBtn, ...(step > 0 ? { flex: 1 } : {}) }}
-            />
+              style={styles.nextBtn}
+            >
+              <TText variant="body" weight="bold" style={styles.nextBtnText}>
+                {last ? t("ob.openApp") : t("common.next")}
+              </TText>
+              <Ionicons name={last ? "rocket" : "arrow-forward"} size={22} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
         </View>
       </SafeAreaView>
@@ -198,52 +199,64 @@ export default function Onboarding() {
   );
 }
 
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const HERO_SIZE = Math.min(SCREEN_WIDTH * 0.6, 280);
+
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   bg: { flex: 1 },
   topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  dots: { flexDirection: "row", gap: 6 },
-  dot: { height: 8, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.25)" },
-  dotActive: { backgroundColor: "#04d46f" },
+  dots: { flexDirection: "row", gap: 8 },
+  dot: { height: 8, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.3)" },
+  dotActive: { backgroundColor: "#04d46f", width: 24 },
   content: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   heroWrap: {
-    width: 280, height: 280,
+    width: HERO_SIZE, height: HERO_SIZE,
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
   // Anneau vert lumineux + halo (maquette refonte) — l'image remplit le cercle.
   halo: {
     position: "absolute",
-    width: 268, height: 268, borderRadius: 134,
+    width: HERO_SIZE * 0.96, height: HERO_SIZE * 0.96, borderRadius: HERO_SIZE * 0.48,
     backgroundColor: "rgba(4,212,111,0.16)",
   },
   heroRing: {
-    width: 236, height: 236, borderRadius: 118,
-    borderWidth: 5, borderColor: "#04d46f",
+    width: HERO_SIZE * 0.84, height: HERO_SIZE * 0.84, borderRadius: HERO_SIZE * 0.42,
+    borderWidth: 4, borderColor: "#04d46f",
     alignItems: "center", justifyContent: "center",
     overflow: "hidden",
     // Glow vert (iOS natif + web via boxShadow)
     shadowColor: "#04d46f", shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 0 },
     boxShadow: "0 0 46px rgba(4,212,111,0.45)",
   } as any,
-  heroImage: { width: 222, height: 222, borderRadius: 111 },
+  heroImage: { width: HERO_SIZE * 0.79, height: HERO_SIZE * 0.79, borderRadius: HERO_SIZE * 0.395 },
   badge: {
     position: "absolute",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 10, paddingVertical: 6,
+    paddingHorizontal: 12, paddingVertical: 7,
     borderRadius: radii.full,
     backgroundColor: "#FFFFFF",
     shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md },
-  desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 22 },
-  cta: { padding: spacing.lg, paddingBottom: spacing.xl },
-  ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md, fontSize: 24, fontWeight: "800" },
+  desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 24, fontSize: 15, color: "rgba(255,255,255,0.82)" },
+  cta: { padding: spacing.lg, paddingBottom: spacing.xl + 8 },
+  ctaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
   prevBtn: {
-    width: 56, height: 56, borderRadius: radii.xl,
+    width: 60, height: 60, borderRadius: radii.xl,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.35)",
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.3)",
   },
-  greenBtn: { backgroundColor: c.accent.base },
+  nextBtn: {
+    flex: 1,
+    height: 60,
+    borderRadius: radii.xl,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#04d46f",
+    flexDirection: "row",
+    gap: 8,
+  },
+  nextBtnText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
 });
