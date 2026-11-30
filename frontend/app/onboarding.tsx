@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     key: "s1",
     titleKey: "ob.s1Title",
     descKey: "ob.s1Desc",
-    heroImage: "https://images.pexels.com/photos/6631421/pexels-photo-6631421.jpeg",
+    heroImage: require("../assets/images/onboarding_1.jpg"),
     heroGradient: [colors.primary.base, colors.primary.dark, "#04d46f"],
     badges: [
       { label: "Meilleurs taux", icon: "trending-up", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "44%" as any, left: -20 } },
@@ -43,7 +43,7 @@ const STEPS: Step[] = [
     key: "s2",
     titleKey: "ob.s2Title",
     descKey: "ob.s2Desc",
-    heroImage: "https://images.pexels.com/photos/545065/pexels-photo-545065.jpeg",
+    heroImage: require("../assets/images/onboarding_2.jpg"),
     heroGradient: [colors.accent.dark, "#04d46f", colors.primary.base],
     badges: [
       { label: "Cash", icon: "cash", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 12, left: -10 } },
@@ -55,7 +55,7 @@ const STEPS: Step[] = [
     key: "s3",
     titleKey: "ob.s3Title",
     descKey: "ob.s3Desc",
-    heroImage: "https://images.unsplash.com/photo-1660732106134-f3009a1e90ea",
+    heroImage: require("../assets/images/onboarding_3.jpg"),
     heroGradient: ["#011645", colors.primary.base, colors.primary.dark],
     badges: [
       { label: "PIN", icon: "keypad", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, left: -8 } },
@@ -69,7 +69,7 @@ const STEPS: Step[] = [
     key: "s4",
     titleKey: "ob.s4Title",
     descKey: "ob.s4Desc",
-    heroImage: "https://images.pexels.com/photos/12960362/pexels-photo-12960362.jpeg",
+    heroImage: require("../assets/images/onboarding_4.jpg"),
     heroGradient: [colors.primary.base, "#04d46f", colors.accent.dark],
     badges: [
       { label: "5 jours", icon: "repeat", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, right: -8 } },
