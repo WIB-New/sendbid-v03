@@ -70,6 +70,13 @@ export default function VerifyOtp() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [channel, setChannel] = useState<string>((params.phone_channel as string) || "sms");
   const [channelBusy, setChannelBusy] = useState(false);
+  // Contacts affichés — modifiables en ligne sans quitter la page
+  // (endpoint /auth/change-verification-contact).
+  const [contactEmail, setContactEmail] = useState((params.email as string) || "");
+  const [contactPhone, setContactPhone] = useState((params.phone as string) || "");
+  const [editingContact, setEditingContact] = useState(false);
+  const [newContactValue, setNewContactValue] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
 
   // On n'affiche que les canaux réellement fonctionnels — l'utilisateur
   // choisit où recevoir son code parmi eux. Quand le serveur activera
@@ -177,9 +184,49 @@ export default function VerifyOtp() {
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   const isEmail = step === "email";
-  const email = (params.email as string) || "";
-  const phone = (params.phone as string) || "";
+  const email = contactEmail;
+  const phone = contactPhone;
   const channelLabel = channels.find((c) => c.name === channel)?.label || CHANNEL_LABELS[channel] || channel;
+
+  // Modification du contact en ligne — sans quitter la page ni perdre le flux.
+  // L'endpoint change le contact, envoie un nouveau code sur la NOUVELLE
+  // coordonnée et garde l'ancienne active si la délivrance échoue.
+  const openEditContact = () => {
+    setNewContactValue("");
+    setErr(null);
+    setEditingContact(true);
+  };
+
+  const submitContactChange = async () => {
+    const value = newContactValue.trim();
+    if (!value || editBusy) return;
+    setEditBusy(true);
+    setErr(null);
+    try {
+      await api.post(
+        "/auth/change-verification-contact",
+        { contact_type: isEmail ? "email" : "phone", value },
+        { timeout: 45000, __silent: true } as any,
+      );
+      if (isEmail) setContactEmail(value.toLowerCase());
+      else setContactPhone(value);
+      setEditingContact(false);
+      setNewContactValue("");
+      setCode("");
+      setSeconds(180);
+      showToast(
+        isEmail
+          ? t("auth2.contactChangedEmail") || "Adresse email modifiée — nouveau code envoyé"
+          : t("auth2.contactChangedPhone") || "Numéro modifié — nouveau code envoyé",
+        "success",
+      );
+      await refreshMe().catch(() => {});
+    } catch (e: any) {
+      setErr(apiError(e));
+    } finally {
+      setEditBusy(false);
+    }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
@@ -224,11 +271,49 @@ export default function VerifyOtp() {
               weight="bold"
               color={colors.primary.base}
               style={{ textDecorationLine: "underline" }}
-              onPress={() => goBack(router, "/(auth)/signup")}
+              onPress={editingContact ? () => setEditingContact(false) : openEditContact}
             >
               {isEmail ? "Modifier votre adresse email" : "Modifier"}
             </TText>
           </TText>
+
+          {editingContact ? (
+            <View style={{ marginTop: spacing.md }}>
+              <Input
+                testID="verify-edit-contact-input"
+                label={isEmail ? "Nouvelle adresse email" : "Nouveau numéro de téléphone"}
+                labelColor="#000000"
+                value={newContactValue}
+                onChangeText={setNewContactValue}
+                icon={isEmail ? "mail-outline" : "call-outline"}
+                keyboardType={isEmail ? "email-address" : "phone-pad"}
+                autoCapitalize="none"
+                placeholder={isEmail ? "vous@exemple.com" : "+237 6 12 34 56 78"}
+                placeholderTextColor="#6B7280"
+                boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
+                style={{ color: "#0F172A" }}
+              />
+              <View style={{ flexDirection: "row", justifyContent: "center", gap: 10, marginTop: spacing.sm }}>
+                <Button
+                  testID="verify-edit-contact-cancel"
+                  title={t("common.cancel") || "Annuler"}
+                  onPress={() => setEditingContact(false)}
+                  fullWidth={false}
+                  style={{ backgroundColor: "#94A3B8", minWidth: "30%" }}
+                />
+                <Button
+                  testID="verify-edit-contact-submit"
+                  title={t("common.confirm") || "Confirmer"}
+                  onPress={submitContactChange}
+                  loading={editBusy}
+                  icon="checkmark"
+                  fullWidth={false}
+                  disabled={!newContactValue.trim()}
+                  style={{ backgroundColor: "#10B981", minWidth: "30%" }}
+                />
+              </View>
+            </View>
+          ) : null}
 
           {!isEmail && channels.length > 0 ? (
             <View style={{ marginTop: spacing.lg }}>

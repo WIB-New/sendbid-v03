@@ -275,6 +275,8 @@ export default {
     resendCode: "Reenviar código",
     otpSentVia: "Código enviado vía {{channel}}",
     otpSentEmail: "Código enviado a tu correo electrónico",
+    contactChangedEmail: "Correo modificado — nuevo código enviado",
+    contactChangedPhone: "Número modificado — nuevo código enviado",
   },
   walletOps2: {
     amountInvalid: "Cantidad inválida",

@@ -295,6 +295,8 @@ export default {
     resendCode: "إعادة إرسال الرمز",
     otpSentVia: "تم إرسال الرمز عبر {{channel}}",
     otpSentEmail: "تم إرسال الرمز إلى بريدك الإلكتروني",
+    contactChangedEmail: "تم تعديل البريد الإلكتروني — تم إرسال رمز جديد",
+    contactChangedPhone: "تم تعديل الرقم — تم إرسال رمز جديد",
   },
   walletOps2: {
     amountInvalid: "مبلغ غير صالح",
