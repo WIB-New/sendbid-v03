@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, TouchableOpacity, ScrollView, StyleSheet, Platform, KeyboardAvoidingView } from "react-native";
+import { View, TouchableOpacity, ScrollView, StyleSheet, Platform, KeyboardAvoidingView, Modal, FlatList, TextInput, StatusBar } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,6 +9,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
+import { PhoneInput } from "../../src/components/PhoneInput";
+import { CountryFlag } from "../../src/components/CountryFlag";
+import { usePhoneField } from "../../src/hooks/usePhoneField";
+import { detectCountryFromInternational } from "../../src/utils/phone";
 import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
@@ -77,6 +81,12 @@ export default function VerifyOtp() {
   const [editingContact, setEditingContact] = useState(false);
   const [newContactValue, setNewContactValue] = useState("");
   const [editBusy, setEditBusy] = useState(false);
+  // Édition téléphone : même champ qu'à l'inscription — indicatif dérivé du
+  // pays, drapeau, formatage AsYouType, validation avant envoi.
+  const phoneField = usePhoneField({});
+  const [countries, setCountries] = useState<{ country_code: string; country_name: string }[]>([]);
+  const [showCountry, setShowCountry] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
 
   // On n'affiche que les canaux réellement fonctionnels — l'utilisateur
   // choisit où recevoir son code parmi eux. Quand le serveur activera
@@ -195,10 +205,29 @@ export default function VerifyOtp() {
     setNewContactValue("");
     setErr(null);
     setEditingContact(true);
+    if (!isEmail) {
+      // Pré-sélectionne le pays détecté depuis le numéro actuel — le plus
+      // souvent l'utilisateur corrige juste le numéro national, pas le pays.
+      phoneField.reset();
+      const detected = detectCountryFromInternational(contactPhone);
+      if (detected) phoneField.setCountryIso(detected);
+      if (countries.length === 0) {
+        api.get("/corridors")
+          .then((r) => setCountries(Array.isArray(r.data) ? r.data : (r.data?.corridors || [])))
+          .catch(() => {});
+      }
+    }
   };
 
   const submitContactChange = async () => {
-    const value = newContactValue.trim();
+    let value = newContactValue.trim();
+    if (!isEmail) {
+      // Validation format AVANT l'appel serveur : indicatif + numéro national
+      // normalisé E.164 — l'utilisateur voit l'erreur sous le champ, aucun
+      // aller-retour serveur pour un numéro mal formé.
+      if (!phoneField.validateNow() || !phoneField.e164) return;
+      value = phoneField.e164;
+    }
     if (!value || editBusy) return;
     setEditBusy(true);
     setErr(null);
@@ -279,20 +308,29 @@ export default function VerifyOtp() {
 
           {editingContact ? (
             <View style={{ marginTop: spacing.md }}>
-              <Input
-                testID="verify-edit-contact-input"
-                label={isEmail ? "Nouvelle adresse email" : "Nouveau numéro de téléphone"}
-                labelColor="#000000"
-                value={newContactValue}
-                onChangeText={setNewContactValue}
-                icon={isEmail ? "mail-outline" : "call-outline"}
-                keyboardType={isEmail ? "email-address" : "phone-pad"}
-                autoCapitalize="none"
-                placeholder={isEmail ? "vous@exemple.com" : "+237 6 12 34 56 78"}
-                placeholderTextColor="#6B7280"
-                boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
-                style={{ color: "#0F172A" }}
-              />
+              {isEmail ? (
+                <Input
+                  testID="verify-edit-contact-input"
+                  label="Nouvelle adresse email"
+                  labelColor="#000000"
+                  value={newContactValue}
+                  onChangeText={setNewContactValue}
+                  icon="mail-outline"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  placeholder="vous@exemple.com"
+                  placeholderTextColor="#6B7280"
+                  boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
+                  style={{ color: "#0F172A" }}
+                />
+              ) : (
+                <PhoneInput
+                  field={phoneField}
+                  label="Nouveau numéro de téléphone"
+                  testID="verify-edit-contact-input"
+                  onDialPress={() => setShowCountry(true)}
+                />
+              )}
               <View style={{ flexDirection: "row", justifyContent: "center", gap: 10, marginTop: spacing.sm }}>
                 <Button
                   testID="verify-edit-contact-cancel"
@@ -308,7 +346,7 @@ export default function VerifyOtp() {
                   loading={editBusy}
                   icon="checkmark"
                   fullWidth={false}
-                  disabled={!newContactValue.trim()}
+                  disabled={isEmail ? !newContactValue.trim() : !phoneField.valid}
                   style={{ backgroundColor: "#10B981", minWidth: "30%" }}
                 />
               </View>
@@ -404,6 +442,68 @@ export default function VerifyOtp() {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Sélecteur de pays pour l'édition du numéro — même liste qu'à
+          l'inscription (/corridors), recherche incluse. */}
+      <Modal
+        visible={showCountry}
+        animationType="slide"
+        onRequestClose={() => setShowCountry(false)}
+        statusBarTranslucent={Platform.OS === "android"}
+        presentationStyle={Platform.OS === "ios" ? "fullScreen" : undefined}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: "white" }} edges={["top", "bottom", "left", "right"]}>
+          {Platform.OS === "android" ? <StatusBar barStyle="dark-content" backgroundColor="white" /> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+            <TouchableOpacity testID="verify-country-close" onPress={() => setShowCountry(false)} style={{ padding: 6 }}>
+              <Ionicons name="close" size={26} />
+            </TouchableOpacity>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>{t("home.selectCountry")}</TText>
+          </View>
+          <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>
+              <Ionicons name="search" size={18} color={colors.neutrals.textSecondary} />
+              <TextInput
+                value={countrySearch}
+                onChangeText={setCountrySearch}
+                placeholder="Rechercher un pays..."
+                placeholderTextColor={colors.neutrals.textTertiary}
+                style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
+                autoCorrect={false}
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+          <FlatList
+            data={countries.filter((c) => {
+              const q = countrySearch.trim().toLowerCase();
+              return !q || c.country_name?.toLowerCase().includes(q) || c.country_code?.toLowerCase().includes(q);
+            })}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            keyExtractor={(c) => c.country_code}
+            initialNumToRender={20}
+            keyboardShouldPersistTaps="handled"
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                testID={`verify-country-${item.country_code}`}
+                onPress={() => {
+                  phoneField.setCountryIso(item.country_code);
+                  setShowCountry(false);
+                  setCountrySearch("");
+                }}
+                style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 20 }}
+              >
+                <CountryFlag code={item.country_code} size={22} />
+                <TText weight="semiBold" style={{ marginLeft: 12, flex: 1 }}>{item.country_name}</TText>
+                {phoneField.countryIso === item.country_code ? (
+                  <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                ) : null}
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
