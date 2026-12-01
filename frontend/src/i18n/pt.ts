@@ -272,6 +272,8 @@ export default {
     sendCode: "Enviar código",
     verifyCode: "Verificar código",
     resendCode: "Reenviar código",
+    otpSentVia: "Código enviado via {{channel}}",
+    otpSentEmail: "Código enviado para o seu email",
   },
   walletOps2: {
     amountInvalid: "Montante inválido",

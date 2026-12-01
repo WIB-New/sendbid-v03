@@ -293,6 +293,8 @@ export default {
     sendCode: "إرسال الرمز",
     verifyCode: "التحقق من الرمز",
     resendCode: "إعادة إرسال الرمز",
+    otpSentVia: "تم إرسال الرمز عبر {{channel}}",
+    otpSentEmail: "تم إرسال الرمز إلى بريدك الإلكتروني",
   },
   walletOps2: {
     amountInvalid: "مبلغ غير صالح",

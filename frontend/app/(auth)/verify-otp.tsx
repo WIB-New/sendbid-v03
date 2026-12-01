@@ -10,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
 import { spacing, radii } from "../../src/theme";
@@ -30,6 +31,13 @@ const CHANNEL_COLORS: Record<string, string> = {
   telegram: "#229ED9",
   signal: "#3A76F0",
   sms: "#022a6b",
+};
+
+const CHANNEL_LABELS: Record<string, string> = {
+  sms: "SMS",
+  whatsapp: "WhatsApp",
+  telegram: "Telegram",
+  signal: "Signal",
 };
 
 /** Masque le numéro façon maquette : "+237 6xx xxx xxx". */
@@ -127,6 +135,7 @@ export default function VerifyOtp() {
       if (data.dev_email_otp) setDevOtps((d) => ({ ...d, email: data.dev_email_otp }));
       setSeconds(180);
       setErr(null);
+      showToast(t("auth2.otpSentEmail") || "Code envoyé à votre adresse email", "success");
     } catch (e: any) {
       setErr(apiError(e));
     }
@@ -136,10 +145,16 @@ export default function VerifyOtp() {
     try {
       const body = ch ? { channel: ch } : {};
       const { data } = await api.post("/auth/resend-phone-otp", body, { timeout: 45000, __silent: true } as any);
+      const used = data.phone_channel || ch || channel;
       if (data.phone_channel) setChannel(data.phone_channel);
       if (data.dev_phone_otp) setDevOtps((d) => ({ ...d, phone: data.dev_phone_otp }));
       setSeconds(180);
       setErr(null);
+      // Toast honnête : le canal affiché est celui réellement utilisé par le
+      // serveur (data.phone_channel), pas forcément celui demandé — en cas de
+      // repli automatique WhatsApp → SMS, l'utilisateur sait où chercher.
+      const lbl = CHANNEL_LABELS[used] || used;
+      showToast(t("auth2.otpSentVia", { channel: lbl }) || `Code envoyé via ${lbl}`, "success");
       return true;
     } catch (e: any) {
       setErr(apiError(e));
@@ -164,7 +179,6 @@ export default function VerifyOtp() {
   const isEmail = step === "email";
   const email = (params.email as string) || "";
   const phone = (params.phone as string) || "";
-  const CHANNEL_LABELS: Record<string, string> = { sms: "SMS", whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal" };
   const channelLabel = channels.find((c) => c.name === channel)?.label || CHANNEL_LABELS[channel] || channel;
 
   return (
