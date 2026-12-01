@@ -254,7 +254,7 @@ export default function Onboarding() {
                 </TText>
               </TouchableOpacity>
             )}
-            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28 * SCALE, height: 56 * SCALE, width: step === 0 ? 248 * SCALE : undefined, flex: step === 0 ? 0 : 1, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
+            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28 * SCALE, height: 56 * SCALE, width: step === 0 ? 248 * SCALE : undefined, ...(step > 0 ? { flex: 1 } : {}), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
               <TouchableOpacity
                 testID={`onboarding-next-${step}`}
                 onPress={next}
