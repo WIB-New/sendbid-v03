@@ -5,10 +5,74 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Circle, Path } from "react-native-svg";
 import { TText } from "../src/components/TText";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { t, useLocale } from "../src/i18n";
+
+// ── Maquette HTML : canvas 576×1280. Toutes les dimensions sont proportionnelles
+// à la largeur d'écran (scale = width/576) pour reproduire la maquette fidèlement.
+const CONIC_STOPS: [number, string][] = [
+  [0, "#05225a"], [40, "#031843"], [62, "#085f47"], [85, "#0a8a58"],
+  [110, "#0aa060"], [135, "#04905f"], [150, "#046e58"], [165, "#033255"],
+  [180, "#001542"], [270, "#001e54"], [320, "#002059"], [360, "#05225a"],
+];
+
+function hexToRgb(hex: string): [number, number, number] {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+function lerpColor(a: string, b: string, f: number): string {
+  const [r1, g1, b1] = hexToRgb(a), [r2, g2, b2] = hexToRgb(b);
+  const r = Math.round(r1 + (r2 - r1) * f), g = Math.round(g1 + (g2 - g1) * f), bl = Math.round(b1 + (b2 - b1) * f);
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${bl.toString(16).padStart(2, "0")}`;
+}
+function conicColorAt(angle: number): string {
+  for (let i = 0; i < CONIC_STOPS.length - 1; i++) {
+    const [a0, c0] = CONIC_STOPS[i], [a1, c1] = CONIC_STOPS[i + 1];
+    if (angle >= a0 && angle <= a1) return lerpColor(c0, c1, (angle - a0) / (a1 - a0));
+  }
+  return CONIC_STOPS[0][1];
+}
+function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
+  const rad = (a: number) => (a * Math.PI) / 180;
+  const x0 = cx + r * Math.sin(rad(a0)), y0 = cy - r * Math.cos(rad(a0));
+  const x1 = cx + r * Math.sin(rad(a1)), y1 = cy - r * Math.cos(rad(a1));
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
+}
+
+// Anneau de la maquette : disque 351px. Le vert n'apparaît que sur le bord extérieur
+// (r≈144-176) — l'intérieur reste navy sombre avec des anneaux concentriques en ripple.
+function ConicRing({ size }: { size: number }) {
+  const k = size / 351;
+  const cx = 175.5 * k, cy = 175.5 * k;
+  const bandR = 160 * k, bandW = 32 * k;
+  const segs = [];
+  for (let a = 0; a < 360; a += 5) {
+    segs.push(
+      <Path
+        key={a}
+        d={arcPath(cx, cy, bandR, a, a + 6)}
+        stroke={conicColorAt(a + 2.5)}
+        strokeWidth={bandW}
+        fill="none"
+      />
+    );
+  }
+  // Anneaux concentriques ripple (visibles sur tout le disque dans la maquette)
+  const ripples = [168, 152, 135, 118, 100].map((r) => (
+    <Circle key={r} cx={cx} cy={cy} r={r * k} stroke="rgba(65,96,143,0.6)" strokeWidth={1.5 * k} fill="none" />
+  ));
+  return (
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill as any}>
+      {/* fond navy du disque */}
+      <Circle cx={cx} cy={cy} r={176 * k} fill="#021f4e" />
+      {segs}
+      {ripples}
+    </Svg>
+  );
+}
 type Badge = {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -35,8 +99,9 @@ const STEPS: Step[] = [
     heroImage: require("../assets/images/onboarding_1.jpg"),
     heroGradient: [colors.primary.base, colors.primary.dark, "#04d46f"],
     badges: [
-      { label: "Meilleurs taux", icon: "trending-up", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "44%" as any, left: -20 } },
-      { label: "Instantané", icon: "flash", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "60%" as any, left: -30 } },
+      // Positions exactes mesurées dans la maquette HTML (fractions du cercle 351px)
+      { label: "Meilleurs taux", icon: "trending-up", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "45%" as any, left: "69%" as any } },
+      { label: "Instantané", icon: "flash", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "88%" as any, left: "-18%" as any } },
     ],
   },
   {
@@ -112,30 +177,29 @@ export default function Onboarding() {
   const next = () => (last ? router.replace("/welcome") : setStep((s) => s + 1));
 
   return (
-    <LinearGradient colors={[colors.primary.base, colors.primary.base, "#142247"]} style={styles.bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+    <LinearGradient colors={["#02296a", "#02296a", "#0d2656"]} style={styles.bg} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
           <View style={styles.dots}>
             {STEPS.map((_, i) => (
               <View
                 key={i}
-                style={[styles.dot, i === step && styles.dotActive, { width: i === step ? 26 : 8 }]}
+                style={[styles.dot, i === step && styles.dotActive]}
               />
             ))}
           </View>
           <TouchableOpacity testID="onboarding-skip" onPress={() => router.replace("/welcome")}>
-            <TText variant="caption" weight="semiBold" color="rgba(255,255,255,0.7)">
+            <TText variant="caption" weight="medium" color="rgba(255,255,255,0.62)" style={{ fontSize: 19 * SCALE }}>
               {t("common.skip")}
             </TText>
           </TouchableOpacity>
         </View>
 
         <View style={styles.content}>
-          {/* Hero circulaire : image plein cadre + anneau vert lumineux (maquette refonte) */}
+          {/* Hero : anneau conique maquette (SVG) + image centrée réduite + badges flottants */}
           <View style={styles.heroWrap}>
-            <View style={styles.heroOuterRing} />
-            <View style={styles.heroInnerRing} />
-            <View style={styles.heroGradient}>
+            <ConicRing size={HERO_SIZE} />
+            <View style={styles.heroImageClip}>
               <Image
                 source={cur.heroImage}
                 style={styles.heroImage as any}
@@ -156,21 +220,21 @@ export default function Onboarding() {
                 style={[
                   styles.badge,
                   b.pos as any,
-                  { borderColor: b.borderColor },
+                  { borderColor: b.borderColor, borderWidth: 3 * SCALE, paddingHorizontal: 18 * SCALE, paddingVertical: 8 * SCALE },
                 ]}
               >
-                <Ionicons name={b.icon} size={19} color={b.color} />
-                <TText variant="label" weight="extraBold" style={{ marginLeft: 8, color: b.color, fontSize: 16.5 }}>
+                <Ionicons name={b.icon} size={19 * SCALE} color={b.color} />
+                <TText variant="label" weight="semiBold" numberOfLines={1} style={{ marginLeft: 8 * SCALE, color: b.color, fontSize: 16.5 * SCALE, flexShrink: 0 }}>
                   {b.label}
                 </TText>
               </View>
             ))}
           </View>
 
-          <TText variant="title" weight="extraBold" color="white" align="center" style={styles.title}>
+          <TText variant="title" weight="semiBold" color="white" align="center" style={styles.title}>
             {t(cur.titleKey)}
           </TText>
-          <TText variant="body" color="rgba(255,255,255,0.82)" align="center" style={styles.desc}>
+          <TText variant="body" color="rgba(255,255,255,0.8)" align="center" style={styles.desc}>
             {t(cur.descKey)}
           </TText>
         </View>
@@ -190,18 +254,18 @@ export default function Onboarding() {
                 </TText>
               </TouchableOpacity>
             )}
-            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? 248 : undefined, flex: step === 0 ? 0 : 1, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28 * SCALE, height: 56 * SCALE, width: step === 0 ? 248 * SCALE : undefined, flex: step === 0 ? 0 : 1, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
               <TouchableOpacity
                 testID={`onboarding-next-${step}`}
                 onPress={next}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 }}
+                style={{ flex: 1, height: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 * SCALE, paddingHorizontal: 20 * SCALE }}
               >
-                {!last && step === 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
+                {!last && step === 0 && <Ionicons name="arrow-forward" size={22 * SCALE} color="#FFFFFF" />}
                 <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
                   {last ? t("ob.openApp") : t("common.next")}
                 </TText>
-                {!last && step > 0 && <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />}
-                {last && <Ionicons name="rocket" size={22} color="#FFFFFF" />}
+                {!last && step > 0 && <Ionicons name="arrow-forward" size={22 * SCALE} color="#FFFFFF" />}
+                {last && <Ionicons name="rocket" size={22 * SCALE} color="#FFFFFF" />}
               </TouchableOpacity>
             </View>
           </View>
@@ -212,53 +276,54 @@ export default function Onboarding() {
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const HERO_SIZE = Math.min(SCREEN_WIDTH * 0.6, 280);
+// Maquette HTML : canvas 576px de large — tout est proportionnel (SCALE).
+const SCALE = Math.min(SCREEN_WIDTH, 480) / 576;
+// Cercle : 351/576 = 61% de la largeur (identique à la maquette).
+const HERO_SIZE = Math.min(SCREEN_WIDTH * (351 / 576), 320);
+// Image : 220/351 du cercle.
+const HERO_IMG = HERO_SIZE * (220 / 351);
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   bg: { flex: 1 },
-  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  dots: { flexDirection: "row", gap: 8 },
-  dot: { height: 8, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.3)" },
-  dotActive: { backgroundColor: "#04d46f", width: 24 },
+  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 19 * SCALE, paddingTop: spacing.md },
+  dots: { flexDirection: "row", gap: 10 * SCALE, alignItems: "center" },
+  dot: { width: 12 * SCALE, height: 12 * SCALE, borderRadius: 6 * SCALE, backgroundColor: "#41608f" },
+  dotActive: { width: 42 * SCALE, height: 12 * SCALE, borderRadius: 6 * SCALE, backgroundColor: "#0b9f70" },
   content: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   heroWrap: {
     width: HERO_SIZE, height: HERO_SIZE,
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
-  // Anneau vert lumineux + halo (maquette refonte) — l'image remplit le cercle.
-  heroOuterRing: {
-    position: "absolute",
-    width: HERO_SIZE * 0.92, height: HERO_SIZE * 0.92, borderRadius: HERO_SIZE * 0.46,
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.14)",
-  },
-  heroInnerRing: {
-    position: "absolute",
-    width: HERO_SIZE * 0.80, height: HERO_SIZE * 0.80, borderRadius: HERO_SIZE * 0.40,
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.14)",
-  },
-  heroGradient: {
-    width: HERO_SIZE * 0.68, height: HERO_SIZE * 0.68, borderRadius: HERO_SIZE * 0.34,
+  heroImageClip: {
+    width: HERO_IMG, height: HERO_IMG, borderRadius: HERO_IMG / 2,
     overflow: "hidden",
     alignItems: "center", justifyContent: "center",
-    // Conic gradient approximated with radial gradient
-    backgroundColor: "#05225a",
-    shadowColor: "#0b9f70", shadowOpacity: 0.55, shadowRadius: 28, shadowOffset: { width: 0, height: 0 },
-    boxShadow: "0 0 46px rgba(11,159,112,0.45)",
-  } as any,
-  heroImage: { width: HERO_SIZE * 0.64, height: HERO_SIZE * 0.64, borderRadius: HERO_SIZE * 0.32 },
+  },
+  heroImage: { width: HERO_IMG, height: HERO_IMG },
   badge: {
     position: "absolute",
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 18, paddingVertical: 10,
     borderRadius: radii.full,
     backgroundColor: "#FFFFFF",
-    borderWidth: 3,
-    shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
+    shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE },
     elevation: 6,
   },
-  title: { marginTop: spacing.xxl, paddingHorizontal: spacing.md, fontSize: 24, fontWeight: "800" },
-  desc: { marginTop: spacing.sm, paddingHorizontal: spacing.md, lineHeight: 24, fontSize: 15, color: "rgba(255,255,255,0.82)" },
+  // Titre serif Playfair Display 700, 32px dans la maquette (×SCALE)
+  title: {
+    marginTop: 40 * SCALE,
+    paddingHorizontal: spacing.md,
+    fontSize: 32 * SCALE,
+  },
+  // Description : 20px, line-height 34px, rgba(255,255,255,0.8) (×SCALE)
+  desc: {
+    marginTop: 12 * SCALE,
+    paddingHorizontal: spacing.md,
+    lineHeight: 34 * SCALE,
+    fontSize: 20 * SCALE,
+    color: "rgba(255,255,255,0.8)",
+    fontFamily: "Montserrat_400Regular",
+  },
   cta: { padding: spacing.lg, paddingBottom: spacing.xl + 8 },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ctaRowCentered: { justifyContent: "center" },
@@ -286,6 +351,6 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,
   },
-  nextBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "600" },
-  prevBtnText: { color: "#FFFFFF", fontSize: 17.5, fontWeight: "500" },
+  nextBtnText: { color: "#FFFFFF", fontSize: 17.5 * SCALE, fontWeight: "600" },
+  prevBtnText: { color: "#FFFFFF", fontSize: 17.5 * SCALE, fontWeight: "500" },
 });
