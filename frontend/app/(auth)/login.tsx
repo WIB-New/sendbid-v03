@@ -12,7 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
-import { SendBidLogo } from "../../src/components/Logo";
+import { Image } from "expo-image";
 import { PinGate } from "../../src/components/PinGate";
 import { markFreshLogin } from "../../src/components/AppLockGate";
 import { api, apiError } from "../../src/api";
@@ -179,7 +179,13 @@ export default function Login() {
             <View style={{ flex: 1 }} />
           </View>
           <View style={styles.headerBody}>
-            <View style={styles.logoChip}><SendBidLogo size={40} /></View>
+            {/* Logo maquette : 80×80, coins 22px, ombre, sans cadre */}
+            <Image
+              source={require("../../assets/images/sendbid-logo.png")}
+              style={styles.logo}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+            />
             <TText variant="title" weight="extraBold" color="white" style={{ marginTop: spacing.md }}>
               {t("auth.loginTitle")}
             </TText>
@@ -303,11 +309,11 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   headerBody: { alignItems: "center", marginTop: spacing.lg },
-  logoChip: {
-    width: 72, height: 72, borderRadius: radii.xl,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+  logo: {
+    width: 80, height: 80, borderRadius: 22,
+    // Ombre exacte de la maquette : 0 8px 20px rgba(0,0,0,0.28)
+    shadowColor: "#000", shadowOpacity: 0.28, shadowRadius: 20, shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
   card: {
     flex: 1,
