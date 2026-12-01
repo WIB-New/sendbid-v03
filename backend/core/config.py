@@ -11,6 +11,12 @@ load_dotenv(ROOT_DIR / ".env")
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
 IS_PROD = ENVIRONMENT == "production"
 
+# Comptes de test en production (QA multi-appareils) : quand activé, les
+# OTP des contacts de TEST UNIQUEMENT (+1555…/+33000…, @example.com…) sont
+# renvoyés dans la réponse d'inscription/renvoi — jamais pour un vrai contact.
+# À activer le temps de la QA puis désactiver.
+TEST_ACCOUNTS_ENABLED = os.getenv("TEST_ACCOUNTS_ENABLED", "").lower() in {"1", "true", "yes"}
+
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 

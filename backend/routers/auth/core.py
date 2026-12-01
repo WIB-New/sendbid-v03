@@ -17,7 +17,7 @@ from core.security import (
 from routers.notifications import create_notification
 
 from . import router
-from core.config import IS_PROD
+from core.config import IS_PROD, TEST_ACCOUNTS_ENABLED
 from core.rate_limit import rate_limit
 from services.notify import notify_signup_otp
 from services.fx import currency_for_country
@@ -34,6 +34,10 @@ async def register(payload: RegisterIn, request: Request):
     # CGU obligatoires
     if payload.accept_terms is False:
         raise HTTPException(status_code=400, detail="Vous devez accepter les CGU et la politique de confidentialité")
+    # Mot de passe validé EN PREMIER — avant le Twilio Lookup payant (~7 s
+    # + coût API) : rejeter un mot de passe trop court ne doit rien coûter.
+    if len(payload.password) < 8:
+        raise HTTPException(status_code=400, detail="Mot de passe trop court (min 8 caractères)")
     # Revalidation serveur — ne jamais faire confiance au front.
     # Normalise le numéro en E.164 et vérifie la cohérence avec le pays.
     try:
@@ -88,8 +92,6 @@ async def register(payload: RegisterIn, request: Request):
             await db.wallets.delete_many({"user_id": existing["id"]})
             await db.otp_codes.delete_many({"user_id": existing["id"]})
             logger.info(f"[register] Cleaned up unfinalized account for {which}={email if which == 'email' else phone}")
-    if len(payload.password) < 8:
-        raise HTTPException(status_code=400, detail="Mot de passe trop court (min 8 caractères)")
     user_id = gen_id()
     import random
     profile_id = f"SB{random.randint(100000, 999999)}"
@@ -144,11 +146,16 @@ async def register(payload: RegisterIn, request: Request):
     from .otp import _send_phone_code
     email_task = asyncio.create_task(
         notify_signup_otp(email, None, email_code, None, payload.full_name))
+    phone_sent = True
     try:
         phone_delivery = await _send_phone_code(phone, phone_code)
     except HTTPException as e:
         logger.warning(f"[OTP] register phone send failed: {e.detail}")
-        phone_delivery = {"channel_used": "sms", "expires_in": 180}
+        # Honnêteté : aucun canal n'a délivré — ne JAMAIS prétendre "sms".
+        # Le front affiche l'échec et invite à renvoyer au lieu de laisser
+        # l'utilisateur attendre un SMS qui n'arrivera jamais.
+        phone_delivery = {"channel_used": None, "expires_in": 180}
+        phone_sent = False
     await db.otp_codes.insert_one({
         "user_id": user_id, "email_code": email_code, "phone_code": phone_code,
         "expires_at": iso(now_utc() + timedelta(seconds=phone_delivery["expires_in"])),
@@ -163,7 +170,7 @@ async def register(payload: RegisterIn, request: Request):
     except Exception as e:
         logger.error(f"[register] email notify failed: {e}")
         delivery_email = {"email": False, "sms": False}
-    delivery = {"email": delivery_email["email"], "sms": True, "phone_channel": phone_delivery["channel_used"]}
+    delivery = {"email": delivery_email["email"], "sms": phone_sent, "phone_channel": phone_delivery["channel_used"]}
     # v14 : session d'inscription — le token auto-login devient révocable
     # depuis "Sessions actives" comme les autres appareils.
     from routers.sessions import record_session
@@ -187,11 +194,16 @@ async def register(payload: RegisterIn, request: Request):
             "has_pin": False,
         },
     }
-    if not IS_PROD:
+    # Dev OTP exposés hors prod, ou en prod pour les contacts de TEST
+    # uniquement quand TEST_ACCOUNTS_ENABLED — jamais pour un vrai contact.
+    from services.notify import _is_test_email, _is_test_phone
+    expose_email = not IS_PROD or (TEST_ACCOUNTS_ENABLED and _is_test_email(email))
+    expose_phone = not IS_PROD or (TEST_ACCOUNTS_ENABLED and _is_test_phone(phone))
+    if expose_email:
         response["dev_email_otp"] = email_code
         # Avec PhoneVerify, le code est généré par le service — inconnu ici.
-        if not phone_delivery.get("pv_request_id"):
-            response["dev_phone_otp"] = phone_code
+    if expose_phone and not phone_delivery.get("pv_request_id"):
+        response["dev_phone_otp"] = phone_code
     return response
 
 

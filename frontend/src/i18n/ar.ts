@@ -292,6 +292,7 @@ export default {
     createAccount: "إنشاء الحساب",
     sendCode: "إرسال الرمز",
     verifyCode: "التحقق من الرمز",
+    passwordHint: "8+ أحرف، يُنصح بحرف كبير ورقم ورمز.",
     resendCode: "إعادة إرسال الرمز",
     otpSentVia: "تم إرسال الرمز عبر {{channel}}",
     otpSentEmail: "تم إرسال الرمز إلى بريدك الإلكتروني",

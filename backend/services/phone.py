@@ -29,6 +29,16 @@ def validate_phone(raw: str, country_iso: str | None = None) -> tuple[str, str]:
     if not value or not any(c.isdigit() for c in value):
         raise PhoneValidationError("Numéro invalide")
 
+    # Numéros de test (+33000…, +1555…) : structurellement invalides pour
+    # libphonenumber — c'est précisément ce qui garantit qu'ils ne peuvent
+    # JAMAIS appartenir à un vrai utilisateur. Sans ce bypass, aucun compte
+    # de test ne peut être créé (QA multi-appareils impossible). Aucun envoi
+    # réel n'est tenté sur ces numéros (voir services/notify.py).
+    from services.notify import TEST_PHONE_PREFIXES
+    compact = "+" + "".join(ch for ch in value if ch.isdigit())
+    if any(compact.startswith(p) for p in TEST_PHONE_PREFIXES):
+        return compact, (country_iso or "").upper()[:2] or ""
+
     region = (country_iso or "").upper()[:2] or None
     try:
         parsed = phonenumbers.parse(value, region)

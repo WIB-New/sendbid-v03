@@ -180,6 +180,10 @@ export default function SignUp() {
           phone_channel: data.delivery?.phone_channel || "",
           dev_email_otp: data.dev_email_otp || "",
           dev_phone_otp: data.dev_phone_otp || "",
+          // Honnêteté délivrance : la page OTP affiche un avertissement si
+          // le code n'est PAS parti (au lieu d'attendre un message fantôme).
+          email_sent: data.delivery?.email === false ? "0" : "1",
+          phone_sent: data.delivery?.sms === false ? "0" : "1",
           from_signup: "1",
         },
       });
@@ -224,7 +228,7 @@ export default function SignUp() {
       <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
       <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Confirmez le mot de passe" />
       <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginBottom: spacing.md }}>
-        8+ caractères, majuscule, chiffre & symbole recommandés.
+        {t("auth2.passwordHint")}
       </TText>
 
       {/* Code de parrainage (optionnel) — consommé par /auth/register (referral_code) */}

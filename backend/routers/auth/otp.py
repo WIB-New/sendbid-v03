@@ -15,9 +15,9 @@ from core.security import (
 from routers.notifications import create_notification
 
 from . import router
-from core.config import IS_PROD
+from core.config import IS_PROD, TEST_ACCOUNTS_ENABLED
 from core.rate_limit import rate_limit
-from services.notify import notify_signup_otp, TEST_PHONE_PREFIXES, send_sms
+from services.notify import notify_signup_otp, TEST_PHONE_PREFIXES, send_sms, _is_test_email
 from services.twilio_service import send_sms_otp, TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM
 from services.phoneverify import (
     pv_enabled, pv_channels, pv_send_otp, pv_verify_otp, PVError, CHANNEL_LABELS,
@@ -26,6 +26,12 @@ from .models import ChangeVerificationContactIn, VerifyOtpIn, ChannelOtpIn
 
 
 logger = logging.getLogger("sendbid.auth.otp")
+
+
+def _expose_dev_otp(contact_is_test: bool) -> bool:
+    """Dev OTP visible hors prod, ou en prod pour les contacts de test
+    uniquement quand TEST_ACCOUNTS_ENABLED (QA multi-appareils)."""
+    return (not IS_PROD) or (TEST_ACCOUNTS_ENABLED and contact_is_test)
 
 
 def _is_test_phone(num: str) -> bool:
@@ -157,10 +163,10 @@ async def resend_otp(body: dict):
     if not delivery["email"]:
         raise HTTPException(status_code=503, detail="L’envoi du code email a échoué. Réessayez plus tard ou contactez le support.")
     response = {"ok": True, "phone_channel": phone_delivery["channel_used"]}
-    if not IS_PROD:
+    if _expose_dev_otp(_is_test_email(user.get("email", ""))):
         response["dev_email_otp"] = email_code
-        if not phone_delivery.get("pv_request_id"):
-            response["dev_phone_otp"] = phone_code
+    if _expose_dev_otp(_is_test_phone(user.get("phone", ""))) and not phone_delivery.get("pv_request_id"):
+        response["dev_phone_otp"] = phone_code
     return response
 
 
@@ -327,7 +333,7 @@ async def resend_email_otp(user: dict = Depends(get_current_user)):
     if not delivery["email"]:
         raise HTTPException(status_code=503, detail="Impossible d’envoyer le code email pour le moment. Réessayez plus tard ou contactez le support.")
     response = {"ok": True}
-    if not IS_PROD:
+    if _expose_dev_otp(_is_test_email(user.get("email", ""))):
         response["dev_email_otp"] = email_code
     return response
 
@@ -356,7 +362,7 @@ async def resend_phone_otp(body: Optional[dict] = None, user: dict = Depends(get
     )
     logger.info(f"[OTP] resend-phone user={user['id']} via {delivery['channel_used']}")
     response = {"ok": True, "phone_channel": delivery["channel_used"]}
-    if not IS_PROD and not delivery.get("pv_request_id"):
+    if _expose_dev_otp(_is_test_phone(user.get("phone", ""))) and not delivery.get("pv_request_id"):
         response["dev_phone_otp"] = phone_code
     return response
 

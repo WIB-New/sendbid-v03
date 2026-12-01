@@ -12,6 +12,38 @@ import {
 
 export type PhoneErrorCode = "invalid" | "wrong_for_country" | "country_mismatch";
 
+// Messages traduits selon la langue de l'app — plus jamais de français
+// hardcodé dans une interface anglaise (et inversement).
+const PHONE_ERROR_I18N: Record<PhoneErrorCode, Record<string, string>> = {
+  invalid: {
+    fr: "Numéro invalide", en: "Invalid phone number", es: "Número inválido",
+    ar: "رقم الهاتف غير صالح", de: "Ungültige Telefonnummer", it: "Numero non valido", pt: "Número inválido",
+  },
+  wrong_for_country: {
+    fr: "Numéro incorrect pour ce pays", en: "Incorrect number for this country",
+    es: "Número incorrecto para este país", ar: "رقم غير صحيح لهذا البلد",
+    de: "Nummer für dieses Land ungültig", it: "Numero errato per questo paese",
+    pt: "Número incorreto para este país",
+  },
+  country_mismatch: {
+    fr: "Le numéro ne correspond pas au pays sélectionné", en: "The number does not match the selected country",
+    es: "El número no corresponde al país seleccionado", ar: "الرقم لا يطابق البلد المحدد",
+    de: "Die Nummer passt nicht zum gewählten Land", it: "Il numero non corrisponde al paese selezionato",
+    pt: "O número não corresponde ao país selecionado",
+  },
+};
+
+export function phoneErrorMessage(code: PhoneErrorCode): string {
+  let loc = "fr";
+  try {
+    // Import tardif pour éviter tout cycle utils ↔ i18n au chargement.
+    const { i18n } = require("../i18n");
+    loc = (i18n.locale?.split("-")[0] || "fr");
+  } catch {}
+  return PHONE_ERROR_I18N[code][loc] || PHONE_ERROR_I18N[code].fr;
+}
+
+/** @deprecated utiliser phoneErrorMessage(code) — conservé pour compatibilité. */
 export const PHONE_ERROR_MESSAGES: Record<PhoneErrorCode, string> = {
   invalid: "Numéro invalide",
   wrong_for_country: "Numéro incorrect pour ce pays",
@@ -59,7 +91,7 @@ export function validatePhone(raw: string, countryIso?: string | null): PhoneVal
   const country = countryIso && isSupportedCountry(countryIso as CountryCode) ? (countryIso as CountryCode) : undefined;
 
   if (!input || !/[0-9]/.test(input)) {
-    return { ok: false, e164: null, country: null, error: PHONE_ERROR_MESSAGES.invalid, errorCode: "invalid" };
+    return { ok: false, e164: null, country: null, error: phoneErrorMessage("invalid"), errorCode: "invalid" };
   }
 
   const parsed = parsePhoneNumberFromString(input, country);
@@ -68,12 +100,12 @@ export function validatePhone(raw: string, countryIso?: string | null): PhoneVal
     // d'un autre pays, message dédié.
     const detected = detectCountryFromInternational(input);
     const code: PhoneErrorCode = detected && country && detected !== country ? "country_mismatch" : "invalid";
-    return { ok: false, e164: null, country: detected, error: PHONE_ERROR_MESSAGES[code], errorCode: code };
+    return { ok: false, e164: null, country: detected, error: phoneErrorMessage(code), errorCode: code };
   }
 
   // Le pays détecté du numéro doit correspondre au pays sélectionné.
   if (country && parsed.country && parsed.country !== country) {
-    return { ok: false, e164: null, country: parsed.country, error: PHONE_ERROR_MESSAGES.country_mismatch, errorCode: "country_mismatch" };
+    return { ok: false, e164: null, country: parsed.country, error: phoneErrorMessage("country_mismatch"), errorCode: "country_mismatch" };
   }
 
   if (!parsed.isValid()) {
@@ -82,7 +114,7 @@ export function validatePhone(raw: string, countryIso?: string | null): PhoneVal
       ok: false,
       e164: null,
       country: parsed.country ?? null,
-      error: PHONE_ERROR_MESSAGES[code],
+      error: phoneErrorMessage(code),
       errorCode: code,
     };
   }

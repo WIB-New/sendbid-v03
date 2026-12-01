@@ -61,6 +61,7 @@ export default function VerifyOtp() {
   const params = useLocalSearchParams<{
     user_id: string; email?: string; phone?: string; phone_channel?: string;
     dev_email_otp?: string; dev_phone_otp?: string; from_banner?: string; from_signup?: string;
+    email_sent?: string; phone_sent?: string;
   }>();
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -81,6 +82,10 @@ export default function VerifyOtp() {
   const [editingContact, setEditingContact] = useState(false);
   const [newContactValue, setNewContactValue] = useState("");
   const [editBusy, setEditBusy] = useState(false);
+  // Délivrance initiale honnête : si le code n'est PAS parti à l'inscription,
+  // on l'affiche au lieu de laisser l'utilisateur attendre un message fantôme.
+  const [emailSendFailed, setEmailSendFailed] = useState(params.email_sent === "0");
+  const [phoneSendFailed, setPhoneSendFailed] = useState(params.phone_sent === "0");
   // Édition téléphone : même champ qu'à l'inscription — indicatif dérivé du
   // pays, drapeau, formatage AsYouType, validation avant envoi.
   const phoneField = usePhoneField({});
@@ -152,6 +157,7 @@ export default function VerifyOtp() {
       if (data.dev_email_otp) setDevOtps((d) => ({ ...d, email: data.dev_email_otp }));
       setSeconds(180);
       setErr(null);
+      setEmailSendFailed(false);
       showToast(t("auth2.otpSentEmail") || "Code envoyé à votre adresse email", "success");
     } catch (e: any) {
       setErr(apiError(e));
@@ -167,6 +173,7 @@ export default function VerifyOtp() {
       if (data.dev_phone_otp) setDevOtps((d) => ({ ...d, phone: data.dev_phone_otp }));
       setSeconds(180);
       setErr(null);
+      setPhoneSendFailed(false);
       // Toast honnête : le canal affiché est celui réellement utilisé par le
       // serveur (data.phone_channel), pas forcément celui demandé — en cas de
       // repli automatique WhatsApp → SMS, l'utilisateur sait où chercher.
@@ -286,11 +293,28 @@ export default function VerifyOtp() {
           keyboardShouldPersistTaps="handled"
         >
           <TText variant="body" color={colors.neutrals.textSecondary} align="center">
-            {isEmail ? "Nous avons envoyé un code de vérification à\nl'adresse mail suivante : " : "Nous avons envoyé un code de vérification au\nnuméro suivant : "}
+            {(isEmail ? emailSendFailed : phoneSendFailed)
+              ? (isEmail ? "Le code n'a pas pu être envoyé à\nl'adresse suivante : " : "Le code n'a pas pu être envoyé au\nnuméro suivant : ")
+              : (isEmail ? "Nous avons envoyé un code de vérification à\nl'adresse mail suivante : " : "Nous avons envoyé un code de vérification au\nnuméro suivant : ")}
             <TText variant="body" weight="bold" color={colors.neutrals.textPrimary}>
               {isEmail ? email : maskPhone(phone)}
             </TText>
           </TText>
+
+          {(isEmail ? emailSendFailed : phoneSendFailed) ? (
+            <View style={{
+              flexDirection: "row", alignItems: "center", alignSelf: "center",
+              backgroundColor: "#FEF3C7", borderColor: "#F59E0B", borderWidth: 1,
+              borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: spacing.md,
+            }}>
+              <Ionicons name="warning-outline" size={18} color="#B45309" />
+              <TText variant="caption" color="#92400E" style={{ marginLeft: 8, flexShrink: 1 }}>
+                {isEmail
+                  ? "L'envoi du code a échoué. Touchez « Renvoyer le code » ou modifiez votre adresse email."
+                  : "L'envoi du code a échoué. Touchez « Renvoyer le code » ou choisissez un autre canal."}
+              </TText>
+            </View>
+          ) : null}
 
           <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
             {isEmail ? "Ce n'est pas votre email ? " : "Ce n'est pas votre numéro ? "}

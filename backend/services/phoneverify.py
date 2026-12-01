@@ -22,7 +22,10 @@ PV_URL = os.getenv("PHONEVERIFY_URL", "https://phoneverify.aiforge.world").rstri
 PV_KEY = os.getenv("PHONEVERIFY_API_KEY", "")
 
 _CHANNEL_CACHE_TTL = 60.0  # secondes — la santé des canaux change peu
-_channel_cache: Optional[tuple] = None  # (timestamp_monotonic, channels_list)
+_UNHEALTHY_CACHE_TTL = 300.0  # service down/malade → on ne reteste que toutes
+# les 5 min au lieu de faire payer le timeout du health-check à chaque envoi
+# OTP (inscription ~24 s → ~8 s quand PhoneVerify est dégradé).
+_channel_cache: Optional[tuple] = None  # (timestamp_monotonic, ttl, channels_list)
 
 CHANNEL_LABELS = {
     "telegram": "Telegram",
@@ -54,23 +57,35 @@ def _headers() -> dict:
 
 
 async def pv_channels(force: bool = False) -> list:
-    """GET /v1/channels → [{name, enabled, healthy}]. Cache 60s, best-effort."""
+    """GET /v1/channels → [{name, enabled, healthy}]. Cache adaptatif :
+    60 s quand des canaux sont sains, 5 min quand tout est down — le health
+    check ne doit pas ralentir chaque envoi OTP quand le service est malade."""
     global _channel_cache
     if not pv_enabled():
         return []
     now = time.monotonic()
-    if not force and _channel_cache and (now - _channel_cache[0]) < _CHANNEL_CACHE_TTL:
-        return _channel_cache[1]
+    if not force and _channel_cache and (now - _channel_cache[0]) < _channel_cache[1]:
+        return _channel_cache[2]
     try:
-        async with httpx.AsyncClient(timeout=10.0) as cx:
+        # Timeout court : un service malade répond lentement — mieux vaut
+        # basculer vite sur le SMS que faire attendre l'utilisateur.
+        async with httpx.AsyncClient(timeout=4.0) as cx:
             r = await cx.get(f"{PV_URL}/v1/channels", headers=_headers())
         if r.status_code == 200:
-            _channel_cache = (now, r.json())
-            return _channel_cache[1]
+            channels = r.json()
+            any_healthy = any(c.get("enabled") and c.get("healthy") for c in channels)
+            ttl = _CHANNEL_CACHE_TTL if any_healthy else _UNHEALTHY_CACHE_TTL
+            _channel_cache = (now, ttl, channels)
+            return channels
         logger.warning(f"[phoneverify] /v1/channels → {r.status_code}")
     except Exception as e:
         logger.warning(f"[phoneverify] /v1/channels exception: {e}")
-    return _channel_cache[1] if _channel_cache else []
+    # Échec du health check : on cache l'état « rien de sain » 5 min pour ne
+    # pas retenter à chaque OTP — mais on conserve un éventuel cache plus frais.
+    if _channel_cache:
+        return _channel_cache[2]
+    _channel_cache = (now, _UNHEALTHY_CACHE_TTL, [])
+    return []
 
 
 async def pv_healthy_channels() -> list:

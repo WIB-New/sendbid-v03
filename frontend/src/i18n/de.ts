@@ -272,6 +272,7 @@ export default {
     createAccount: "Konto erstellen",
     sendCode: "Code senden",
     verifyCode: "Code prüfen",
+    passwordHint: "8+ Zeichen, Großbuchstabe, Zahl & Symbol empfohlen.",
     resendCode: "Code erneut senden",
     otpSentVia: "Code gesendet über {{channel}}",
     otpSentEmail: "Code an Ihre E-Mail-Adresse gesendet",
