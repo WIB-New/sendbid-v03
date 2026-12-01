@@ -63,12 +63,12 @@ export default function VerifyOtp() {
   const [channel, setChannel] = useState<string>((params.phone_channel as string) || "sms");
   const [channelBusy, setChannelBusy] = useState(false);
 
-  // Tous les canaux OTP sont affichés — l'utilisateur choisit où recevoir
-  // son code. Les canaux indisponibles restent visibles mais grisés :
-  // ils deviennent cliquables automatiquement dès que le serveur les active.
+  // On n'affiche que les canaux réellement fonctionnels — l'utilisateur
+  // choisit où recevoir son code parmi eux. Quand le serveur activera
+  // WhatsApp/Telegram/Signal, ils apparaîtront automatiquement.
   useEffect(() => {
     api.get("/auth/otp-channels")
-      .then((r) => setChannels(r.data?.channels || []))
+      .then((r) => setChannels((r.data?.channels || []).filter((c: Channel) => c.available)))
       .catch(() => setChannels([{ name: "sms", label: "SMS", available: true }]));
   }, []);
 
