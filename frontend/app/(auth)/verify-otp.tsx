@@ -36,7 +36,11 @@ const CHANNEL_COLORS: Record<string, string> = {
 function maskPhone(phone: string): string {
   const p = (phone || "").trim();
   if (p.length <= 7) return p;
-  return `${p.slice(0, 5)} ••• ••• ${p.slice(-3)}`;
+  // Indicatif séparé du numéro national, façon maquette : "+237 6•• ••• •28".
+  // Les marchés cibles (Cameroun +237, Côte d'Ivoire +225…) ont des indicatifs
+  // à 3 chiffres → slice(0,4) = "+237". Pour les autres pays, le premier
+  // chiffre national reste simplement collé à l'indicatif — dégradé acceptable.
+  return `${p.slice(0, 4)} ${p[4] || ""}•• ••• •${p.slice(-2)}`;
 }
 
 export default function VerifyOtp() {
@@ -160,7 +164,8 @@ export default function VerifyOtp() {
   const isEmail = step === "email";
   const email = (params.email as string) || "";
   const phone = (params.phone as string) || "";
-  const channelLabel = CHANNEL_ICONS[channel] ? channel.charAt(0).toUpperCase() + channel.slice(1) : channel;
+  const CHANNEL_LABELS: Record<string, string> = { sms: "SMS", whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal" };
+  const channelLabel = channels.find((c) => c.name === channel)?.label || CHANNEL_LABELS[channel] || channel;
 
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
