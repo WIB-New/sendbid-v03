@@ -59,11 +59,12 @@ export default function VerifyOtp() {
   const [channel, setChannel] = useState<string>((params.phone_channel as string) || "sms");
   const [channelBusy, setChannelBusy] = useState(false);
 
-  // Canaux OTP réellement disponibles (WhatsApp, SMS…) — les indisponibles
-  // sont masqués (choix UX validé : n'afficher que ce qui marche).
+  // Tous les canaux OTP sont affichés — l'utilisateur choisit où recevoir
+  // son code. Les canaux indisponibles restent visibles mais grisés :
+  // ils deviennent cliquables automatiquement dès que le serveur les active.
   useEffect(() => {
     api.get("/auth/otp-channels")
-      .then((r) => setChannels((r.data?.channels || []).filter((c: Channel) => c.available)))
+      .then((r) => setChannels(r.data?.channels || []))
       .catch(() => setChannels([{ name: "sms", label: "SMS", available: true }]));
   }, []);
 
@@ -218,14 +219,19 @@ export default function VerifyOtp() {
               <View style={styles.channelRow}>
                 {channels.map((c) => {
                   const active = c.name === channel;
-                  const iconColor = CHANNEL_COLORS[c.name] || colors.primary.base;
+                  const off = !c.available;
+                  const iconColor = off ? colors.neutrals.textTertiary : (CHANNEL_COLORS[c.name] || colors.primary.base);
                   return (
                     <TouchableOpacity
                       key={c.name}
                       testID={`verify-channel-${c.name}`}
-                      onPress={() => pickChannel(c.name)}
-                      disabled={channelBusy}
-                      style={[styles.channelChip, { borderColor: active ? "#10B981" : colors.neutrals.border, backgroundColor: active ? "#ECFDF5" : "#FFFFFF" }]}
+                      onPress={() => !off && pickChannel(c.name)}
+                      disabled={channelBusy || off}
+                      style={[styles.channelChip, {
+                        borderColor: active ? "#10B981" : colors.neutrals.border,
+                        backgroundColor: active ? "#ECFDF5" : "#FFFFFF",
+                        opacity: off ? 0.45 : 1,
+                      }]}
                     >
                       <Ionicons name={CHANNEL_ICONS[c.name] || "chatbox"} size={18} color={iconColor} />
                       <TText variant="caption" weight={active ? "bold" : "semiBold"} color={active ? "#10B981" : colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
