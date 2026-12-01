@@ -408,9 +408,11 @@ export default function VerifyOtp() {
                   );
                 })}
               </View>
-              <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
-                Code envoyé via {channelLabel}
-              </TText>
+              {!phoneSendFailed ? (
+                <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
+                  Code envoyé via {channelLabel}
+                </TText>
+              ) : null}
             </View>
           ) : null}
 
