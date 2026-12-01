@@ -204,14 +204,14 @@ export default function SignUp() {
 
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Input testID="signup-firstname" label={t("auth2.firstName")} value={firstName} onChangeText={setFirstName} icon="person-outline" />
+          <Input testID="signup-firstname" label={t("auth2.firstName")} value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Jean" />
         </View>
         <View style={{ flex: 1 }}>
-          <Input testID="signup-lastname" label={t("auth2.lastName")} value={lastName} onChangeText={setLastName} icon="person-outline" />
+          <Input testID="signup-lastname" label={t("auth2.lastName")} value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Dupont" />
         </View>
       </View>
 
-      <Input testID="signup-email" label={t("auth2.email")} value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+      <Input testID="signup-email" label={t("auth2.email")} value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="vous@exemple.com" />
 
       {/* Pays de résidence — source de vérité (indicatif + villes en dépendent) */}
 
@@ -221,8 +221,8 @@ export default function SignUp() {
           d'entrée au même choix) === */}
       <PhoneInput field={phoneField} testID="signup-phone" onDialPress={() => setShowCountry(true)} />
 
-      <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
-      <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry />
+      <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
+      <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Confirmez le mot de passe" />
       <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginBottom: spacing.md }}>
         8+ caractères, majuscule, chiffre & symbole recommandés.
       </TText>
@@ -234,7 +234,7 @@ export default function SignUp() {
         value={referral}
         onChangeText={setReferral}
         icon="gift-outline"
-        placeholder="Ex. SB-SB123456"
+        placeholder="Ex. SEND-AB12CD"
         autoCapitalize="characters"
         autoCorrect={false}
       />

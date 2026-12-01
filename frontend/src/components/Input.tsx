@@ -54,7 +54,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         <TextInput
           ref={ref}
           testID={testID}
-          placeholderTextColor={tokens.neutrals.textTertiary}
+          placeholderTextColor="#66728f"
           onFocus={() => setFocused(true)}
           onBlur={(event) => { setFocused(false); setTouched(true); onBlur?.(event); }}
           autoCorrect={rest.keyboardType === "email-address" ? false : undefined}

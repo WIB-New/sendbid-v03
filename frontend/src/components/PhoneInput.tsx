@@ -66,7 +66,7 @@ export function PhoneInput({ field, label = "Téléphone", placeholder = "6 12 3
           onBlur={field.onBlur}
           keyboardType="phone-pad"
           placeholder={placeholder}
-          placeholderTextColor={colors.neutrals.textTertiary}
+          placeholderTextColor="#66728f"
           style={[styles.numInput, { color: colors.neutrals.textPrimary, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}
           autoComplete="tel"
         />
