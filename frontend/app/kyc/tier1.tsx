@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { countryName, resolveCountryInput } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
 import { Platform, View, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
@@ -7,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
+import { CountryPickerInput } from "../../src/components/CountryPickerInput";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
@@ -78,10 +80,10 @@ export default function KycTier1() {
       </TText>
       <Input label="Nom complet" value={f.full_name} onChangeText={(v) => setF({ ...f, full_name: v })} icon="person-outline" />
       <Input label="Date de naissance (YYYY-MM-DD)" value={f.date_of_birth} onChangeText={(v) => setF({ ...f, date_of_birth: v })} icon="calendar-outline" placeholder="1990-01-31" keyboardType="numbers-and-punctuation" />
-      <Input label="Nationalité (code pays ex: CM)" value={f.nationality} onChangeText={(v) => setF({ ...f, nationality: v.toUpperCase() })} autoCapitalize="characters" icon="flag-outline" />
+      <CountryPickerInput label="Nationalité *" value={f.nationality} onChange={(iso) => setF({ ...f, nationality: iso })} testID="kyc-t1-nationality" />
       <Input label="Adresse" value={f.address} onChangeText={(v) => setF({ ...f, address: v })} icon="home-outline" />
       <Input label="Ville" value={f.city} onChangeText={(v) => setF({ ...f, city: v })} icon="business-outline" />
-      <Input label="Pays (code ex: CM)" value={f.country} onChangeText={(v) => setF({ ...f, country: v.toUpperCase() })} autoCapitalize="characters" icon="globe-outline" />
+      <CountryPickerInput label="Pays *" value={f.country} onChange={(iso) => setF({ ...f, country: iso })} testID="kyc-t1-country" />
 
       <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>TYPE DE PIÈCE</TText>
       <View style={styles.idTypes}>

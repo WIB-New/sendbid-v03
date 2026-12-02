@@ -362,7 +362,7 @@ export default function SignUp() {
                       Aucun pays trouvé
                     </TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-                      Essayez avec un autre nom (ex : « France », « FR »).
+                      Essayez avec un autre nom (ex : « France », « Cameroun »).
                     </TText>
                   </>
                 )}

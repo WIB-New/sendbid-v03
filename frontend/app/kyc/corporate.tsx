@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { countryName, resolveCountryInput } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Platform } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
@@ -10,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
+import { CountryPickerInput } from "../../src/components/CountryPickerInput";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
@@ -182,7 +184,7 @@ export default function KycCorporate() {
               </View>
               <Input testID="kc-reg" label="N° SIRET / RCS / ONG *" value={regNum} onChangeText={setRegNum} icon="card-outline" />
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <View style={{ flex: 1 }}><Input label="Pays (ISO 2) *" value={country} onChangeText={setCountry} icon="flag-outline" autoCapitalize="characters" /></View>
+                <View style={{ flex: 1 }}><CountryPickerInput label="Pays *" value={country} onChange={setCountry} testID="kc-country" /></View>
                 <View style={{ flex: 2 }}><Input label="Ville" value={legalCity} onChangeText={setLegalCity} icon="location-outline" /></View>
               </View>
               <Input label="Adresse légale" value={legalAddress} onChangeText={setLegalAddress} icon="home-outline" multiline />

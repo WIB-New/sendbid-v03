@@ -5,11 +5,22 @@ import { showToast } from "./toastBus";
 import { i18n } from "./i18n";
 
 const configuredBase = process.env.EXPO_PUBLIC_BACKEND_URL || "";
-const isLocalWeb = Platform.OS === "web" && typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const isWeb = Platform.OS === "web" && typeof window !== "undefined";
+const isLocalWeb = isWeb && ["localhost", "127.0.0.1"].includes(window.location.hostname);
 // En web local, on n'écrase l'URL vers localhost:8001 QUE si aucun backend
 // n'est configuré — sinon l'app devait utiliser le serveur en ligne
 // (EXPO_PUBLIC_BACKEND_URL), pas un backend local inexistant.
-export const BASE = isLocalWeb && !configuredBase ? "http://localhost:8001" : configuredBase;
+const fallbackBase = isLocalWeb && !configuredBase ? "http://localhost:8001" : configuredBase;
+// Dev LAN : si EXPO_PUBLIC_LAN_PROXY=1 et que l'app est servie depuis une
+// adresse privée (localhost, 192.168.x, 10.x, 172.16-31.x), on passe par le
+// proxy CORS local (scripts/cors_proxy.py) qui tourne sur la même machine que
+// le serveur web — fonctionne quel que soit l'IP LAN du jour, pour le dev
+// comme pour les collègues. En production web (domaine public), inchangé.
+const isPrivateHost = isWeb && /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(window.location.hostname);
+export const BASE =
+  isPrivateHost && process.env.EXPO_PUBLIC_LAN_PROXY === "1"
+    ? `http://${window.location.hostname}:8090`
+    : fallbackBase;
 
 export const api: AxiosInstance = axios.create({
   baseURL: `${BASE}/api`,

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, InteractionManager, Modal, ActivityIndicator, Platform } from "react-native";
 import { useRouter } from "expo-router";
@@ -275,7 +276,7 @@ export default function TransferStep3() {
           {fmtAmount(draft.receive_amount, draft.destination_currency)} {draft.destination_currency}
         </TText>
         <TText variant="caption" color={colors.neutrals.textSecondary}>
-          {draft.beneficiary.full_name} • {draft.destination_country_name || draft.destination_country}
+          {draft.beneficiary.full_name} • {draft.destination_country_name || countryName(draft.destination_country)}
         </TText>
         {/* Spec v6.4 : pour les remises en espèces, afficher la ville du bénéficiaire */}
         {draft.delivery_mode === "cash" && (draft.beneficiary?.city) ? (

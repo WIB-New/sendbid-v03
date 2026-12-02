@@ -14,6 +14,7 @@ import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { flagEmoji } from "../src/utils/dialCodes";
+import { countryName } from "../src/utils/countryNames";
 // Bénéficiaires v5.0 — Refonte visuelle (Phase 2 Message 676) :
 //  • Drapeaux nationaux systématiques
 //  • Regroupement par pays (accordéon) quand > 6 bénéficiaires
@@ -109,7 +110,7 @@ export default function Beneficiaries() {
           {countries.map((c) => (
             <TouchableOpacity key={c} onPress={() => setCountry(c)} style={[styles.chip, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }, country === c && { backgroundColor: colors.primary.base, borderColor: colors.primary.base }]}>
               <TText variant="caption" weight="extraBold" color={country === c ? "white" : colors.neutrals.textPrimary}>
-                {flagEmoji(c)} {c}
+                {flagEmoji(c)} {countryName(c)}
               </TText>
             </TouchableOpacity>
           ))}
@@ -138,7 +139,7 @@ export default function Beneficiaries() {
                   style={[styles.groupHeader, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}
                 >
                   <TText style={{ fontSize: 20 }}>{flagEmoji(code)}</TText>
-                  <TText variant="body" weight="extraBold" style={{ flex: 1, marginLeft: 10 }} color={colors.neutrals.textPrimary}>{code}</TText>
+                  <TText variant="body" weight="extraBold" style={{ flex: 1, marginLeft: 10 }} color={colors.neutrals.textPrimary}>{countryName(code)}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{items.length}</TText>
                   <Ionicons name={isCollapsed ? "chevron-forward" : "chevron-down"} size={18} color={colors.neutrals.textSecondary} style={{ marginLeft: 8 }} />
                 </TouchableOpacity>
@@ -208,7 +209,7 @@ function BenRow({ b, last, colors, onSend, onFav, onDelete }: any) {
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
           <TText style={{ fontSize: 14 }}>{flagEmoji(b.country)}</TText>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }}>
-            {b.city ? `${b.city}, ${b.country}` : b.country}
+            {b.city ? `${b.city}, ${countryName(b.country)}` : countryName(b.country)}
           </TText>
           {b.relation ? (
             <>

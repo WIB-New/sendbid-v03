@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput, InteractionManager } from "react-native";
@@ -460,7 +461,7 @@ export default function TransferStep1() {
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText variant="body" weight="extraBold">{selectedBen.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {selectedBen.country}{selectedBen.city ? ` · ${selectedBen.city}` : ""} {selectedBen.relation ? `· ${selectedBen.relation}` : ""}
+              {countryName(selectedBen.country)}{selectedBen.city ? ` · ${selectedBen.city}` : ""} {selectedBen.relation ? `· ${selectedBen.relation}` : ""}
             </TText>
           </View>
           <TouchableOpacity testID="ben-clear" onPress={() => { setSelectedBen(null); setBenQuery(""); }} style={styles.clearBtn}>
@@ -544,7 +545,7 @@ export default function TransferStep1() {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <TText variant="body" weight="semiBold">{b.full_name}</TText>
                       <TText variant="label" color={colors.neutrals.textSecondary}>
-                        {b.country}{b.city ? ` · ${b.city}` : ""}{b.default_delivery_mode ? ` · ${modeLabel(b.default_delivery_mode)}` : ""}
+                        {countryName(b.country)}{b.city ? ` · ${b.city}` : ""}{b.default_delivery_mode ? ` · ${modeLabel(b.default_delivery_mode)}` : ""}
                       </TText>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
@@ -675,7 +676,7 @@ export default function TransferStep1() {
                   <TouchableOpacity testID={`ben-${item.id}`} style={styles.modalRow} onPress={() => { setSelectedBen(item); setShowBenSelect(false); }}>
                     <View>
                       <TText weight="semiBold">{item.full_name}</TText>
-                      <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country} • {item.relation || "—"}</TText>
+                      <TText variant="caption" color={colors.neutrals.textSecondary}>{countryName(item.country)} • {item.relation || "—"}</TText>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
                   </TouchableOpacity>

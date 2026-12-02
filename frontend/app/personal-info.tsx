@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { countryName } from "../src/utils/countryNames";
 import { showToast } from "../src/toastBus";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform, Modal, FlatList, TextInput, StatusBar } from "react-native";
@@ -251,7 +252,7 @@ export default function PersonalInfo() {
       >
         <Ionicons name="flag-outline" size={20} color={colors.neutrals.textSecondary} />
         <TText style={{ marginLeft: 10, flex: 1 }} color={selectedCountry || country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-          {selectedCountry ? `${selectedCountry.flag || ""} ${selectedCountry.country_name}`.trim() : (country || "Sélectionner un pays")}
+          {selectedCountry ? `${selectedCountry.flag || ""} ${selectedCountry.country_name}`.trim() : (country ? countryName(country) : "Sélectionner un pays")}
         </TText>
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textTertiary} />
       </TouchableOpacity>

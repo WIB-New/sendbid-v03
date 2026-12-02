@@ -317,7 +317,7 @@ export default function AddBeneficiary() {
         {country ? (
           <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
             <CountryFlag code={country.country_code} size={20} />
-            <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>{country.country_name} ({country.country_code})</TText>
+            <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>{country.country_name}</TText>
           </View>
         ) : (
           <TText variant="body" color={colors.neutrals.textTertiary}>Sélectionner un pays</TText>

@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { countryName } from "../../src/utils/countryNames";
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal, Platform } from "react-native";
@@ -68,7 +69,7 @@ export default function AdminAgents() {
             <View style={styles.avatar}><Ionicons name="person" size={20} color="white" /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <TText weight="semiBold">{item.full_name}</TText>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>{item.city} • {item.country} • {item.agent_type || "own"}</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary}>{item.city} • {countryName(item.country)} • {item.agent_type || "own"}</TText>
               <TText variant="label" color={colors.neutrals.textTertiary}>Note {item.rating?.toFixed(1) || "—"} • {item.total_transfers || 0} transferts</TText>
             </View>
             <View style={[styles.statusChip, { backgroundColor: statusColor(item.status) + "22" }]}>
@@ -90,7 +91,7 @@ export default function AdminAgents() {
                 <TText variant="caption" color={colors.neutrals.textSecondary}>{selected.email || "—"} • {selected.phone || "—"}</TText>
                 <View style={{ marginTop: spacing.md, gap: 4 }}>
                   <TText variant="caption"><TText weight="bold">Type :</TText> {selected.agent_type}</TText>
-                  <TText variant="caption"><TText weight="bold">Ville :</TText> {selected.city}, {selected.country}</TText>
+                  <TText variant="caption"><TText weight="bold">Ville :</TText> {selected.city}, {countryName(selected.country)}</TText>
                   <TText variant="caption"><TText weight="bold">Statut :</TText> {selected.status}</TText>
                   <TText variant="caption"><TText weight="bold">Transferts :</TText> {selected.total_transfers || 0}</TText>
                   {selected.legal_name ? <TText variant="caption"><TText weight="bold">Raison sociale :</TText> {selected.legal_name}</TText> : null}

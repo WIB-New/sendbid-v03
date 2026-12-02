@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { countryName } from "../src/utils/countryNames";
 import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, FlatList, RefreshControl } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -56,7 +57,7 @@ export default function Ratings() {
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <TText weight="semiBold">{item.agent_name}</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country} • {item.date}</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{countryName(item.country)} • {item.date}</TText>
               </View>
               <View style={{ flexDirection: "row" }}>
                 {[1, 2, 3, 4, 5].map((n) => (

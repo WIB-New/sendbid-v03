@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Image, Modal, FlatList, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -290,7 +291,7 @@ export default function Home() {
               <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
                 {country ? <CountryFlag code={country.country_code} size={18} /> : null}
                 <TText weight="semiBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 8 }}>
-                  {country ? country.country_name : selBen.country}
+                  {country ? country.country_name : countryName(selBen.country)}
                 </TText>
               </View>
               <TouchableOpacity onPress={() => setSelBen(null)} hitSlop={8}>

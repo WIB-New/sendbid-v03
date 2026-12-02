@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Modal, FlatList } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,6 +10,7 @@ import { TText } from "../../src/components/TText";
 import { Input, isValidEmail } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
+import { CountryPickerInput } from "../../src/components/CountryPickerInput";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
@@ -207,14 +209,11 @@ export default function PaybidSignup() {
           />
 
           <Input label="Ville d'activité" value={city} onChangeText={setCity} icon="location-outline" />
-          <Input
-            label={`Pays ${country ? flagEmoji(country) : ""}`}
+          <CountryPickerInput
+            label="Pays"
             value={country}
-            onChangeText={(v) => setCountry(v.toUpperCase())}
-            icon="flag-outline"
-            autoCapitalize="characters"
-            maxLength={2}
-            placeholder="Code ISO2 (FR, SN, CM…)"
+            onChange={setCountry}
+            testID="paybid-signup-country"
           />
 
           {/* Informations société (si applicable) */}
@@ -264,7 +263,7 @@ export default function PaybidSignup() {
               </TouchableOpacity>
               {superAgents.length === 0 ? (
                 <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 6 }}>
-                  Aucun Super-Agent disponible dans {country}. Essayez un autre pays ou contactez le support.
+                  Aucun Super-Agent disponible dans {countryName(country)}. Essayez un autre pays ou contactez le support.
                 </TText>
               ) : null}
             </>
@@ -320,7 +319,7 @@ export default function PaybidSignup() {
             <View style={{ padding: 32, alignItems: "center" }}>
               <Ionicons name="cloud-offline-outline" size={48} color={paybidColors.neutrals.textTertiary} />
               <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 12, textAlign: "center" }}>
-                Aucun Super-Agent enregistré dans {country}.
+                Aucun Super-Agent enregistré dans {countryName(country)}.
               </TText>
             </View>
           ) : (
@@ -338,7 +337,7 @@ export default function PaybidSignup() {
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <TText weight="extraBold" color={paybidColors.neutrals.textPrimary}>{item.label}</TText>
                     <TText variant="label" color={paybidColors.neutrals.textTertiary}>
-                      {item.city || "—"}{item.country ? `, ${item.country}` : ""}
+                      {item.city || "—"}{item.country ? `, ${countryName(item.country)}` : ""}
                     </TText>
                   </View>
                   {item.id === parentAgentId ? <Ionicons name="checkmark-circle" size={22} color={paybidColors.primary.base} /> : null}

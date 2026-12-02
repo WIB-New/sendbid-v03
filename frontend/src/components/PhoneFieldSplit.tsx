@@ -21,6 +21,7 @@
  *   />
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { countryName } from "../utils/countryNames";
 import { View, TextInput, TouchableOpacity, StyleSheet, Modal, FlatList } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "./TText";
@@ -36,7 +37,7 @@ function buildCountryList(): Country[] {
   // COUNTRY_TO_DIAL est un map { ISO2 -> "+XX" }
   const entries = Object.entries(COUNTRY_TO_DIAL);
   return entries
-    .map(([code, dial]) => ({ code, dial, flag: flagEmoji(code), name: code }))
+    .map(([code, dial]) => ({ code, dial, flag: flagEmoji(code), name: countryName(code) }))
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
@@ -111,7 +112,7 @@ export function PhoneFieldSplit({
 
   const currentISO = dialToCountry(dial) || "";
   const filtered = search.trim()
-    ? countries.filter((c) => c.code.includes(search.toUpperCase()) || c.dial.includes(search))
+    ? countries.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.code.includes(search.toUpperCase()) || c.dial.includes(search))
     : countries;
 
   return (
@@ -159,7 +160,7 @@ export function PhoneFieldSplit({
           </View>
           <View style={{ padding: 12 }}>
             <TextInput
-              placeholder="Rechercher (ex: FR, +33)…"
+              placeholder="Rechercher (ex : France, +33)…"
               value={search}
               onChangeText={setSearch}
               autoCapitalize="characters"
@@ -176,8 +177,8 @@ export function PhoneFieldSplit({
                 style={{ flexDirection: "row", alignItems: "center", padding: 14, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" }}
               >
                 <CountryFlag code={item.code} size={22} />
-                <TText weight="bold" style={{ marginLeft: 12, flex: 1 }}>{item.dial}</TText>
-                <TText color="#6B7280">{item.code}</TText>
+                <TText weight="bold" style={{ marginLeft: 12, flex: 1 }} numberOfLines={1}>{item.name}</TText>
+                <TText color="#6B7280">{item.dial}</TText>
               </TouchableOpacity>
             )}
           />

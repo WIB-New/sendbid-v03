@@ -5,6 +5,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { confirmAction } from "../../src/confirm";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
+import { countryName } from "../../src/utils/countryNames";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -77,7 +78,7 @@ export default function BeneficiaryDetail() {
           <View style={{ marginLeft: 12, flex: 1 }}>
             <TText variant="subtitle" weight="extraBold">{b.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {b.country}{b.city ? ` · ${b.city}` : ""}{b.relation ? ` · ${b.relation}` : ""}
+              {countryName(b.country)}{b.city ? ` · ${b.city}` : ""}{b.relation ? ` · ${b.relation}` : ""}
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
               Mode par défaut : {modeLabel(b.default_delivery_mode)}
