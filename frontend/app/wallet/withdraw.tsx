@@ -271,7 +271,9 @@ export default function Withdraw() {
   );
 
   return (
-    <Screen title={t("walletOps.withdrawTitle")} back hero>
+    <Screen title={t("walletOps.withdrawTitle")} back hero footer={
+      <Button testID="withdraw-submit" title={method === "cash" ? "Continuer le retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
+    }>
       {/* Method selector */}
       <View style={styles.methodsRow}>
         <MethodChip active={method === "cash"} onPress={() => { setMethod("cash"); setErr(null); }} icon="qr-code-outline" label="Espèces" />
@@ -454,7 +456,6 @@ export default function Withdraw() {
         </TText>
       ) : null}
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
-      <Button testID="withdraw-submit" title={method === "cash" ? "Continuer le retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
 
       {qr && method === "cash" && !qr._hideQr ? (
         <View style={styles.qrBox}>

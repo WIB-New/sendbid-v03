@@ -263,7 +263,12 @@ export default function TransferStep3() {
   }
 
   return (
-    <Screen title={t("transferFlow.recap")} back hero>
+    <Screen title={t("transferFlow.recap")} back hero footer={
+      <View style={{ flexDirection: "row", gap: 10, justifyContent: "center" }}>
+        <Button testID="transfer-edit" title="Modifier" icon="create-outline" variant="outline" onPress={() => goBack(router)} />
+        <Button testID="transfer-confirm" title="Confirmer" icon="lock-closed" onPress={() => setPinModal(true)} disabled={insufficient || knowBen !== true} />
+      </View>
+    }>
       <StepIndicator step={2} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.lg }}>
         Étape 2/2 — Résumé et paiement
@@ -373,22 +378,6 @@ export default function TransferStep3() {
 
       {/* Maquette : paire « Modifier » / « Confirmer » côte à côte —
           Modifier renvoie au formulaire pour ajuster montant/bénéficiaire */}
-      <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.md, justifyContent: "center" }}>
-        <Button
-          testID="transfer-edit"
-          title="Modifier"
-          icon="create-outline"
-          variant="outline"
-          onPress={() => goBack(router)}
-        />
-        <Button
-          testID="transfer-confirm"
-          title="Confirmer"
-          icon="lock-closed"
-          onPress={() => setPinModal(true)}
-          disabled={insufficient || knowBen !== true}
-        />
-      </View>
       {err && err.toLowerCase().includes("insuffisant") ? (
         <Button
           testID="recap-recharge-after-fail"

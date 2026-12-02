@@ -50,6 +50,9 @@ type Props = {
   bottomInset?: boolean;
   /** Permet de fermer le clavier en tapant en dehors d'un champ. */
   dismissKeyboardOnTap?: boolean;
+  /** Barre d'action FIXE en bas d'écran (bouton CTA toujours visible,
+      maquettes fintech : le contenu défile, le bouton reste ancré). */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -73,6 +76,7 @@ export function Screen({
   noKeyboardAvoid = false,
   bottomInset = true,
   dismissKeyboardOnTap = true,
+  footer,
 }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -169,6 +173,11 @@ export function Screen({
           <SafeAreaView edges={["top", "left", "right"]}>{HeaderRow}</SafeAreaView>
         </LinearGradient>
         {WrappedBody}
+        {footer ? (
+          <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+            {footer}
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -180,6 +189,11 @@ export function Screen({
     >
       {(title || back || right) && HeaderRow}
       {WrappedBody}
+      {footer ? (
+        <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, spacing.sm), backgroundColor: bg || tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+          {footer}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -204,6 +218,16 @@ const styles = StyleSheet.create({
   backBtnHero: {
     backgroundColor: "rgba(255,255,255,0.14)",
     borderColor: "rgba(255,255,255,0.24)",
+  },
+  footerBar: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: -3 },
+    elevation: 6,
   },
   heroBand: {
     paddingBottom: spacing.md,

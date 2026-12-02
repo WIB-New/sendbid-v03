@@ -285,7 +285,9 @@ export default function TransferStep1() {
   );
 
   return (
-    <Screen title="Nouveau transfert" back hero>
+    <Screen title="Nouveau transfert" back hero footer={
+      <Button testID="transfer-next-1" title="Continuer" onPress={next} icon="arrow-forward" />
+    }>
       <StepIndicator step={1} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
         Étape 1/2 — Bénéficiaire et montant
@@ -589,9 +591,6 @@ export default function TransferStep1() {
         </View>
       ) : null}
 
-      <View style={{ marginTop: spacing.xl }}>
-        <Button testID="transfer-next-1" title="Continuer" onPress={next} icon="arrow-forward" />
-      </View>
 
       <Modal visible={showPurpose} transparent animationType="slide" onRequestClose={() => setShowPurpose(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPurpose(false)}>
