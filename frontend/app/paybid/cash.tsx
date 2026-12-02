@@ -159,7 +159,7 @@ export default function DeclareCashScreen() {
 
         {/* CTA principal — action n°1 de l'écran, juste sous le solde */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
-          <LinearGradient colors={[paybidColors.status.success, paybidColors.status.success]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
+          <LinearGradient colors={["#54280f", "#54280f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
             <Ionicons name="add-circle" size={26} color="white" />
             <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
           </LinearGradient>

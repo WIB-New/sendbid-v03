@@ -318,8 +318,8 @@ export default function PaybidDashboard() {
               <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.error }]}>
                 <Ionicons name="arrow-up-circle" size={20} color="white" />
               </View>
-              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Décaissement</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Payer retrait ou transfert</TText>
+              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Payer un transfert</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Retrait ou transfert cash au client</TText>
             </TouchableOpacity>
           </View>
         </View>

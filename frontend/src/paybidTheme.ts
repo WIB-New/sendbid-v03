@@ -5,8 +5,10 @@
  */
 export const paybidColors = {
   primary: { base: "#FFA500", dark: "#F59E0B", light: "#FFC04D" },
-  accent: { base: "#022a6b", dark: "#022a6b", light: "#3A4D8F" }, // SENDBID blue tie-in
-  status: { success: "#FFA500", pending: "#F59E0B", error: "#EF4444", info: "#3B82F6" },
+  // Boss : trois couleurs uniquement — blanc, orange, marron. Plus de bleu,
+  // plus de rouge. L'accent est donc le marron de marque (et ses nuances).
+  accent: { base: "#54280f", dark: "#3D1C0A", light: "#7A4A2E" },
+  status: { success: "#FFA500", pending: "#F59E0B", error: "#8B4525", info: "#54280f" },
   neutrals: {
     white: "#FFFFFF",
     background: "#F8F2EC",
@@ -28,14 +30,14 @@ export const paybidColors = {
   },
   overlays: {
     primarySoft: "#EFE0D2",
-    accentSoft: "#E8EBF6",
-    successSoft: "#E6F8F0",
+    accentSoft: "#EFE0D2",
+    successSoft: "#FFF0DA",
     pendingSoft: "#FEF3C7",
-    errorSoft: "#FEE2E2",
-    infoSoft: "#DBEAFE",
-    onSuccessSoft: "#065F46",
+    errorSoft: "#F0E0D6",
+    infoSoft: "#EFE0D2",
+    onSuccessSoft: "#8A5200",
     onPendingSoft: "#92400E",
-    onErrorSoft: "#B91C1C",
-    onInfoSoft: "#1D4ED8",
+    onErrorSoft: "#54280f",
+    onInfoSoft: "#54280f",
   },
 };

@@ -5,8 +5,8 @@
  */
 export const paybidDarkColors = {
   primary: { base: "#FFB733", dark: "#F59E0B", light: "#FFCC66" },
-  accent: { base: "#3A4D8F", dark: "#022a6b", light: "#5B6FB8" },
-  status: { success: "#04d46f", pending: "#F59E0B", error: "#F87171", info: "#3B82F6" },
+  accent: { base: "#A8714A", dark: "#7A4A2E", light: "#C99B72" },
+  status: { success: "#FFA500", pending: "#F59E0B", error: "#C97B5A", info: "#A8714A" },
   neutrals: {
     white: "#FFFFFF",
     background: "#0F0905",

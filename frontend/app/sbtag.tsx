@@ -29,6 +29,8 @@ const IS_PAYBID = APP_VARIANT === "paybid";
 const APP_NAME = IS_PAYBID ? "PAYBID" : "SENDBID";
 const TAG_LABEL = IS_PAYBID ? "Mon PBTag" : "Mon SBTag";
 const TAG_SHORT = IS_PAYBID ? "PBTag" : "SBTag";
+// Boss PayBid : QR et actions en MARRON (pas orange) — trois couleurs seulement.
+const ACTION_COLOR = IS_PAYBID ? "#54280f" : null;
 
 export default function SBTagPage() {
   const colors = useThemedColors();
@@ -161,8 +163,8 @@ export default function SBTagPage() {
           <View style={[styles.qrInner, { borderColor: colors.primary.base + "22" }]}>
             <QRCode
               value={payLink}
-              size={200}
-              color={colors.primary.base}
+              size={IS_PAYBID ? 168 : 200}
+              color={IS_PAYBID ? "#54280f" : colors.primary.base}
               backgroundColor="white"
               getRef={(c) => { qrRef.current = c; }}
             />
@@ -180,14 +182,14 @@ export default function SBTagPage() {
 
         {/* Actions principales */}
         <View style={styles.actionsRow}>
-          <ActionBtn testID="sbtag-share" icon="share-social-outline" label="Partager" color={colors.primary.base} colors={colors} onPress={onShare} />
-          <ActionBtn testID="sbtag-download" icon="download-outline" label="Télécharger" color={ACCENT_DARK} colors={colors} onPress={onDownload} />
-          <ActionBtn testID="sbtag-scan" icon="scan-outline" label="Scanner" color={colors.primary.dark} colors={colors} onPress={onScan} />
+          <ActionBtn testID="sbtag-share" icon="share-social-outline" label="Partager" color={ACTION_COLOR || colors.primary.base} colors={colors} onPress={onShare} />
+          <ActionBtn testID="sbtag-download" icon="download-outline" label="Télécharger" color={ACTION_COLOR || ACCENT_DARK} colors={colors} onPress={onDownload} />
+          <ActionBtn testID="sbtag-scan" icon="scan-outline" label="Scanner" color={ACTION_COLOR || colors.primary.dark} colors={colors} onPress={onScan} />
         </View>
 
         {/* Actions secondaires */}
         <TouchableOpacity testID="sbtag-request" style={[styles.bigBtn, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]} onPress={onShare}>
-          <View style={[styles.bigIcon, { backgroundColor: ACCENT_DARK }]}>
+          <View style={[styles.bigIcon, { backgroundColor: ACTION_COLOR || ACCENT_DARK }]}>
             <Ionicons name="arrow-down-circle" size={22} color="white" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
@@ -198,7 +200,7 @@ export default function SBTagPage() {
         </TouchableOpacity>
 
         <TouchableOpacity testID="sbtag-send" style={[styles.bigBtn, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]} onPress={() => router.push("/wallet/p2p" as any)}>
-          <View style={[styles.bigIcon, { backgroundColor: colors.primary.base }]}>
+          <View style={[styles.bigIcon, { backgroundColor: ACTION_COLOR || colors.primary.base }]}>
             <Ionicons name="paper-plane" size={22} color="white" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>

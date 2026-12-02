@@ -362,7 +362,7 @@ export default function PaybidAccount() {
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Opérations en Caisse</TText>
         <View style={styles.agencyContainer}>
           <AgencyBtn icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
-          <AgencyBtn icon="arrow-up-circle" color={paybidColors.status.error} label="Décaisser" hint="Payer retrait ou transfert" onPress={() => router.push("/paybid/agency/cashout" as any)} />
+          <AgencyBtn icon="arrow-up-circle" color={paybidColors.status.error} label="Payer un transfert" hint="Retrait ou transfert cash au client" onPress={() => router.push("/paybid/agency/cashout" as any)} />
           <AgencyBtn icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
           <AgencyBtn icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} last />
         </View>
