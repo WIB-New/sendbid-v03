@@ -617,12 +617,6 @@ export default function WalletOperationDetail() {
               <Ionicons name="share-social-outline" size={18} color="white" />
               <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>Partager le reçu</TText>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push(`/wallet?convert=1&from=${encodeURIComponent(txCcy)}` as any)} style={styles.exchangeBtn} testID="exchange-currency">
-              <Ionicons name="swap-horizontal" size={18} color={colors.primary.base} />
-              <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 8 }}>
-                Échanger la devise
-              </TText>
-            </TouchableOpacity>
             {transfer ? (
               <TouchableOpacity onPress={downloadPdf} style={styles.pdfBtn} testID="download-pdf">
                 <Ionicons name="download-outline" size={18} color={colors.primary.base} />
