@@ -174,7 +174,7 @@ export function Screen({
         </LinearGradient>
         {WrappedBody}
         {footer ? (
-          <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.lg, backgroundColor: tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+          <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl, backgroundColor: tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
             {footer}
           </View>
         ) : null}
@@ -190,7 +190,7 @@ export function Screen({
       {(title || back || right) && HeaderRow}
       {WrappedBody}
       {footer ? (
-        <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.lg, backgroundColor: bg || tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+        <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl, backgroundColor: bg || tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
           {footer}
         </View>
       ) : null}
