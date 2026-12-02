@@ -133,6 +133,8 @@ export default function Login() {
               () => router.push("/security" as any),
               "Activer",
               "Plus tard",
+              undefined,
+              false,
             );
           }, 800);
         }

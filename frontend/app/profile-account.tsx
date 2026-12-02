@@ -1,8 +1,8 @@
 import Constants from "expo-constants";
-import React from "react";
+import React, { useState } from "react";
 import { t, useLocale } from "../src/i18n";
 import { Platform } from "react-native";
-import { confirmAction } from "../src/confirm";
+import ConfirmModal from "../src/components/ConfirmModal";
 import { useRouter } from "expo-router";
 import { useAuth } from "../src/store";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
@@ -20,23 +20,23 @@ export default function ProfileAccount() {
   const router = useRouter();
   const isCorporate = (user as any)?.account_type === "corporate" || (user as any)?.is_corporate === true;
 
-  const confirmDelete = () => {
-    confirmAction(
-      "Supprimer mon compte",
-      "Suppression définitive : tous vos transferts seront annulés et votre compte sera supprimé sous 7 jours conformément au RGPD.",
-      async () => {
-        try {
-          const { data } = await api.post("/auth/rgpd/delete-account");
-          showToast(data?.message || "Demande de suppression enregistrée — votre compte sera supprimé sous 7 jours.", "success");
-          await logout();
-          router.replace("/welcome");
-        } catch (e: any) {
-          showToast(apiError(e) || "La suppression a échoué — réessayez.", "error");
-        }
-      },
-      "Supprimer"
-    );
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const confirmDelete = () => setConfirmDel(true);
+  const doDelete = async () => {
+    setBusy(true);
+    try {
+      const { data } = await api.post("/auth/rgpd/delete-account");
+      showToast(data?.message || "Demande de suppression enregistrée — votre compte sera supprimé sous 7 jours.", "success");
+      await logout();
+      router.replace("/welcome");
+    } catch (e: any) {
+      setBusy(false); setConfirmDel(false);
+      showToast(apiError(e) || "La suppression a échoué — réessayez.", "error");
+    }
   };
+
+
 
   const items: HubItem[] = [
     { icon: "person-circle-outline", label: "Mes informations personnelles", description: "Nom, email, téléphone, adresse", route: "/personal-info", tint: APP_PRIMARY_NAVY },
@@ -47,5 +47,22 @@ export default function ProfileAccount() {
     { icon: "trash-outline", label: "Supprimer mon compte", description: "Action irréversible — conformément au RGPD", onPress: confirmDelete, tint: "#EF4444", danger: true },
   ];
 
-  return <HubScreen title="Mon compte" items={items} />;
+  return (
+    <>
+      <HubScreen title="Mon compte" items={items} />
+      {/* Maquette « Supprimer mon compte » — modale centrée designée,
+          pas la boîte système window.confirm */}
+      <ConfirmModal
+        visible={confirmDel}
+        title="Supprimer mon compte"
+        message="Suppression définitive : tous vos transferts seront annulés et votre compte sera supprimé sous 7 jours conformément au RGPD."
+        confirmLabel="Supprimer"
+        icon="trash-outline"
+        danger
+        busy={busy}
+        onConfirm={doDelete}
+        onCancel={() => setConfirmDel(false)}
+      />
+    </>
+  );
 }

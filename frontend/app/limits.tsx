@@ -61,7 +61,7 @@ export default function Limits() {
         showToast("Impossible d'envoyer la demande — réessayez.", "error");
       }
     };
-    confirmAction("Demande d'augmentation", confirmMsg, submit, "Confirmer");
+    confirmAction("Demande d'augmentation", confirmMsg, submit, "Confirmer", "Annuler", undefined, false);
   };
 
   return (

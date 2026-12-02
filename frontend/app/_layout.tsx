@@ -53,6 +53,7 @@ import { useThemedColors, useThemeTokens } from "../src/themeContext";
 import { ThemeProvider } from "../src/themeContext";
 import VerificationReminder from "../src/components/VerificationReminder";
 import { ToastProvider } from "../src/components/Toast";
+import ConfirmHost from "../src/components/ConfirmHost";
 import AppLockGate from "../src/components/AppLockGate";
 import NotifWatcher from "../src/components/NotifWatcher";
 import { showToast } from "../src/toastBus";
@@ -340,6 +341,7 @@ export default function RootLayout() {
           {/* key inclut isDark : remount complet → toutes les vues se re-rendent
               avec la nouvelle palette (styles figés inclus via colors réactif). */}
           <Stack key={`${locale}-${isDark ? "dark" : "light"}`} screenOptions={{ headerShown: false, animation: "slide_from_right", contentStyle: { backgroundColor: colors.neutrals.background } }} />
+          <ConfirmHost />
         </ToastProvider>
         {/* v10 — Pendant la création du PIN post-inscription, RIEN d'autre ne doit
             apparaître (pas de bouclier flottant, pas d'AppLockGate). Spec item 1. */}

@@ -23,6 +23,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -52,6 +53,10 @@ export default function CenteredModal({
   maxWidth = 460,
 }: Props) {
   const insets = useSafeAreaInsets();
+  // Bug affichage : maxHeight "88%" en % se résolvait mal sur certains
+  // appareils → carte tronquée, boutons à moitié hors de la modale.
+  // Hauteur calculée en pixels = fiable partout.
+  const { height: winH } = useWindowDimensions();
   return (
     <Modal
       visible={visible}
@@ -85,7 +90,7 @@ export default function CenteredModal({
                 {
                   backgroundColor: colors.neutrals.surface,
                   borderColor: colors.neutrals.border,
-                  maxHeight: "88%",
+                  maxHeight: winH * 0.88,
                 },
               ]}
             >
