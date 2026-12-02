@@ -59,7 +59,7 @@ const normOp = (s: string) => String(s || "").toLowerCase().replace(/[\s_-]+/g, 
 // (modèle SENDBID — encaissement réciproque QR avec PAYBID), complété par
 // les canaux digitaux quand ils sont configurés.
 const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
-  { key: "cash", label: "Agent", icon: "storefront-outline", desc: "Déposez des espèces chez un agent ou une agence — présentez votre QR ou scannez le sien.", available: true },
+  { key: "cash", label: "Espèces", icon: "storefront-outline", desc: "Déposez des espèces chez un agent ou une agence — présentez votre QR ou scannez le sien.", available: true },
   { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
   { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré.", available: false },
   { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
