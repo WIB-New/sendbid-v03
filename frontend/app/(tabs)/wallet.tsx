@@ -373,7 +373,7 @@ export default function WalletTab() {
             <TouchableOpacity
               testID={`wtx-${i}`}
               onPress={() => router.push({ pathname: "/wallet/op/[id]", params: { id: tx.id } })}
-              style={styles.tx}
+              style={[styles.tx, { backgroundColor: colors.neutrals.surface }]}
             >
               <View style={styles.txAvatar}>
                 <TText variant="body" weight="medium" color={colors.primary.base} style={{ fontSize: 15 }}>{initials}</TText>
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   menuOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "flex-end", paddingTop: 60, paddingRight: 10 },
   menuCard: { backgroundColor: "white", borderRadius: radii.lg, minWidth: 180, overflow: "hidden", elevation: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   listBox: { backgroundColor: "transparent" },
-  tx: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 4 },
+  tx: { flexDirection: "row", alignItems: "center", paddingVertical: 13, paddingHorizontal: 14, borderRadius: 16, marginBottom: 10, shadowColor: "#0B2545", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
   txAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   ccyRow: { marginTop: spacing.md, flexGrow: 0 },
   ccyCard: { width: 140, padding: 14, borderRadius: radii.xl, backgroundColor: "rgba(255,255,255,0.10)" },
