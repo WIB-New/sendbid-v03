@@ -141,6 +141,24 @@ async def user_by_tag(tag: str, user: dict = Depends(get_current_user)):
     }
 
 
+# Recherche par email — auto-détection du bénéficiaire (retour boss) : dès que
+# l'expéditeur saisit l'email, on vérifie si un compte SENDBID existe. Même
+# rate-limit strict que by-tag (anti-énumération).
+@router.get("/users/by-email/{email}", dependencies=[Depends(rate_limit("users:by-email", 20, 60))])
+async def user_by_email(email: str, user: dict = Depends(get_current_user)):
+    u = await db.users.find_one({"email": email.strip().lower()}, {"_id": 0})
+    if not u:
+        raise HTTPException(status_code=404, detail="Aucun utilisateur SENDBID avec cet email")
+    return {
+        "profile_id": u.get("profile_id"),
+        "full_name": u.get("full_name"),
+        "phone": u.get("phone"),
+        "country": u.get("country"),
+        "city": u.get("city"),
+        "email": u.get("email"),
+    }
+
+
 @router.get("/agents/{agent_id}")
 async def public_agent_profile(agent_id: str, user: dict = Depends(get_current_user)):
     """Fiche publique d'un agent PAYBID (utilisée pour afficher l'agent assigné).

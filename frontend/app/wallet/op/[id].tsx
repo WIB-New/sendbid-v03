@@ -23,7 +23,7 @@ import { api } from "../../../src/api";
 import { useAuth, useDraft } from "../../../src/store"; // useDraft pour "Répéter ce transfert" (Lot 2.5)
 import { colors, spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
-import { txLabel, modeLabel, fmtRate } from "../../../src/txLabels";
+import { txLabel, modeLabel, fmtRate, fmtRateStrongToWeak } from "../../../src/txLabels";
 
 const INCOMING_TYPES = ["recharge", "recharge_qr", "recharge_card", "recharge_momo", "recharge_paypal", "p2p_in", "transfer_release", "refund"];
 
@@ -450,7 +450,7 @@ export default function WalletOperationDetail() {
                 <View style={{ flex: 1, marginLeft: 8 }}>
                   <TText variant="label" weight="extraBold" color={colors.status.info}>Taux garanti</TText>
                   <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-                    1 {txCcy} = {fmtRate(transfer.fx_rate)} {transfer.destination_currency || ""} — taux figé à la création du transfert.
+                    {fmtRateStrongToWeak(transfer.fx_rate, txCcy, transfer.destination_currency || "")} — taux figé à la création du transfert.
                   </TText>
                 </View>
               </View>
@@ -515,7 +515,7 @@ export default function WalletOperationDetail() {
                   <>
                     <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
                     {transfer.fx_rate ? (
-                      <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
+                      <KV label="Taux" value={fmtRateStrongToWeak(transfer.fx_rate, txCcy, transfer.destination_currency || "")} />
                     ) : null}
                     <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
                   </>

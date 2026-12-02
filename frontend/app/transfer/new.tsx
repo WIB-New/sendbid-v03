@@ -16,7 +16,7 @@ import { api } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useAuth, useDraft } from "../../src/store";
-import { amountDecimals, fmtRate, modeLabel } from "../../src/txLabels";
+import { amountDecimals, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -351,8 +351,7 @@ export default function TransferStep1() {
         <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
           {country
             ? effRate
-              ? `1 ${walletCcy} = ${fmtRate(effRate)} ${country.currency}` +
-                (effRate < 0.1 ? ` • 1 ${country.currency} = ${fmtRate(1 / effRate)} ${walletCcy}` : "") +
+              ? fmtRateStrongToWeak(effRate, walletCcy, country.currency) +
                 ` ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
               : "Chargement du taux…"
             : "Sélectionnez un pays pour afficher le taux"}

@@ -72,6 +72,18 @@ export function fmtRate(r: number): string {
   return r >= 100 ? r.toFixed(2) : r >= 0.01 ? r.toFixed(4) : r.toFixed(6);
 }
 
+/**
+ * Taux affiché de la parité FORTE vers la FAIBLE (règle boss) — jamais
+ * « 1 XAF = 0,0015 EUR », toujours « 1 EUR = 655,96 XAF ».
+ * `rate` = nombre d'unités de `toCcy` pour 1 `fromCcy`.
+ */
+export function fmtRateStrongToWeak(rate: number, fromCcy: string, toCcy: string): string {
+  if (!rate || !Number.isFinite(rate) || rate <= 0) return "—";
+  return rate >= 1
+    ? `1 ${fromCcy} = ${fmtRate(rate)} ${toCcy}`
+    : `1 ${toCcy} = ${fmtRate(1 / rate)} ${fromCcy}`;
+}
+
 /** Modes de remise — libellés localisés (clés delivery.* du dictionnaire). */
 export function modeLabel(mode?: string): string {
   const m = String(mode || "").toLowerCase();

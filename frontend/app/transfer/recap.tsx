@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
-import { amountDecimals, fmtAmount, fmtRate, modeLabel } from "../../src/txLabels";
+import { amountDecimals, fmtAmount, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -316,7 +316,7 @@ export default function TransferStep3() {
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
           INFORMATIONS COMPLÉMENTAIRES
         </TText>
-        <Row label="Taux de change" value={`1 ${sendCcy} = ${fmtRate(draft.fx_rate)} ${draft.destination_currency}`} />
+        <Row label="Taux de change" value={fmtRateStrongToWeak(draft.fx_rate, sendCcy, draft.destination_currency)} />
         <Row label="Mode de remise" value={modeLabel(draft.delivery_mode)} />
         <Row label="Motif" value={draft.purpose} />
       </View>
