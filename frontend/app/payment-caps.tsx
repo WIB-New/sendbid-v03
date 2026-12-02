@@ -13,10 +13,10 @@ type Cap = { method: string; label: string; icon: any; perTx: number; daily: num
 // Libellés/icônes par méthode — les montants EUR viennent du serveur
 // (/caps → platform_settings, configurables dans le panel admin).
 const META: Record<string, { label: string; icon: any; note?: string }> = {
-  card: { label: "Carte bancaire (Stripe 3DS)", icon: "card-outline", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
+  card: { label: "Carte bancaire", icon: "card-outline", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
   paypal: { label: "PayPal", icon: "logo-paypal" },
-  momo: { label: "Portefeuille mobile (Wave, Orange Money…)", icon: "phone-portrait-outline" },
-  cash: { label: "Espèces auprès d'un agent (QR)", icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
+  momo: { label: "Portefeuille mobile", icon: "phone-portrait-outline" },
+  cash: { label: "Espèces auprès d'un agent", icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
 };
 
 // Fallback si /caps indisponible — valeurs par défaut identiques au backend.
@@ -54,7 +54,6 @@ export default function PaymentCaps() {
         <Ionicons name="information-circle-outline" size={20} color={colors.primary.base} />
         <TText variant="caption" color={colors.primary.base} style={{ flex: 1, marginLeft: 8 }}>
           Ces plafonds s&apos;appliquent par moyen de paiement, indépendamment de votre niveau KYC.
-          {walletCcy !== "EUR" ? ` Montants affichés en ${walletCcy} (référence EUR).` : ""}
         </TText>
       </View>
 
