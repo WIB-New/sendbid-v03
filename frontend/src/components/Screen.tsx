@@ -174,7 +174,7 @@ export function Screen({
         </LinearGradient>
         {WrappedBody}
         {footer ? (
-          <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl + spacing.lg, backgroundColor: tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+          <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl + spacing.lg, backgroundColor: tokens.neutrals.background }]}>
             {footer}
           </View>
         ) : null}
@@ -190,7 +190,7 @@ export function Screen({
       {(title || back || right) && HeaderRow}
       {WrappedBody}
       {footer ? (
-        <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl + spacing.lg, backgroundColor: bg || tokens.neutrals.background, borderTopColor: tokens.neutrals.border }]}>
+        <View style={[styles.footerBar, { paddingBottom: Math.max(insets.bottom, 4) + spacing.xxxl + spacing.lg, backgroundColor: bg || tokens.neutrals.background }]}>
           {footer}
         </View>
       ) : null}
@@ -222,11 +222,6 @@ const styles = StyleSheet.create({
   footerBar: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: -3 },
-    elevation: 6,
   },
   heroBand: {
     paddingBottom: spacing.md,
