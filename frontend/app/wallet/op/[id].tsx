@@ -432,7 +432,7 @@ export default function WalletOperationDetail() {
             {transfer ? (
               <TouchableOpacity onPress={repeatTransfer} style={styles.actionRow}>
                 <Ionicons name="refresh-circle" size={20} color={colors.accent.dark} />
-                <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Répéter cet envoi</TText>
+                <TText variant="body" weight="extraBold" color={colors.status.success} style={{ marginLeft: 10 }}>Repasser cet envoi</TText>
               </TouchableOpacity>
             ) : null}
             {!isIncoming ? (
@@ -486,7 +486,7 @@ export default function WalletOperationDetail() {
                 {/* Maquette réception espèces : « Agence ou agent de dépôt »
                     (« Partenaire PayBid » + agence en sous-ligne) */}
                 {isIncoming && transfer.delivery_mode === "cash" && (transfer.agent_snapshot || transfer.agent_id) ? (
-                  <KV label="Agence ou agent de dépôt"
+                  <KV label="Agence ou agent de retrait"
                     value={transfer.agent_snapshot?.full_name || "Partenaire PayBid"}
                     sub={transfer.agent_snapshot?.agency_name || transfer.agent_snapshot?.agency || transfer.agent_snapshot?.city} />
                 ) : null}
@@ -496,16 +496,20 @@ export default function WalletOperationDetail() {
                 {(transfer.delivery_details?.phone || transfer.beneficiary?.phone) ? (
                   <KV label="N° de téléphone" value={transfer.delivery_details?.phone || transfer.beneficiary?.phone} />
                 ) : null}
-                <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
-                {transfer.fx_rate ? (
-                  <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
+                {!isIncoming ? (
+                  <>
+                    <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
+                    {transfer.fx_rate ? (
+                      <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
+                    ) : null}
+                    <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
+                  </>
                 ) : null}
-                <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
                 {transfer.purpose ? <KV label="Motif du transfert" value={transfer.purpose} /> : null}
-                {transfer.source_of_funds ? <KV label="Origine des fonds" value={transfer.source_of_funds} /> : null}
+                {transfer.source_of_funds ? <KV label="Origine des fonds" value={countryName(transfer.source_of_funds) || transfer.source_of_funds} /> : null}
                 {transfer.withdrawal_code ? <KV label="Code de retrait" value={transfer.withdrawal_code} pill /> : null}
                 <KV label="N° de transfert" value={`#${(transfer.reference || `SBD${transfer.id.slice(0, 8)}`).toUpperCase()}`} pill />
-                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
+                {!isIncoming ? <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill /> : null}
                 {/* Maquette : « Date » et « Heure » en lignes séparées */}
                 <KV label="Date" value={fmtDay(transfer.created_at)} />
                 <KV label="Heure" value={fmtTime(transfer.created_at)} />
@@ -632,10 +636,10 @@ export default function WalletOperationDetail() {
             <Ionicons name="close" size={20} color={themed.neutrals.textSecondary} />
           </TouchableOpacity>
           <TText variant="subtitle" weight="extraBold" style={{ marginTop: 4 }}>
-            Aidez {counterpart} à suivre son virement
+            Aidez {counterpart} à suivre son virement !
           </TText>
           <TText variant="caption" color={themed.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 19 }}>
-            Offrez à {counterpart} un peu de tranquillité d&apos;esprit : partagez-lui la référence du transfert pour le suivi.
+            Offrez à {counterpart} un peu de tranquillité d&apos;esprit : partagez-lui le lien ci-dessous pour lui permettre de suivre son virement en toute sécurité.
           </TText>
           <View style={styles.sheetLink}>
             <Ionicons name="receipt-outline" size={16} color={themed.neutrals.textSecondary} />
@@ -646,7 +650,7 @@ export default function WalletOperationDetail() {
           <View style={styles.sheetBtnRow}>
             <TouchableOpacity onPress={copyTrackLink} style={styles.sheetBtnOutline} testID="copy-track-link">
               <Ionicons name="copy-outline" size={16} color={colors.neutrals.textPrimary} />
-              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier la référence</TText>
+              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier le lien</TText>
             </TouchableOpacity>
             <TouchableOpacity onPress={shareWithBen} style={styles.sheetBtnGreen} testID="share-ben">
               <TText variant="caption" weight="extraBold" color="white">Options de partage</TText>
