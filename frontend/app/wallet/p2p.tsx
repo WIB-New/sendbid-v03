@@ -15,6 +15,7 @@ import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
+import { formatMoney } from "../../src/utils/money";
 import { useThemedColors } from "../../src/themeContext";
 // Virement P2P gratuit v6.4 — refonte design lisible (hero gradient + cards séparées,
 // solde en évidence, contrastes corrects, layout aéré).
@@ -95,6 +96,9 @@ export default function P2P() {
   const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
   const selWallet = ((wallet as any)?.wallets || []).find((w: any) => w.currency === walletCcy);
   const balance = selWallet ? (selWallet.balance || 0) : (wallet?.balance || 0);
+  // Maquette : les francs CFA s'affichent « F CFA » (pas le code ISO XAF/XOF)
+  const dispCcy = (walletCcy === "XAF" || walletCcy === "XOF") ? "F CFA" : walletCcy;
+  const fmt = (n: number) => formatMoney(n, walletCcy, { withCurrency: false });
   const sendAmt = parseFloat(amount.replace(",", ".")) || 0;
   const insufficient = sendAmt > balance;
   const canSend = recipient.trim().length >= 3 && sendAmt > 0 && !insufficient && tagStatus !== "notfound" && tagStatus !== "checking";
@@ -133,7 +137,15 @@ export default function P2P() {
   };
 
   return (
-    <Screen title="Virement P2P gratuit" back hero scroll={true}>
+    <Screen title="Virement P2P gratuit" back hero scroll={true} footer={success ? undefined : (
+      <Button
+        testID="p2p-send"
+        title="Envoyer"
+        icon="paper-plane"
+        onPress={() => { setErr(null); setPinModal(true); }}
+        disabled={!canSend}
+      />
+    )}>
       {/* Hero card — solde + label */}
       <View style={styles.heroCard}>
         <View style={styles.heroIcon}>
@@ -141,10 +153,10 @@ export default function P2P() {
         </View>
         <View style={{ flex: 1, marginLeft: 14 }}>
           <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 1 }}>
-            VIREMENT P2P • GRATUIT • INSTANTANÉ
+            P2P • GRATUIT • INSTANTANÉ
           </TText>
           <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 2 }}>
-            Solde : {balance.toFixed(2)} {walletCcy}
+            Solde : {fmt(balance)} {dispCcy}
           </TText>
           <TText variant="label" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
             Envoyez à un autre utilisateur — aucun frais.
@@ -162,11 +174,11 @@ export default function P2P() {
             Virement effectué !
           </TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-            {success.amount.toFixed(2)} {walletCcy} envoyés à {recipientName || recipient}
+            {fmt(success.amount)} {dispCcy} envoyés à {recipientName || recipient}
           </TText>
           <View style={styles.balanceChip}>
             <TText variant="caption" color={colors.status.success}>{t("walletOps.newBalance")}</TText>
-            <TText variant="title" weight="extraBold" color={colors.status.success}>{success.balance.toFixed(2)} {walletCcy}</TText>
+            <TText variant="title" weight="extraBold" color={colors.status.success}>{fmt(success.balance)} {dispCcy}</TText>
           </View>
           <Button testID="p2p-new" title="Nouveau virement" icon="add-circle-outline" onPress={reset} variant="outline" style={{ marginTop: spacing.md }} />
         </View>
@@ -197,18 +209,20 @@ export default function P2P() {
                   value={recipient.startsWith("+") ? recipient : ""}
                   onChange={setRecipient}
                 />
-                <TouchableOpacity testID="p2p-pick-ben" onPress={openBeneficiaries} style={styles.pickBen}>
-                  <Ionicons name="people-outline" size={15} color={colors.primary.base} />
-                  <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                    Choisir un bénéficiaire
-                  </TText>
-                </TouchableOpacity>
-                <TouchableOpacity testID="p2p-scan" onPress={() => router.push("/contact-scan" as any)} style={styles.pickBen}>
-                  <Ionicons name="qr-code-outline" size={15} color={colors.primary.base} />
-                  <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                    Scanner un SBTag (QR)
-                  </TText>
-                </TouchableOpacity>
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>
+                  <TouchableOpacity testID="p2p-pick-ben" onPress={openBeneficiaries} style={styles.pickChip}>
+                    <Ionicons name="people-outline" size={15} color={colors.primary.base} />
+                    <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                      Bénéficiaire
+                    </TText>
+                  </TouchableOpacity>
+                  <TouchableOpacity testID="p2p-scan" onPress={() => router.push("/contact-scan" as any)} style={styles.pickChip}>
+                    <Ionicons name="scan-outline" size={15} color={colors.primary.base} />
+                    <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
+                      Scanner un SBTag
+                    </TText>
+                  </TouchableOpacity>
+                </View>
               </>
             )}
             {/* Statut du destinataire SBTag — vérifié immédiatement, avant le PIN */}
@@ -242,17 +256,17 @@ export default function P2P() {
             </View>
             <Input
               testID="p2p-amount"
-              label={`Montant (${walletCcy})`}
+              label={`Montant (${dispCcy})`}
               value={amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               icon="cash-outline"
-              placeholder="0.00"
+              placeholder="0,00"
             />
             {insufficient ? (
               <View style={styles.warnInline}>
                 <Ionicons name="alert-circle" size={14} color={colors.status.error} />
-                <TText variant="label" color={colors.status.error} style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {balance.toFixed(2)} {walletCcy}</TText>
+                <TText variant="label" color={colors.status.error} style={{ marginLeft: 6 }}>Solde insuffisant. Disponible : {fmt(balance)} {dispCcy}</TText>
               </View>
             ) : null}
             <Input
@@ -261,7 +275,7 @@ export default function P2P() {
               value={note}
               onChangeText={setNote}
               icon="create-outline"
-              placeholder="ex: Remboursement dîner"
+              placeholder="Ex : Remboursement dîner"
             />
           </View>
 
@@ -270,7 +284,7 @@ export default function P2P() {
             <View style={styles.recapCard}>
               <View style={styles.recapRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>Montant envoyé</TText>
-                <TText weight="extraBold">{sendAmt.toFixed(2)} {walletCcy}</TText>
+                <TText weight="extraBold">{fmt(sendAmt)} {dispCcy}</TText>
               </View>
               <View style={styles.recapRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
@@ -281,21 +295,13 @@ export default function P2P() {
               </View>
               <View style={[styles.recapRow, { borderTopWidth: 1, borderTopColor: colors.neutrals.border, paddingTop: 10, marginTop: 6 }]}>
                 <TText weight="extraBold">Total à débiter</TText>
-                <TText weight="extraBold" color={colors.primary.base}>{sendAmt.toFixed(2)} {walletCcy}</TText>
+                <TText weight="extraBold" color={colors.primary.base}>{fmt(sendAmt)} {dispCcy}</TText>
               </View>
             </View>
           ) : null}
 
           {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8, textAlign: "center" }}>{err}</TText> : null}
 
-          <Button
-            testID="p2p-send"
-            title={canSend ? `Envoyer ${sendAmt.toFixed(2)} ${walletCcy}` : "Envoyer"}
-            icon="paper-plane"
-            onPress={() => { setErr(null); setPinModal(true); }}
-            disabled={!canSend}
-            style={{ marginTop: spacing.lg }}
-          />
         </>
       )}
 
@@ -339,7 +345,7 @@ export default function P2P() {
       <PinGate
         visible={pinModal}
         title="Confirmer le virement"
-        subtitle={`Envoyer ${sendAmt.toFixed(2)} ${walletCcy} à ${recipientName || recipient}`}
+        subtitle={`Envoyer ${fmt(sendAmt)} ${dispCcy} à ${recipientName || recipient}`}
         onSuccess={() => {}}
         returnPinToCaller={submit}
         submitError={err}
@@ -359,7 +365,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   avatarSm: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
   clearChip: { width: 28, height: 28, borderRadius: 14, backgroundColor: c.neutrals.surface, alignItems: "center", justifyContent: "center" },
   warnInline: { flexDirection: "row", alignItems: "center", backgroundColor: c.status.error + "22", borderRadius: radii.lg, padding: 8, marginTop: 4, marginBottom: 8 },
-  pickBen: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 4 },
+  pickChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, borderWidth: 1, borderColor: c.primary.base + "55", backgroundColor: c.overlays.primarySoft },
   recapCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xxl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: spacing.sm },
   recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6 },
   freeChip: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.successSoft, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },

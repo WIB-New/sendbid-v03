@@ -47,7 +47,7 @@ export function PhoneFieldSplit({
   countryHint,
   onCountryAutoFilled,
   label = "Numéro de téléphone",
-  placeholder = "Ex: 612345678",
+  placeholder = "Ex : 612345678",
   testID,
 }: {
   value: string;
