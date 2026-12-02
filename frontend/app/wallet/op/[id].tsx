@@ -624,14 +624,16 @@ export default function WalletOperationDetail() {
 
             {/* === Actions bas de page (maquettes) : CTA vert « Partager le
                 reçu » + lien « Besoin d'aide ? » === */}
-            <TouchableOpacity
-              testID="share-receipt"
-              onPress={() => { if (transfer && !isIncoming) setShareSheet(true); else shareWithBen(); }}
-              style={styles.shareCta}
-            >
-              <Ionicons name="share-social-outline" size={18} color="white" />
-              <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>Partager le reçu</TText>
-            </TouchableOpacity>
+            {!isIncoming ? (
+              <TouchableOpacity
+                testID="share-receipt"
+                onPress={() => { if (transfer) setShareSheet(true); else shareWithBen(); }}
+                style={styles.shareCta}
+              >
+                <Ionicons name="share-social-outline" size={18} color="white" />
+                <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>Partager le reçu</TText>
+              </TouchableOpacity>
+            ) : null}
             {transfer ? (
               <TouchableOpacity onPress={downloadPdf} style={styles.pdfBtn} testID="download-pdf">
                 <Ionicons name="download-outline" size={18} color={colors.primary.base} />
