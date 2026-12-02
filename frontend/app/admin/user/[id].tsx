@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import { showToast } from "../../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,7 +114,7 @@ export default function AdminUserDetail() {
               <View style={{ marginTop: spacing.md, gap: 3 }}>
                 <KV l="Profile ID" v={u.profile_id || "—"} colors={colors} />
                 <KV l="Téléphone" v={u.phone || "—"} colors={colors} />
-                <KV l="Ville / Pays" v={`${u.city || "—"}${u.country ? " (" + u.country + ")" : ""}`} colors={colors} />
+                <KV l="Ville / Pays" v={`${u.city || "—"}${u.country ? " (" + countryName(u.country) + ")" : ""}`} colors={colors} />
                 <KV l="KYC" v={`${u.kyc_status || "—"} (Tier ${u.kyc_tier ?? 0})`} colors={colors} />
                 <KV l="PIN configuré" v={u.has_pin ? "Oui" : "Non"} colors={colors} />
                 <KV l="Email vérifié" v={u.email_verified ? "Oui" : "Non"} colors={colors} />
@@ -127,7 +128,7 @@ export default function AdminUserDetail() {
             {agent ? (
               <View style={styles.card}>
                 <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Profil agent PAYBID</TText>
-                <KV l="Zone" v={`${agent.city || "—"}${agent.country ? " (" + agent.country + ")" : ""}`} colors={colors} />
+                <KV l="Zone" v={`${agent.city || "—"}${agent.country ? " (" + countryName(agent.country) + ")" : ""}`} colors={colors} />
                 <KV l="Disponible" v={agent.available ? "Oui" : "Non"} colors={colors} />
                 <KV l="Statut" v={agent.status || "—"} colors={colors} />
                 <KV l="KYC tier" v={String(agent.kyc_tier ?? 0)} colors={colors} />

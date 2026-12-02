@@ -464,7 +464,7 @@ export default function Home() {
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <TText weight="semiBold" numberOfLines={1}>{b.full_name}</TText>
                     <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                      {[b.city, corridors.find((x) => x.country_code === b.country)?.country_name || b.country].filter(Boolean).join(", ")}
+                      {[b.city, corridors.find((x) => x.country_code === b.country)?.country_name || countryName(b.country)].filter(Boolean).join(", ")}
                     </TText>
                   </View>
                   {selBen?.id === b.id ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}

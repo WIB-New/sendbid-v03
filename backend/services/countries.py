@@ -122,3 +122,59 @@ async def list_countries() -> list:
             "review_required": True,
         })
     return out
+
+
+# ---------------------------------------------------------------------------
+# Noms lisibles des pays — règle produit : jamais d'ISO dans les textes
+# visibles par les utilisateurs ("Transfert vers Cameroun", pas "vers CM").
+# ---------------------------------------------------------------------------
+
+# Secours statique pour les pays hors registre (mêmes corridors que l'app).
+_FALLBACK_NAMES = {
+    "MA": "Maroc", "DZ": "Algérie", "TN": "Tunisie", "LY": "Libye", "GM": "Gambie",
+    "SN": "Sénégal", "MR": "Mauritanie", "ML": "Mali", "GN": "Guinée", "CI": "Côte d'Ivoire",
+    "BF": "Burkina Faso", "NE": "Niger", "TG": "Togo", "BJ": "Bénin", "MU": "Maurice",
+    "LR": "Libéria", "SL": "Sierra Leone", "GH": "Ghana", "NG": "Nigeria", "TD": "Tchad",
+    "CF": "Centrafrique", "CM": "Cameroun", "CV": "Cap-Vert", "ST": "São Tomé-et-Principe",
+    "GQ": "Guinée équatoriale", "GA": "Gabon", "CG": "Congo", "CD": "RD Congo", "AO": "Angola",
+    "GW": "Guinée-Bissau", "SC": "Seychelles", "SD": "Soudan", "RW": "Rwanda", "ET": "Éthiopie",
+    "SO": "Somalie", "DJ": "Djibouti", "KE": "Kenya", "TZ": "Tanzanie", "UG": "Ouganda",
+    "BI": "Burundi", "MZ": "Mozambique", "ZM": "Zambie", "MG": "Madagascar", "RE": "La Réunion",
+    "ZW": "Zimbabwe", "NA": "Namibie", "MW": "Malawi", "LS": "Lesotho", "BW": "Botswana",
+    "SZ": "Eswatini", "ZA": "Afrique du Sud", "EG": "Égypte",
+    "FR": "France", "ES": "Espagne", "IT": "Italie", "GB": "Royaume-Uni", "DE": "Allemagne",
+    "NL": "Pays-Bas", "BE": "Belgique", "PT": "Portugal", "CH": "Suisse", "AT": "Autriche",
+    "DK": "Danemark", "SE": "Suède", "NO": "Norvège", "PL": "Pologne", "GR": "Grèce",
+    "IE": "Irlande", "FI": "Finlande", "LU": "Luxembourg", "MT": "Malte", "CY": "Chypre",
+    "CZ": "Tchéquie", "SK": "Slovaquie", "HU": "Hongrie", "RO": "Roumanie", "BG": "Bulgarie",
+    "HR": "Croatie", "SI": "Slovénie", "EE": "Estonie", "LV": "Lettonie", "LT": "Lituanie",
+    "IS": "Islande",
+    "US": "États-Unis", "CA": "Canada", "MX": "Mexique",
+    "AR": "Argentine", "BR": "Brésil", "CL": "Chili", "CO": "Colombie", "VE": "Venezuela",
+    "PE": "Pérou", "EC": "Équateur", "PY": "Paraguay", "UY": "Uruguay", "BO": "Bolivie",
+    "CN": "Chine", "IN": "Inde", "JP": "Japon", "KR": "Corée du Sud", "ID": "Indonésie",
+    "PH": "Philippines", "TH": "Thaïlande", "VN": "Viêt Nam", "MY": "Malaisie", "SG": "Singapour",
+    "PK": "Pakistan", "BD": "Bangladesh", "LK": "Sri Lanka", "MM": "Birmanie", "IR": "Iran",
+    "TR": "Turquie",
+    "SA": "Arabie saoudite", "AE": "Émirats arabes unis", "IL": "Israël", "LB": "Liban",
+    "JO": "Jordanie", "SY": "Syrie", "IQ": "Irak", "KW": "Koweït", "OM": "Oman",
+    "PS": "Palestine", "BH": "Bahreïn", "QA": "Qatar", "YE": "Yémen",
+    "AU": "Australie", "NZ": "Nouvelle-Zélande",
+}
+
+
+def country_label(code: Optional[str]) -> str:
+    """Nom lisible du pays pour les textes utilisateurs.
+
+    Registre d'abord (source admin), puis table statique des corridors.
+    Ultime recours : le code lui-même (ne devrait jamais arriver).
+    """
+    if not code:
+        return ""
+    code = str(code).strip().upper()
+    if not code:
+        return ""
+    entry = country_entry(code)
+    if entry and entry.get("name"):
+        return entry["name"]
+    return _FALLBACK_NAMES.get(code, code)

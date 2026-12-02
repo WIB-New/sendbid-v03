@@ -1,5 +1,6 @@
 """Core transfer endpoints : fx-rate, draft, confirm, list, get, validate-code, extend-pickup."""
 import asyncio
+from services.countries import country_label
 import logging
 from datetime import timedelta, datetime
 from decimal import Decimal, ROUND_HALF_UP
@@ -154,7 +155,7 @@ async def create_draft(payload: TransferDraftIn, user: dict = Depends(require_ve
         from routers.corridors import _capabilities
         if payload.delivery_mode not in _capabilities(corridor):
             raise HTTPException(status_code=400,
-                detail=f"La remise {payload.delivery_mode} n'est pas disponible vers {payload.destination_country}.")
+                detail=f"La remise {payload.delivery_mode} n'est pas disponible vers {country_label(payload.destination_country)}.")
         # Frais : le corridor borne fee_percent_min/max — le frontend le
         # respecte mais l'API acceptait tout (0% = agents non payés).
         fmin = float(corridor.get("fee_percent_min", 0.5))
@@ -251,7 +252,7 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
             "transfer_id": transfer_id,
             "status": "COMPLETED",
             "label": "Fonds bloqués — transfert",
-            "note": f"Transfert vers {draft['destination_country']}",
+            "note": f"Transfert vers {country_label(draft['destination_country'])}",
             "created_at": iso(now_utc()),
         })
     except Exception:
@@ -782,7 +783,7 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
             "counterparty": draft["beneficiary"].get("full_name"),
             "transfer_id": transfer_id, "status": "COMPLETED",
             "label": "Fonds bloqués — transfert",
-            "note": f"Transfert vers {draft['destination_country']}",
+            "note": f"Transfert vers {country_label(draft['destination_country'])}",
             "created_at": iso(now_utc()),
         })
     except Exception:
@@ -846,7 +847,7 @@ async def finalize_transfer_from_draft(draft_id: str, user_id: str) -> dict | No
             logger.exception(f"[transfer] payout registration failed transfer={transfer_id}")
 
     asyncio.create_task(create_notification(user_id, "Transfert payé par carte",
-        f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {draft['destination_country']} est confirmé."))
+        f"Votre transfert de {draft['send_amount']} {draft['send_currency']} vers {country_label(draft['destination_country'])} est confirmé."))
     return transfer
 
 

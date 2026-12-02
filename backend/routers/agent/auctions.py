@@ -1,5 +1,6 @@
 """Agent operations module."""
 import asyncio
+from services.countries import country_label
 import logging
 from datetime import datetime, timedelta
 from typing import Optional
@@ -100,7 +101,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
         if local_exists:
             raise HTTPException(
                 status_code=403,
-                detail=f"Vous ne pouvez enchérir que sur des transferts vers votre pays ({agent_country}).",
+                detail=f"Vous ne pouvez enchérir que sur des transferts vers votre pays ({country_label(agent_country)}).",
             )
     fee_min = max(0.5, transfer.get("fee_percent", 2.0) - 1.5)
     fee_max = transfer.get("fee_percent", 2.0)
@@ -248,7 +249,7 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
         if local_exists:
             raise HTTPException(
                 status_code=403,
-                detail=f"Vous ne pouvez prendre en charge que des transferts vers votre pays ({agent_country}).",
+                detail=f"Vous ne pouvez prendre en charge que des transferts vers votre pays ({country_label(agent_country)}).",
             )
     # Caisse suffisante requise aussi pour l'acceptation directe
     dest_cur = (transfer.get("destination_currency") or "").upper()

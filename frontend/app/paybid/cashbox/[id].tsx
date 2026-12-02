@@ -6,6 +6,7 @@
  * guichetier et UNIQUEMENT ses propres opérations, pour la traçabilité.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -86,7 +87,7 @@ export default function CashboxDetail() {
               <Info label={t("paybidCashbox.manager")} value={cb.full_name || "—"} />
               <Info label={t("paybidCashbox.profileId")} value={cb.profile_id || cb.id} />
               <Info label={t("paybidCashbox.city")} value={cb.city || "—"} />
-              <Info label={t("paybidCashbox.country")} value={cb.country || "—"} />
+              <Info label={t("paybidCashbox.country")} value={countryName(cb.country) || "—"} />
               <Info label={t("paybidCashbox.phone")} value={cb.phone || "—"} />
               <Info label={t("paybidCashbox.email")} value={cb.email || "—"} last />
             </View>

@@ -14,6 +14,7 @@
  *   - À propos PAYBID + socials
  */
 import React, { useCallback, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import {
   View,
   StyleSheet,
@@ -438,7 +439,7 @@ export default function PaybidProfile() {
             <DetailRow
               icon="location"
               label="Ville"
-              value={`${agent?.city || "—"}${agent?.country_code ? " (" + agent.country_code + ")" : ""}`}
+              value={`${agent?.city || "—"}${agent?.country_code ? " (" + countryName(agent.country_code) + ")" : ""}`}
               tint="#8B5CF6"
             />
             {agent?.address ? (

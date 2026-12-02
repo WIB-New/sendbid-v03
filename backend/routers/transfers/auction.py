@@ -1,5 +1,6 @@
 """Auction engine + bid endpoints + WebSocket handlers."""
 import asyncio
+from services.countries import country_label
 import logging
 import os
 import random
@@ -631,7 +632,7 @@ async def retry_auction(transfer_id: str, user: dict = Depends(get_current_user)
                 "counterparty": (transfer.get("beneficiary") or {}).get("full_name"),
                 "transfer_id": transfer_id, "status": "COMPLETED",
                 "label": "Fonds bloqués — relance de l'enchère",
-                "note": f"Relance transfert vers {transfer.get('destination_country', '')}",
+                "note": f"Relance transfert vers {country_label(transfer.get('destination_country', ''))}",
                 "created_at": iso(now_utc()),
             }),
             f"retry-auction journal transfer={transfer_id} user={user['id']} amount={total}",
