@@ -511,6 +511,15 @@ export default function WalletOperationDetail() {
                 {/* Libellés maquette : Mode de remise, Opérateur, N° de
                     téléphone, Motif de l'opération, Origine des fonds,
                     Taux, Bénéficiaire reçoit, Code de retrait */}
+                {!isIncoming ? (
+                  <>
+                    <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
+                    {transfer.fx_rate ? (
+                      <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
+                    ) : null}
+                    <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
+                  </>
+                ) : null}
                 <KV label="Mode de remise" value={modeLabel(transfer.delivery_mode)} />
                 {/* Maquette réception espèces : « Agence ou agent de dépôt »
                     (« Partenaire PayBid » + agence en sous-ligne) */}
@@ -524,15 +533,6 @@ export default function WalletOperationDetail() {
                 ) : null}
                 {(transfer.delivery_details?.phone || transfer.beneficiary?.phone) ? (
                   <KV label="N° de téléphone" value={transfer.delivery_details?.phone || transfer.beneficiary?.phone} />
-                ) : null}
-                {!isIncoming ? (
-                  <>
-                    <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
-                    {transfer.fx_rate ? (
-                      <KV label="Taux" value={`1 ${txCcy} = ${fmtRate(transfer.fx_rate)} ${transfer.destination_currency || ""}`} />
-                    ) : null}
-                    <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
-                  </>
                 ) : null}
                 {transfer.purpose ? <KV label="Motif du transfert" value={transfer.purpose} /> : null}
                 {transfer.source_of_funds ? <KV label="Origine des fonds" value={countryName(transfer.source_of_funds) || transfer.source_of_funds} /> : null}
