@@ -105,6 +105,28 @@ export function PhoneFieldSplit({
     if (iso && onCountryAutoFilled) onCountryAutoFilled(iso);
   };
   const handleLocal = (newLocal: string) => {
+    // Collage/saisie d'un numéro international ("+237…" ou "00237…") :
+    // on extrait l'indicatif (match greedy), le pays est auto-détecté et
+    // remonté au parent — le reste reste dans le champ local.
+    const trimmed = newLocal.trim();
+    if (trimmed.startsWith("+") || /^00\d{4,}/.test(trimmed)) {
+      let digits = trimmed.replace(/[^\d]/g, "");
+      if (digits.startsWith("00")) digits = digits.slice(2);
+      const intl = `+${digits}`;
+      const match = countries
+        .map((c) => c.dial)
+        .filter((d) => intl.startsWith(d))
+        .sort((a, b) => b.length - a.length)[0];
+      if (match) {
+        const rest = intl.slice(match.length);
+        setDial(match);
+        setLocal(rest);
+        emit(match, rest);
+        const iso = dialToCountry(match);
+        if (iso && onCountryAutoFilled) onCountryAutoFilled(iso);
+        return;
+      }
+    }
     const clean = newLocal.replace(/[^\d ]/g, "");
     setLocal(clean);
     emit(dial, clean);
