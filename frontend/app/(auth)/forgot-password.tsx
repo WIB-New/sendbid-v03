@@ -49,7 +49,7 @@ export default function ForgotPassword() {
         Nous vous enverrons un lien valide 10 minutes.
       </TText>
 
-      <Input testID="forgot-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+      <Input testID="forgot-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="vous@exemple.com" />
 
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: spacing.sm }}>{err}</TText> : null}
 

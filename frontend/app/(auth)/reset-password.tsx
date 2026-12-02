@@ -40,7 +40,7 @@ export default function ResetPassword() {
       <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md, marginBottom: spacing.lg }}>
         Choisissez un nouveau mot de passe
       </TText>
-      <Input testID="reset-pwd" label={t("auth2.newPassword")} value={pwd} onChangeText={setPwd} secureTextEntry passwordToggle icon="lock-closed-outline" />
+      <Input testID="reset-pwd" label={t("auth2.newPassword")} value={pwd} onChangeText={setPwd} secureTextEntry passwordToggle icon="lock-closed-outline" placeholder="8+ caractères, 1 majuscule, 1 chiffre" />
       {err ? <TText variant="caption" color={colors.status.error}>{err}</TText> : null}
       <Button testID="reset-submit" title="Mettre à jour" onPress={submit} loading={loading} />
     </Screen>

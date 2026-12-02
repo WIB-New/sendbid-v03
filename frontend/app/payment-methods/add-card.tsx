@@ -116,7 +116,7 @@ export default function AddCard() {
       </View>
 
       <Input testID="card-number" label="Numéro de carte" value={number} onChangeText={(v) => setNumber(formatNumber(v))} keyboardType="number-pad" icon="card-outline" placeholder="4242 4242 4242 4242" error={errNumber} />
-      <Input testID="card-holder" label="Titulaire" value={holder} onChangeText={setHolder} icon="person-outline" autoCapitalize="characters" error={errHolder} />
+      <Input testID="card-holder" label="Titulaire" value={holder} onChangeText={setHolder} icon="person-outline" autoCapitalize="characters" error={errHolder} placeholder="FRANCK TITUS" />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Input testID="card-exp" label="Expiration (MM/AA)" value={exp} onChangeText={(v) => setExp(formatExp(v))} keyboardType="number-pad" icon="calendar-outline" placeholder="12/27" error={errExp} />

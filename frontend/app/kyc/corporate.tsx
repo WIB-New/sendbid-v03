@@ -173,7 +173,7 @@ export default function KycCorporate() {
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
                 Identité légale de votre structure (SAS, SARL, Association, ONG…).
               </TText>
-              <Input testID="kc-legal-name" label="Raison sociale *" value={legalName} onChangeText={setLegalName} icon="business-outline" />
+              <Input testID="kc-legal-name" label="Raison sociale *" value={legalName} onChangeText={setLegalName} icon="business-outline" placeholder="Société Exemple SARL" />
               <TText variant="caption" weight="semiBold" style={{ marginBottom: 6 }}>Forme juridique</TText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                 {ENTITY_TYPES.map((t) => (
@@ -182,15 +182,15 @@ export default function KycCorporate() {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Input testID="kc-reg" label="N° SIRET / RCS / ONG *" value={regNum} onChangeText={setRegNum} icon="card-outline" />
+              <Input testID="kc-reg" label="N° SIRET / RCS / ONG *" value={regNum} onChangeText={setRegNum} icon="card-outline" placeholder="123 456 789 00012" />
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <View style={{ flex: 1 }}><CountryPickerInput label="Pays *" value={country} onChange={setCountry} testID="kc-country" /></View>
                 <View style={{ flex: 2 }}><Input label="Ville" value={legalCity} onChangeText={setLegalCity} icon="location-outline" /></View>
               </View>
               <Input label="Adresse légale" value={legalAddress} onChangeText={setLegalAddress} icon="home-outline" multiline />
               <Input label="Code d'activité (NAF/NACE)" value={activityCode} onChangeText={setActivityCode} icon="layers-outline" />
-              <Input testID="kc-email" label="Email de contact *" value={cEmail} onChangeText={setCEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
-              <Input testID="kc-phone" label="Téléphone de contact *" value={cPhone} onChangeText={setCPhone} icon="call-outline" keyboardType="phone-pad" />
+              <Input testID="kc-email" label="Email de contact *" value={cEmail} onChangeText={setCEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="contact@societe.com" />
+              <Input testID="kc-phone" label="Téléphone de contact *" value={cPhone} onChangeText={setCPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
               <Button testID="kc-l1-submit" title="Continuer" icon="arrow-forward" loading={busy} onPress={submitL1} style={{ marginTop: spacing.lg }} />
             </>
           )}

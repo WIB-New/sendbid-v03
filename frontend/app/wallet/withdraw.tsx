@@ -302,7 +302,7 @@ export default function Withdraw() {
         </TText>
       </View>
 
-      <Input testID="withdraw-amount" label={`Montant à retirer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
+      <Input testID="withdraw-amount" label={`Montant à retirer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="10 000" />
 
       {method === "bank" ? (
         <>
@@ -328,8 +328,8 @@ export default function Withdraw() {
               })}
             </View>
           ) : null}
-          <Input testID="withdraw-bank-name" label="Nom de la banque" value={bankName} onChangeText={setBankName} icon="business-outline" />
-          <Input testID="withdraw-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
+          <Input testID="withdraw-bank-name" label="Nom de la banque" value={bankName} onChangeText={setBankName} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
+          <Input testID="withdraw-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
         </>
       ) : null}
 
@@ -392,7 +392,7 @@ export default function Withdraw() {
               ))}
             </View>
           ) : null}
-          <Input testID="withdraw-momo-number" label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
+          <Input testID="withdraw-momo-number" label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
         </>
       ) : null}
 
@@ -412,7 +412,7 @@ export default function Withdraw() {
               })}
             </View>
           ) : null}
-          <Input testID="withdraw-paypal-email" label="Email PayPal" value={paypalEmail} onChangeText={setPaypalEmail} icon="logo-paypal" keyboardType="email-address" autoCapitalize="none" />
+          <Input testID="withdraw-paypal-email" label="Email PayPal" value={paypalEmail} onChangeText={setPaypalEmail} icon="logo-paypal" keyboardType="email-address" autoCapitalize="none" placeholder="vous@exemple.com" />
         </>
       ) : null}
 

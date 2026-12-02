@@ -238,8 +238,8 @@ export default function DeclareCashScreen() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
           Montant reçu en espèces — crédité sur la caisse commune.
         </TText>
-        <Input testID="cash-amount" label={`Montant (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
-        <Input testID="cash-note" label="Note (origine des fonds, optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" />
+        <Input testID="cash-amount" label={`Montant (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="10 000" />
+        <Input testID="cash-note" label="Note (origine des fonds, optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" placeholder="Versement client, dépôt agence…" />
         <Button testID="cash-submit" title="Valider la déclaration" icon="checkmark-circle" onPress={submitDeclaration} loading={busy} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
       </CenteredModal>
       <PinGate

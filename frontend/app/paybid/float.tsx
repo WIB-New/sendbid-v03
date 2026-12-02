@@ -172,8 +172,8 @@ export default function AgentFloat() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
           Vous venez de recevoir physiquement un nouvel approvisionnement en espèces.
         </TText>
-        <Input testID="float-declare-amount" label={`Montant en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" />
-        <Input testID="float-declare-reason" label="Référence (optionnel)" value={reason} onChangeText={setReason} icon="reader-outline" />
+        <Input testID="float-declare-amount" label={`Montant en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="50 000" />
+        <Input testID="float-declare-reason" label="Référence (optionnel)" value={reason} onChangeText={setReason} icon="reader-outline" placeholder="Bordereau n°…" />
         <Button testID="float-declare-submit" title="Confirmer la déclaration" icon="checkmark-circle" loading={busy} onPress={() => setPinMode("declare")} style={{ marginTop: spacing.md }} />
       </CenteredModal>
 
@@ -183,8 +183,8 @@ export default function AgentFloat() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
           Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).
         </TText>
-        <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" />
-        <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" />
+        <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" placeholder="50 000" />
+        <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" placeholder="Bordereau n°…" />
         <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => setPinMode("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.status.error }} />
       </CenteredModal>
 

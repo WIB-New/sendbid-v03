@@ -216,13 +216,13 @@ export default function PersonalInfo() {
         </TText>
       </View>
 
-      <Input testID="pi-firstname" label="Prénom" value={firstName} onChangeText={setFirstName} icon="person-outline" />
-      <Input testID="pi-lastname" label="Nom" value={lastName} onChangeText={setLastName} icon="person-outline" />
+      <Input testID="pi-firstname" label="Prénom" value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Franck" />
+      <Input testID="pi-lastname" label="Nom" value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Titus" />
 
       {/* Email — non modifiable directement, icône "Modifier" déclenche le flow */}
       <View style={styles.fieldRow}>
         <View style={{ flex: 1 }}>
-          <Input testID="pi-email" label="Adresse email" value={email} editable={false} icon="mail-outline" />
+          <Input testID="pi-email" label="Adresse email" value={email} editable={false} icon="mail-outline" placeholder="vous@exemple.com" />
         </View>
         <TouchableOpacity testID="pi-email-edit" onPress={startEmailChange} style={styles.editIconBtn} activeOpacity={0.7}>
           <Ionicons name="create-outline" size={16} color={colors.primary.base} />
@@ -233,7 +233,7 @@ export default function PersonalInfo() {
       {/* Téléphone — non modifiable directement, icône "Modifier" déclenche le flow */}
       <View style={styles.fieldRow}>
         <View style={{ flex: 1 }}>
-          <Input testID="pi-phone" label="Numéro de téléphone" value={phone} editable={false} icon="call-outline" />
+          <Input testID="pi-phone" label="Numéro de téléphone" value={phone} editable={false} icon="call-outline" placeholder="77 123 45 67" />
         </View>
         <TouchableOpacity testID="pi-phone-edit" onPress={startPhoneChange} style={styles.editIconBtn} activeOpacity={0.7}>
           <Ionicons name="create-outline" size={16} color={colors.primary.base} />
@@ -241,7 +241,7 @@ export default function PersonalInfo() {
         </TouchableOpacity>
       </View>
 
-      <Input testID="pi-address" label="Adresse postale" value={address} onChangeText={setAddress} icon="location-outline" multiline />
+      <Input testID="pi-address" label="Adresse postale" value={address} onChangeText={setAddress} icon="location-outline" multiline placeholder="12 rue des Jardins" />
 
       <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays</TText>
       <TouchableOpacity
@@ -301,12 +301,12 @@ export default function PersonalInfo() {
         </TText>
         {step === 1 ? (
           <>
-            <Input testID="pi-new-email" label="Nouvelle adresse email" value={newEmail} onChangeText={setNewEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+            <Input testID="pi-new-email" label="Nouvelle adresse email" value={newEmail} onChangeText={setNewEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="nouvelle@exemple.com" />
             <Button testID="pi-email-step1" title="Envoyer le code" icon="paper-plane-outline" onPress={submitEmailStep1} style={{ marginTop: 12 }} />
           </>
         ) : (
           <>
-            <Input testID="pi-otp-email" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
+            <Input testID="pi-otp-email" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" placeholder="123456" />
             <Button testID="pi-email-step2" title="Confirmer la modification" icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
           </>
         )}
@@ -318,7 +318,7 @@ export default function PersonalInfo() {
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
           Saisissez le code à 6 chiffres envoyé à votre email et votre téléphone pour confirmer la modification de votre profil.
         </TText>
-        <Input testID="pi-otp-profile" label="Code de vérification" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" maxLength={6} />
+        <Input testID="pi-otp-profile" label="Code de vérification" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" maxLength={6} placeholder="123456" />
         <Button testID="pi-otp-confirm" title="Confirmer la modification" icon="shield-checkmark" onPress={confirmSave} loading={busy} style={{ marginTop: 12 }} />
         <TouchableOpacity onPress={save} disabled={busy} style={{ marginTop: 14, alignSelf: "center" }}>
           <TText variant="caption" weight="bold" color={colors.primary.base}>Renvoyer le code</TText>
@@ -333,12 +333,12 @@ export default function PersonalInfo() {
         </TText>
         {step === 1 ? (
           <>
-            <Input testID="pi-new-phone" label="Nouveau numéro" value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" />
+            <Input testID="pi-new-phone" label="Nouveau numéro" value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
             <Button testID="pi-phone-step1" title="Envoyer le code SMS" icon="paper-plane-outline" onPress={submitPhoneStep1} style={{ marginTop: 12 }} />
           </>
         ) : (
           <>
-            <Input testID="pi-otp-phone" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" />
+            <Input testID="pi-otp-phone" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" placeholder="123456" />
             <Button testID="pi-phone-step2" title="Confirmer la modification" icon="checkmark" onPress={submitPhoneStep2} style={{ marginTop: 12 }} />
           </>
         )}
