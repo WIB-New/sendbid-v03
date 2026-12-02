@@ -117,7 +117,7 @@ export default function AdminTransfers() {
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             {selected ? (
               <>
-                <TText variant="subtitle" weight="extraBold">Transfert {selected.id.slice(0, 8)}\u2026</TText>
+                <TText variant="subtitle" weight="extraBold">Transfert {selected.id.slice(0, 8)}…</TText>
                 <View style={{ marginTop: spacing.md, gap: 4 }}>
                   <KV l="Statut" v={selected.status} />
                   <KV l="Montant envoi" v={`${Number(selected.send_amount || 0).toFixed(2)} EUR`} />
