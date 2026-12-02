@@ -121,6 +121,15 @@ export default function WalletOperationDetail() {
         if (!isBank) {
           events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
         }
+        if (isBank) {
+          // Maquette TxVirementMaj : étape intermédiaire virement —
+          // « Les fonds en euros ont été envoyés » avant l'envoi à la banque.
+          events.push({
+            label: `Les fonds en ${ccyName} ont été envoyés`,
+            date: transfer.agent_assigned_at || transfer.confirmed_at,
+            done: transfer.status === "COMPLETED" || !!transfer.agent_id,
+          });
+        }
         events.push({
           // Maquette : « Fonds envoyés en euros » (virement : banque)
           label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : `Fonds envoyés en ${ccyName}`,
