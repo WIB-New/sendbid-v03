@@ -118,7 +118,10 @@ export default function WalletOperationDetail() {
         events.push({ label: "Aucun agent disponible — enchère expirée", date: transfer.expired_at || transfer.refunded_at, done: true });
         events.push({ label: "Montant remboursé sur votre wallet", date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
       } else {
-        if (!isBank) {
+        const isCash = String(transfer?.delivery_mode || "").toLowerCase() === "cash";
+        if (isCash) {
+          events.push({ label: "Code de retrait généré et envoyé", date: transfer.code_generated_at || transfer.agent_assigned_at, done: !!transfer.agent_id });
+        } else if (!isBank) {
           events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
         }
         if (isBank) {
@@ -132,7 +135,10 @@ export default function WalletOperationDetail() {
         }
         events.push({
           // Maquette : « Fonds envoyés en euros » (virement : banque)
-          label: isBank ? "Transfert envoyé à la banque du bénéficiaire" : `Fonds envoyés en ${ccyName}`,
+          label: isBank ? "Transfert envoyé à la banque du bénéficiaire"
+            : String(transfer?.delivery_mode || "").toLowerCase() === "cash"
+              ? `Transfert disponible pour ${transfer?.beneficiary?.full_name || "le bénéficiaire"}`
+              : `Fonds envoyés en ${ccyName}`,
           date: transfer.delivered_at || transfer.agent_assigned_at,
           done: transfer.status === "COMPLETED" || !!transfer.agent_id,
         });
@@ -166,7 +172,7 @@ export default function WalletOperationDetail() {
       events.push({ label: "Demande de recharge initiée", date: tx.created_at, done: true });
       events.push({ label: payStep, date: tx.paid_at || tx.created_at, done });
       events.push({ label: `Fonds reçus sur votre compte en ${ccyName}`, date: tx.created_at, done });
-      events.push({ label: `Recharge validée de +${Math.abs(amount).toFixed(2)} ${ccy}`, date: tx.created_at, done });
+      events.push({ label: `Portefeuille crédité de +${Math.abs(amount).toFixed(2)} ${ccy}`, date: tx.created_at, done });
     } else {
       events.push({ label: "Vous avez créé l'envoi", date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
@@ -414,9 +420,9 @@ export default function WalletOperationDetail() {
               <View style={styles.infoNote}>
                 <Ionicons name="shield-checkmark-outline" size={16} color={colors.status.info} />
                 <View style={{ flex: 1, marginLeft: 8 }}>
-                  <TText variant="label" weight="extraBold" color={colors.status.info}>Vérification de sécurité générée</TText>
+                  <TText variant="label" weight="extraBold" color={colors.status.info}>Vérification de sécurité guichet</TText>
                   <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-                    Votre code de retrait sert de preuve — ne le communiquez qu'à l'agent au moment de la remise.
+                    Présentation de la pièce d'identité confirmée.
                   </TText>
                 </View>
               </View>
@@ -545,17 +551,17 @@ export default function WalletOperationDetail() {
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.4 }}>
                   MONTANTS &amp; FRAIS
                 </TText>
-                <KV label="Montant envoyé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
-                <KV label="Frais de retrait" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
-                <KV label="Total débité du compte" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label="Montant retiré" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label="Frais de retrait de service" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
+                <KV label="Total débité du compte" value={`${(Math.abs(amount) + Number(tx.fee ?? tx.meta?.fee ?? 0)).toFixed(2)} ${txCcy}`} bold />
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
                   OPÉRATION &amp; POINT DE SERVICE
                 </TText>
-                {counterpart && counterpart !== "SENDBID" ? <KV label="Géré par" value={counterpart} /> : null}
+                {(tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart) ? <KV label="Point de retrait" value={tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart} sub="Partenaire PayBid" /> : null}
                 <KV label="Référence guichet" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
                 <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label="Date et heure" value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Complété" : st === "FAILED" ? "Échoué — remboursé" : "En cours"; })()} />
+                <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Remis au client" : st === "FAILED" ? "Échoué — remboursé" : "En cours"; })()} />
               </>
             ) : isRecharge ? (
               <>
