@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Share, Platform, ScrollView, Animated, Easing, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -185,7 +186,7 @@ export default function TransferSuccess() {
             <Row
               label="Bénéficiaire"
               value={t.beneficiary?.full_name || "—"}
-              sub={t.destination_country}
+              sub={countryName(t.destination_country)}
             />
             <Row label="Statut" value={t.status || "BIDDING"} tint={colors.status.success} last statusBadge={(t.status || "BIDDING") as any} />
           </View>

@@ -7,6 +7,7 @@
  * - Bouton Télécharger la confirmation de transfert (PDF via /api/transfers/{id}/receipt-pdf)
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking, Modal } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { showToast } from "../../../src/toastBus";
@@ -462,7 +463,7 @@ export default function WalletOperationDetail() {
                   <KV label="Montant remboursé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                   <KV label="Raison" value="Aucun agent disponible — enchère expirée" />
                   <KV label="Transfert d'origine" value={transfer.id.slice(0, 8).toUpperCase()} pill />
-                  <KV label="Destination" value={transfer.destination_country || "—"} />
+                  <KV label="Destination" value={countryName(transfer.destination_country) || "—"} />
                   <KV label="Bénéficiaire prévu" value={transfer.beneficiary?.full_name || "—"} />
                   <KV label="Remboursé le" value={fmtDate(transfer.refunded_at || tx.created_at)} />
                   <KV label="Statut" value="Complété" />

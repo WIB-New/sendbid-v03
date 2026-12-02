@@ -404,7 +404,7 @@ export default function PersonalInfo() {
                 <CountryFlag code={item.country_code} size={22} />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>{item.country_code} • {item.currency || ""}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{item.currency || ""}</TText>
                 </View>
                 {item.country_code === country ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
               </TouchableOpacity>

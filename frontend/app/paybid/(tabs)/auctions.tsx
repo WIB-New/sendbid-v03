@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from "react-native";
 import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -297,7 +298,7 @@ export default function PaybidAuctions() {
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{item.destination_country} · {modeLabel(item.delivery_mode)}</TText>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{countryName(item.destination_country)} · {modeLabel(item.delivery_mode)}</TText>
               </View>
               {item.same_city ? <View style={styles.cityBadge}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View> : null}
             </View>
@@ -348,7 +349,7 @@ export default function PaybidAuctions() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="extraBold" numberOfLines={1}>{bidOpen?.beneficiary?.full_name || "Bénéficiaire"}</TText>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
-                  {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {bidOpen?.destination_country} · {modeLabel(bidOpen?.delivery_mode)}
+                  {bidOpen?.destination_city || bidOpen?.beneficiary?.city || "—"} · {countryName(bidOpen?.destination_country)} · {modeLabel(bidOpen?.delivery_mode)}
                 </TText>
               </View>
             </View>

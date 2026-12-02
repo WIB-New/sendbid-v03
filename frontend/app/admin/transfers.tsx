@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { countryName } from "../../src/utils/countryNames";
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal } from "react-native";
@@ -99,7 +100,7 @@ export default function AdminTransfers() {
           <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
             <View style={styles.icon}><Ionicons name="swap-horizontal" size={18} color={colors.primary.base} /></View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="semiBold">{item.destination_country} • {modeLabel(item.delivery_mode)}</TText>
+              <TText weight="semiBold">{countryName(item.destination_country)} • {modeLabel(item.delivery_mode)}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary}>Bénéficiaire : {item.beneficiary?.full_name || "\u2014"}</TText>
               <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
             </View>
@@ -122,7 +123,7 @@ export default function AdminTransfers() {
                   <KV l="Montant envoi" v={`${Number(selected.send_amount || 0).toFixed(2)} EUR`} />
                   <KV l="Montant reçu" v={`${fmtAmount(Number(selected.receive_amount || 0), selected.destination_currency)} ${selected.destination_currency}`} />
                   <KV l="Frais" v={`${Number(selected.fee_amount || 0).toFixed(2)} EUR (${Number(selected.fee_percent || 0).toFixed(2)}%)`} />
-                  <KV l="Destination" v={selected.destination_country} />
+                  <KV l="Destination" v={countryName(selected.destination_country)} />
                   <KV l="Livraison" v={modeLabel(selected.delivery_mode)} />
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />

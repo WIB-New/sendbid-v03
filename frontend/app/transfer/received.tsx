@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { useLocale } from "../../src/i18n";
 import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Modal, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -117,7 +118,7 @@ export default function ReceivedTransfers() {
                       {fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} {t.destination_currency}
                     </TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-                      De {t.sender_name || "un expéditeur"} · {t.destination_country || ""}
+                      De {t.sender_name || "un expéditeur"} · {countryName(t.destination_country) || ""}
                     </TText>
                     <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
                       Réf #{(t.reference || t.id || "").slice(-10).toUpperCase()}

@@ -7,6 +7,7 @@
  * - Actions : Détails du transfert, Aller à l'accueil, Support d'urgence
  */
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Animated, Easing } from "react-native";
@@ -410,7 +411,7 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
         <Row label="Frais à payer" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${Number(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
         <Row label="Agence" value={agent?.agency_name || "—"} icon="business-outline" />
         <Row label="Adresse" value={agent?.agency_address || "—"} icon="location-outline" />
-        <Row label="Ville" value={`${agent?.city || ""}${agent?.country_code ? ` · ${agent.country_code}` : ""}`} icon="navigate-outline" />
+        <Row label="Ville" value={`${agent?.city || ""}${agent?.country_code ? ` · ${countryName(agent.country_code)}` : ""}`} icon="navigate-outline" />
         <Row label="Responsable" value={agent?.full_name || "—"} icon="person-outline" />
         <Row label="Téléphone" value={agent?.phone || "—"} icon="call-outline" last />
       </View>

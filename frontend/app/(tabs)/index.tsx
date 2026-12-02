@@ -99,7 +99,7 @@ export default function Home() {
       const tx = (tRes.data || []).map((t: any) => ({
         id: t.id,
         kind: "transfer",
-        title: t.beneficiary?.full_name || `Transfert ${t.destination_country || ""}`.trim(),
+        title: t.beneficiary?.full_name || `Transfert ${countryName(t.destination_country) || ""}`.trim(),
         status: t.status,
         amount: -Math.abs(t.send_amount || 0),
         currency: t.send_currency || wallet?.currency || "EUR",

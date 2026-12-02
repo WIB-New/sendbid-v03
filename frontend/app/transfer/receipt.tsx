@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Linking, Platform, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -136,7 +137,7 @@ export default function OfficialReceipt() {
           {/* BÉNÉFICIAIRE */}
           <SectionTitle label="BÉNÉFICIAIRE" icon="people-outline" color={colors.status.success} />
           <PaperRow label="Nom" value={tx.beneficiary?.full_name || "—"} />
-          <PaperRow label="Pays" value={tx.destination_country || "—"} />
+          <PaperRow label="Pays" value={countryName(tx.destination_country) || "—"} />
           {tx.beneficiary?.phone ? <PaperRow label="Téléphone" value={tx.beneficiary.phone} /> : null}
 
           <Divider />

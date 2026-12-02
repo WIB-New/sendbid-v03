@@ -13,6 +13,7 @@
  * - Reconnexion automatique si le socket se ferme.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, Vibration } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -175,7 +176,7 @@ export default function AuctionAlert() {
 
           <View style={[styles.infoCard, { borderColor: paybidColors.neutrals.border, backgroundColor: paybidColors.overlays?.primarySoft || "rgba(84,40,15,0.06)" }]}>
             <InfoRow icon="location" label="Destination"
-              value={`${invite.destination_city ? invite.destination_city + ", " : ""}${invite.destination_country || "—"}`} colors={paybidColors} />
+              value={`${invite.destination_city ? invite.destination_city + ", " : ""}${countryName(invite.destination_country) || "—"}`} colors={paybidColors} />
             <InfoRow icon="cash" label="Montant à remettre"
               value={`${Number(invite.send_amount || 0).toLocaleString("fr-FR")}`} colors={paybidColors} />
             {/* client_fee_pct jamais affiché à l'agent — seul le système connaît

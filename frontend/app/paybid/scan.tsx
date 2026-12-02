@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -227,7 +228,7 @@ export default function PaybidScan() {
               ) : (
                 <View style={{ width: "100%", marginTop: spacing.md }}>
                   <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
-                  <Row label="Pays" value={result.destination_country || "—"} />
+                  <Row label="Pays" value={countryName(result.destination_country) || "—"} />
                   <Row label="Montant à remettre" value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${result.destination_currency || ""}`} bold />
                   <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}`} />
                   <Row label="Statut" value={({ AGENT_ASSIGNED: "À démarrer", PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />

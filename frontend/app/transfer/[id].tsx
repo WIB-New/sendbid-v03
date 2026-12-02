@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { countryName } from "../../src/utils/countryNames";
 import { confirmAction } from "../../src/confirm";
 import { showToast } from "../../src/toastBus";
 import { t, useLocale } from "../../src/i18n";
@@ -420,7 +421,7 @@ export default function TransferDetail() {
           <ActorRow
             label="BÉNÉFICIAIRE"
             name={tx.beneficiary?.full_name || "—"}
-            sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${tx.destination_country} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}`}
+            sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${countryName(tx.destination_country)} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}`}
             color={colors.status.success}
           />
           {mode === "cash" ? (

@@ -9,6 +9,7 @@
  *   - CTAs Démarrer la livraison / Confirmer remise (code 10 chiffres)
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import {
   View,
   StyleSheet,
@@ -302,7 +303,7 @@ export default function PaybidTransferDetail() {
           </View>
           <View style={{ alignItems: "center", marginTop: 8 }}>
             <TText variant="caption" color="rgba(255,255,255,0.85)">
-              {t.beneficiary?.full_name || "—"} · {t.destination_country} ·{" "}
+              {t.beneficiary?.full_name || "—"} · {countryName(t.destination_country)} ·{" "}
               {modeLabel(t.delivery_mode)}
               
             </TText>
@@ -350,7 +351,7 @@ export default function PaybidTransferDetail() {
                 onPress={() =>
                   openExternal(
                     "maps",
-                    `${t.beneficiary.address || ""} ${t.beneficiary.city || ""} ${t.destination_country || ""}`.trim()
+                    `${t.beneficiary.address || ""} ${t.beneficiary.city || ""} ${countryName(t.destination_country) || ""}`.trim()
                   )
                 }
               />
@@ -574,7 +575,7 @@ export default function PaybidTransferDetail() {
             ) : null}
             <Row
               label="Pays / Devise"
-              value={`${t.destination_country} · ${t.destination_currency}`}
+              value={`${countryName(t.destination_country)} · ${t.destination_currency}`}
             />
             <Row label="Mode" value={modeLabel(t.delivery_mode)} />
             <Row

@@ -1,4 +1,5 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { countryName } from "../../src/utils/countryNames";
 import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform, InteractionManager } from "react-native";
@@ -129,7 +130,7 @@ export default function AgentScan() {
             {result?.ok ? (
               <View style={{ width: "100%", marginTop: spacing.md }}>
                 <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
-                <Row label="Pays" value={result.destination_country || "—"} />
+                <Row label="Pays" value={countryName(result.destination_country) || "—"} />
                 <Row label="Montant" value={`${result.receive_amount?.toFixed?.(0) || "—"} ${result.destination_currency || ""}`} bold />
                 <Row label="Mode" value={modeLabel(result.delivery_mode)} />
               </View>

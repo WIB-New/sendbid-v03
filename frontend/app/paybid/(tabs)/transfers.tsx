@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -121,7 +122,7 @@ export default function PaybidTransfers() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
                   <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-                    {item.destination_city ? `${item.destination_city}, ` : ""}{item.destination_country} · {modeLabel(item.delivery_mode)}
+                    {item.destination_city ? `${item.destination_city}, ` : ""}{countryName(item.destination_country)} · {modeLabel(item.delivery_mode)}
                   </TText>
                 </View>
                 <View style={[styles.statusChip, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>

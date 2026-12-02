@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { countryName } from "../src/utils/countryNames";
 import { showToast } from "../src/toastBus";
 import { confirmAction } from "../src/confirm";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
@@ -73,7 +74,7 @@ export default function Scheduled() {
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="extraBold">{s.beneficiary_name || "Bénéficiaire"}</TText>
-                <TText variant="label" color={colors.neutrals.textSecondary}>{s.destination_country} · {modeLabel(s.delivery_mode)}</TText>
+                <TText variant="label" color={colors.neutrals.textSecondary}>{countryName(s.destination_country)} · {modeLabel(s.delivery_mode)}</TText>
               </View>
               <View style={styles.freqChip}>
                 <Ionicons name="sync" size={10} color={colors.primary.base} />

@@ -10,6 +10,7 @@
  * Offres (il la voit dans la liste), ni pour une offre déjà ignorée.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { countryName } from "../utils/countryNames";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter, usePathname } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -148,7 +149,7 @@ export default function AgentOfferWatcher() {
         {[
           { l: "Montant à remettre", v: `${formatMoney(offer.receive_amount || 0)} ${offer.destination_currency || ""}` },
           { l: "Envoyé par le client", v: `${formatMoney(offer.send_amount || 0)} ${offer.send_currency || ""}` },
-          { l: "Destination", v: `${(offer.beneficiary?.city || "—")} · ${offer.destination_country || ""}` },
+          { l: "Destination", v: `${(offer.beneficiary?.city || "—")} · ${countryName(offer.destination_country) || ""}` },
           { l: "Mode", v: offer.delivery_mode === "cash" ? "Espèces" : offer.delivery_mode || "—" },
           offer.best_bid_fee != null ? { l: "Meilleure offre", v: `${Number(offer.best_bid_fee).toFixed(2)} %` } : null,
         ].filter(Boolean).map((r: any) => (
