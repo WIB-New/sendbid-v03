@@ -48,6 +48,7 @@ import {
 import { useAuth } from "../src/store";
 import { useLocale } from "../src/i18n";
 import { registerForPushAndSync } from "../src/push";
+import { primePermissionsAtLaunch } from "../src/permissionsPrimer";
 import { installCrashHandler } from "../src/crashHandler";
 import { useThemedColors, useThemeTokens } from "../src/themeContext";
 import { ThemeProvider } from "../src/themeContext";
@@ -323,6 +324,9 @@ export default function RootLayout() {
   useEffect(() => {
     if (!hydrated || !user) return;
     registerForPushAndSync().catch(() => {});
+    // Boss : toutes les autorisations (caméra, contacts, galerie) sont obtenues
+    // au lancement de l'application — une seule fois, jamais bloquant.
+    primePermissionsAtLaunch().catch(() => {});
   }, [hydrated, user]);
 
   if ((!fontsLoaded && !fontError) || !hydrated || !i18nReady) {

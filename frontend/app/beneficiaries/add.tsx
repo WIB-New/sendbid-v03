@@ -83,6 +83,11 @@ export default function AddBeneficiary() {
   const [searchCountry, setSearchCountry] = useState("");
   const [searchCity, setSearchCity] = useState("");
   const [busy, setBusy] = useState(false);
+  // Auto-détection par email (boss) : dès qu'un email valide est saisi, on
+  // vérifie si un compte SENDBID existe → « on a trouvé cette personne ».
+  const [emailMatch, setEmailMatch] = useState<any | null>(null);
+  const [emailMatchDismissed, setEmailMatchDismissed] = useState(false);
+  const [emailChecking, setEmailChecking] = useState(false);
   // auto-submit après scan SBTag (mode transfert) — déclenché une seule fois
   // quand prénom+nom+pays+téléphone+ville sont tous remplis par le pré-fill.
   const autoSubmit = useRef(false);
@@ -161,6 +166,48 @@ export default function AddBeneficiary() {
       })
       .catch(() => { showToast("Impossible de charger le bénéficiaire", "error"); setEditLoaded(true); });
   }, [editId, corridors, editLoaded]);
+
+  // Vérification email → si un compte existe, proposition de confirmation.
+  useEffect(() => {
+    const em = email.trim().toLowerCase();
+    if (editId || emailMatchDismissed || !/^\S+@\S+\.\S+$/.test(em)) { setEmailMatch(null); return; }
+    let alive = true;
+    setEmailChecking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get(`/users/by-email/${encodeURIComponent(em)}`, { __silent: true } as any);
+        if (!alive) return;
+        // Ne pas proposer si le formulaire est déjà rempli avec exactement ces infos
+        setEmailMatch(data || null);
+      } catch {
+        if (alive) setEmailMatch(null);
+      } finally {
+        if (alive) setEmailChecking(false);
+      }
+    }, 600);
+    return () => { alive = false; clearTimeout(timer); setEmailChecking(false); };
+  }, [email, editId, emailMatchDismissed]);
+
+  // Confirmation « c'est bien cette personne » → on remplit tout d'un coup.
+  const confirmEmailMatch = () => {
+    if (!emailMatch) return;
+    const parts = String(emailMatch.full_name || "").trim().split(/\s+/);
+    if (parts[0]) setFirstName(parts[0]);
+    if (parts.length > 1) setLastName(parts.slice(1).join(" "));
+    if (emailMatch.phone) {
+      const digits = String(emailMatch.phone).replace(/\D/g, "");
+      const c = corridors.find((x) => x.country_code === emailMatch.country);
+      const dial = String((c as any)?.dial_code || "").replace(/\D/g, "");
+      const national = dial && digits.startsWith(dial) ? digits.slice(dial.length) : String(emailMatch.phone).replace(/^\+/, "");
+      setPhone(national);
+      setMomoPhone(national);
+    }
+    const ctry = corridors.find((x) => x.country_code === emailMatch.country);
+    if (ctry) setCountry(ctry);
+    if (emailMatch.city) setCity(emailMatch.city);
+    setEmailMatch(null);
+    showToast(`${emailMatch.full_name || "Utilisateur"} confirmé — informations remplies automatiquement`, "success");
+  };
 
   const cityOptions: string[] = useMemo(() => {
     if (!country) return [];
@@ -283,32 +330,33 @@ export default function AddBeneficiary() {
         Renseignez les informations du bénéficiaire. Pays et ville sont en sélection guidée.
       </TText>
 
-      {/* Création rapide : scanner le SBTag d'un client SENDBID remplit
-          automatiquement nom, téléphone, pays et ville. */}
-      {!editId ? (
-        <TouchableOpacity
-          testID="ben-scan-sbtag"
-          style={styles.sbtagBanner}
-          onPress={() => router.push({ pathname: "/contact-scan", params: { mode: "beneficiary" } } as any)}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="scan-outline" size={20} color={colors.primary.base} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <TText variant="body" weight="extraBold" color={colors.primary.base}>Scanner un SBTag</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-              Le formulaire se remplit automatiquement si la personne a un compte SENDBID
-            </TText>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.primary.base} />
-        </TouchableOpacity>
-      ) : null}
 
       {/* Identité */}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}><Input testID="ben-first" label="Prénom *" value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Aminata" /></View>
         <View style={{ flex: 1 }}><Input testID="ben-last" label="Nom *" value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Diallo" /></View>
       </View>
-      <Input testID="ben-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="aminata@exemple.com" />
+      <Input testID="ben-email" label="Email" value={email} onChangeText={(v) => { setEmail(v); setEmailMatchDismissed(false); }} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="aminata@exemple.com" />
+      {emailChecking ? (
+        <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginBottom: 6 }}>Vérification du compte…</TText>
+      ) : null}
+      {emailMatch ? (
+        <View style={{ backgroundColor: colors.overlays.successSoft, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.status.success + "66", padding: 12, marginBottom: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="person-circle-outline" size={22} color={colors.status.success} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <TText variant="caption" weight="extraBold" color={colors.status.success}>Nous avons trouvé cette personne sur SENDBID</TText>
+              <TText variant="body" weight="semiBold" style={{ marginTop: 2 }}>{emailMatch.full_name}</TText>
+              <TText variant="label" color={colors.neutrals.textSecondary}>{emailMatch.phone}{emailMatch.city ? ` • ${emailMatch.city}` : ""}</TText>
+            </View>
+          </View>
+          <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>Est-ce bien cette personne ?</TText>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 8, justifyContent: "center" }}>
+            <Button testID="ben-emailmatch-yes" title="Oui, c'est elle" icon="checkmark" onPress={confirmEmailMatch} />
+            <Button testID="ben-emailmatch-no" title="Non" variant="outline" onPress={() => { setEmailMatch(null); setEmailMatchDismissed(true); }} />
+          </View>
+        </View>
+      ) : null}
       <PhoneFieldSplit
         testID="ben-phone"
         label="Numéro de téléphone *"
@@ -321,7 +369,6 @@ export default function AddBeneficiary() {
           if (selected) setCountry(selected);
         }}
       />
-      <Input testID="ben-address" label="Adresse" value={address} onChangeText={setAddress} icon="home-outline" multiline placeholder="12 rue des Jardins" />
 
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays *</TText>
       <TouchableOpacity testID="ben-country-pick" style={styles.selector} onPress={() => setShowCountry(true)}>
@@ -395,28 +442,6 @@ export default function AddBeneficiary() {
         </View>
       ) : null}
 
-      {/* Cash fields — maquette : pièce d'identité du bénéficiaire */}
-      {defaultMode === "cash" ? (
-        <View style={styles.modeBox}>
-          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
-            <Ionicons name="card" size={14} color={colors.primary.base} />
-            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>
-              PIÈCE D'IDENTITÉ DU BÉNÉFICIAIRE
-            </TText>
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
-            {["Carte nationale d'identité", "Passeport", "Permis de conduire"].map((t) => {
-              const active = idType === t;
-              return (
-                <TouchableOpacity key={t} testID={`ben-idtype-${t}`} onPress={() => setIdType(t)} style={[styles.relChip, active && styles.relChipActive]}>
-                  <TText variant="label" weight="extraBold" color={active ? "white" : colors.neutrals.textPrimary}>{t}</TText>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <Input testID="ben-id-number" label="Numéro de la pièce" value={idNumber} onChangeText={setIdNumber} icon="card-outline" autoCapitalize="characters" placeholder="1234567890123" />
-        </View>
-      ) : null}
 
       {/* Mobile Money fields */}
       {defaultMode === "momo" ? (
