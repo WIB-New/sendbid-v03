@@ -194,5 +194,5 @@ const styles = StyleSheet.create({
   modal: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.5)" },
   sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
   modalIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  submitBtn: { backgroundColor: colors.primary.base, borderRadius: radii.full, paddingVertical: 14, alignItems: "center", marginTop: 16 },
+  submitBtn: { backgroundColor: colors.primary.base, borderRadius: radii.full, paddingVertical: 12, paddingHorizontal: spacing.xl, alignItems: "center", alignSelf: "center", minWidth: 180, marginTop: 16 },
 });

@@ -37,7 +37,7 @@ type Props = {
  * - outline  → bordure bleue, fond surface, texte bleu
  * - ghost    → transparent, texte secondaire
  */
-export function Button({ title, onPress, variant = "primary", icon, loading, disabled, style, textStyle, textColor, testID, fullWidth = true }: Props) {
+export function Button({ title, onPress, variant = "primary", icon, loading, disabled, style, textStyle, textColor, testID, fullWidth = false }: Props) {
   const { tokens } = useThemeTokens();
   const bg =
     variant === "primary"
@@ -69,7 +69,7 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
       disabled={disabled || loading}
       style={[
         styles.btn,
-        fullWidth && { width: "100%" },
+        fullWidth ? { width: "100%" } : styles.pill,
         { backgroundColor: bg, borderColor, borderWidth: variant === "outline" ? 1.5 : 0, opacity: disabled ? 0.5 : 1 },
         variant === "biometric" ? shadows.lg : variant === "primary" || variant === "secondary" || variant === "danger" ? shadows.md : null,
         style,
@@ -96,6 +96,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
+  },
+  // Petite pilule centrée (maquettes) — taille uniforme dans toute l'app.
+  pill: {
+    alignSelf: "center",
+    height: 48,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.xl,
+    minWidth: 180,
   },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
 });
