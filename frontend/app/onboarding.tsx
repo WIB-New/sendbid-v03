@@ -324,7 +324,7 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     color: "rgba(255,255,255,0.8)",
     fontFamily: "Montserrat_400Regular",
   },
-  cta: { padding: spacing.lg, paddingBottom: spacing.xl + 8 },
+  cta: { padding: spacing.lg, paddingBottom: spacing.xxxl + spacing.lg },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ctaRowCentered: { justifyContent: "center" },
   prevBtn: {

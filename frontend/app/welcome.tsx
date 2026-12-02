@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -49,14 +49,13 @@ export default function Welcome() {
 
       <SafeAreaView edges={["bottom"]} style={styles.actions}>
         <View style={styles.ctaRow}>
-          <TouchableOpacity
+          <Button
             testID="welcome-login"
+            title={t("welcome.logIn")}
             onPress={() => router.push("/(auth)/login")}
-            style={styles.loginFrosted}
-            activeOpacity={0.85}
-          >
-            <TText variant="body" weight="bold" color="white">{t("welcome.logIn")}</TText>
-          </TouchableOpacity>
+            fullWidth={false}
+            style={styles.signupBtn}
+          />
           <Button
             testID="welcome-create-account"
             title={t("welcome.signUp")}
@@ -98,7 +97,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
   },
   sep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.15)" },
-  actions: { padding: spacing.lg, paddingBottom: spacing.xl },
+  actions: { padding: spacing.lg, paddingBottom: spacing.xxxl + spacing.lg },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   loginFrosted: { flex: 1, height: 56, borderRadius: radii.xl, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.38)" },
   signupBtn: { flex: 1, backgroundColor: "#10B981" },

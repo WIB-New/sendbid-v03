@@ -63,7 +63,7 @@ export default function PaybidOnboarding() {
                 {SLIDES.map((item, index) => <View key={item.title} style={{ height: 8, width: index === step ? 28 : 8, borderRadius: radii.full, backgroundColor: index === step ? "#FFA500" : "rgba(255,255,255,0.3)" }} />)}
               </View>
             </View>
-            <View style={{ gap: spacing.lg, paddingBottom: spacing.xl }}>
+            <View style={{ gap: spacing.lg, paddingBottom: spacing.xxxl + spacing.lg }}>
               <Button title={step === SLIDES.length - 1 ? t("paybidOnboarding.createAccount") : t("common.next")} onPress={() => step === SLIDES.length - 1 ? finish(true) : setStep(step + 1)} style={{ backgroundColor: c.primary.base }} />
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xxl, paddingVertical: spacing.sm }}>
                 {step > 0 ? (
