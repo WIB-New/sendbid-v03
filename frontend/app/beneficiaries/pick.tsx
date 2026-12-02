@@ -1,0 +1,130 @@
+import React, { useCallback, useState } from "react";
+import { View, StyleSheet, TouchableOpacity, FlatList, TextInput } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Screen } from "../../src/components/Screen";
+import { TText } from "../../src/components/TText";
+import { Button } from "../../src/components/Button";
+import { api, apiError } from "../../src/api";
+import { showToast } from "../../src/toastBus";
+import { colors, spacing, radii } from "../../src/theme";
+import { useThemedColors } from "../../src/themeContext";
+import { flagEmoji } from "../../src/utils/dialCodes";
+import { countryName } from "../../src/utils/countryNames";
+import { resolveBeneficiary } from "../../src/pickBenBus";
+
+/**
+ * Page de SÉLECTION d'un bénéficiaire (retour boss) — une vraie page plein écran
+ * avec la liste des bénéficiaires, et non une bottom-sheet. Ouverte depuis le
+ * flux de transfert ; filtrée par pays de destination quand fourni.
+ */
+export default function PickBeneficiary() {
+  const colors = useThemedColors();
+  const styles = makeStyles(colors);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ country?: string }>();
+  const [list, setList] = useState<any[] | null>(null);
+  const [query, setQuery] = useState("");
+
+  useFocusEffect(useCallback(() => {
+    (async () => {
+      try {
+        const r = await api.get("/beneficiaries", { __silent: true } as any);
+        setList(r.data || []);
+      } catch (e: any) {
+        showToast(apiError(e), "error");
+        setList([]);
+      }
+    })();
+  }, []));
+
+  const cc = (params.country || "").toUpperCase();
+  const filtered = (list || []).filter((b) =>
+    (!cc || String(b.country || "").toUpperCase() === cc) &&
+    (!query || String(b.full_name || "").toLowerCase().includes(query.toLowerCase()))
+  );
+
+  const pick = (b: any) => {
+    resolveBeneficiary(b);
+    router.back();
+  };
+
+  return (
+    <Screen title="Choisir un bénéficiaire" back scroll={false} bottomInset={false}>
+      {/* Recherche */}
+      <View style={[styles.searchBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
+        <Ionicons name="search" size={18} color={colors.neutrals.textTertiary} />
+        <TextInput
+          testID="ben-pick-search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Rechercher un bénéficiaire"
+          placeholderTextColor={colors.neutrals.textTertiary}
+          style={{ flex: 1, marginLeft: 8, color: colors.neutrals.textPrimary, fontSize: 15, paddingVertical: 10 }}
+        />
+      </View>
+
+      {list === null ? (
+        <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 32 }}>Chargement…</TText>
+      ) : filtered.length === 0 ? (
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl }}>
+          <Ionicons name="people-outline" size={52} color={colors.neutrals.textTertiary} />
+          <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12 }}>
+            {query
+              ? "Aucun bénéficiaire ne correspond à votre recherche"
+              : cc
+                ? `Aucun bénéficiaire enregistré en ${countryName(cc)}`
+                : "Aucun bénéficiaire enregistré"}
+          </TText>
+          <Button
+            testID="ben-pick-add"
+            title="Ajouter un bénéficiaire"
+            icon="person-add-outline"
+            variant="outline"
+            style={{ marginTop: spacing.xl }}
+            onPress={() => router.push("/beneficiaries/add" as any)}
+          />
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(b) => String(b.id)}
+          style={{ flex: 1, marginTop: spacing.sm }}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item }) => (
+            <TouchableOpacity testID={`ben-pick-${item.id}`} onPress={() => pick(item)} style={styles.row} activeOpacity={0.7}>
+              <View style={styles.avatar}>
+                <TText weight="extraBold" color="white">{String(item.full_name || "?").charAt(0).toUpperCase()}</TText>
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <TText weight="semiBold">{item.full_name}</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>
+                  {flagEmoji(item.country)} {countryName(item.country)}{item.relation ? ` • ${item.relation}` : ""}
+                </TText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
+            </TouchableOpacity>
+          )}
+        />
+      )}
+    </Screen>
+  );
+}
+
+const makeStyles = (c: typeof colors) => StyleSheet.create({
+  searchBox: {
+    flexDirection: "row", alignItems: "center",
+    borderWidth: 1, borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+  },
+  row: {
+    flexDirection: "row", alignItems: "center",
+    paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: c.neutrals.border,
+  },
+  avatar: {
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: c.primary.base,
+    alignItems: "center", justifyContent: "center",
+  },
+});

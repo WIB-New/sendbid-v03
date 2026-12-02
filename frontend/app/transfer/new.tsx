@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
+import { requestBeneficiary } from "../../src/pickBenBus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput, InteractionManager } from "react-native";
@@ -68,7 +69,6 @@ export default function TransferStep1() {
   const [corridors, setCorridors] = useState<Corridor[]>([]);
   const [country, setCountry] = useState<Corridor | null>(null);
   const [showCountry, setShowCountry] = useState(false);
-  const [showBenSelect, setShowBenSelect] = useState(false);
   const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
   // Armé quand on part scanner un SBTag — au retour, le nouveau bénéficiaire
   // créé (auto-enregistré) est présélectionné automatiquement.
@@ -556,7 +556,11 @@ export default function TransferStep1() {
               )}
             </View>
           ) : (
-            <TouchableOpacity testID="ben-pick-list" style={styles.linkRow} onPress={() => setShowBenSelect(true)}>
+            <TouchableOpacity testID="ben-pick-list" style={styles.linkRow} onPress={() => {
+              const cc = country?.country_code ? `?country=${country.country_code}` : "";
+              requestBeneficiary().then((b) => { if (b) setSelectedBen(b); });
+              router.push(`/beneficiaries/pick${cc}` as any);
+            }}>
               <Ionicons name="people-outline" size={16} color={colors.primary.base} />
               <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
                 Voir tous mes bénéficiaires ({beneficiaries.length})
@@ -649,43 +653,6 @@ export default function TransferStep1() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Beneficiary picker modal */}
-      <Modal visible={showBenSelect} transparent animationType="slide" onRequestClose={() => setShowBenSelect(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowBenSelect(false)}>
-          <View style={[styles.modalSheet, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="bold" style={{ marginBottom: 12 }}>{t("screens.beneficiaries")}</TText>
-            {(() => {
-              // Filtre par pays de destination : impossible de choisir un
-              // bénéficiaire d'un autre pays (ex. bénéficiaire CM envoyé vers BJ).
-              const filteredBens = country
-                ? beneficiaries.filter((b) => String(b.country || "").toUpperCase() === String(country.country_code).toUpperCase())
-                : beneficiaries;
-              return filteredBens.length === 0 ? (
-              <View style={{ padding: spacing.lg, alignItems: "center" }}>
-                <TText color={colors.neutrals.textSecondary} align="center">
-                  {country ? `Aucun bénéficiaire enregistré en ${country.country_name}` : "Aucun bénéficiaire enregistré"}
-                </TText>
-                <Button title="Ajouter" variant="outline" style={{ marginTop: 12 }} onPress={() => { setShowBenSelect(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries")); }} />
-              </View>
-            ) : (
-              <FlatList
-                data={filteredBens}
-                keyExtractor={(i) => i.id}
-                renderItem={({ item }) => (
-                  <TouchableOpacity testID={`ben-${item.id}`} style={styles.modalRow} onPress={() => { setSelectedBen(item); setShowBenSelect(false); }}>
-                    <View>
-                      <TText weight="semiBold">{item.full_name}</TText>
-                      <TText variant="caption" color={colors.neutrals.textSecondary}>{countryName(item.country)} • {item.relation || "—"}</TText>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
-                  </TouchableOpacity>
-                )}
-              />
-            );
-            })()}
-          </View>
-        </TouchableOpacity>
-      </Modal>
     </Screen>
   );
 }
