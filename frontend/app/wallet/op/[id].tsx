@@ -143,8 +143,10 @@ export default function WalletOperationDetail() {
           done: transfer.status === "COMPLETED" || !!transfer.agent_id,
         });
         events.push({
-          // Maquette : « Votre transfert est terminé »
+          // Maquette : « Votre transfert est terminé » + sous-titre
+          // « Au bénéficiaire : {nom} »
           label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Votre transfert est terminé",
+          sub: transfer?.beneficiary?.full_name ? `Au bénéficiaire : ${transfer.beneficiary.full_name}` : undefined,
           date: transfer.completed_at || transfer.delivered_at,
           done: transfer.status === "COMPLETED",
         });
