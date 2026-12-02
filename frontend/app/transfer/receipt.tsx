@@ -130,7 +130,7 @@ export default function OfficialReceipt() {
           {/* EXPÉDITEUR */}
           <SectionTitle label="EXPÉDITEUR" icon="person-outline" color={colors.status.info} />
           <PaperRow label="Nom" value={tx.sender_snapshot?.full_name || "—"} />
-          <PaperRow label="Pays" value={tx.sender_snapshot?.country || "—"} />
+          <PaperRow label="Pays" value={countryName(tx.sender_snapshot?.country) || "—"} />
 
           <Divider />
 

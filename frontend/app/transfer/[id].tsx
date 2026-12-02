@@ -414,7 +414,7 @@ export default function TransferDetail() {
           <ActorRow
             label="EXPÉDITEUR"
             name={tx.sender_snapshot?.full_name || "Vous"}
-            sub={tx.sender_snapshot?.country || "—"}
+            sub={countryName(tx.sender_snapshot?.country) || "—"}
             color={colors.status.info}
           />
           <Separator />
