@@ -125,7 +125,7 @@ export default function Recharge() {
       .catch(() => setFxRate(null));
   }, [walletCcy]);
   const [method, setMethod] = useState<Method>("cash");
-  const [amount, setAmount] = useState("100");
+  const [amount, setAmount] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Card / Stripe

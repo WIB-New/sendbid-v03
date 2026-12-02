@@ -373,14 +373,13 @@ export default function TransferStep3() {
 
       {/* Maquette : paire « Modifier » / « Confirmer » côte à côte —
           Modifier renvoie au formulaire pour ajuster montant/bénéficiaire */}
-      <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.md }}>
+      <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.md, justifyContent: "center" }}>
         <Button
           testID="transfer-edit"
           title="Modifier"
           icon="create-outline"
           variant="outline"
           onPress={() => goBack(router)}
-          style={{ flex: 1 }}
         />
         <Button
           testID="transfer-confirm"
@@ -388,7 +387,6 @@ export default function TransferStep3() {
           icon="lock-closed"
           onPress={() => setPinModal(true)}
           disabled={insufficient || knowBen !== true}
-          style={{ flex: 1, paddingVertical: 12 }}
         />
       </View>
       {err && err.toLowerCase().includes("insuffisant") ? (

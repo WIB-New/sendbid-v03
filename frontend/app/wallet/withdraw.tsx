@@ -55,7 +55,7 @@ export default function Withdraw() {
   const user = useAuth((s) => s.user);
   const refreshMe = useAuth((s) => s.refreshMe);
   const [method, setMethod] = useState<Method>("cash");
-  const [amount, setAmount] = useState("50");
+  const [amount, setAmount] = useState("");
   // bank
   const [iban, setIban] = useState("");
   const [bankName, setBankName] = useState("");
