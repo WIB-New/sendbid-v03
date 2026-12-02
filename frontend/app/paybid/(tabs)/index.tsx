@@ -178,7 +178,7 @@ export default function PaybidDashboard() {
           <View style={styles.heroTopRow}>
             <View style={styles.logoChip}><Ionicons name="business" size={20} color="white" /></View>
             <View style={{ marginLeft: spacing.sm, flex: 1 }}>
-              <TText weight="extraBold" color="white" style={styles.heroTitle}>Caisse</TText>
+              <TText weight="extraBold" color="white" style={styles.heroTitle}>CAISSE</TText>
               <TText variant="label" color="rgba(255,255,255,0.85)" numberOfLines={1}>
                 {agent.agency_name || (agent.agent_type === "own" ? "Commerce indépendant" : `Agence ${agent.city || ""}`)}
               </TText>
@@ -190,30 +190,40 @@ export default function PaybidDashboard() {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.balanceLabelRow}>
-            <TText variant="label" color="rgba(255,255,255,0.8)">Espèces en caisse</TText>
-            <TouchableOpacity onPress={() => setShowBalance(s => !s)} style={styles.eyeBtn}>
-              <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="white" />
-            </TouchableOpacity>
-          </View>
-          <View style={styles.balanceRow}>
-            <TText weight="extraBold" color="white" style={styles.balanceHuge} numberOfLines={1} adjustsFontSizeToFit>
-              {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
-            </TText>
-            <TText variant="body" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 6 }}>
-              {float?.currency || "XOF"}
-            </TText>
-          </View>
-
-          {/* Deuxième solde — wallet électronique de l'agent (distinct du float caisse) */}
-          <View style={styles.walletRow}>
-            <Ionicons name="wallet-outline" size={13} color="rgba(255,255,255,0.8)" />
-            <TText variant="label" color="rgba(255,255,255,0.8)" style={{ marginLeft: 6 }}>
-              Solde wallet
-            </TText>
-            <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 8 }}>
-              {showBalance ? (walletBal ? `${Number(walletBal.balance).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${walletBal.currency}` : "—") : "••••••"}
-            </TText>
+          {/* Boss : les deux types de comptes côte à côte — CAISSE à gauche
+              (espèces, compte commun de l'agence), PORTEFEUILLE à droite. */}
+          <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 4 }}>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <TText variant="label" color="rgba(255,255,255,0.8)">Espèces — compte commun</TText>
+                <TouchableOpacity onPress={() => setShowBalance(s => !s)} style={[styles.eyeBtn, { marginLeft: 6 }]}>
+                  <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="white" />
+                </TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 2 }}>
+                <TText weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
+                </TText>
+                <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 4, marginBottom: 2 }}>
+                  {float?.currency || "XOF"}
+                </TText>
+              </View>
+            </View>
+            <View style={{ width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.2)", marginHorizontal: 12 }} />
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Ionicons name="wallet-outline" size={12} color="rgba(255,255,255,0.8)" />
+                <TText variant="label" color="rgba(255,255,255,0.8)" style={{ marginLeft: 5 }}>Portefeuille</TText>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 2 }}>
+                <TText weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
+                  {showBalance ? (walletBal ? Number(walletBal.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
+                </TText>
+                <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 4, marginBottom: 2 }}>
+                  {walletBal?.currency || ""}
+                </TText>
+              </View>
+            </View>
           </View>
 
           {/* Stats row dans la carte */}
@@ -266,7 +276,7 @@ export default function PaybidDashboard() {
         {/* ===== Transferts assignés — à payer (missions) ===== */}
         <View style={{ marginTop: spacing.lg }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-            <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Transferts assignés — à payer</TText>
+            <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Transferts à payer{active_transfers.length > 0 ? ` (${active_transfers.length})` : ""}</TText>
             <TouchableOpacity onPress={() => router.push("/paybid/(tabs)/transfers" as any)}>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Voir plus</TText>
             </TouchableOpacity>
@@ -277,7 +287,7 @@ export default function PaybidDashboard() {
               <TText variant="body" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucune mission en cours</TText>
             </View>
           ) : (
-            active_transfers.slice(0, 3).map((t: any) => (
+            active_transfers.slice(0, 5).map((t: any) => (
               <TouchableOpacity
                 key={t.id}
                 style={styles.row}
