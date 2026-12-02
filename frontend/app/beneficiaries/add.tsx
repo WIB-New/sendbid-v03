@@ -295,22 +295,23 @@ export default function AddBeneficiary() {
 
       {/* Identité */}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Input testID="ben-first" label="Prénom *" value={firstName} onChangeText={setFirstName} icon="person-outline" /></View>
-        <View style={{ flex: 1 }}><Input testID="ben-last" label="Nom *" value={lastName} onChangeText={setLastName} icon="person-outline" /></View>
+        <View style={{ flex: 1 }}><Input testID="ben-first" label="Prénom *" value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Aminata" /></View>
+        <View style={{ flex: 1 }}><Input testID="ben-last" label="Nom *" value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Diallo" /></View>
       </View>
-      <Input testID="ben-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
+      <Input testID="ben-email" label="Email" value={email} onChangeText={setEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="aminata@exemple.com" />
       <PhoneFieldSplit
         testID="ben-phone"
         label="Numéro de téléphone *"
         value={phone}
         onChange={setPhone}
         countryHint={country?.country_code}
+        placeholder="77 123 45 67"
         onCountryAutoFilled={(code) => {
           const selected = corridors.find((item) => item.country_code === code);
           if (selected) setCountry(selected);
         }}
       />
-      <Input testID="ben-address" label="Adresse" value={address} onChangeText={setAddress} icon="home-outline" multiline />
+      <Input testID="ben-address" label="Adresse" value={address} onChangeText={setAddress} icon="home-outline" multiline placeholder="12 rue des Jardins" />
 
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Pays *</TText>
       <TouchableOpacity testID="ben-country-pick" style={styles.selector} onPress={() => setShowCountry(true)}>
@@ -327,7 +328,7 @@ export default function AddBeneficiary() {
 
       <View style={[styles.twoColumns, { marginTop: spacing.md }]}>
         <View style={{ flex: 1 }}>
-          <Input testID="ben-pobox" label="Boîte postale" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" />
+          <Input testID="ben-pobox" label="Boîte postale" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" placeholder="BP 1234" />
         </View>
         <View style={{ flex: 1 }}>
           <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Ville *</TText>
@@ -377,9 +378,9 @@ export default function AddBeneficiary() {
               COORDONNÉES BANCAIRES
             </TText>
           </View>
-          <Input testID="ben-bank-name" label="Nom de la banque *" value={bankName} onChangeText={setBankName} icon="business-outline" />
-          <Input testID="ben-iban" label="IBAN / RIB *" value={iban} onChangeText={(v) => setIban(v.toUpperCase())} icon="card-outline" autoCapitalize="characters" />
-          <Input testID="ben-bic" label="BIC / SWIFT" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" />
+          <Input testID="ben-bank-name" label="Nom de la banque *" value={bankName} onChangeText={setBankName} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
+          <Input testID="ben-iban" label="IBAN / RIB *" value={iban} onChangeText={(v) => setIban(v.toUpperCase())} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
+          <Input testID="ben-bic" label="BIC / SWIFT" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
         </View>
       ) : null}
 
@@ -399,7 +400,7 @@ export default function AddBeneficiary() {
             </TText>
             <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
-          <Input testID="ben-momo-phone" label="Numéro Mobile Money *" value={momoPhone} onChangeText={setMomoPhone} icon="call-outline" keyboardType="phone-pad" />
+          <Input testID="ben-momo-phone" label="Numéro Mobile Money *" value={momoPhone} onChangeText={setMomoPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
         </View>
       ) : null}
 
