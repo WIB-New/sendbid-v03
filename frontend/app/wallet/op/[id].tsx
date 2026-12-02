@@ -107,7 +107,7 @@ export default function WalletOperationDetail() {
   // Timeline mises à jour
   const timeline = useMemo(() => {
     if (!tx) return [];
-    const events: Array<{ label: string; date?: string; done: boolean }> = [];
+    const events: Array<{ label: string; sub?: string; date?: string; done: boolean }> = [];
     const ccy = tx.currency || transfer?.send_currency || "EUR";
     const ccyName = ccy === "EUR" ? "euros" : ccy;
     const isBank = String(transfer?.delivery_mode || "").toLowerCase() === "bank";
@@ -148,10 +148,11 @@ export default function WalletOperationDetail() {
       // demande → débit → code généré & envoyé → code validé par l'agent.
       const st = String(tx.status || "COMPLETED").toUpperCase();
       const done = !["FAILED", "PENDING"].includes(st);
-      events.push({ label: "Demande de retrait initiée", date: tx.created_at, done: true });
-      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: true });
-      events.push({ label: "Code de retrait généré et envoyé", date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
-      events.push({ label: "Code validé par l'agent — espèces remises", date: tx.completed_at || tx.paid_at, done });
+      const wAgency = tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || "PayBid";
+      events.push({ label: "Demande de retrait initiée", sub: "Application mobile SendBid", date: tx.created_at, done: true });
+      events.push({ label: "Fonds réservés sur votre compte", sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
+      events.push({ label: "Code de retrait généré", sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
+      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString("fr-FR")} ${ccy}`, date: tx.completed_at || tx.paid_at, done });
     } else if (isRecharge) {
       // Maquette « Calendrier de l'opération » — parcours recharge :
       // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
@@ -310,7 +311,7 @@ export default function WalletOperationDetail() {
             {/* Maquettes : « REÇU » / « ENVOYÉ » / « RETRAIT » /
                 « RECHARGE RÉUSSIE! » au-dessus du montant */}
             <TText variant="label" weight="bold" color="rgba(255,255,255,0.7)" style={{ marginTop: 12, letterSpacing: 1.5 }}>
-              {isWithdraw ? "RETRAIT" : isRecharge ? "RECHARGE RÉUSSIE!" : isIncoming ? "REÇU" : "ENVOYÉ"}
+              {isWithdraw ? "RETRAIT" : isRecharge ? "RECHARGE RÉUSSIE" : isIncoming ? "REÇU" : "ENVOYÉ"}
             </TText>
             <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
               {isIncoming ? "+" : "−"} {Math.abs(amount).toFixed(2)} {txCcy}
@@ -394,6 +395,11 @@ export default function WalletOperationDetail() {
                     <TText variant="caption" weight="semiBold" color={colors.neutrals.textPrimary}>
                       {e.label}
                     </TText>
+                    {e.sub ? (
+                      <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+                        {e.sub}
+                      </TText>
+                    ) : null}
                     <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                       {e.date ? fmtDate(e.date) : "—"}
                     </TText>

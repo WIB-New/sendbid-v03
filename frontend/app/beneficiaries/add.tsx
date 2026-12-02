@@ -64,6 +64,9 @@ export default function AddBeneficiary() {
   const [city, setCity] = useState<string>("");
   const [address, setAddress] = useState("");
   const [poBox, setPoBox] = useState("");
+  const [accountHolder, setAccountHolder] = useState("");
+  const [idType, setIdType] = useState("Carte nationale d'identité");
+  const [idNumber, setIdNumber] = useState("");
   const [relation, setRelation] = useState("Famille");
   const [defaultMode, setDefaultMode] = useState<"cash" | "bank" | "momo">("cash");
   // Bank fields
@@ -139,7 +142,10 @@ export default function AddBeneficiary() {
         setEmail(b.email || "");
         setPhone(b.phone || "");
         setAddress(b.address || "");
-        setPoBox(b.po_box || "");
+        setPoBox(b.po_box || b.postal_code || "");
+        setAccountHolder(b.account_holder || "");
+        setIdType(b.id_type || "Carte nationale d'identité");
+        setIdNumber(b.id_number || "");
         setRelation(b.relation || "Famille");
         const dm = String(b.default_delivery_mode || "cash").toLowerCase();
         if (["cash", "bank", "momo"].includes(dm)) setDefaultMode(dm as any);
@@ -219,11 +225,15 @@ export default function AddBeneficiary() {
         city,
         address,
         po_box: poBox,
+        postal_code: poBox,
         relation,
         default_delivery_mode: defaultMode,
         bank_name: defaultMode === "bank" ? bankName : undefined,
         iban: defaultMode === "bank" ? iban : undefined,
         bic_swift: defaultMode === "bank" ? bicSwift : undefined,
+        account_holder: defaultMode === "bank" ? accountHolder : undefined,
+        id_type: defaultMode === "cash" ? idType : undefined,
+        id_number: defaultMode === "cash" ? idNumber : undefined,
         momo_operator: defaultMode === "momo" ? momoOperator : undefined,
         momo_phone: defaultMode === "momo" ? momoPhone : undefined,
       };
@@ -328,7 +338,7 @@ export default function AddBeneficiary() {
 
       <View style={[styles.twoColumns, { marginTop: spacing.md }]}>
         <View style={{ flex: 1 }}>
-          <Input testID="ben-pobox" label="Boîte postale" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" placeholder="BP 1234" />
+          <Input testID="ben-pobox" label="Code postal" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" placeholder="10200" keyboardType="number-pad" />
         </View>
         <View style={{ flex: 1 }}>
           <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Ville *</TText>
@@ -378,9 +388,33 @@ export default function AddBeneficiary() {
               COORDONNÉES BANCAIRES
             </TText>
           </View>
+          <Input testID="ben-account-holder" label="Titulaire du compte" value={accountHolder} onChangeText={setAccountHolder} icon="person-outline" placeholder="Aminata Diallo" />
           <Input testID="ben-bank-name" label="Nom de la banque *" value={bankName} onChangeText={setBankName} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
           <Input testID="ben-iban" label="IBAN / RIB *" value={iban} onChangeText={(v) => setIban(v.toUpperCase())} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
           <Input testID="ben-bic" label="BIC / SWIFT" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
+        </View>
+      ) : null}
+
+      {/* Cash fields — maquette : pièce d'identité du bénéficiaire */}
+      {defaultMode === "cash" ? (
+        <View style={styles.modeBox}>
+          <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
+            <Ionicons name="card" size={14} color={colors.primary.base} />
+            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>
+              PIÈCE D'IDENTITÉ DU BÉNÉFICIAIRE
+            </TText>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+            {["Carte nationale d'identité", "Passeport", "Permis de conduire"].map((t) => {
+              const active = idType === t;
+              return (
+                <TouchableOpacity key={t} testID={`ben-idtype-${t}`} onPress={() => setIdType(t)} style={[styles.relChip, active && styles.relChipActive]}>
+                  <TText variant="label" weight="extraBold" color={active ? "white" : colors.neutrals.textPrimary}>{t}</TText>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Input testID="ben-id-number" label="Numéro de la pièce" value={idNumber} onChangeText={setIdNumber} icon="card-outline" autoCapitalize="characters" placeholder="1234567890123" />
         </View>
       ) : null}
 

@@ -23,6 +23,7 @@ class BeneficiaryIn(BaseModel):
     city: Optional[str] = None
     address: Optional[str] = None
     po_box: Optional[str] = None
+    postal_code: Optional[str] = None
     # Devise / relation
     currency: Optional[str] = None
     relation: Optional[str] = None
@@ -33,6 +34,10 @@ class BeneficiaryIn(BaseModel):
     iban: Optional[str] = None
     bic_swift: Optional[str] = None
     bank_account: Optional[str] = None  # legacy
+    account_holder: Optional[str] = None
+    # Pièce d'identité du bénéficiaire (retrait espèces)
+    id_type: Optional[str] = None
+    id_number: Optional[str] = None
     # Mobile money
     momo_operator: Optional[str] = None
     momo_phone: Optional[str] = None
