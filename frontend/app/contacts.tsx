@@ -12,17 +12,21 @@ import { Input } from "../src/components/Input";
 import { Button } from "../src/components/Button";
 import { api, apiError } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
+import CenteredModal from "../src/components/CenteredModal";
 import { useThemedColors } from "../src/themeContext";
 type Contact = { id: string; full_name: string; profile_id?: string; email?: string; phone?: string };
 
 // Cross-platform helpers (Alert.alert ne fonctionne pas sur web)
 const showAlert = (title: string, msg?: string) => {
-  if (Platform.OS === "web") (window as any).alert(msg ? `${title}\n\n${msg}` : title);
-  else showToast(msg ? `${title} — ${msg}` : title, "info");
+  // Toast in-app designé partout (web + natif) — plus de window.alert.
+  showToast(msg ? `${title} — ${msg}` : title, "info");
 };
+// Prompt multi-plateforme : modale designée (web inclus) au lieu de
+// window.prompt — `_prompt` est piloté par <PromptBox /> dans le composant.
+let _prompt: ((title: string, resolve: (v: string | null) => void) => void) | null = null;
 const promptAsync = (title: string, defaultValue?: string): Promise<string | null> =>
   new Promise((resolve) => {
-    if (Platform.OS === "web") resolve((window as any).prompt(title, defaultValue || ""));
+    if (_prompt) _prompt(title, resolve);
     else resolve(null);
   });
 
@@ -45,6 +49,14 @@ export default function Contacts() {
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Contact | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [promptTitle, setPromptTitle] = useState<string | null>(null);
+  const [promptValue, setPromptValue] = useState("");
+  const promptResolve = React.useRef<((v: string | null) => void) | null>(null);
+  React.useEffect(() => {
+    _prompt = (title, resolve) => { promptResolve.current = resolve; setPromptValue(""); setPromptTitle(title); };
+    return () => { _prompt = null; };
+  }, []);
+  const closePrompt = (v: string | null) => { const r = promptResolve.current; promptResolve.current = null; setPromptTitle(null); r?.(v); };
   const [addName, setAddName] = useState("");
   const [addProfileId, setAddProfileId] = useState("");
   const [addEmail, setAddEmail] = useState("");
@@ -273,6 +285,16 @@ export default function Contacts() {
       </Modal>
 
       {/* Modal ajout/invitation */}
+      {/* Prompt email/téléphone d'invitation — modale centrée designée */}
+      <CenteredModal visible={!!promptTitle} onClose={() => closePrompt(null)}>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 10 }}>{promptTitle}</TText>
+        <Input value={promptValue} onChangeText={setPromptValue} autoFocus icon="mail-outline" placeholder="" />
+        <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.md }}>
+          <Button title="Annuler" variant="outline" style={{ flex: 1 }} onPress={() => closePrompt(null)} />
+          <Button title="Inviter" icon="paper-plane-outline" style={{ flex: 1 }} onPress={() => closePrompt(promptValue.trim() || null)} />
+        </View>
+      </CenteredModal>
+
       <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setAddOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
