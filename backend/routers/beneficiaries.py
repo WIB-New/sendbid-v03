@@ -54,7 +54,44 @@ async def list_beneficiaries(user: dict = Depends(get_current_user), page: int =
         items = await (db.beneficiaries.find({"user_id": user["id"]}, {"_id": 0})
                        .sort("created_at", -1).skip((page - 1) * 50).to_list(50))
         return {"items": items, "page": page, "total": total, "has_more": page * 50 < total}
-    return await db.beneficiaries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    bens = await db.beneficiaries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+    # Historique de relation (retour boss) : pour chaque bénéficiaire, nombre
+    # d'envois, total envoyé et date du dernier transfert — « est-ce que j'ai
+    # déjà envoyé à cette personne, et il y a combien de temps ? ».
+    try:
+        txs = await db.transfers.find(
+            {"user_id": user["id"]},
+            {"_id": 0, "beneficiary": 1, "created_at": 1, "send_amount": 1},
+        ).to_list(2000)
+        stats: dict = {}
+        for tx in txs:
+            ben = tx.get("beneficiary") or {}
+            keys = [k for k in (ben.get("id"), (ben.get("phone") or "").strip()) if k]
+            for k in keys:
+                st = stats.setdefault(k, {"count": 0, "total": 0.0, "last": None})
+                st["count"] += 1
+                try:
+                    st["total"] += float(tx.get("send_amount") or 0)
+                except (TypeError, ValueError):
+                    pass
+                ca = tx.get("created_at")
+                if ca and (st["last"] is None or str(ca) > str(st["last"])):
+                    st["last"] = ca
+        for b in bens:
+            st = stats.get(b.get("id")) or stats.get((b.get("phone") or "").strip())
+            if st:
+                b["transfer_count"] = st["count"]
+                b["total_sent"] = round(st["total"], 2)
+                b["last_transfer_at"] = iso(st["last"]) if st["last"] and not isinstance(st["last"], str) else st["last"]
+            else:
+                b["transfer_count"] = 0
+                b["total_sent"] = 0
+                b["last_transfer_at"] = None
+    except Exception:
+        pass  # les stats sont un plus — jamais bloquant pour la liste
+
+    return bens
 
 
 @router.get("/{bid}")

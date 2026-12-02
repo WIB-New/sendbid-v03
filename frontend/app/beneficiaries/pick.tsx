@@ -18,6 +18,21 @@ import { resolveBeneficiary } from "../../src/pickBenBus";
  * avec la liste des bénéficiaires, et non une bottom-sheet. Ouverte depuis le
  * flux de transfert ; filtrée par pays de destination quand fourni.
  */
+/** « il y a 3 jours / 2 mois / 1 an » — historique de relation (boss). */
+function timeAgo(isoDate?: string | null): string {
+  if (!isoDate) return "";
+  const then = new Date(isoDate).getTime();
+  if (!Number.isFinite(then)) return "";
+  const days = Math.floor((Date.now() - then) / 86400000);
+  if (days <= 0) return "aujourd'hui";
+  if (days === 1) return "hier";
+  if (days < 30) return `il y a ${days} jours`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return months === 1 ? "il y a 1 mois" : `il y a ${months} mois`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? "il y a 1 an" : `il y a ${years} ans`;
+}
+
 export default function PickBeneficiary() {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
@@ -42,7 +57,13 @@ export default function PickBeneficiary() {
   const filtered = (list || []).filter((b) =>
     (!cc || String(b.country || "").toUpperCase() === cc) &&
     (!query || String(b.full_name || "").toLowerCase().includes(query.toLowerCase()))
-  );
+  ).sort((a, b) => {
+    // Relations actives d'abord : dernier envoi le plus récent en tête,
+    // jamais-sollicités à la fin (boss : savoir à qui on a déjà envoyé).
+    const ta = a.last_transfer_at ? new Date(a.last_transfer_at).getTime() : 0;
+    const tb = b.last_transfer_at ? new Date(b.last_transfer_at).getTime() : 0;
+    return tb - ta;
+  });
 
   const pick = (b: any) => {
     resolveBeneficiary(b);
@@ -101,6 +122,18 @@ export default function PickBeneficiary() {
                 <TText variant="caption" color={colors.neutrals.textSecondary}>
                   {flagEmoji(item.country)} {countryName(item.country)}{item.relation ? ` • ${item.relation}` : ""}
                 </TText>
+                {item.transfer_count === undefined || item.transfer_count === null ? null : item.transfer_count > 0 ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
+                    <Ionicons name="time-outline" size={11} color={colors.primary.base} />
+                    <TText variant="label" color={colors.primary.base} style={{ marginLeft: 3 }}>
+                      {item.transfer_count} envoi{item.transfer_count > 1 ? "s" : ""} • dernier {timeAgo(item.last_transfer_at)}
+                    </TText>
+                  </View>
+                ) : (
+                  <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 3 }}>
+                    Premier envoi à cette personne
+                  </TText>
+                )}
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
             </TouchableOpacity>
