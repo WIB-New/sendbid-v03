@@ -772,10 +772,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   // Lien simple (pas de fond) pour "Noter l'appli" et "Partager"
   linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 12, marginTop: 8 },
 
-  pdfBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.primary.base + "55", backgroundColor: c.neutrals.surface },
+  pdfBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", paddingVertical: 12, paddingHorizontal: spacing.xl, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.primary.base + "55", backgroundColor: c.neutrals.surface },
 
   // Bouton « Échanger la devise » — mène à la modale Convertir du portefeuille
-  exchangeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", padding: spacing.md, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base, backgroundColor: c.overlays.primarySoft },
+  exchangeBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", paddingVertical: 12, paddingHorizontal: spacing.xl, marginTop: spacing.md, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base, backgroundColor: c.overlays.primarySoft },
 
   // Bottom-sheet « Partager le suivi avec le bénéficiaire »
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
