@@ -173,11 +173,11 @@ export default function BankTransfer() {
           </>
         ) : null}
 
-        <Input testID="bt-amount" label={`Montant à virer (${ccy || wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
-        <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" />
-        <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" />
-        <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" />
-        <Input testID="bt-bic" label="BIC / SWIFT (optionnel)" value={bic} onChangeText={setBic} icon="key-outline" autoCapitalize="characters" />
+        <Input testID="bt-amount" label={`Montant à virer (${ccy || wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" placeholder="100,00" />
+        <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" placeholder="Aminata Diallo" />
+        <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
+        <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
+        <Input testID="bt-bic" label="BIC / SWIFT (optionnel)" value={bic} onChangeText={setBic} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
 
         <TouchableOpacity style={styles.saveCheck} onPress={() => setSaveBank((v) => !v)} activeOpacity={0.7}>
           <Ionicons name="bookmark-outline" size={18} color={colors.primary.base} />
