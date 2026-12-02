@@ -12,6 +12,7 @@ class RegisterIn(BaseModel):
     country: Optional[str] = None  # ISO 3166-1 alpha-2 (ex: "FR", "SN")
     city: Optional[str] = None
     accept_terms: Optional[bool] = True  # CGU acceptance
+    us_person: Optional[bool] = False  # Déclaration FATCA — « U.S. Person » (citoyen US, résident fiscal US, Green Card)
     referral_code: Optional[str] = None  # Code de parrainage optionnel (SB-XXXXXX)
 
     @field_validator("phone")

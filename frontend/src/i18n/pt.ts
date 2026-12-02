@@ -266,6 +266,8 @@ export default {
     termsAccept: "Aceito os termos e condições",
     termsPrefix: "Aceito os",
     termsLink: "termos e condições",
+    usPersonLabel: "Sou uma «U.S. Person»",
+    usPersonHint: "(cidadão americano, residente fiscal nos EUA ou titular de Green Card)",
     referralCode: "Código de indicação (opcional)",
     alreadyAccount: "Já tem conta?",
     createAccount: "Criar conta",

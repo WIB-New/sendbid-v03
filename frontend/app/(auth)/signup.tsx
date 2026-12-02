@@ -35,6 +35,7 @@ export default function SignUp() {
   const [cityTouched, setCityTouched] = useState(false);
   const [referral, setReferral] = useState("");
   const [terms, setTerms] = useState(false);
+  const [usPerson, setUsPerson] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [errLogin, setErrLogin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -161,6 +162,7 @@ export default function SignUp() {
         phone: phoneField.e164,
         password,
         accept_terms: true,
+        us_person: usPerson,
         country: country?.country_code || null,
         referral_code: referral.trim() || null,
       }, { timeout: 60000, __silent: true } as any); // enchaîne Twilio Lookup + PhoneVerify + email — >20s possible
@@ -244,7 +246,7 @@ export default function SignUp() {
       />
 
       {/* CGU — "conditions générales" est un lien cliquable vers /legal */}
-      <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.lg }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.md }}>
         <TouchableOpacity testID="signup-terms" onPress={() => setTerms(!terms)} activeOpacity={0.8} hitSlop={8}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: terms ? colors.primary.base : colors.neutrals.border, backgroundColor: terms ? colors.primary.base : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
             {terms ? <Ionicons name="checkmark" size={16} color="white" /> : null}
@@ -256,6 +258,24 @@ export default function SignUp() {
             {t("auth2.termsLink")}
           </TText>
         </TText>
+      </View>
+
+      {/* Déclaration FATCA « U.S. Person » — 2ème case de la maquette.
+          NON obligatoire : décochée = l'utilisateur n'est pas une U.S. Person. */}
+      <View style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.lg }}>
+        <TouchableOpacity testID="signup-usperson" onPress={() => setUsPerson(!usPerson)} activeOpacity={0.8} hitSlop={8}>
+          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: usPerson ? colors.primary.base : colors.neutrals.border, backgroundColor: usPerson ? colors.primary.base : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+            {usPerson ? <Ionicons name="checkmark" size={16} color="white" /> : null}
+          </View>
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 10 }}>
+          <TText variant="caption" color={colors.neutrals.textSecondary}>
+            {t("auth2.usPersonLabel")}
+          </TText>
+          <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2, fontSize: 10 }}>
+            {t("auth2.usPersonHint")}
+          </TText>
+        </View>
       </View>
 
       {err ? (

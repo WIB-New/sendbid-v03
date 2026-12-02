@@ -274,6 +274,8 @@ export default {
     termsAccept: "I accept the terms and conditions",
     termsPrefix: "I accept the",
     termsLink: "terms and conditions",
+    usPersonLabel: "I am a “U.S. Person”",
+    usPersonHint: "(U.S. citizen, U.S. tax resident, or Green Card holder)",
     referralCode: "Referral code (optional)",
     alreadyAccount: "Already have an account?",
     createAccount: "Create account",

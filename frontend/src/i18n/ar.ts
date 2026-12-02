@@ -287,6 +287,8 @@ export default {
     termsAccept: "أوافق على الشروط والأحكام",
     termsPrefix: "أوافق على",
     termsLink: "الشروط والأحكام",
+    usPersonLabel: "أنا «شخص أمريكي» (U.S. Person)",
+    usPersonHint: "(مواطن أمريكي، مقيم ضريبي في الولايات المتحدة أو حامل البطاقة الخضراء)",
     referralCode: "رمز الإحالة (اختياري)",
     alreadyAccount: "لديك حساب بالفعل؟",
     createAccount: "إنشاء الحساب",

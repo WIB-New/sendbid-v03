@@ -267,6 +267,8 @@ export default {
     termsAccept: "Ich akzeptiere die AGB",
     termsPrefix: "Ich akzeptiere die",
     termsLink: "allgemeinen Geschäftsbedingungen",
+    usPersonLabel: "Ich bin eine „U.S. Person“",
+    usPersonHint: "(US-Staatsbürger, in den USA steuerpflichtig oder Inhaber einer Green Card)",
     referralCode: "Empfehlungscode (optional)",
     alreadyAccount: "Schon ein Konto?",
     createAccount: "Konto erstellen",

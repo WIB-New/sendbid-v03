@@ -110,6 +110,7 @@ async def register(payload: RegisterIn, request: Request):
         "carrier_name": carrier_name,
         "phone_line_type": line_type,
         "terms_accepted_at": iso(now_utc()) if payload.accept_terms else None,
+        "us_person": bool(payload.us_person),
         "notif_prefs": {"push": True, "email": True, "sms": False},
         "created_at": iso(now_utc()),
     }

@@ -274,6 +274,8 @@ export default {
     termsAccept: "J'accepte les conditions générales",
     termsPrefix: "J'accepte les",
     termsLink: "conditions générales",
+    usPersonLabel: "Je suis une « U.S. Person »",
+    usPersonHint: "(citoyen américain, résident fiscal aux États-Unis ou détenteur d'une Green Card)",
     referralCode: "Code de parrainage (optionnel)",
     alreadyAccount: "Déjà un compte ?",
     createAccount: "Créer le compte",
