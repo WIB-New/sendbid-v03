@@ -295,7 +295,7 @@ export default function Withdraw() {
       <View style={styles.info}>
         <Ionicons name="information-circle-outline" size={18} color={colors.primary.base} />
         <TText variant="caption" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
-          {method === "cash" ? "Présentez le QR code à un agent pour recevoir votre argent. Code PIN requis."
+          {method === "cash" ? "Créez un code et retirez vos espèces chez un agent PayBid — disponible 24h/24, 7j/7."
            : method === "bank" ? "Virement SEPA / international vers votre compte bancaire. Délai 1-2 jours ouvrés."
            : method === "paypal" ? "Virement vers votre compte PayPal. Traité par nos équipes sous 1-3 jours ouvrés."
            : "Crédit sur votre portefeuille mobile"}
@@ -454,7 +454,7 @@ export default function Withdraw() {
         </TText>
       ) : null}
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
-      <Button testID="withdraw-submit" title={method === "cash" ? "Générer le QR de retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
+      <Button testID="withdraw-submit" title={method === "cash" ? "Continuer le retrait" : "Confirmer le retrait"} icon="lock-closed" onPress={() => setPinModal(true)} disabled={!canSubmit} />
 
       {qr && method === "cash" && !qr._hideQr ? (
         <View style={styles.qrBox}>

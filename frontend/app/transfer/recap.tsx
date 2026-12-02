@@ -3,6 +3,7 @@ import { countryName } from "../../src/utils/countryNames";
 import { t } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, InteractionManager, Modal, ActivityIndicator, Platform } from "react-native";
 import { useRouter } from "expo-router";
+import { goBack } from "../../src/utils/goBack";
 import * as WebBrowser from "expo-web-browser";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -370,14 +371,26 @@ export default function TransferStep3() {
         ) : null}
       </View>
 
-      <Button
-        testID="transfer-confirm"
-        title="Confirmer le paiement"
-        icon="lock-closed"
-        onPress={() => setPinModal(true)}
-        disabled={insufficient || knowBen !== true}
-        style={{ marginTop: spacing.md, paddingVertical: 12 }}
-      />
+      {/* Maquette : paire « Modifier » / « Confirmer » côte à côte —
+          Modifier renvoie au formulaire pour ajuster montant/bénéficiaire */}
+      <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.md }}>
+        <Button
+          testID="transfer-edit"
+          title="Modifier"
+          icon="create-outline"
+          variant="outline"
+          onPress={() => goBack(router)}
+          style={{ flex: 1 }}
+        />
+        <Button
+          testID="transfer-confirm"
+          title="Confirmer"
+          icon="lock-closed"
+          onPress={() => setPinModal(true)}
+          disabled={insufficient || knowBen !== true}
+          style={{ flex: 1, paddingVertical: 12 }}
+        />
+      </View>
       {err && err.toLowerCase().includes("insuffisant") ? (
         <Button
           testID="recap-recharge-after-fail"
