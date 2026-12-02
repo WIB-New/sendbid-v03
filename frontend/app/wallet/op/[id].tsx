@@ -246,19 +246,34 @@ export default function WalletOperationDetail() {
   // Maquette : lien de suivi public partagé au bénéficiaire
   // Pas de page publique de suivi (/suivi n'existe pas) — on partage la
   // référence réelle du transfert, la seule info vérifiable.
-  const transferRef = transfer?.reference || transfer?.id?.slice(0, 9) || tx?.id?.slice(0, 9) || "";
+  const transferRef = (transfer?.reference || tx?.reference || (transfer?.id || tx?.id || "").replace(/-/g, "").slice(0, 10).toUpperCase());
   const trackUrl = `Réf. ${transferRef}`;
 
   const shareWithBen = async () => {
     if (!tx) return;
-    const txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${amount.toFixed(2)} ${txCcy} via SENDBID.\nRéférence du transfert : ${transferRef}\n\nL'argent sera disponible sous peu.`;
+    const montant = `${Math.abs(amount).toFixed(2)} ${txCcy}`;
+    const dateOp = fmtDate(tx.created_at);
+    let txt: string;
+    if (isIncoming) {
+      // Réception : preuve de bonne réception — logique « share receipt »
+      // des apps existantes (on confirme à l'expéditeur, on ne prétend pas envoyer).
+      txt = `Bonjour,\n\nJ'ai bien reçu votre transfert de ${montant} via SENDBID.\nRéférence du transfert : ${transferRef}\nReçu le : ${dateOp}\n\nMerci !`;
+    } else if (transfer) {
+      txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${montant} via SENDBID.\nRéférence du transfert : ${transferRef}\n\nL'argent sera disponible sous peu.`;
+    } else {
+      const typeOp = isWithdraw ? "Retrait" : isRecharge ? "Recharge" : "Opération";
+      txt = `Reçu SENDBID\n\n${typeOp} de ${montant}\nRéférence : ${transferRef}\nDate : ${dateOp}`;
+    }
     try {
       if (Platform.OS === "web" && (navigator as any).share) {
         await (navigator as any).share({ title: "Transfert SENDBID", text: txt });
       } else if (Platform.OS !== "web") {
         await Share.share({ message: txt, title: "Transfert SENDBID" });
       } else if (typeof window !== "undefined") {
-        (window as any).alert(txt);
+        // Web sans API share : copie dans le presse-papiers + toast,
+        // jamais de popup navigateur.
+        await Clipboard.setStringAsync(txt);
+        showToast("Message copié — collez-le où vous voulez le partager", "success");
       }
       setShareSheet(false);
     } catch {}
