@@ -381,7 +381,7 @@ export default function WalletTab() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold" numberOfLines={1}>{tx.counterparty || label}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} numberOfLines={1}>
-                  {date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                 </TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
