@@ -553,7 +553,10 @@ export default function WalletOperationDetail() {
                     <KV label="Titulaire" value={transfer.beneficiary?.full_name || "—"} />
                     {transfer.beneficiary?.bank_name ? <KV label="Banque" value={transfer.beneficiary.bank_name} /> : null}
                     {(transfer.beneficiary?.iban || transfer.delivery_details?.bank_account) ? (
-                      <KV label="IBAN" value={transfer.beneficiary?.iban || transfer.delivery_details?.bank_account} pill />
+                      <KV label="IBAN" value={(() => {
+                        const raw = String(transfer.beneficiary?.iban || transfer.delivery_details?.bank_account || "").replace(/\s/g, "");
+                        return raw.length > 8 ? `${raw.slice(0, 4)} **** ${raw.slice(-4)}` : raw;
+                      })()} pill />
                     ) : null}
                     {transfer.beneficiary?.bic ? <KV label="BIC / SWIFT" value={transfer.beneficiary.bic} /> : null}
                     {transfer.beneficiary?.email ? <KV label="Email" value={transfer.beneficiary.email} /> : null}
