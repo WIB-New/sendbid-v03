@@ -744,8 +744,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   // Encart info bleu sous la timeline (« Vérification de sécurité », « Taux garanti »)
   infoNote: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.infoSoft, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md },
 
-  // CTA vert « Partager le reçu »
-  shareCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.status.success, borderRadius: radii.full, paddingVertical: 14, marginTop: spacing.lg },
+  // CTA vert « Partager le reçu » — petite pilule centrée (maquettes),
+  // pas pleine largeur.
+  shareCta: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", backgroundColor: c.status.success, borderRadius: radii.full, paddingVertical: 12, paddingHorizontal: spacing.xl, marginTop: spacing.lg },
 
   // Bouton vert allégé/éclairci pour "Répéter ce transfert"
   actionRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, marginTop: spacing.md, backgroundColor: c.overlays.successSoft, borderRadius: radii.xl, borderWidth: 1, borderColor: c.overlays.successSoft },
