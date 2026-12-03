@@ -44,6 +44,10 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       JWT_SECRET: ${JWT_SECRET}
       QR_HMAC_SECRET: ${QR_HMAC_SECRET}
+      # ── Copie DB one-shot (staging uniquement, voir routers/dbcopy.py) ──
+      COPY_SOURCE_MONGO_URL: ${COPY_SOURCE_MONGO_URL:-}
+      COPY_SOURCE_DB: ${COPY_SOURCE_DB:-sendbid}
+      DB_COPY_TOKEN: ${DB_COPY_TOKEN:-}
       CSRF_SECRET: ${CSRF_SECRET:-${JWT_SECRET}}
       PUBLIC_BACKEND_URL: ${PUBLIC_BACKEND_URL:-https://sendbid.ovh.net}
       # active les URLs propres (/admin, /sendbid, etc.) sur ce backend
