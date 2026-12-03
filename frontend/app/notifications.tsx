@@ -121,26 +121,43 @@ export default function Notifications() {
     finally { setBusy(false); }
   };
 
+  const unreadCount = list.filter((n) => !n.read).length;
+  const fmtDate = (d: string) => {
+    const dt = new Date(d);
+    const dd = String(dt.getDate()).padStart(2, "0");
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mi = String(dt.getMinutes()).padStart(2, "0");
+    return `${dd}/${mm}/${dt.getFullYear()} · ${hh}:${mi}`;
+  };
+
   return (
     <Screen
       title="Notifications"
       back
       scroll={false}
       right={
-        <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
-          <TouchableOpacity testID="notif-read-all" onPress={readAll}>
-            <TText variant="caption" weight="semiBold" color={colors.primary.base}>Tout lire</TText>
-          </TouchableOpacity>
-          <TouchableOpacity testID="notif-delete-all" onPress={deleteAll}>
-            <Ionicons name="trash-outline" size={18} color={colors.status.error} />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity testID="notif-delete-all" onPress={deleteAll} style={styles.headerCircle}>
+          <Ionicons name="trash-outline" size={18} color={colors.status.error} />
+        </TouchableOpacity>
       }
     >
+      {/* Sous-en-tête façon maquette : compteur non lues + tout marquer comme lu */}
+      <View style={styles.subHeader}>
+        <TText variant="caption" color={colors.neutrals.textSecondary}>
+          {unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}` : "Toutes lues"}
+        </TText>
+        <TouchableOpacity testID="notif-read-all" onPress={readAll} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Ionicons name="checkmark-done" size={15} color={colors.primary.base} />
+          <TText variant="caption" weight="semiBold" color={colors.primary.base}>Tout marquer comme lu</TText>
+        </TouchableOpacity>
+      </View>
+
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+        style={styles.card}
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginLeft: 52 }} />}
         ListEmptyComponent={
@@ -170,12 +187,12 @@ export default function Notifications() {
                 <TText variant="body" weight={item.read ? "medium" : "bold"}>{item.title}</TText>
                 <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={2}>{item.body}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
-                  {new Date(item.created_at).toLocaleString("fr-FR")}
+                  {fmtDate(item.created_at)}
                 </TText>
               </View>
               {!item.read ? <View style={[styles.unreadDot, { backgroundColor: tint }]} /> : null}
-              <TouchableOpacity testID={`notif-del-${item.id}`} onPress={() => deleteNotif(item.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 4 }}>
-                <Ionicons name="close-circle-outline" size={19} color={colors.neutrals.textTertiary} />
+              <TouchableOpacity testID={`notif-del-${item.id}`} onPress={() => deleteNotif(item.id)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={styles.dismissCircle}>
+                <Ionicons name="close" size={14} color={colors.neutrals.textTertiary} />
               </TouchableOpacity>
             </TouchableOpacity>
           );
@@ -240,6 +257,28 @@ export default function Notifications() {
 }
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
+  subHeader: {
+    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
+    paddingHorizontal: 4, paddingBottom: 10,
+  },
+  headerCircle: {
+    width: 36, height: 36, borderRadius: 18,
+    borderWidth: 1, borderColor: c.neutrals.border,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: c.neutrals.surface,
+  },
+  card: {
+    backgroundColor: c.neutrals.surface,
+    borderRadius: radii.xxl,
+    borderWidth: 1, borderColor: c.neutrals.border,
+    paddingHorizontal: spacing.md,
+  },
+  dismissCircle: {
+    width: 26, height: 26, borderRadius: 13,
+    borderWidth: 1, borderColor: c.neutrals.border,
+    alignItems: "center", justifyContent: "center",
+    marginLeft: 6,
+  },
   row: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 12,
