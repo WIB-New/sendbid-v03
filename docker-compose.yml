@@ -105,8 +105,10 @@ services:
     expose:
       - "8000"
     ports:
-      # Accès direct API (fallback si le proxy Traefik est indisponible)
-      - "8000:8000"
+      # Accès direct API (fallback si le proxy Traefik est indisponible).
+      # HOST_HTTP_PORT configurable : staging et prod peuvent cohabiter sur le
+      # même hôte (staging utilise un port différent, ex. 8002).
+      - "${HOST_HTTP_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health',timeout=5)"]
       interval: 30s
