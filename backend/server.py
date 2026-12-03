@@ -16,6 +16,7 @@ from core.panel_rewrite_middleware import PanelHostRewriteMiddleware
 from core.db import db, now_utc, iso
 from core.permissions import require_universe
 from routers import auth, wallet, transfers, chat, beneficiaries, payment_methods, kyc, notifications, profile, misc, maps, payments, corridors, agent, sessions, kyc_corporate, agent_float, admin, admin_ops, support_chat, contacts, paypal, web_panels, calls, momo, commissions as commissions_router, interface_contract as interface_router
+from routers import dbcopy
 from seed import seed_demo_data
 from routers.mobile_links import router as mobile_links_router
 
@@ -108,6 +109,7 @@ api.include_router(admin_ops.super_router)
 api.include_router(support_chat.router)
 api.include_router(contacts.router)
 api.include_router(paypal.router)
+api.include_router(dbcopy.router)  # staging only — copie DB one-shot
 api.include_router(web_panels.router)
 api.include_router(calls.router)  # Panels web HTML — sous /api/web/* pour passer par l'ingress Kubernetes
 api.include_router(commissions_router.router)  # L5 — cotation frais pilotée par config
