@@ -124,7 +124,7 @@ module.exports = ({ config }) => ({
       "expo-splash-screen",
       {
         image: `./assets/images/${variant}-splash.png`,
-        imageWidth: 200,
+        imageWidth: 240,
         resizeMode: "contain",
         backgroundColor: isPaybid ? "#54280f" : "#022a6b",
       },

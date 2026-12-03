@@ -76,12 +76,26 @@ jobs:
           git pull --rebase origin ${{ github.ref_name }}
           git push
 
+      - name: Prebuild native project (sendbid)
+        if: env.BUILD_SEND == 'true'
+        working-directory: frontend
+        run: npx expo prebuild --platform android --non-interactive
+        env:
+          APP_VARIANT: sendbid
+
       - name: Build SendBID APK
         if: env.BUILD_SEND == 'true'
         working-directory: frontend
         run: eas build --platform android --profile preview-sendbid --non-interactive --wait --json > ../sendbid-build.json
         env:
           EAS_NO_VCS: "1"
+
+      - name: Prebuild native project (paybid)
+        if: env.BUILD_PAY == 'true'
+        working-directory: frontend
+        run: npx expo prebuild --platform android --non-interactive
+        env:
+          APP_VARIANT: paybid
 
       - name: Build PayBID APK
         if: env.BUILD_PAY == 'true'
