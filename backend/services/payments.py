@@ -273,15 +273,18 @@ async def credit_wallet_if_paid(
                 "[stripe] credited %s %s (charged %s EUR) to user=%s session=%s",
                 credit_amount, wallet_ccy, tx["amount"], user_id, session_id,
             )
-            # Stepper débit CB intégré au transfert : le wallet vient d'être crédité,
-            # on finalise automatiquement le draft associé (3DS = signature).
-            if (tx.get("metadata") or {}).get("type") == "transfer_payment" and tx["metadata"].get("draft_id"):
-                try:
-                    from routers.transfers.core import finalize_transfer_from_draft
-                    tr = await finalize_transfer_from_draft(tx["metadata"]["draft_id"], user_id)
-                    logger.info("[stripe] transfer finalized via card payment draft=%s ok=%s", tx["metadata"]["draft_id"], bool(tr))
-                except Exception as exc:  # noqa: BLE001 — le crédit wallet reste acquis
-                    logger.exception("[stripe] transfer_payment finalize failed: %s", exc)
+
+    # Stepper débit CB intégré au transfert : finalise le draft associé dès
+    # que le paiement est confirmé — HORS du bloc de crédit, car le webhook
+    # peut avoir déjà posé credited=True (course webhook→poll) : sans ça le
+    # wallet était crédité mais le transfert jamais créé. Idempotent.
+    if paid and (tx.get("metadata") or {}).get("type") == "transfer_payment" and tx["metadata"].get("draft_id"):
+        try:
+            from routers.transfers.core import finalize_transfer_from_draft
+            tr = await finalize_transfer_from_draft(tx["metadata"]["draft_id"], user_id)
+            logger.info("[stripe] transfer finalized via card payment draft=%s ok=%s", tx["metadata"]["draft_id"], bool(tr))
+        except Exception as exc:  # noqa: BLE001 — le crédit wallet reste acquis
+            logger.exception("[stripe] transfer_payment finalize failed: %s", exc)
 
     return {
         "paid": paid,

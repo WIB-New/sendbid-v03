@@ -98,7 +98,7 @@ export default function Recharge() {
     // __silent sur tous ces chargements : leurs catch gèrent déjà l'état
     // (ou affichent leur propre toast) — l'intercepteur axios ne doit pas
     // toaster « introuvable » en plus (ex : endpoints pas encore déployés).
-    api.get("/payments/availability", { __silent: true } as any).then((r) => setPaypalEnabled(!!r.data?.paypal)).catch(() => setPaypalEnabled(false));
+    api.get("/payments/availability", { __silent: true } as any).then((r) => { setPaypalEnabled(!!r.data?.paypal); setAvail(r.data || {}); }).catch(() => setPaypalEnabled(false));
     api.get("/payments/packages", { __silent: true } as any).then((r) => {
       const c = r?.data?.custom;
       if (c && typeof c.min === "number" && typeof c.max === "number") setCardLimits({ min: c.min, max: c.max });
@@ -139,6 +139,15 @@ export default function Recharge() {
   // la collecte est réellement configurée (provider + clés).
   const [momoEnabled, setMomoEnabled] = useState(false);
   const [paypalEnabled, setPaypalEnabled] = useState(false);
+  // Dispo par pays du user (règle boss) : momo/paypal masqués si le pays ne
+  // les prend pas — espèces reste toujours proposé.
+  const [avail, setAvail] = useState<{ paypal?: boolean; momo?: boolean }>({});
+  // Méthode masquée par la dispo pays → retour sur Espèces.
+  useEffect(() => {
+    if ((method === "momo" && avail.momo === false) || (method === "paypal" && avail.paypal === false)) {
+      setMethod("cash");
+    }
+  }, [avail, method]);
   const [momoCheckoutUrl, setMomoCheckoutUrl] = useState<string | null>(null);
   const [momoPendingTx, setMomoPendingTx] = useState<string | null>(null);
   const [momoPinModal, setMomoPinModal] = useState(false);
@@ -405,7 +414,13 @@ export default function Recharge() {
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
-            {METHODS.map((m) => {
+            {METHODS.filter((m) => {
+              // Règle pays : une méthode non supportée par le pays du user
+              // est masquée entièrement — pas seulement grisée.
+              if (m.key === "paypal" && avail.paypal === false) return false;
+              if (m.key === "momo" && avail.momo === false) return false;
+              return true;
+            }).map((m) => {
               const available = m.key === "card" ? cardEnabled !== false : m.key === "paypal" ? paypalEnabled : m.key === "momo" ? momoEnabled : m.available;
               return (
               <TouchableOpacity

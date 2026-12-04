@@ -539,12 +539,25 @@ async def seed_demo_data():
                     "has_cash_payout": True,
                     "bank_partner": None,
                     "momo_partner": None,
-                    # momo_available : pays avec opérateur mobile money réel.
-                    # Sans ce flag, corridors.py masque « Portefeuille mobile »
-                    # même là où Orange Money/MTN existent (dont la France).
+                    # momo_available : pays avec opérateur mobile money réel —
+                    # matrice issue de la cartographie marchés (Excel boss :
+                    # cartographie_pays_paiements_retraits.xlsx) + couverture
+                    # agrégateurs (pawaPay/GSMA). Sans ce flag, corridors.py
+                    # masque « Portefeuille mobile » pour ce pays.
                     "momo_available": (c.get("country_code") or c.get("code")) in {
-                        "FR", "CI", "SN", "ML", "BF", "CM", "MA", "NG", "GH",
-                        "BJ", "TG", "GN", "CD", "CG", "RW", "MG", "NE", "TD",
+                        # Afrique de l'Ouest / francophone
+                        "SN", "CI", "ML", "BF", "BJ", "TG", "NE", "GW", "GN",
+                        "SL", "LR", "GM", "NG", "GH", "CV",
+                        # Afrique centrale (CEMAC + RDC)
+                        "CM", "GA", "CG", "CD", "TD", "CF", "GQ",
+                        # Afrique de l'Est
+                        "KE", "UG", "TZ", "RW", "BI", "ET", "SD",
+                        # Afrique australe
+                        "ZM", "MW", "MZ", "ZW", "LS", "MG", "BW", "MU",
+                        # Afrique du Nord
+                        "EG", "MA", "TN",
+                        # France : Orange Money/money envoyé via opérateurs
+                        "FR",
                     },
                 }, "$setOnInsert": {"agents_count": 0}},
                 upsert=True,

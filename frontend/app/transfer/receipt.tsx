@@ -14,7 +14,7 @@ import { SendBidLogo } from "../../src/components/Logo";
 import { api, apiError, BASE } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
-import { fmtAmount, fmtRate, modeLabel } from "../../src/txLabels";
+import { fmtAmount, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * Official Receipt v4.0 — matches "29 Reçu de transfert":
@@ -145,7 +145,7 @@ export default function OfficialReceipt() {
           {/* FINANCIER */}
           <SectionTitle label="FINANCIER" icon="cash-outline" color={colors.status.pending} />
           <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <PaperRow label="Taux de change" value={fmtRate(Number(tx.fx_rate || 0))} />
+          <PaperRow label="Taux de change" value={fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")} />
           <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
           <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
           <View style={styles.receivedRow}>

@@ -7,7 +7,7 @@ import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SendBidLogo } from "../../src/components/Logo";
 import { TText } from "../../src/components/TText";
-import { Button } from "../../src/components/Button";
+
 import WebShell from "../../src/components/WebShell";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { t, useLocale } from "../../src/i18n";
@@ -47,14 +47,21 @@ export default function PaybidOnboarding() {
         <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <SendBidLogo size={48} brand="paybid" />
-              <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" style={{ padding: 12 }}>
-                <TText color="white">{t("common.skip")}</TText>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                {step > 0 && (
+                  <TouchableOpacity onPress={() => setStep(step - 1)} accessibilityRole="button" accessibilityLabel={t("common.back")} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.12)" }}>
+                    <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
+                <SendBidLogo size={44} brand="paybid" />
+                <TText variant="subtitle" weight="extraBold" color="white" style={{ letterSpacing: 2 }}>PAYBID</TText>
+              </View>
+              <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ paddingVertical: 10, paddingHorizontal: 4 }}>
+                <TText weight="semiBold" color="rgba(255,255,255,0.85)">{t("common.skip")}</TText>
               </TouchableOpacity>
             </View>
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xxxl }}>
-              <TText variant="subtitle" weight="extraBold" color="white">PAYBID</TText>
-              <View style={{ width: 144, height: 144, borderRadius: 72, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", marginVertical: spacing.xxl }}>
+            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xxl }}>
+              <View style={{ width: 144, height: 144, borderRadius: 72, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center", marginBottom: spacing.xxl }}>
                 <Ionicons name={slide.icon} size={72} color="#FFA500" />
               </View>
               <TText variant="title" weight="extraBold" color="white" align="center">{t(slide.title)}</TText>
@@ -65,17 +72,18 @@ export default function PaybidOnboarding() {
             </View>
             </ScrollView>
           <View style={{ gap: spacing.lg, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xxxl + spacing.lg }}>
-              <Button title={step === SLIDES.length - 1 ? t("paybidOnboarding.createAccount") : t("common.next")} onPress={() => step === SLIDES.length - 1 ? finish(true) : setStep(step + 1)} style={{ backgroundColor: c.primary.base }} />
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xxl, paddingVertical: spacing.sm }}>
-                {step > 0 ? (
-                  <TouchableOpacity onPress={() => setStep(step - 1)} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
-                    <TText weight="semiBold" color="rgba(255,255,255,0.85)">{t("common.back")}</TText>
+              <TouchableOpacity onPress={() => step === SLIDES.length - 1 ? finish(true) : setStep(step + 1)} accessibilityRole="button" style={{ height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: "#FFA500", flexDirection: "row", gap: 10, paddingHorizontal: 20, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+                <TText weight="semiBold" color="white" style={{ fontSize: 15 }}>{step === SLIDES.length - 1 ? t("paybidOnboarding.createAccount") : t("common.next")}</TText>
+                <Ionicons name={step === SLIDES.length - 1 ? "rocket" : "arrow-forward"} size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+              {step === SLIDES.length - 1 && (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                  <TText color="rgba(255,255,255,0.85)" style={{ fontSize: 14 }}>{t("paybid.haveAccount")}</TText>
+                  <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                    <TText weight="bold" color="#FFA500" style={{ fontSize: 14 }}>{t("paybidOnboarding.login")}</TText>
                   </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity onPress={() => finish(false)} accessibilityRole="button" hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} style={{ paddingVertical: 8, paddingHorizontal: 12 }}>
-                  <TText weight="semiBold" color="rgba(255,255,255,0.85)" style={{ textDecorationLine: "underline" }}>{t("paybidOnboarding.login")}</TText>
-                </TouchableOpacity>
-              </View>
+                </View>
+              )}
           </View>
         </SafeAreaView>
       </LinearGradient>

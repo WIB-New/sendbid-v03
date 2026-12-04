@@ -148,6 +148,7 @@ export default function PaybidLogin() {
             icon="person-outline"
             autoCapitalize="none"
             keyboardType="email-address"
+            placeholder="vous@exemple.com"
             labelColor={paybidColors.accent.base}
             boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
             style={{ color: paybidColors.neutrals.textPrimary }}
@@ -161,6 +162,7 @@ export default function PaybidLogin() {
             icon="lock-closed-outline"
             secureTextEntry
             passwordToggle
+            placeholder="Votre mot de passe"
             labelColor={paybidColors.accent.base}
             boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
             style={{ color: paybidColors.neutrals.textPrimary }}
@@ -182,7 +184,7 @@ export default function PaybidLogin() {
           ) : null}
           <TouchableOpacity testID="paybid-go-signup" onPress={() => router.push("/paybid/signup" as any)} style={{ alignSelf: "center", marginTop: spacing.md }}>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-              Pas encore agent ? <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Créer un compte</TText>
+              Pas encore agent ? <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>{" "}Créer un compte</TText>
             </TText>
           </TouchableOpacity>
         </SafeAreaView>

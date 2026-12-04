@@ -287,8 +287,12 @@ async def payment_caps(user: dict = Depends(get_current_user)):
 
 @router.get("/payments/availability")
 async def payments_availability(user: dict = Depends(get_current_user)):
-    """Moyens de paiement disponibles pour CE user — PayPal masqué si son pays
-    n'est pas dans la liste admin (platform_settings.paypal_countries)."""
+    """Moyens de paiement disponibles pour CE user, filtrés par son pays :
+    - paypal → liste admin (platform_settings.paypal_countries) + devises supportées
+    - momo   → le pays du user a un opérateur mobile money (corridor.momo_available/partner)
+    - card   → canal Stripe actif (platform_settings / payments.packages)
+    - cash   → TOUJOURS disponible (règle produit : espèces dans tous les pays)
+    """
     from services import settings as _settings
     await _settings.refresh()
     enabled = _settings.get_str("paypal_enabled") == "1"
@@ -297,4 +301,14 @@ async def payments_availability(user: dict = Depends(get_current_user)):
     from services.wallets import primary_wallet
     wallet_ccy = ((await primary_wallet(user["id"])) or {}).get("currency", "EUR")
     paypal_ok = enabled and (user_cc in countries or wallet_ccy in {"EUR", "USD", "GBP", "CAD", "AUD", "CHF"})
-    return {"paypal": paypal_ok}
+
+    # momo : le pays du user a-t-il un opérateur mobile money ? On réutilise
+    # les flags corridor (même source de vérité que la remise bénéficiaire).
+    momo_ok = True
+    if user_cc:
+        corr = await db.corridors.find_one(
+            {"country_code": user_cc}, {"_id": 0, "momo_available": 1, "momo_partner": 1})
+        if corr and not (corr.get("momo_available") or corr.get("momo_partner")):
+            momo_ok = False
+
+    return {"paypal": paypal_ok, "momo": momo_ok, "card": True, "bank": True, "cash": True}

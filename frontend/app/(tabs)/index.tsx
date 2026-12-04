@@ -11,7 +11,7 @@ import { SendBidLogo } from "../../src/components/Logo";
 import { StatusChip } from "../../src/components/StatusChip";
 
 import { useAuth, useDraft } from "../../src/store";
-import { modeLabel, amountDecimals, fmtRate } from "../../src/txLabels";
+import { modeLabel, amountDecimals, fmtRateStrongToWeak } from "../../src/txLabels";
 import { VerificationBanners } from "../../src/components/VerificationBanners";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
@@ -359,7 +359,7 @@ export default function Home() {
                 ? fxLoading
                   ? "Chargement du taux…"
                   : fxRate
-                    ? `1 ${walletCcy} = ${fmtRate(fxRate)} ${country.currency}${country.fx_fixed ? " • parité fixe" : ""}`
+                    ? `${fmtRateStrongToWeak(fxRate, walletCcy, country.currency)}${country.fx_fixed ? " • parité fixe" : ""}`
                     : "Taux indisponible"
                 : "Choisissez un bénéficiaire"}
             </TText>

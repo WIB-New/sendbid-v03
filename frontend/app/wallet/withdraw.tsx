@@ -70,6 +70,9 @@ export default function Withdraw() {
   // Canal payout mobile money — /momo/status expose payouts_enabled : la
   // chip Mobile n'est active que si l'agrégateur peut réellement payer.
   const [momoPayoutEnabled, setMomoPayoutEnabled] = useState<boolean | null>(null);
+  // Méthodes filtrées par pays du user (règle boss : chaque pays n'affiche
+  // que ses moyens supportés — espèces reste toujours dispo).
+  const [avail, setAvail] = useState<{ paypal?: boolean; momo?: boolean }>({});
   // paypal
   const [paypalEmail, setPaypalEmail] = useState("");
   // pin / state
@@ -87,6 +90,7 @@ export default function Withdraw() {
   // un, on dégrise ET on pré-remplit opérateur + numéro.
   useEffect(() => {
     api.get("/momo/status", { __silent: true } as any).then((r) => setMomoPayoutEnabled(!!r.data?.payouts_enabled)).catch(() => setMomoPayoutEnabled(false));
+    api.get("/payments/availability", { __silent: true } as any).then((r) => setAvail(r.data || {})).catch(() => setAvail({}));
     api.get("/payment-methods", { __silent: true } as any).then((r) => {
       const momos = (r.data || []).filter((m: any) => m.type === "momo");
       setMomoMethods(momos);
@@ -123,6 +127,13 @@ export default function Withdraw() {
       showToast("Vos moyens enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
     });
   }, []);
+
+  // Méthode masquée par la dispo pays → on rebascule sur Espèces.
+  useEffect(() => {
+    if ((method === "momo" && avail.momo === false) || (method === "paypal" && avail.paypal === false)) {
+      setMethod("cash");
+    }
+  }, [avail, method]);
 
   // Polling : tant que le QR de retrait est affiché, on suit son statut —
   // COMPLETED → écran succès ; EXPIRED/FAILED → écran échec + régénérer.
@@ -283,8 +294,12 @@ export default function Withdraw() {
         {/* Mobile : utilisable dès que le canal payout est actif — compte
             enregistré OU saisie manuelle. « Bientôt » uniquement si le
             provider n'est pas configuré (jamais pour « pas de compte »). */}
-        <MethodChip active={method === "momo"} soon={momoPayoutEnabled === false} onPress={() => { setMethod("momo"); setErr(null); }} icon="phone-portrait-outline" label="Mobile" />
-        <MethodChip active={method === "paypal"} onPress={() => { setMethod("paypal"); setErr(null); }} icon="logo-paypal" label="PayPal" />
+        {avail.momo !== false && (
+          <MethodChip active={method === "momo"} soon={momoPayoutEnabled === false} onPress={() => { setMethod("momo"); setErr(null); }} icon="phone-portrait-outline" label="Mobile" />
+        )}
+        {avail.paypal !== false && (
+          <MethodChip active={method === "paypal"} onPress={() => { setMethod("paypal"); setErr(null); }} icon="logo-paypal" label="PayPal" />
+        )}
       </View>
       {methodsLoaded && momoMethods.length === 0 ? (
         <TouchableOpacity onPress={() => router.push("/payment-methods" as any)} style={{ marginBottom: 6 }}>

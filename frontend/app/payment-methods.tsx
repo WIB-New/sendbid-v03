@@ -81,9 +81,13 @@ export default function PaymentMethods() {
   const [momoPinErr, setMomoPinErr] = useState<string | null>(null);
   const [momoLoading, setMomoLoading] = useState(false);
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
+  // Dispo par pays : une méthode non supportée dans le pays du user est
+  // masquée — sauf s'il a déjà des comptes enregistrés (gestion/suppression).
+  const [avail, setAvail] = useState<{ paypal?: boolean; momo?: boolean }>({});
 
   const load = useCallback(async () => {
     try { const r = await api.get("/payment-methods"); setMethods(r.data || []); } catch {}
+    api.get("/payments/availability", { __silent: true } as any).then((r) => setAvail(r.data || {})).catch(() => {});
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -328,7 +332,7 @@ export default function PaymentMethods() {
           emptyIcon: "card-outline", emptyText: "Aucune carte enregistrée",
         })}
 
-        {renderSection({
+        {(avail.momo !== false || momos.length > 0) && renderSection({
           key: "momo", title: "Portefeuilles mobiles", count: momos.length,
           icon: "phone-portrait", accent: "#F59E0B",
           items: momos, renderItem: renderMomoItem,
@@ -337,7 +341,7 @@ export default function PaymentMethods() {
           emptyIcon: "phone-portrait-outline", emptyText: "Aucun portefeuille mobile enregistré",
         })}
 
-        {renderSection({
+        {(avail.paypal !== false || paypals.length > 0) && renderSection({
           key: "paypal", title: "PayPal", count: paypals.length,
           icon: "logo-paypal", accent: "#003087",
           items: paypals, renderItem: renderPaypalItem,

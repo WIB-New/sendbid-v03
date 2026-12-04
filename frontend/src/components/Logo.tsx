@@ -1,6 +1,6 @@
 import React from "react";
 import Svg, { Path, Defs, LinearGradient, Stop, G, Rect } from "react-native-svg";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Image, Platform } from "react-native";
 import { TText } from "./TText";
 import { colors, spacing } from "../theme";
 
@@ -19,8 +19,20 @@ type Props = {
  */
 export function SendBidLogo({ size = 56, showText = false, variant = "dark", withBackground = true, brand = "sendbid" }: Props) {
   const textColor = variant === "light" ? "#FFFFFF" : colors.neutrals.textPrimary;
+  // Web : rendu via l'icône PNG (même design, plus robuste que le SVG
+  // sur certains navigateurs). Natif : SVG vectoriel.
+  const iconAsset = brand === "paybid"
+    ? require("../../assets/images/paybid-icon.png")
+    : require("../../assets/images/sendbid-icon.png");
   return (
     <View style={styles.row}>
+      {Platform.OS === "web" && withBackground ? (
+        <Image
+          source={iconAsset}
+          style={{ width: size, height: size, borderRadius: size * 0.22 }}
+          resizeMode="contain"
+        />
+      ) : (
       <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
         <Defs>
           {/* Fond tuile iOS : gradient diagonal bleu → cyan → teal → vert */}
@@ -71,6 +83,7 @@ export function SendBidLogo({ size = 56, showText = false, variant = "dark", wit
           <Path d="M18 28 L26 28 L22 26 L20 27 Z" fill="#FFFFFF" fillOpacity="0.25" />
         </G>
       </Svg>
+      )}
       {showText ? (
         <View style={{ marginLeft: spacing.sm }}>
           <TText variant="title" weight="extraBold" color={textColor} style={{ letterSpacing: 1 }}>

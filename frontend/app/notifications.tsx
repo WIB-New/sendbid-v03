@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { t, useLocale } from "../src/i18n";
-import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl, Modal, ScrollView, InteractionManager } from "react-native";
+import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,7 +10,7 @@ import { showToast } from "../src/toastBus";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
-import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
+
 const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   info: "information-circle-outline",
   success: "checkmark-circle-outline",
@@ -26,10 +26,9 @@ export default function Notifications() {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [selected, setSelected] = useState<any>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -91,26 +90,11 @@ export default function Notifications() {
   };
 
   const openDetail = async (item: any) => {
-    setSelected(item);
+    // Détail sur une page dédiée (plus de bottom-sheet) — marque lu en silence.
     if (!item.read) {
-      // Marque comme lu mais ne recharge pas la liste immédiatement
       try { await api.post(`/notifications/${item.id}/read`, {}, { __silent: true } as any); } catch {}
     }
-  };
-
-  const goAction = () => {
-    if (!selected) return;
-    const data = selected.data || {};
-    setSelected(null);
-    // Navigation après fermeture réelle de la modale détail (teardown natif)
-    InteractionManager.runAfterInteractions(() => {
-      if (data.transfer_id) router.push({ pathname: "/transfer/[id]", params: { id: data.transfer_id } });
-      else if (data.pay_request_id) router.push({ pathname: "/wallet/pay-request/[id]", params: { id: data.pay_request_id } } as any);
-      else if (data.dispute_id) router.push("/disputes" as any);
-      else if (data.kyc_tier !== undefined) router.push("/kyc" as any);
-      // "success"/"info" : rien à faire, on ferme simplement.
-    });
-    load();
+    router.push({ pathname: "/notification-detail", params: { n: JSON.stringify(item) } } as any);
   };
 
   const readAll = async () => {
@@ -204,54 +188,6 @@ export default function Notifications() {
         ) : null}
       />
 
-      {/* Modal détail — statusBarTranslucent + SafeAreaView bottom : la feuille
-          laisse l'espace de la barre de navigation (geste ET boutons Android)
-          au lieu de chevaucher les contrôles système en edge-to-edge. */}
-      <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)} statusBarTranslucent>
-        <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setSelected(null)}>
-          <SafeAreaView edges={["bottom"]} style={{ width: "100%" }}>
-          <TouchableOpacity activeOpacity={1} style={styles.sheet}>
-            {selected ? (
-              <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
-                  <View style={[styles.icon, { backgroundColor: (TYPE_COLOR[selected.type] || colors.primary.base) + "1A" }]}>
-                    <Ionicons name={TYPE_ICON[selected.type] || "information-circle-outline"} size={22} color={TYPE_COLOR[selected.type] || colors.primary.base} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText variant="subtitle" weight="extraBold">{selected.title}</TText>
-                    <TText variant="label" color={colors.neutrals.textTertiary}>
-                      {new Date(selected.created_at).toLocaleString("fr-FR")}
-                    </TText>
-                  </View>
-                </View>
-                <TText variant="body" color={colors.neutrals.textPrimary} style={{ lineHeight: 22 }}>{selected.body}</TText>
-                {selected.data && Object.keys(selected.data).length > 0 ? (
-                  <View style={{ backgroundColor: colors.neutrals.background, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.md, borderWidth: 1, borderColor: colors.neutrals.border }}>
-                    <TText variant="caption" color={colors.neutrals.textSecondary} weight="extraBold" style={{ letterSpacing: 0.5, marginBottom: 6 }}>DÉTAILS</TText>
-                    {Object.entries(selected.data).map(([k, v]) => (
-                      <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 }}>
-                        <TText variant="caption" color={colors.neutrals.textSecondary}>{k}</TText>
-                        <TText variant="caption" weight="bold">{String(v)}</TText>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-                {(selected.data?.transfer_id || selected.data?.dispute_id || selected.data?.kyc_tier !== undefined) ? (
-                  <TouchableOpacity testID="notif-action" onPress={goAction} style={styles.actionBtn}>
-                    <TText weight="bold" color="white">Ouvrir</TText>
-                    <Ionicons name="arrow-forward" size={18} color="white" style={{ marginLeft: 6 }} />
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity testID="notif-close" onPress={() => setSelected(null)} style={[styles.actionBtn, { backgroundColor: colors.neutrals.border }]}>
-                    <TText weight="bold" color={colors.neutrals.textPrimary}>Fermer</TText>
-                  </TouchableOpacity>
-                )}
-              </ScrollView>
-            ) : null}
-          </TouchableOpacity>
-          </SafeAreaView>
-        </TouchableOpacity>
-      </Modal>
     </Screen>
   );
 }
@@ -289,7 +225,4 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     backgroundColor: c.overlays.primarySoft,
     alignItems: "center", justifyContent: "center",
   },
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "75%" },
-  actionBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 13, borderRadius: radii.full, marginTop: spacing.lg },
 });

@@ -70,23 +70,24 @@ export function VerificationBanners() {
   return (
     <View style={{ marginBottom: spacing.sm }}>
       {needsContactVerification ? (
-        <View style={[styles.banner, { backgroundColor: "#FEF3C7", borderColor: "#F59E0B" }]}>
-          <View style={[styles.iconWrap, { backgroundColor: "#F59E0B" }]}>
-            <Ionicons name="shield-checkmark-outline" size={18} color="white" />
+        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border, borderWidth: 1 }]}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.overlays.pendingSoft }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={colors.status.pending} />
           </View>
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <TText weight="extraBold" color="#92400E" style={{ fontSize: 13 }}>
+          <View style={{ flex: 1, marginLeft: spacing.sm }}>
+            <TText variant="caption" weight="bold" color={colors.neutrals.textPrimary}>
               {t("verifyBanner.title")}
             </TText>
-            <TText variant="caption" color="#92400E" style={{ marginTop: 2, lineHeight: 16 }}>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.xs, lineHeight: 18 }}>
               {t("verifyBanner.subtitle")}
             </TText>
+            <TouchableOpacity testID="banner-verify" accessibilityRole="button" onPress={showPopup} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, marginTop: spacing.xs }}>
+              <TText variant="caption" weight="bold" color={colors.status.pending}>{t("verifyBanner.cta")}</TText>
+              <Ionicons name="chevron-forward" size={14} color={colors.status.pending} style={{ marginLeft: spacing.xs }} />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity testID="banner-verify" onPress={showPopup} style={[styles.cta, { backgroundColor: "#F59E0B" }]}>
-            <TText variant="label" weight="extraBold" color="white">{t("verifyBanner.cta")}</TText>
-          </TouchableOpacity>
           <TouchableOpacity testID="banner-close-contact" accessibilityLabel="Fermer" onPress={() => dismiss("contact")} style={styles.closeBtn} hitSlop={8}>
-            <Ionicons name="close" size={16} color="#92400E" />
+            <Ionicons name="close" size={16} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
         </View>
       ) : null}

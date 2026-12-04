@@ -77,7 +77,7 @@ export function PhoneFieldSplit({
   // SBTag arrive ASYNC après le mount — [] ne ré-exécutait jamais et le
   // numéro pré-rempli restait invisible (champ vide alors qu'il était set).
   useEffect(() => {
-    if (!value) return;
+    if (!value) { setLocal(""); return; }
     if (value.startsWith("+")) {
       // Trouver l'indicatif le + long matchant
       const match = countries

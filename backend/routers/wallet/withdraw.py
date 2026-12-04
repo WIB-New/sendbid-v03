@@ -69,6 +69,17 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
         raise HTTPException(status_code=400, detail="Méthode non supportée (bank/momo/paypal)")
     details = payload.details or {}
     ccy = wallet["currency"].upper()
+    if payload.method == "paypal":
+        # Règle pays (même source que /payments/availability) : PayPal n'est
+        # proposé qu'aux pays listés admin — l'UI le masque, l'API refuse.
+        from services import settings as _settings
+        await _settings.refresh()
+        if _settings.get_str("paypal_enabled") != "1":
+            raise HTTPException(status_code=400, detail="PayPal n'est pas disponible")
+        countries = {c.strip().upper() for c in _settings.get_str("paypal_countries").split(",") if c.strip()}
+        user_cc = (user.get("country") or user.get("country_code") or "").upper()
+        if user_cc not in countries and ccy not in {"EUR", "USD", "GBP", "CAD", "AUD", "CHF"}:
+            raise HTTPException(status_code=400, detail="PayPal n'est pas disponible dans votre pays")
     if payload.method == "momo":
         # Retrait vers portefeuille mobile — payout RÉEL via l'agrégateur
         # configuré (services/momo.py). Sans provider → 503 honnête.

@@ -192,6 +192,18 @@ async def stripe_webhook(request: Request):
                     "created_at": iso(now_utc()),
                 })
                 logger.info("[stripe] webhook credited %.2f %s to user=%s", credit_amount, wallet_ccy, tx["user_id"])
+
+        # Stepper « payer par carte » : le webhook doit aussi finaliser le
+        # transfert — sinon la course webhook→poll laissait le wallet crédité
+        # sans créer le transfert (le poll sautait tout le bloc credited).
+        # Idempotent : si le poll a déjà finalisé, le draft n'existe plus.
+        if tx and (tx.get("metadata") or {}).get("type") == "transfer_payment" and tx["metadata"].get("draft_id"):
+            try:
+                from routers.transfers.core import finalize_transfer_from_draft
+                tr = await finalize_transfer_from_draft(tx["metadata"]["draft_id"], tx["user_id"])
+                logger.info("[stripe-webhook] transfer finalized draft=%s ok=%s", tx["metadata"]["draft_id"], bool(tr))
+            except Exception:  # noqa: BLE001 — crédit wallet déjà acquis
+                logger.exception("[stripe-webhook] transfer_payment finalize failed session=%s", session_id)
     return {"received": True}
 
 

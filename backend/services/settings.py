@@ -35,7 +35,10 @@ STR_DEFAULTS: dict[str, str] = {
     "support_whatsapp": "237687087960",
     # PayPal : "1" actif / "0" masqué partout ; liste ISO des pays où PayPal est proposé
     "paypal_enabled": "1",
-    "paypal_countries": "FR,BE,CH,DE,ES,IT,GB,US,CA,AU,SN,CI,KE,NG,ZA,MA,TN,DZ,CM,GA,BJ,TG,ML,BF,NE,GN,CG,CD",
+    # PayPal proposé où le retrait/envoi fonctionne réellement (matrice
+    # cartographie marchés) : Europe SEPA, Amérique du Nord, Océanie,
+    # marchés PayPal confirmés Afrique/Asie. Modifiable via admin platform_settings.
+    "paypal_countries": "FR,BE,CH,DE,ES,IT,PT,NL,LU,IE,AT,GB,US,CA,AU,NZ,JP,SG,HK,KR,IL,AE,SA,MX,BR,CL,AR,CO,PE,IN,PH,MY,TH,SN,CI,KE,NG,ZA,MA,TN,DZ,CM,GA,BJ,TG,ML,BF,NE,GN,CG,CD,EG,RW,UG,TZ,ZW,MU",
 }
 
 _str_cache: dict[str, str] = dict(STR_DEFAULTS)

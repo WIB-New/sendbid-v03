@@ -3,8 +3,7 @@ import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Modal, FlatList } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { goBack } from "../../src/utils/goBack";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { Input, isValidEmail } from "../../src/components/Input";
@@ -44,9 +43,9 @@ export default function PaybidSignup() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("+221");
+  const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
-  const [country, setCountry] = useState("SN");
+  const [country, setCountry] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -59,6 +58,14 @@ export default function PaybidSignup() {
   const [parentAgentLabel, setParentAgentLabel] = useState<string>("");
   const [superAgents, setSuperAgents] = useState<SuperAgent[]>([]);
   const [parentModalOpen, setParentModalOpen] = useState(false);
+
+  // Champs à vide à chaque (re)focus — expo-router garde les écrans empilés
+  // montés, sans ça le formulaire conserve les valeurs de la visite précédente.
+  useFocusEffect(React.useCallback(() => {
+    setFullName(""); setEmail(""); setPhone(""); setCity(""); setCountry("");
+    setPassword(""); setErr(null); setAgentType("own"); setLegalName("");
+    setRegistrationNumber(""); setParentAgentId(null); setParentAgentLabel("");
+  }, []));
 
   // Charger la liste des Super-Agents quand le type passe à "partner"
   useEffect(() => {
@@ -122,7 +129,7 @@ export default function PaybidSignup() {
     }
   };
 
-  const disabled = !fullName.trim() || !email.trim() || !phone.trim() || !city.trim() || password.length < 8
+  const disabled = !fullName.trim() || !email.trim() || !phone.trim() || !city.trim() || !country || password.length < 8
     || (needsCompany && !legalName.trim())
     || (needsParent && !parentAgentId);
 
@@ -133,7 +140,7 @@ export default function PaybidSignup() {
       <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} style={styles.hero}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.heroTop}>
-            <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
+            <TouchableOpacity onPress={() => router.replace("/paybid/login" as any)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
             <TText variant="body" weight="extraBold" color="white">PAYBID · Inscription</TText>
@@ -195,8 +202,8 @@ export default function PaybidSignup() {
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={styles.sectionTitle}>
             INFORMATIONS PERSONNELLES
           </TText>
-          <Input label="Nom complet" value={fullName} onChangeText={setFullName} icon="person-outline" />
-          <Input label="Email" value={email} onChangeText={setEmail} icon="mail-outline" autoCapitalize="none" keyboardType="email-address" />
+          <Input label="Nom complet" value={fullName} onChangeText={setFullName} icon="person-outline" placeholder="Ex : Franck Titus" />
+          <Input label="Email" value={email} onChangeText={setEmail} icon="mail-outline" autoCapitalize="none" keyboardType="email-address" placeholder="vous@exemple.com" />
 
           {/* PhoneFieldSplit — indicatif + numéro */}
           <PhoneFieldSplit
@@ -208,7 +215,7 @@ export default function PaybidSignup() {
             testID="paybid-signup-phone"
           />
 
-          <Input label="Ville d'activité" value={city} onChangeText={setCity} icon="location-outline" />
+          <Input label="Ville d'activité" value={city} onChangeText={setCity} icon="location-outline" placeholder="Ex : Douala" />
           <CountryPickerInput
             label="Pays"
             value={country}
@@ -273,7 +280,7 @@ export default function PaybidSignup() {
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={styles.sectionTitle}>
             SÉCURITÉ
           </TText>
-          <Input label="Mot de passe (8+ caractères)" value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry />
+          <Input label="Mot de passe (8+ caractères)" value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
 
           {err ? <TText variant="caption" color={paybidColors.status.error} style={{ marginVertical: 8 }}>{err}</TText> : null}
 
@@ -288,8 +295,8 @@ export default function PaybidSignup() {
           />
 
           <View style={styles.loginRow}>
-            <TText variant="caption">Déjà un compte ?  </TText>
-            <TouchableOpacity testID="paybid-go-login" onPress={() => router.replace("/paybid/login" as any)}>
+            <TText variant="caption">{"Déjà un compte ?"}</TText>
+            <TouchableOpacity testID="paybid-go-login" onPress={() => router.replace("/paybid/login" as any)} style={{ marginLeft: 5 }}>
               <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Se connecter</TText>
             </TouchableOpacity>
           </View>

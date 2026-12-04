@@ -79,6 +79,9 @@ export default function TransferStep1() {
   const [sendAmountStr, setSendAmountStr] = useState(params.send_amount || "");
   const [receiveAmountStr, setReceiveAmountStr] = useState("");
   const [editing, setEditing] = useState<"send" | "receive">("send");
+  // Montant déjà saisi à l'étape précédente (accueil ou relance) → résumé
+  // compact en lecture seule au lieu de re-poser les deux champs.
+  const [amountLocked, setAmountLocked] = useState(false);
 
   const [mode, setMode] = useState(params.mode || "cash");
   const [feeInput, setFeeInput] = useState(params.fee_percent || "1");
@@ -103,6 +106,7 @@ export default function TransferStep1() {
         setPurpose(PURPOSES[0]); setSource(SOURCES[0]);
         setSendAmountStr(params.send_amount || ""); setReceiveAmountStr("");
         setFeeInput(params.fee_percent || "1"); setErr(null);
+        setAmountLocked(!!params.send_amount);
       } else {
         // Un brouillon existe (ex. sauvegardé avant un scan SBTag) → on
         // restaure le formulaire au lieu de laisser les champs vides.
@@ -115,6 +119,7 @@ export default function TransferStep1() {
         if (d.purpose) setPurpose(d.purpose);
         if (d.source_of_funds) setSource(d.source_of_funds);
         if (d.beneficiary) setSelectedBen(d.beneficiary);
+        setAmountLocked(d.send_amount != null);
       }
       // Rafraîchit la liste au retour de /beneficiaries/add ; si on revenait
       // d'un scan SBTag (auto-enregistrement), présélectionne le plus récent.
@@ -155,6 +160,15 @@ export default function TransferStep1() {
       })
       .slice(0, 8);
   }, [benQuery, beneficiaries]);
+
+  // Choisir un bénéficiaire = verrouiller son pays de destination (un
+  // bénéficiaire appartient à un pays — même règle que l'accueil).
+  const applyBen = (b: any) => {
+    setSelectedBen(b);
+    setBenQuery("");
+    const c = corridors.find((x) => x.country_code === String(b.country || "").toUpperCase());
+    if (c) setCountry(c);
+  };
 
   // Vérifier si les données du bénéficiaire correspondent au mode choisi
   const benDataMissing = useMemo(() => {
@@ -251,6 +265,9 @@ export default function TransferStep1() {
     const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
     if (sendAmt < minSend) return fail(`Le montant minimum d'envoi est de ${minSend} ${walletCcy}.`);
     if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
+    if (String(selectedBen.country || "").toUpperCase() !== country.country_code.toUpperCase()) {
+      return fail(`${selectedBen.full_name} n'est pas un bénéficiaire de ${country.country_name} — changez de pays ou de bénéficiaire.`);
+    }
     if (mode === "cash" && (feePercent < 0.5 || feePercent > 10)) return fail("Le pourcentage de frais doit être compris entre 0,5 % et 10 %.");
     if (!country.delivery_modes.includes(mode)) {
       return fail(`Mode "${mode}" indisponible pour ${country.country_name}.`);
@@ -306,10 +323,27 @@ export default function TransferStep1() {
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
 
-      {/* === Combien voulez-vous envoyer ? — saisie bidirectionnelle === */}
+      {/* === Combien voulez-vous envoyer ? — résumé si déjà saisi à
+          l'accueil, sinon saisie bidirectionnelle === */}
       <TText variant="body" weight="extraBold" style={{ marginTop: spacing.md }}>
         Combien voulez-vous envoyer ?
       </TText>
+      {amountLocked && sendAmt > 0 ? (
+        <View style={styles.amountSummary}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <TText variant="title" weight="extraBold" numberOfLines={1}>
+              {sendAmountStr} <TText variant="body" weight="bold" color={colors.neutrals.textSecondary}>{walletCcy}</TText>
+            </TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }} numberOfLines={1}>
+              Le bénéficiaire reçoit ≈ {receiveAmountStr || "—"} {country?.currency || ""}
+            </TText>
+          </View>
+          <TouchableOpacity testID="amount-edit" onPress={() => setAmountLocked(false)} style={styles.amountEditBtn} hitSlop={8}>
+            <Ionicons name="create-outline" size={14} color={colors.primary.base} />
+            <TText variant="label" weight="extraBold" color={colors.primary.base}>Modifier</TText>
+          </TouchableOpacity>
+        </View>
+      ) : (
       <View style={styles.amountsRow}>
         <View style={styles.amountBoxHalf}>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginBottom: 4 }}>
@@ -346,6 +380,7 @@ export default function TransferStep1() {
           </View>
         </View>
       </View>
+      )}
       <View style={styles.fxBox}>
         <Ionicons name="swap-horizontal" size={14} color={colors.primary.base} />
         <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
@@ -537,7 +572,7 @@ export default function TransferStep1() {
                   <TouchableOpacity
                     key={b.id}
                     testID={`ben-suggest-${b.id}`}
-                    onPress={() => { setSelectedBen(b); setBenQuery(""); }}
+                    onPress={() => applyBen(b)}
                     style={[styles.suggestRow, idx < benSuggestions.length - 1 && styles.suggestRowSep]}
                   >
                     <View style={styles.benAvatarSm}>
@@ -557,7 +592,7 @@ export default function TransferStep1() {
           ) : (
             <TouchableOpacity testID="ben-pick-list" style={styles.linkRow} onPress={() => {
               const cc = country?.country_code ? `?country=${country.country_code}` : "";
-              requestBeneficiary().then((b) => { if (b) setSelectedBen(b); });
+              requestBeneficiary().then((b) => { if (b) applyBen(b); });
               router.push(`/beneficiaries/pick${cc}` as any);
             }}>
               <Ionicons name="people-outline" size={16} color={colors.primary.base} />
@@ -637,7 +672,15 @@ export default function TransferStep1() {
               keyExtractor={(i) => i.country_code}
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => (
-                <TouchableOpacity testID={`country-${item.country_code}`} style={styles.modalRow} onPress={() => { setCountry(item); setShowCountry(false); setSearch(""); }}>
+                <TouchableOpacity testID={`country-${item.country_code}`} style={styles.modalRow} onPress={() => {
+                  // Changer de pays désélectionne un bénéficiaire qui
+                  // n'y appartient pas — un bénéficiaire est lié à un pays.
+                  if (selectedBen && String(selectedBen.country || "").toUpperCase() !== item.country_code.toUpperCase()) {
+                    showToast(`${selectedBen.full_name} n'opère pas en ${item.country_name} — sélectionnez un autre bénéficiaire.`, "info");
+                    setSelectedBen(null);
+                  }
+                  setCountry(item); setShowCountry(false); setSearch("");
+                }}>
                   {/* v2 — fallback flagEmoji + fontSize 22 + style emoji-friendly pour garantir l'affichage sur toutes les plateformes */}
                   <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
                   <View style={{ flex: 1 }}>
@@ -664,6 +707,12 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     paddingHorizontal: spacing.lg, height: 52,
   },
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
+  amountSummary: {
+    flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8,
+    backgroundColor: c.overlays.primarySoft, borderWidth: 1, borderColor: c.primary.base + "33",
+    borderRadius: radii.xl, paddingHorizontal: spacing.md, paddingVertical: 12,
+  },
+  amountEditBtn: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start" },
   amountBoxHalf: { flex: 1 },
   amountInner: { flexDirection: "row", alignItems: "center", gap: 6 },
   receiveDisplay: {
