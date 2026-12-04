@@ -69,7 +69,11 @@ async def pv_channels(force: bool = False) -> list:
     try:
         # Timeout court : un service malade répond lentement — mieux vaut
         # basculer vite sur le SMS que faire attendre l'utilisateur.
-        async with httpx.AsyncClient(timeout=4.0) as cx:
+        # Timeout 12 s : le service met parfois ~10 s à répondre sur /v1/channels
+        # (latence mesurée en prod). 4 s rendait tous les canaux « morts » en
+        # permanence → repli SMS systématique. Le cache (60 s) amortit le coût :
+        # seul le premier OTP de la minute paie cette latence.
+        async with httpx.AsyncClient(timeout=12.0) as cx:
             r = await cx.get(f"{PV_URL}/v1/channels", headers=_headers())
         if r.status_code == 200:
             channels = r.json()
