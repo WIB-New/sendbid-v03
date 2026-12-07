@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
+import ConfirmModal from "../src/components/ConfirmModal";
 import { TText } from "../src/components/TText";
 import { showToast } from "../src/toastBus";
 import { api } from "../src/api";
@@ -17,9 +18,10 @@ const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   warning: "alert-circle-outline",
   error: "close-circle-outline",
 };
-const TYPE_COLOR: Record<string, string> = {
-  info: "#3B82F6", success: "#10B981", warning: "#F59E0B", error: "#EF4444",
-};
+// Couleurs via le thème actif — SendBid garde sa palette, PayBid suit la sienne
+// (marron/orange) automatiquement. Jamais d'hex en dur.
+const typeColor = (type: string, c: typeof colors): string =>
+  ({ info: c.status.info, success: c.status.success, warning: c.status.pending, error: c.status.error } as Record<string, string>)[type] || c.primary.base;
 
 export default function Notifications() {
   useLocale((st) => st.locale);
@@ -34,6 +36,7 @@ export default function Notifications() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -74,6 +77,7 @@ export default function Notifications() {
   };
 
   const deleteAll = async () => {
+    setConfirmClear(false);
     setList([]);
     try {
       await api.delete("/notifications");
@@ -83,11 +87,6 @@ export default function Notifications() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
-
-  const markRead = async (id: string) => {
-    try { await api.post(`/notifications/${id}/read`, {}, { __silent: true } as any); } catch {}
-    load();
-  };
 
   const openDetail = async (item: any) => {
     // Détail sur une page dédiée (plus de bottom-sheet) — marque lu en silence.
@@ -108,11 +107,15 @@ export default function Notifications() {
   const unreadCount = list.filter((n) => !n.read).length;
   const fmtDate = (d: string) => {
     const dt = new Date(d);
+    const diff = Date.now() - dt.getTime();
+    if (diff < 60_000) return "À l'instant";
+    if (diff < 3_600_000) return `Il y a ${Math.floor(diff / 60_000)} min`;
+    if (diff < 86_400_000 && dt.getDate() === new Date().getDate()) {
+      return `Aujourd'hui ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    }
     const dd = String(dt.getDate()).padStart(2, "0");
     const mm = String(dt.getMonth() + 1).padStart(2, "0");
-    const hh = String(dt.getHours()).padStart(2, "0");
-    const mi = String(dt.getMinutes()).padStart(2, "0");
-    return `${dd}/${mm}/${dt.getFullYear()} · ${hh}:${mi}`;
+    return `${dd}/${mm}/${dt.getFullYear()}`;
   };
 
   return (
@@ -121,7 +124,7 @@ export default function Notifications() {
       back
       scroll={false}
       right={
-        <TouchableOpacity testID="notif-delete-all" onPress={deleteAll} style={styles.headerCircle}>
+        <TouchableOpacity testID="notif-delete-all" onPress={() => setConfirmClear(true)} style={styles.headerCircle}>
           <Ionicons name="trash-outline" size={18} color={colors.status.error} />
         </TouchableOpacity>
       }
@@ -146,8 +149,8 @@ export default function Notifications() {
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginLeft: 52 }} />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
-            <Ionicons name={loadErr ? "alert-circle-outline" : "notifications-off-outline"} size={40} color={loadErr ? "#EF4444" : colors.neutrals.textTertiary} />
-            <TText color={loadErr ? "#EF4444" : colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{loadErr || "Aucune notification"}</TText>
+            <Ionicons name={loadErr ? "alert-circle-outline" : "notifications-off-outline"} size={40} color={loadErr ? colors.status.error : colors.neutrals.textTertiary} />
+            <TText color={loadErr ? colors.status.error : colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{loadErr || "Aucune notification"}</TText>
             {loadErr ? (
               <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
                 <TText weight="bold" color={colors.primary.base}>Réessayer</TText>
@@ -156,7 +159,7 @@ export default function Notifications() {
           </View>
         }
         renderItem={({ item }) => {
-          const tint = TYPE_COLOR[item.type] || colors.primary.base;
+          const tint = typeColor(item.type, colors);
           return (
             <TouchableOpacity
               testID={`notif-${item.id}`}
@@ -188,6 +191,16 @@ export default function Notifications() {
         ) : null}
       />
 
+      <ConfirmModal
+        visible={confirmClear}
+        title="Effacer les notifications"
+        message="Toutes vos notifications seront supprimées définitivement. Continuer ?"
+        confirmLabel="Tout effacer"
+        icon="trash-outline"
+        danger
+        onConfirm={deleteAll}
+        onCancel={() => setConfirmClear(false)}
+      />
     </Screen>
   );
 }
