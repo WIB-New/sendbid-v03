@@ -185,7 +185,7 @@ export default function PaybidAgencyCashin() {
               Présentez ce QR au client — il le scanne et valide par son PIN.
             </TText>
             <View style={styles.qrBox}>
-              <QRCode value={intent.qr_token} size={170} color="#54280f" />
+              <QRCode value={intent.qr_token} size={140} color="#54280f" />
             </View>
             <View style={styles.waitRow}>
               <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />

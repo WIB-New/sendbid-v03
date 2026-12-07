@@ -873,7 +873,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    backgroundColor: "rgba(0,0,0,0.22)",
+    backgroundColor: "#3d1e0b",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.full,

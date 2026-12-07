@@ -47,7 +47,7 @@ import {
 } from "@expo-google-fonts/playfair-display";
 import { useAuth } from "../src/store";
 import { useLocale } from "../src/i18n";
-import { registerForPushAndSync } from "../src/push";
+import { registerForPushAndSync, configurePushHandlers } from "../src/push";
 import { primePermissionsAtLaunch } from "../src/permissionsPrimer";
 import { installCrashHandler } from "../src/crashHandler";
 import { useThemedColors, useThemeTokens } from "../src/themeContext";
@@ -323,6 +323,7 @@ export default function RootLayout() {
   // Register push token once user is authenticated
   useEffect(() => {
     if (!hydrated || !user) return;
+    configurePushHandlers();
     registerForPushAndSync().catch(() => {});
     // Boss : toutes les autorisations (caméra, contacts, galerie) sont obtenues
     // au lancement de l'application — une seule fois, jamais bloquant.

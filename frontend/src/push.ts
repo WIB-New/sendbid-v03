@@ -14,6 +14,7 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./api";
 
@@ -104,8 +105,35 @@ export async function unregisterPushToken(): Promise<void> {
   }
 }
 
+let _handlersConfigured = false;
+let _lastHandledNotifId: string | null = null;
+
+function _routeFromNotification(data: Record<string, any>) {
+  const isPaybid = (Constants.expoConfig?.extra as any)?.appVariant === "paybid";
+  const tid = data?.transfer_id || data?.transaction_id;
+  if (tid) router.push(`/transfer/${tid}` as any);
+  else if (String(data?.type || "").includes("auction") && isPaybid)
+    router.push("/paybid/(tabs)/auctions" as any);
+  else router.push("/notifications" as any);
+}
+
+function _handleResponse(response: Notifications.NotificationResponse | null) {
+  if (!response) return;
+  const id = response.notification.request.identifier;
+  if (id === _lastHandledNotifId) return;
+  _lastHandledNotifId = id;
+  const data = (response.notification.request.content.data || {}) as Record<string, any>;
+  // Petit délai : laisser expo-router monter si la notif a lancé l'app à froid.
+  setTimeout(() => _routeFromNotification(data), 500);
+}
+
+/** Tap sur une notification push → deep-link vers l'écran pertinent. */
 export function configurePushHandlers() {
-  // Placeholder pour futurs listeners
+  if (Platform.OS === "web" || _handlersConfigured) return;
+  _handlersConfigured = true;
+  Notifications.addNotificationResponseReceivedListener(_handleResponse);
+  // Cold start : l'app a été lancée PAR un tap sur une notification.
+  Notifications.getLastNotificationResponseAsync().then(_handleResponse).catch(() => {});
 }
 
 export const isPushSupported = Platform.OS !== "web";
