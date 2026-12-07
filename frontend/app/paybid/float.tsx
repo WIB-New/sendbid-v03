@@ -40,13 +40,12 @@ export default function AgentFloat() {
   const [floats, setFloats] = useState<any[]>([]);
   const [moves, setMoves] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [showDeclare, setShowDeclare] = useState(false);
   const [showSettle, setShowSettle] = useState(false);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [pinMode, setPinMode] = useState<"declare" | "settle" | null>(null);
+  const [pinMode, setPinMode] = useState<"settle" | null>(null);
 
   const load = async () => {
     setRefreshing(true);
@@ -67,16 +66,15 @@ export default function AgentFloat() {
   const currency = floats[0]?.currency || "XOF";
   const balance = floats[0]?.balance ?? 0;
 
-  const submit = async (mode: "declare" | "settle", pin?: string, transactionToken?: string) => {
+  const submit = async (pin?: string, transactionToken?: string) => {
     const v = parseFloat(amount.replace(",", "."));
     if (!isFinite(v) || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
-    if (mode === "settle" && v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currency}).`, "error"); return; }
+    if (v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currency}).`, "error"); return; }
     setBusy(true);
     try {
-      const path = mode === "declare" ? "/agent/float/declare" : "/agent/float/settle";
-      await api.post(path, { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
+      await api.post("/agent/float/settle", { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setAmount(""); setReason("");
-      setShowDeclare(false); setShowSettle(false);
+      setShowSettle(false);
       await load();
     } catch (e: any) {
       showToast(apiError(e), "error");
@@ -166,17 +164,6 @@ export default function AgentFloat() {
         </View>
       </ScrollView>
 
-      {/* Modal Déclaration — centrée (safe-area + clavier) */}
-      <CenteredModal visible={showDeclare && pinMode === null} onClose={() => setShowDeclare(false)} colors={paybidColors}>
-        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Déclarer un approvisionnement</TText>
-        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
-          Vous venez de recevoir physiquement un nouvel approvisionnement en espèces.
-        </TText>
-        <Input testID="float-declare-amount" label={`Montant en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="50 000" />
-        <Input testID="float-declare-reason" label="Référence (optionnel)" value={reason} onChangeText={setReason} icon="reader-outline" placeholder="Bordereau n°…" />
-        <Button testID="float-declare-submit" title="Confirmer la déclaration" icon="checkmark-circle" loading={busy} onPress={() => setPinMode("declare")} style={{ marginTop: spacing.md }} />
-      </CenteredModal>
-
       {/* Modal Settlement — centrée */}
       <CenteredModal visible={showSettle && pinMode === null} onClose={() => setShowSettle(false)} colors={paybidColors}>
         <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Remise d&apos;excédent de cash</TText>
@@ -190,9 +177,9 @@ export default function AgentFloat() {
 
       <PinGate
         visible={pinMode !== null}
-        title={pinMode === "declare" ? "Confirmer la déclaration" : "Confirmer le versement"}
+        title="Confirmer le versement"
         subtitle="Confirmez avec votre empreinte ou votre code PIN"
-        returnPinToCaller={async (pin, transactionToken) => { const m = pinMode; setPinMode(null); if (m) await submit(m, pin, transactionToken); }}
+        returnPinToCaller={async (pin, transactionToken) => { setPinMode(null); await submit(pin, transactionToken); }}
         onSuccess={() => {}}
         onCancel={() => setPinMode(null)}
         allowBiometric

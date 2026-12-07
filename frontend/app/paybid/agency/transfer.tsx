@@ -150,12 +150,14 @@ export default function PaybidCounterTransfer() {
             </TouchableOpacity>
             {countryDD ? (
               <View style={styles.countryList}>
+                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                 {corridors.map((c) => (
                   <TouchableOpacity key={c.country_code} style={styles.countryRow} onPress={() => { setCountry(c); setCountryDD(false); setFeeInput(String(c.fee_percent_min ?? 1)); }}>
                     <TText variant="body" weight="semiBold" style={{ flex: 1 }}>{c.name || c.country_code}</TText>
                     <TText variant="label" color={paybidColors.neutrals.textSecondary}>{c.currency}</TText>
                   </TouchableOpacity>
                 ))}
+                </ScrollView>
               </View>
             ) : null}
           </View>

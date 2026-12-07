@@ -34,7 +34,7 @@ const QUICK = [
   { key: "recharge", icon: "add" as const, label: "Recharger", color: "#FFA500", route: "/paybid/cash-recharge?kind=wallet" },
   { key: "withdraw", icon: "arrow-down" as const, label: "Retirer", color: "#54280f", route: "/wallet/withdraw" },
   { key: "send", icon: "paper-plane" as const, label: "Envoyer", color: "#F59E0B", route: "/wallet/p2p" },
-  { key: "bank", icon: "business" as const, label: "Virer", color: "#059669", route: "/wallet/bank-transfer" },
+  { key: "bank", icon: "business" as const, label: "Virer", color: "#7A4A2E", route: "/wallet/bank-transfer" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {

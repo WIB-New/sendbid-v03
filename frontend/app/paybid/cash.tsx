@@ -26,7 +26,7 @@ import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
-import { txLabel } from "../../src/txLabels";
+import { txLabel, amountDecimals } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import CenteredModal from "../../src/components/CenteredModal";
 import WebShell from "../../src/components/WebShell";
@@ -202,7 +202,7 @@ export default function DeclareCashScreen() {
                 {t.note ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} numberOfLines={2} style={{ marginTop: 2 }}>{t.note}</TText> : null}
               </View>
               <TText weight="extraBold" color={t.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-                {t.amount >= 0 ? "+" : ""}{Number(t.amount || 0).toFixed(2)} {t.currency}
+                {t.amount >= 0 ? "+" : ""}{Number(t.amount || 0).toFixed(amountDecimals(t.currency))} {t.currency}
               </TText>
               <Ionicons name="chevron-forward" size={16} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 6 }} />
             </TouchableOpacity>
@@ -219,7 +219,7 @@ export default function DeclareCashScreen() {
               <Ionicons name={detail.amount >= 0 ? "arrow-down" : "arrow-up"} size={28} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
             <TText weight="extraBold" align="center" style={{ fontSize: 28, marginTop: 8 }} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-              {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(2)} {detail.currency}
+              {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(amountDecimals(detail.currency))} {detail.currency}
             </TText>
             <View style={{ marginTop: 14, width: "100%" }}>
               <DetailLine label="Type" value={(detail.type || "—").replace(/_/g, " ")} />

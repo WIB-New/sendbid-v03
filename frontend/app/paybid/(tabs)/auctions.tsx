@@ -3,7 +3,7 @@ import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from "react-native";
 import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
@@ -13,7 +13,7 @@ import { Button } from "../../../src/components/Button";
 import { api, apiError, wsUrl } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
-import { fmtAmount } from "../../../src/txLabels";
+import { fmtAmount, amountDecimals } from "../../../src/txLabels";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
@@ -21,7 +21,7 @@ import WebShell from "../../../src/components/WebShell";
 
 const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
-const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${ccy}`;
 
 export default function PaybidAuctions() {
   const paybidColors = useThemedPaybidColors();
@@ -29,7 +29,8 @@ export default function PaybidAuctions() {
   const token = useAuth((s) => s.token);
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<"all" | "city">("city");
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const [filter, setFilter] = useState<"all" | "city">(params.filter === "all" ? "all" : "city");
   const [bidOpen, setBidOpen] = useState<any | null>(null);
   const [feePct, setFeePct] = useState("1.50");
   const [eta, setEta] = useState("30");
@@ -47,7 +48,13 @@ export default function PaybidAuctions() {
 
   const act = async (kind: "accept" | "decline") => {
     if (!bidOpen || busyAct) return;
-    if (kind === "accept") { doAccept(); return; }
+    if (kind === "accept") {
+      if (!bidOpen.searching && secsLeft(bidOpen) === 0) {
+        setErr("La fenêtre d'enchère vient de se fermer — réessayez à la prochaine ouverture.");
+        return;
+      }
+      doAccept(); return;
+    }
     setBusyAct(kind);
     setErr(null);
     try {
@@ -92,22 +99,24 @@ export default function PaybidAuctions() {
     try {
       const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" }, __silent: true } as any);
       const items = data || [];
-      // Filtre « Ma ville » vide → bascule automatiquement sur « Toutes »
-      // plutôt qu'une liste vide trompeuse (les offres d'autres villes
-      // restent acceptables par l'agent).
-      if (filter === "city" && items.length === 0) {
-        const { data: all } = await api.get("/agent/auctions", { __silent: true } as any);
-        setList(all || []);
-        setFilter("all");
-      } else {
-        setList(items);
-      }
+      fetchedAt.current = Date.now();
+      // « Ma ville » vide → on RESTE sur l'onglet avec un état vide clair.
+      // L'ancien fallback rebasculait silencieusement sur « Toutes » → le
+      // filtre paraissait ne pas fonctionner (captures utilisateur).
+      // Tri : offres où l'agent est invité CE round en premier (c'est lui que
+      // le moteur attend), puis les autres — la liste serveur étant par date.
+      setList([...items].sort((a: any, b: any) => Number(b.invited_for_current_round ? 1 : 0) - Number(a.invited_for_current_round ? 1 : 0)));
     } catch (e: any) {
       setErr(apiError(e));
     } finally {
       setRefreshing(false);
     }
   }, [filter]);
+  // L'écran est un onglet qui reste monté : le CTA « Offres en temps réel »
+  // passe ?filter=city — on resynchronise le filtre à chaque navigation.
+  useEffect(() => {
+    if (params.filter === "city" || params.filter === "all") setFilter(params.filter);
+  }, [params.filter]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // Fallback polling : si le WS temps réel est indisponible, les nouvelles
   // offres continuent d'arriver (sinon l'agent ne voit rien sans refresh manuel).
@@ -136,6 +145,7 @@ export default function PaybidAuctions() {
     if (bidOpen) refreshAgentMe();
   }, [bidOpen, refreshAgentMe]);
 
+  const agentCountry = String(agentMe?.country_code || agentMe?.country || "").toUpperCase();
   const eligible = !!agentMe && !["controller", "partner"].includes(agentMe.agent_type) && !["pending_verification", "rejected", "suspended"].includes(agentMe.status) && !agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer;
   const ineligibleReason = !agentMe ? "Vérification de votre éligibilité en cours. Réessayez si votre profil ne se charge pas."
     : ["controller", "partner"].includes(agentMe.agent_type) ? "Votre profil permet la supervision, sans enchérir."
@@ -152,12 +162,24 @@ export default function PaybidAuctions() {
   }, []);
 
   const ROUND_SECONDS = 60;
+  // Timestamp de référence du dernier fetch — round_expires_in_sec est relatif
+  // au moment de la réponse serveur, pas à maintenant.
+  const fetchedAt = useRef(Date.now());
   const secsLeft = (item: any): number | null => {
-    const dl = deadlines[item?.id] ?? (item?.bidding_started_at
-      ? new Date(item.bidding_started_at).getTime() + (item.auction_round || 1) * ROUND_SECONDS * 1000
-      : null);
-    if (!dl) return null;
-    return Math.max(0, Math.round((dl - now) / 1000));
+    // 1) deadline live poussée par le WS (round_started)
+    const dl = deadlines[item?.id];
+    if (dl) return Math.max(0, Math.round((dl - now) / 1000));
+    // 2) round_expires_in_sec du serveur — fiable car calculé sur la vraie deadline
+    if (item?.round_expires_in_sec != null) {
+      const left = Math.round(item.round_expires_in_sec - (now - fetchedAt.current) / 1000);
+      return Math.max(0, left);
+    }
+    // 3) fallback approximatif : début + round×60s
+    if (item?.bidding_started_at) {
+      const est = new Date(item.bidding_started_at).getTime() + (item.auction_round || 1) * ROUND_SECONDS * 1000;
+      return Math.max(0, Math.round((est - now) / 1000));
+    }
+    return null;
   };
 
   // === WebSocket bidirectionnel PAYBID — invitations temps réel + reconnexion ===
@@ -218,6 +240,12 @@ export default function PaybidAuctions() {
 
   const submitBid = async () => {
     if (busyAct) return;
+    // Garde fenêtre : si le round a expiré pendant la saisie, le serveur
+    // rejetterait — on prévient avant l'appel réseau.
+    if (bidOpen && !bidOpen.searching && secsLeft(bidOpen) === 0) {
+      setErr("La fenêtre d'enchère vient de se fermer — réessayez à la prochaine ouverture.");
+      return;
+    }
     setErr(null);
     // Le plafond (taux fixé par l'expéditeur) n'est JAMAIS envoyé au client :
     // la validation min/max se fait côté serveur, qui répond par un message
@@ -283,21 +311,43 @@ export default function PaybidAuctions() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="flash-off-outline" size={36} color={paybidColors.neutrals.textTertiary} />
+            <Ionicons name={filter === "city" ? "location-outline" : "flash-off-outline"} size={36} color={paybidColors.neutrals.textTertiary} />
             <TText color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
-              {"Aucune offre ouverte pour le moment.\nLes enchères apparaissent dès qu'un client initie un transfert — restez en ligne."}
+              {filter === "city"
+                ? "Aucune offre dans votre ville pour le moment.\nConsultez « Toutes » pour les offres des autres villes de votre pays."
+                : "Aucune offre ouverte pour le moment.\nLes enchères apparaissent dès qu'un client initie un transfert — restez en ligne."}
             </TText>
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => { setBidOpen(item); setFeePct(""); }}>
+          <TouchableOpacity
+            style={[
+              styles.card,
+              secsLeft(item) === 0 && !item.searching ? { opacity: 0.55 } : null,
+              item.invited_for_current_round ? { borderColor: paybidColors.primary.base, borderWidth: 2 } : null,
+            ]}
+            onPress={() => {
+              // 0s SANS searching = round mort (entre la fin et la décision
+              // du moteur) — bloquer évite un rejet serveur certain.
+              // 0s AVEC searching = recherche élargie, nouvelle fenêtre
+              // imminente — l'offre reste enchérissable (BIDDING côté serveur).
+              if (secsLeft(item) === 0 && !item.searching) { showToast("Cette offre vient d'expirer — elle va disparaître de la liste.", "error"); return; }
+              setBidOpen(item); setFeePct("");
+            }}
+          >
             <View style={styles.cardTop}>
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{countryName(item.destination_country)} · {modeLabel(item.delivery_mode)}</TText>
               </View>
-              {item.same_city ? <View style={styles.cityBadge}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View> : null}
+              {item.invited_for_current_round ? (
+                <View style={styles.cityBadge}><Ionicons name="flash" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Invité</TText></View>
+              ) : item.same_city ? (
+                <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.base }]}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View>
+              ) : agentCountry && String(item.destination_country || "").toUpperCase() !== agentCountry ? (
+                <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.light }]}><Ionicons name="earth" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Couverture</TText></View>
+              ) : null}
             </View>
             <View style={styles.cardBody}>
               <View>
@@ -312,7 +362,12 @@ export default function PaybidAuctions() {
             <View style={styles.cardFoot}>
               <View style={{ flex: 1 }}>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-                  Round {item.auction_round || 1}/5 · Enchère descendante{secsLeft(item) != null ? ` · ${secsLeft(item)}s` : ""}
+                  {item.searching
+                    ? "Recherche élargie — nouvelle fenêtre imminente"
+                    : (item.auction_round || 1) > 5
+                      ? "Contre-enchère"
+                      : `Round ${Math.min(item.auction_round || 1, 5)}/5 · Enchère descendante`}
+                  {!item.searching && secsLeft(item) != null ? ` · ${secsLeft(item)}s` : ""}
                 </TText>
                 {item.best_bid_fee != null ? (
                   <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 2 }}>
@@ -320,9 +375,9 @@ export default function PaybidAuctions() {
                   </TText>
                 ) : null}
               </View>
-              <View style={[styles.bidCta, { backgroundColor: eligible ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
-                <Ionicons name="flash" size={13} color="white" />
-                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>Enchérir</TText>
+              <View style={[styles.bidCta, { backgroundColor: eligible && !(secsLeft(item) === 0 && !item.searching) ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
+                <Ionicons name={secsLeft(item) === 0 && !item.searching ? "time-outline" : "flash"} size={13} color="white" />
+                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>{secsLeft(item) === 0 && !item.searching ? "Expirée" : "Enchérir"}</TText>
               </View>
             </View>
           </TouchableOpacity>
@@ -335,8 +390,18 @@ export default function PaybidAuctions() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: spacing.md, paddingRight: 28 }}>
               <TText variant="subtitle" weight="extraBold" style={{ flexShrink: 1 }}>Offre de transfert</TText>
               <View style={{ backgroundColor: paybidColors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>Round {bidOpen?.auction_round || 1}/5</TText>
+                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>{(bidOpen?.auction_round || 1) > 5 ? "Contre-enchère" : `Round ${Math.min(bidOpen?.auction_round || 1, 5)}/5`}</TText>
               </View>
+              {/* Countdown LIVE dans la modale — l'agent voit la fenêtre se
+                  fermer pendant qu'il remplit le formulaire (évite les
+                  rejets « round terminé » côté serveur). */}
+              {bidOpen && !bidOpen.searching && secsLeft(bidOpen) != null ? (
+                <View style={{ backgroundColor: secsLeft(bidOpen)! <= 10 ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
+                  <TText variant="label" weight="extraBold" color={secsLeft(bidOpen)! <= 10 ? paybidColors.status.error : paybidColors.status.pending}>
+                    {secsLeft(bidOpen)! > 0 ? `${secsLeft(bidOpen)}s` : "Expirée"}
+                  </TText>
+                </View>
+              ) : null}
             </View>
             {/* Bénéficiaire — avatar initiale + localisation */}
             <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: paybidColors.neutrals.background, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md }}>
@@ -450,7 +515,7 @@ export default function PaybidAuctions() {
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
             <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-              <Button title="Enchérir — envoyer mon offre" disabled={!eligible} loading={busyAct === "bid"} onPress={submitBid} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+              <Button title="Enchérir — envoyer mon offre" disabled={!eligible || (bidOpen ? secsLeft(bidOpen) === 0 && !bidOpen.searching : false)} loading={busyAct === "bid"} onPress={submitBid} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
               <Button
                 title="Accepter au taux plafond"
                 icon="checkmark-circle-outline"

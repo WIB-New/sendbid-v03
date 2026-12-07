@@ -193,7 +193,7 @@ export default function AgencyGuichets() {
                 <View style={styles.guichetStats}>
                   <Chip icon="arrow-down" color={paybidColors.status.success} label={`Encaissé ${formatMoney(g.today_in, g.currency)}`} />
                   <Chip icon="arrow-up" color={paybidColors.status.error} label={`Décaissé ${formatMoney(g.today_out, g.currency)}`} />
-                  <View style={[styles.stateChip, { backgroundColor: g.active === false ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)" }]}>
+                  <View style={[styles.stateChip, { backgroundColor: g.active === false ? "rgba(139,69,37,0.12)" : "rgba(16,185,129,0.12)" }]}>
                     <TText variant="label" weight="extraBold" color={g.active === false ? paybidColors.status.error : paybidColors.status.success}>
                       {g.active === false ? "INACTIF" : g.available ? "EN LIGNE" : "HORS LIGNE"}
                     </TText>

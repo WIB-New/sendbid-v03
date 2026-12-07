@@ -34,6 +34,21 @@ type Movement = {
   agent_id?: string;
 };
 
+const MOVEMENT_LABELS: Record<string, string> = {
+  declare: "Déclaration d'espèces",
+  cashin: "Encaissement",
+  cashout: "Paiement transfert",
+  payout: "Remise bénéficiaire",
+  recharge: "Recharge",
+  replenishment: "Réapprovisionnement",
+  settlement: "Règlement siège",
+  commission: "Commission",
+  transfer: "Transfert",
+};
+const movementLabel = (m: Movement) =>
+  MOVEMENT_LABELS[String(m?.type || m?.movement_type || "").toLowerCase()]
+  || String(m?.type || m?.movement_type || "Opération").replace(/_/g, " ");
+
 export default function PaybidMovements() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
@@ -102,8 +117,8 @@ export default function PaybidMovements() {
                   <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={18} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <TText weight="semiBold" style={{ textTransform: "capitalize" }}>
-                    {(m.type || m.movement_type || "opération").replace(/_/g, " ")}
+                  <TText weight="semiBold">
+                    {movementLabel(m)}
                   </TText>
                   <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
                     {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
@@ -130,7 +145,7 @@ export default function PaybidMovements() {
               {Number(detail.amount_signed ?? 0) >= 0 ? "+" : ""}{formatMoney(Math.abs(Number(detail.amount_signed ?? detail.amount ?? 0)), detail.currency || "XOF")}
             </TText>
             <View style={{ marginTop: 16, width: "100%" }}>
-              <DetailLine label="Type" value={(detail.type || detail.movement_type || "—").replace(/_/g, " ")} />
+              <DetailLine label="Type" value={movementLabel(detail)} />
               <DetailLine label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : "—"} />
               <DetailLine label="Devise" value={detail.currency || "—"} />
               {detail.reference ? <DetailLine label="Référence" value={detail.reference} mono /> : null}

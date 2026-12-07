@@ -181,29 +181,35 @@ export default function PaybidAccount() {
         ) : null}
 
         {/* Soldes — caisse physique + portefeuille mobile */}
-        <View style={[styles.cashCard, { backgroundColor: "#54280f" }]}>
+        <View style={styles.cashCard}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <TText variant="caption" weight="extraBold" color="white">Mon agence</TText>
-            <TText variant="caption" color="rgba(255,255,255,0.78)">ID: {(user as any)?.profile_id || ((user as any)?.id?.slice(0, 8)) || "—"}</TText>
+            <TText variant="caption" weight="extraBold" color="white" numberOfLines={1} style={{ flex: 1 }}>{floatData.agency_name}</TText>
+            <View style={{ backgroundColor: "rgba(255,255,255,0.15)", borderRadius: radii.full, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 8 }}>
+              <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ fontSize: 10 }}>ID: {(user as any)?.profile_id || ((user as any)?.id?.slice(0, 8)) || "—"}</TText>
+            </View>
           </View>
 
-          <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-            <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>
-              CAISSE (ESPÈCES — COMPTE COMMUN)
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: 14 }}>
+            <Ionicons name="cash-outline" size={14} color="rgba(255,255,255,0.78)" style={{ marginRight: 6 }} />
+            <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1, flex: 1 }}>
+              CAISSE — ESPÈCES · COMPTE COMMUN
             </TText>
-            <TouchableOpacity onPress={() => setShowBalance((v) => !v)} style={{ marginLeft: 8 }}>
-              <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="rgba(255,255,255,0.78)" />
+            <TouchableOpacity onPress={() => setShowBalance((v) => !v)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name={showBalance ? "eye" : "eye-off"} size={15} color="rgba(255,255,255,0.78)" />
             </TouchableOpacity>
           </View>
-          <TText weight="extraBold" color="white" style={{ fontSize: 24, marginTop: 2 }} numberOfLines={1} adjustsFontSizeToFit>
+          <TText weight="extraBold" color="white" style={{ fontSize: 28, marginTop: 4, letterSpacing: 0.3 }} numberOfLines={1} adjustsFontSizeToFit>
             {showBalance ? formatMoney(floatData.balance, floatData.currency) : maskMoney(floatData.currency)}
           </TText>
 
           <View style={styles.walletLine}>
-            <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>
-              PORTEFEUILLE MOBILE
-            </TText>
-            <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 2 }} numberOfLines={1}>
+            <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+              <Ionicons name="phone-portrait-outline" size={13} color="rgba(255,255,255,0.7)" style={{ marginRight: 6 }} />
+              <TText variant="caption" weight="bold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1 }}>
+                PORTEFEUILLE MOBILE
+              </TText>
+            </View>
+            <TText weight="extraBold" color="white" style={{ fontSize: 16 }} numberOfLines={1}>
               {showBalance ? formatMoney(wallet?.balance || 0, wallet?.currency || "EUR") : maskMoney(wallet?.currency || "EUR")}
             </TText>
           </View>
@@ -241,12 +247,21 @@ export default function PaybidAccount() {
           </TouchableOpacity>
         ) : null}
 
+        {/* Opérations en Caisse — actions quotidiennes en premier */}
+        {canOperate ? <>
+        <SectionHeader label="Opérations en caisse" />
+        <View style={styles.opsGrid}>
+          <OpTile icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
+          <OpTile icon="arrow-up-circle" color={paybidColors.status.error} label="Payer un transfert" hint="Retrait ou transfert cash" onPress={() => router.push("/paybid/agency/cashout" as any)} />
+          <OpTile icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
+          <OpTile icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
+        </View>
+        </> : null}
+
         {/* Suivi des demandes vers le partenaire de zone */}
         {canMonitor && requests.length > 0 ? (
           <>
-            <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>
-              Demandes en cours{pendingReqs ? ` (${pendingReqs})` : ""}
-            </TText>
+            <SectionHeader label={`Demandes en cours${pendingReqs ? ` (${pendingReqs})` : ""}`} />
             {requests.slice(0, 4).map((r: any) => (
               <View key={r.id} style={styles.reqRow}>
                 <Ionicons
@@ -275,20 +290,8 @@ export default function PaybidAccount() {
         {/* Guichets — chaque guichet a son compte, sa caisse, ses opérations */}
         {canMonitor ? (
           <>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg, marginBottom: 6 }}>
-              <TText variant="body" weight="extraBold">Collaborateurs</TText>
-              <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
-                <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Gérer</TText>
-              </TouchableOpacity>
-            </View>
-            {guichets.length === 0 ? (
-              <View style={styles.empty}>
-                <Ionicons name="cube-outline" size={32} color={paybidColors.neutrals.textTertiary} />
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>
-                  Aucun collaborateur rattaché
-                </TText>
-              </View>
-            ) : (
+            <SectionHeader label="Collaborateurs" onSeeAll={() => router.push("/paybid/agency/guichets" as any)} seeAllLabel="Gérer" />
+            {guichets.length === 0 ? <EmptyRow text="Aucun collaborateur rattaché" /> : (
               guichets.map((cb: any, idx: number) => (
                 <TouchableOpacity
                   key={cb.id}
@@ -314,7 +317,7 @@ export default function PaybidAccount() {
         ) : null}
 
         {/* Dashboard du jour */}
-        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Dashboard du jour</TText>
+        <SectionHeader label="Dashboard du jour" onSeeAll={canMonitor ? () => router.push("/paybid/agency-ops" as any) : undefined} seeAllLabel="Consolidé" />
         <View style={styles.dashCard}>
           <DashKpi label="Encaissé" value={dayIn} currency={floatData.currency} color={paybidColors.status.success} icon="arrow-down" />
           <DashKpi label="Décaissé" value={dayOut} currency={floatData.currency} color={paybidColors.status.error} icon="arrow-up" />
@@ -341,8 +344,8 @@ export default function PaybidAccount() {
                 <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
               </View>
               <View style={{ flex: 1, marginLeft: 10 }}>
-                <TText weight="semiBold" style={{ textTransform: "capitalize", fontSize: 13 }}>
-                  {(m.type || m.movement_type || "—").replace(/_/g, " ")}
+                <TText weight="semiBold" style={{ fontSize: 13 }} numberOfLines={1}>
+                  {movementLabel(m)}
                   {m.agent_name ? ` · ${m.agent_name}` : ""}
                 </TText>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
@@ -356,17 +359,6 @@ export default function PaybidAccount() {
             </TouchableOpacity>
           );
         })}
-
-        {/* Opérations en Caisse — conservées (item 8) */}
-        {canOperate ? <>
-        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Opérations en Caisse</TText>
-        <View style={styles.agencyContainer}>
-          <AgencyBtn icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
-          <AgencyBtn icon="arrow-up-circle" color={paybidColors.status.error} label="Payer un transfert" hint="Retrait ou transfert cash au client" onPress={() => router.push("/paybid/agency/cashout" as any)} />
-          <AgencyBtn icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
-          <AgencyBtn icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} last />
-        </View>
-        </> : null}
 
         {/* Mes opérations (transferts) */}
         <SectionHeader label="Mes opérations" onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />
@@ -464,29 +456,25 @@ function DashKpi({ label, value, currency, color, icon }: any) {
   );
 }
 
-function AgencyBtn({ icon, color, label, hint, onPress, last }: any) {
+function OpTile({ icon, color, label, hint, onPress }: any) {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   return (
-
-    <TouchableOpacity onPress={onPress} style={[styles.agencyBtn, last && { borderBottomWidth: 0 }]} activeOpacity={0.7}>
-      <View style={[styles.agencyIcon, { backgroundColor: color + "1A" }]}>
-        <Ionicons name={icon} size={20} color={color} />
+    <TouchableOpacity onPress={onPress} style={styles.opTile} activeOpacity={0.75}>
+      <View style={[styles.opTileIcon, { backgroundColor: color + "1A" }]}>
+        <Ionicons name={icon} size={22} color={color} />
       </View>
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <TText weight="extraBold" style={{ fontSize: 13 }}>{label}</TText>
-        <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ fontSize: 11 }}>{hint}</TText>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={paybidColors.neutrals.textTertiary} />
+      <TText weight="extraBold" style={{ fontSize: 13, marginTop: 10 }} numberOfLines={1}>{label}</TText>
+      <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ fontSize: 11, marginTop: 2 }} numberOfLines={2}>{hint}</TText>
     </TouchableOpacity>
   );
 }
 
-function SectionHeader({ label, onSeeAll }: any) {
+function SectionHeader({ label, onSeeAll, seeAllLabel = "Voir tout" }: any) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.lg, marginBottom: 6 }}>
-      <TText variant="body" weight="extraBold">{label}</TText>
-      <TouchableOpacity onPress={onSeeAll}><TText variant="caption" weight="bold" color={paybidColors.primary.base}>Voir tout</TText></TouchableOpacity>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.lg, marginBottom: 8 }}>
+      <TText variant="caption" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>{label}</TText>
+      {onSeeAll ? <TouchableOpacity onPress={onSeeAll}><TText variant="caption" weight="bold" color={paybidColors.primary.base}>{seeAllLabel}</TText></TouchableOpacity> : null}
     </View>
   );
 }
@@ -494,7 +482,27 @@ function SectionHeader({ label, onSeeAll }: any) {
 function EmptyRow({ text }: any) {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
-  return <View style={styles.empty}><TText variant="caption" color={paybidColors.neutrals.textTertiary}>{text}</TText></View>;
+  return (
+    <View style={styles.empty}>
+      <Ionicons name="checkmark-done-circle" size={18} color={paybidColors.neutrals.textTertiary} />
+      <TText variant="caption" color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 6 }}>{text}</TText>
+    </View>
+  );
+}
+
+const MOVEMENT_LABELS: Record<string, string> = {
+  declare: "Déclaration d'espèces",
+  cashin: "Encaissement",
+  cashout: "Paiement transfert",
+  recharge: "Recharge",
+  replenishment: "Réapprovisionnement",
+  settlement: "Règlement siège",
+  commission: "Commission",
+  transfer: "Transfert",
+};
+function movementLabel(m: any) {
+  const raw = String(m?.type || m?.movement_type || "");
+  return MOVEMENT_LABELS[raw.toLowerCase()] || raw.replace(/_/g, " ") || "—";
 }
 
 function DL({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
@@ -507,7 +515,7 @@ function DL({ label, value, mono }: { label: string; value: string; mono?: boole
 }
 
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
-  cashCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md },
+  cashCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, backgroundColor: c.accent.base },
   walletLine: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.2)" },
   alertBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: c.overlays.pendingSoft, borderWidth: 1, borderColor: c.status.pending, marginBottom: spacing.sm },
   errorBox: { flexDirection: "row", alignItems: "flex-start", padding: 12, borderRadius: radii.lg, backgroundColor: c.overlays.errorSoft, borderWidth: 1, borderColor: c.status.error, marginBottom: spacing.sm },
@@ -522,10 +530,10 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   perRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   histRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   histIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  agencyContainer: { backgroundColor: c.neutrals.surface, padding: 12, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
-  agencyBtn: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
-  agencyIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", padding: 20 },
+  opsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  opTile: { flexBasis: "47%", flexGrow: 1, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 14 },
+  opTileIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  empty: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 14, paddingHorizontal: 16, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
   cashboxRow: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 6, borderWidth: 1, borderColor: c.neutrals.border },
   cashboxIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   detailIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },

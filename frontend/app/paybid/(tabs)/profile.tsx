@@ -385,7 +385,7 @@ export default function PaybidProfile() {
                     backgroundColor:
                       agent?.available !== false
                         ? "rgba(16,185,129,0.15)"
-                        : "rgba(239,68,68,0.12)",
+                        : "rgba(139,69,37,0.12)",
                   },
                 ]}
               >
@@ -594,42 +594,13 @@ export default function PaybidProfile() {
                 </TText>
               </View>
             </View>
-            <TouchableOpacity
-              testID="paybid-logout-all"
-              style={styles.disconnectAllRow}
-              onPress={() => setConfirmLogout(true)}
-            >
-              <View
-                style={[
-                  styles.rowIcon,
-                  { backgroundColor: "rgba(239,68,68,0.12)" },
-                ]}
-              >
-                <Ionicons name="log-out-outline" size={20} color={paybidColors.status.error} />
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="semiBold" color={paybidColors.status.error}>
-                  Se déconnecter
-                </TText>
-                <TText
-                  variant="caption"
-                  color={paybidColors.neutrals.textSecondary}
-                  style={{ marginTop: 2 }}
-                >
-                  Quitter cette session
-                </TText>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={paybidColors.neutrals.textTertiary}
-              />
-            </TouchableOpacity>
           </View>
 
           {/* ===== About PAYBID ===== */}
           <LinearGradient
-            colors={["rgba(255,255,255,0.10)", "rgba(255,255,255,0.04)"]}
+            colors={[paybidColors.accent.base, "#3d1e0b"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
             style={styles.aboutCard}
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -960,14 +931,6 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radii.full,
     backgroundColor: "rgba(16,185,129,0.15)",
-  },
-  disconnectAllRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: c.neutrals.border,
   },
   aboutCard: {
     borderRadius: radii.xxl,

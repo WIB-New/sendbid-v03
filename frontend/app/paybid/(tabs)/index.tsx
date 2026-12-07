@@ -15,6 +15,7 @@ import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
+import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 
 // SERVICES — une destination unique par bouton, et uniquement des destinations
@@ -188,6 +189,11 @@ export default function PaybidDashboard() {
                 {agent.agency_name || (agent.agent_type === "own" ? "Commerce indépendant" : `Agence ${agent.city || ""}`)}
               </TText>
             </View>
+            {/* Œil de masquage au niveau de la carte — il contrôle les DEUX
+                soldes (caisse + portefeuille), pas juste les espèces. */}
+            <TouchableOpacity onPress={() => setShowBalance(s => !s)} style={[styles.eyeBtn, { marginRight: 8 }]}>
+              <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="white" />
+            </TouchableOpacity>
             {/* Toggle dispo */}
             <TouchableOpacity onPress={toggleAvail} style={[styles.statusPill, { backgroundColor: available ? "rgba(255,165,0,0.32)" : "rgba(255,255,255,0.18)" }]}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary, marginRight: 6 }} />
@@ -199,12 +205,7 @@ export default function PaybidDashboard() {
               (espèces, compte commun de l'agence), PORTEFEUILLE à droite. */}
           <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 4 }}>
             <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <TText variant="label" color="rgba(255,255,255,0.8)">Espèces — compte commun</TText>
-                <TouchableOpacity onPress={() => setShowBalance(s => !s)} style={[styles.eyeBtn, { marginLeft: 6 }]}>
-                  <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="white" />
-                </TouchableOpacity>
-              </View>
+              <TText variant="label" color="rgba(255,255,255,0.8)">Espèces — compte commun</TText>
               <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 2 }}>
                 <TText weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
                   {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
@@ -250,11 +251,9 @@ export default function PaybidDashboard() {
           </View>
         </View>
 
-        {/* ===== SECTION PRINCIPALE — opérations métier de l'agent ===== */}
-        <TText variant="subtitle" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 6 }}>Mes opérations</TText>
-
-        {/* ===== CTA "Offres en temps réel" — design INCHANGÉ, juste l'icône à gauche passe en MARRON (item 2) ===== */}
-        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions" as any)}>
+        {/* ===== CTA "Offres en temps réel" — pas de titre de section :
+            il est lui-même le titre (hiérarchie propre : carte → action → listes) ===== */}
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions?filter=city" as any)} style={{ marginTop: spacing.lg }}>
           <LinearGradient
             colors={hasLiveBids ? [paybidColors.primary.base, paybidColors.status.pending] : [paybidColors.primary.base, paybidColors.primary.dark]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -269,7 +268,7 @@ export default function PaybidDashboard() {
             <View style={{ flex: 1, marginLeft: 12 }}>
               <TText weight="extraBold" color="white">Offres en temps réel</TText>
               <TText variant="caption" color="rgba(255,255,255,0.92)">
-                {hasLiveBids ? `${auctions_preview.length} offre(s) ouverte(s) — répondez maintenant` : "Aucune offre ouverte — soyez prêt"}
+                {hasLiveBids ? `${auctions_preview.length} offre${auctions_preview.length > 1 ? "s" : ""} ouverte${auctions_preview.length > 1 ? "s" : ""} — répondez maintenant` : "Aucune offre ouverte — soyez prêt"}
               </TText>
             </View>
             <View style={styles.liveBadge}>
@@ -279,17 +278,17 @@ export default function PaybidDashboard() {
         </TouchableOpacity>
 
         {/* ===== Transferts assignés — à payer (missions) ===== */}
-        <View style={{ marginTop: spacing.lg }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
             <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Transferts à payer{active_transfers.length > 0 ? ` (${active_transfers.length})` : ""}</TText>
             <TouchableOpacity onPress={() => router.push("/paybid/(tabs)/transfers" as any)}>
               <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Voir plus</TText>
             </TouchableOpacity>
           </View>
           {active_transfers.length === 0 ? (
-            <View style={styles.empty}>
-              <Ionicons name="diamond-outline" size={32} color={paybidColors.neutrals.textTertiary} />
-              <TText variant="body" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucune mission en cours</TText>
+            <View style={styles.emptyCompact}>
+              <Ionicons name="checkmark-done-circle-outline" size={18} color={paybidColors.neutrals.textTertiary} />
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 8 }}>Aucune mission en cours — tout est traité</TText>
             </View>
           ) : (
             active_transfers.slice(0, 5).map((t: any) => (
@@ -308,7 +307,7 @@ export default function PaybidDashboard() {
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {t.destination_currency}</TText>
+                  <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })} {t.destination_currency}</TText>
                   <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain selon votre offre</TText>
                 </View>
               </TouchableOpacity>
@@ -318,8 +317,8 @@ export default function PaybidDashboard() {
 
         {/* ===== Collaborateurs de l'agence (demande boss : visibles sur l'accueil) ===== */}
         {collabs !== null ? (
-          <View style={{ marginTop: spacing.lg }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+          <View style={styles.section}>
+            <View style={styles.sectionHead}>
               <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Collaborateurs{collabs.length > 0 ? ` (${collabs.length})` : ""}</TText>
               <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
                 <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Gérer</TText>
@@ -359,29 +358,29 @@ export default function PaybidDashboard() {
         {/* ===== Opérations au guichet — encaissement / décaissement =====
             Un contrôleur supervise sans opérer : actions masquées pour lui. */}
         {!["controller", "partner"].includes(agent.agent_type) ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
+        <View style={styles.section}>
+          <TText variant="caption" weight="bold" style={styles.sectionTitle}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
           <View style={styles.guichetOpsRow}>
             <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashin" as any)}>
               <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.success }]}>
                 <Ionicons name="arrow-down-circle" size={20} color="white" />
               </View>
-              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Encaissement</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Recharger un compte client</TText>
+              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={1}>Encaissement</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Recharger un compte client</TText>
             </TouchableOpacity>
             <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashout" as any)}>
               <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.error }]}>
                 <Ionicons name="arrow-up-circle" size={20} color="white" />
               </View>
-              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Payer un transfert</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Retrait ou transfert cash au client</TText>
+              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={2}>Payer un transfert</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Retrait ou transfert cash au client</TText>
             </TouchableOpacity>
             <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/transfer" as any)}>
-              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.accent.base }]}>
+              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.accent.light }]}>
                 <Ionicons name="send" size={20} color="white" />
               </View>
-              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Faire un transfert</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Client au comptoir sans compte</TText>
+              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={2}>Faire un transfert</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Client au comptoir sans compte</TText>
             </TouchableOpacity>
           </View>
         </View>
@@ -392,8 +391,8 @@ export default function PaybidDashboard() {
             Déclarer ×2, Verser au siège ×2, Gains ×3). */}
 
         {/* ===== Services — raccourcis compacts (parité SendBID) ===== */}
-        <View style={{ marginTop: spacing.xl }}>
-          <TText variant="caption" weight="bold" style={{ fontSize: 12, marginBottom: 10 }}>Services</TText>
+        <View style={styles.section}>
+          <TText variant="caption" weight="bold" style={styles.sectionTitle}>Services</TText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
             {SERVICES.filter((s) => !["controller", "partner"].includes(agent.agent_type) || !["scan", "cash", "caisse"].includes(s.key)).map((s) => (
               <TouchableOpacity
@@ -442,10 +441,17 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   kpiCol: { flex: 1, alignItems: "center" },
   kpiSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.18)" },
 
-  // Opérations au guichet — encaissement / décaissement
-  guichetOpsRow: { flexDirection: "row", gap: 10 },
-  guichetOpBtn: { flex: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 8, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
+  // Sections — rythme vertical uniforme
+  section: { marginTop: spacing.lg },
+  sectionTitle: { fontSize: 12, marginBottom: 8 },
+  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+
+  // Opérations au guichet — hauteur égale, textes alignés
+  guichetOpsRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
+  guichetOpBtn: { flex: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 8, minHeight: 116, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
   guichetOpIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  guichetOpTitle: { fontSize: 12.5, marginTop: 6, minHeight: 30, textAlignVertical: "center" },
+  guichetOpSub: { marginTop: 2, minHeight: 28 },
 
   // Quick actions transparentes
   // quickRow/quickBtn/quickIcon supprimés — la rangée d'actions dupliquait
@@ -461,6 +467,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
   rowIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  emptyCompact: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
   collabDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
 
   // Services — raccourcis compacts (parité SendBID)

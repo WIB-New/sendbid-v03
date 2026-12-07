@@ -17,6 +17,7 @@ import { api, apiError } from "../../src/api";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
+import { amountDecimals } from "../../src/txLabels";
 import { scanFeedback, paymentFeedback } from "../../src/scanFeedback";
 import WebShell from "../../src/components/WebShell";
 
@@ -206,11 +207,11 @@ export default function PaybidScan() {
                   <Row
                     label={result.kind === "withdraw" ? "Montant à remettre (espèces)" : "Montant à encaisser"}
                     value={result.kind === "withdraw" && result.cash_amount != null
-                      ? `${Number(result.cash_amount).toFixed(2)} ${result.cash_currency || result.currency || "EUR"}`
-                      : `${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} bold
+                      ? `${Number(result.cash_amount).toFixed(amountDecimals(result.cash_currency || result.currency))} ${result.cash_currency || result.currency || "EUR"}`
+                      : `${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"}`} bold
                   />
                   {result.kind === "withdraw" && result.cash_currency && result.cash_currency !== result.currency ? (
-                    <Row label="Débité du wallet client" value={`${Number(result.amount || 0).toFixed(2)} ${result.currency || "EUR"}`} />
+                    <Row label="Débité du wallet client" value={`${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"}`} />
                   ) : null}
                   <Row label="Opération" value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
                   {result.kind === "withdraw" && result.caisse_sufficient === false ? (
@@ -229,7 +230,7 @@ export default function PaybidScan() {
                 <View style={{ width: "100%", marginTop: spacing.md }}>
                   <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
                   <Row label="Pays" value={countryName(result.destination_country) || "—"} />
-                  <Row label="Montant à remettre" value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${result.destination_currency || ""}`} bold />
+                  <Row label="Montant à remettre" value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(result.destination_currency), maximumFractionDigits: amountDecimals(result.destination_currency) })} ${result.destination_currency || ""}`} bold />
                   <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}`} />
                   <Row label="Statut" value={({ AGENT_ASSIGNED: "À démarrer", PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />
                 </View>

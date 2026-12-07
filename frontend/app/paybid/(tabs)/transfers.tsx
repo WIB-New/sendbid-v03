@@ -10,6 +10,7 @@ import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
+import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 
 const CATS = [
@@ -133,7 +134,7 @@ export default function PaybidTransfers() {
                 <View>
                   <TText variant="label" color={paybidColors.neutrals.textTertiary}>À remettre</TText>
                   <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base}>
-                    {Number(item.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.destination_currency}
+                    {Number(item.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(item.destination_currency), maximumFractionDigits: amountDecimals(item.destination_currency) })} {item.destination_currency}
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>

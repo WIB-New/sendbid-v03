@@ -11,6 +11,7 @@ import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
+import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 
 export default function PaybidEarnings() {
@@ -65,7 +66,7 @@ export default function PaybidEarnings() {
               <TText weight="semiBold">{t.counterparty}</TText>
               <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t.note || "—"} · {new Date(t.created_at).toLocaleDateString("fr-FR")}</TText>
             </View>
-            <TText weight="extraBold" color={paybidColors.status.success}>+{Number(t.amount || 0).toFixed(2)} {t.currency || ccy}</TText>
+            <TText weight="extraBold" color={paybidColors.status.success}>+{Number(t.amount || 0).toFixed(amountDecimals(t.currency || ccy))} {t.currency || ccy}</TText>
           </View>
         ))}
       </ScrollView>

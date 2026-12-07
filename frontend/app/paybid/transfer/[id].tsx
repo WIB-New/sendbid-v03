@@ -34,6 +34,7 @@ import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
+import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 
@@ -97,7 +98,7 @@ function fmtDate(iso?: string) {
 
 const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
-const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${ccy}`;
 
 const STATUS_META: Record<
   string,
@@ -280,7 +281,7 @@ export default function PaybidTransferDetail() {
               color="white"
               style={{ marginTop: 4 }}
             >
-              {Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+              {Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })}{" "}
               <TText
                 variant="title"
                 weight="bold"
@@ -420,7 +421,7 @@ export default function PaybidTransferDetail() {
                 {verified.beneficiary?.phone ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.phone}</TText> : null}
                 {verified.beneficiary?.city ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.city}</TText> : null}
                 <TText weight="extraBold" color={paybidColors.primary.base} style={{ marginTop: 6 }}>
-                  À remettre : {Number(verified.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {verified.currency}
+                  À remettre : {Number(verified.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(verified.currency), maximumFractionDigits: amountDecimals(verified.currency) })} {verified.currency}
                 </TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 6 }}>
                   Vérifiez la pièce d'identité de la personne devant vous avant de remettre les espèces.

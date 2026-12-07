@@ -67,7 +67,7 @@ export default function PaybidAgencyCashout() {
           </TText>
         </View>
         <View style={styles.formCard}>
-          <Input label="Code de retrait (8 caractères)" value={code} onChangeText={setCode} icon="key" autoCapitalize="characters" maxLength={12} />
+          <Input label="Code de retrait" value={code} onChangeText={setCode} icon="key" autoCapitalize="characters" maxLength={12} placeholder="Ex : AB12CD34" />
           <Button title="Valider et payer" icon="cash" loading={busy} disabled={!code.trim() || code.trim().length < 6} onPress={() => { setErr(null); setPinModal(true); }} style={{ marginTop: 14, backgroundColor: paybidColors.status.error }} />
           <TouchableOpacity onPress={() => router.push("/paybid/scan" as any)} style={{ marginTop: 12, alignItems: "center" }}>
             <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>
