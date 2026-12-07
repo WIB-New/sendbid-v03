@@ -31,6 +31,13 @@ type Guichet = {
   balance: number; currency: string; today_in: number; today_out: number;
 };
 
+const MOVEMENT_LABELS: Record<string, string> = {
+  declare: "Déclaration d'espèces", cashin: "Encaissement", cashout: "Paiement transfert",
+  payout: "Remise bénéficiaire", recharge: "Recharge", replenishment: "Réapprovisionnement",
+  settlement: "Règlement siège", commission: "Commission", transfer: "Transfert",
+  agency_cashin: "Encaissement", agency_cashout: "Paiement transfert",
+};
+
 export default function AgencyGuichets() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
@@ -148,7 +155,7 @@ export default function AgencyGuichets() {
           {showForm && canCreate ? (
             <View style={styles.formCard}>
               <TText weight="extraBold" style={{ marginBottom: 10 }}>Nouveau compte collaborateur</TText>
-              <Field label="Nom du collaborateur" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Amina Diallo — Caisse principale" />
+              <Field label="Libellé du compte" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Caisse principale" />
               <Field label="Nom du collaborateur" value={form.full_name} onChange={(v: string) => setForm({ ...form, full_name: v })} placeholder="Prénom Nom" />
               <Field label="Email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} placeholder="collaborateur@agence.com" keyboardType="email-address" autoCapitalize="none" />
               <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
@@ -221,7 +228,7 @@ export default function AgencyGuichets() {
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <TText weight="semiBold" style={{ fontSize: 12 }}>
-                      {(m.type || "—").replace(/_/g, " ")} · {m.guichet_label || "—"}
+                      {MOVEMENT_LABELS[String(m.type || "").toLowerCase()] || String(m.type || "—").replace(/_/g, " ")} · {m.guichet_label || "—"}
                     </TText>
                     <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
                       {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : ""}

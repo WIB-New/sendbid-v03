@@ -15,6 +15,13 @@ import { formatMoney } from "../../src/utils/money";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import WebShell from "../../src/components/WebShell";
 
+const MOVEMENT_LABELS: Record<string, string> = {
+  declare: "Déclaration d'espèces", cashin: "Encaissement", cashout: "Paiement transfert",
+  payout: "Remise bénéficiaire", recharge: "Recharge", replenishment: "Réapprovisionnement",
+  settlement: "Règlement siège", commission: "Commission", transfer: "Transfert",
+  agency_cashin: "Encaissement", agency_cashout: "Paiement transfert",
+};
+
 export default function PaybidAgencyOps() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
@@ -66,7 +73,7 @@ export default function PaybidAgencyOps() {
           <View key={op.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <TText weight="semiBold">{op.agent_name || "—"}</TText>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{op.type} · {op.created_at?.slice(0, 16).replace("T", " ")}</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{MOVEMENT_LABELS[String(op.type || "").toLowerCase()] || String(op.type || "—").replace(/_/g, " ")} · {op.created_at?.slice(0, 16).replace("T", " ")}</TText>
             </View>
             <TText weight="extraBold">{formatMoney(op.amount || 0, op.currency || "EUR")}</TText>
           </View>

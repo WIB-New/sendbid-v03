@@ -21,6 +21,13 @@ import { useThemedPaybidColors } from "../../../src/themeContext";
 import { t, useLocale } from "../../../src/i18n";
 import WebShell from "../../../src/components/WebShell";
 
+const MOVEMENT_LABELS: Record<string, string> = {
+  declare: "Déclaration d'espèces", cashin: "Encaissement", cashout: "Paiement transfert",
+  payout: "Remise bénéficiaire", recharge: "Recharge", replenishment: "Réapprovisionnement",
+  settlement: "Règlement siège", commission: "Commission", transfer: "Transfert",
+  agency_cashin: "Encaissement", agency_cashout: "Paiement transfert",
+};
+
 export default function CashboxDetail() {
   useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
@@ -106,8 +113,8 @@ export default function CashboxDetail() {
                     <Ionicons name={sign >= 0 ? "arrow-down" : "arrow-up"} size={16} color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>
-                    <TText weight="semiBold" style={{ textTransform: "capitalize", fontSize: 13 }}>
-                      {(m.type || "—").replace(/_/g, " ")}
+                    <TText weight="semiBold" style={{ fontSize: 13 }}>
+                      {MOVEMENT_LABELS[String(m.type || "").toLowerCase()] || String(m.type || "—").replace(/_/g, " ")}
                     </TText>
                     <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
                       {m.created_at?.slice(0, 16).replace("T", " ")}
