@@ -211,7 +211,7 @@ export default function PaybidProfile() {
       subtitle: "Langue, thème, notifications, sécurité",
       route: "/profile-settings",
       icon: "settings",
-      tint: "#8B5CF6",
+      tint: paybidColors.accent.base,
     },
     {
       title: "Niveau & récompenses",
@@ -354,13 +354,13 @@ export default function PaybidProfile() {
               />
               <Stat
                 icon="checkmark-done"
-                color="#A7F3D0"
+                color={paybidColors.status.success}
                 value={`${agent?.transfers_count || 0}`}
                 label="Transferts"
               />
               <Stat
                 icon="time"
-                color="#FBCFE8"
+                color={paybidColors.accent.light}
                 value={`${agent?.days_active || 0}j`}
                 label="Ancienneté"
               />
@@ -440,7 +440,7 @@ export default function PaybidProfile() {
               icon="location"
               label="Ville"
               value={`${agent?.city || "—"}${agent?.country_code ? " (" + countryName(agent.country_code) + ")" : ""}`}
-              tint="#8B5CF6"
+              tint={paybidColors.accent.base}
             />
             {agent?.address ? (
               <DetailRow

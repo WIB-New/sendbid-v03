@@ -56,7 +56,7 @@ export default function PaybidAgencyCashout() {
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Décaisser</TText>
+        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Payer un transfert</TText>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
@@ -68,7 +68,7 @@ export default function PaybidAgencyCashout() {
         </View>
         <View style={styles.formCard}>
           <Input label="Code de retrait (8 caractères)" value={code} onChangeText={setCode} icon="key" autoCapitalize="characters" maxLength={12} />
-          <Button title="Valider et décaisser" icon="cash" loading={busy} disabled={!code.trim() || code.trim().length < 6} onPress={() => { setErr(null); setPinModal(true); }} style={{ marginTop: 14, backgroundColor: paybidColors.status.error }} />
+          <Button title="Valider et payer" icon="cash" loading={busy} disabled={!code.trim() || code.trim().length < 6} onPress={() => { setErr(null); setPinModal(true); }} style={{ marginTop: 14, backgroundColor: paybidColors.status.error }} />
           <TouchableOpacity onPress={() => router.push("/paybid/scan" as any)} style={{ marginTop: 12, alignItems: "center" }}>
             <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>
               <Ionicons name="qr-code" size={14} />  Ou scanner le QR du client
@@ -78,7 +78,7 @@ export default function PaybidAgencyCashout() {
       </ScrollView>
       <PinGate
         visible={pinModal}
-        title="Confirmer le décaissement"
+        title="Confirmer le paiement"
         subtitle={`Remise d'espèces au client — code ${code.trim().toUpperCase()}`}
         onSuccess={() => {}}
         returnPinToCaller={submit}

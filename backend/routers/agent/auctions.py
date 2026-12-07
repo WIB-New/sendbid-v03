@@ -46,10 +46,32 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
     q: dict = {"status": "BIDDING"}
     auctions = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(50)
     city = (agent.get("city") or "").lower()
+    agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
+    # Sélection pays (demande boss) : l'agent ne voit que les offres qu'il peut
+    # réellement remporter. Offre vers un AUTRE pays = visible seulement si
+    # aucun agent local n'existe (même fallback que place_bid / start_auction) —
+    # sinon l'agent voyait des offres puis se faisait rejeter au moment d'enchérir.
+    foreign_targets = {
+        (a.get("destination_country") or "").upper()
+        for a in auctions
+        if (a.get("destination_country") or "").upper() and (a.get("destination_country") or "").upper() != agent_country
+    }
+    countries_with_local_agents: set = set()
+    for tc in foreign_targets:
+        local_exists = await db.agents.find_one(
+            {"country_code": tc, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
+        ) or await db.agents.find_one(
+            {"country": tc, "suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}, {"_id": 0, "id": 1}
+        )
+        if local_exists:
+            countries_with_local_agents.add(tc)
     out = []
     for a in auctions:
         # Offres déclinées par cet agent : masquées de sa liste
         if agent["id"] in (a.get("declined_agent_ids") or []):
+            continue
+        target_country = (a.get("destination_country") or "").upper()
+        if target_country and agent_country and target_country != agent_country and target_country in countries_with_local_agents:
             continue
         a_city = (a.get("destination_city") or a.get("beneficiary", {}).get("city") or "").lower()
         a["same_city"] = a_city == city
@@ -78,8 +100,9 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
 async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_current_user)):
     agent = await _require_agent(user)
     _require_eligible_agent(agent)
-    from core.deps import require_transaction_auth
-    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+    # Enchère SANS code PIN (demande boss : « ça va bloquer les gens ») —
+    # une enchère n'est pas un mouvement de fonds : le débit intervient plus
+    # tard, à la remise, qui garde sa vérification PIN.
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")
@@ -229,9 +252,8 @@ async def accept_auction(transfer_id: str, user: dict = Depends(get_current_user
     immédiate sans attendre la fin du round. Atomique : une seule acceptation passe."""
     agent = await _require_agent(user)
     _require_eligible_agent(agent)
-    from core.deps import require_transaction_auth
-    proof = payload if isinstance(payload, dict) else {}
-    await require_transaction_auth(user["id"], proof.get("pin"), proof.get("transaction_token"))
+    # Acceptation SANS code PIN — même règle que place_bid : pas de mouvement
+    # de fonds à cette étape, la remise garde sa vérification.
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
         raise HTTPException(status_code=404, detail="Transfert introuvable")

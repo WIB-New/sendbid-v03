@@ -36,6 +36,159 @@ async def _require_operating_agent(user: dict) -> dict:
     return agent
 
 
+class CounterTransferIn(BaseModel):
+    """Transfert initié par l'agent au guichet — le client n'a pas de compte
+    SendBid : il donne ses espèces à l'agent, qui crée le transfert à sa place."""
+    destination_country: str
+    destination_currency: str
+    send_amount: float           # espèces remises par le client (devise caisse agent)
+    fee_percent: float           # frais % proposés (bornés par le corridor)
+    beneficiary: dict            # {full_name, phone, city}
+    sender_name: str             # identité du client walk-in (reçu + conformité)
+    sender_phone: Optional[str] = None
+    purpose: Optional[str] = "Transfert au comptoir"
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
+
+
+@router.post("/transfers/create", dependencies=[Depends(rate_limit("agent:transfer-create", 10, 60))])
+async def create_counter_transfer(payload: CounterTransferIn, user: dict = Depends(get_current_user)):
+    """Demande boss : « quelqu'un vient dire je veux faire un transfert — il faut
+    pouvoir faire le transfert ». L'agent encaisse les espèces (montant + frais),
+    sa caisse augmente, et le transfert part en enchère chez les agents du pays
+    de destination. Règlement inter-agences via le central, comme cashout."""
+    agent = await _require_operating_agent(user)
+    if payload.send_amount <= 0:
+        raise HTTPException(status_code=400, detail="Montant invalide.")
+    if not (payload.beneficiary or {}).get("full_name") or not (payload.beneficiary or {}).get("phone"):
+        raise HTTPException(status_code=400, detail="Nom et téléphone du bénéficiaire obligatoires.")
+    if not (payload.sender_name or "").strip():
+        raise HTTPException(status_code=400, detail="Nom de l'expéditeur obligatoire.")
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+
+    from services import fx
+    from services.countries import country_label
+    from core.security import gen_withdrawal_code, gen_reference, sign_qr_payload
+    from services.phone import phone_match_digits
+
+    send_ccy = (agent.get("float_currency") or agent.get("currency") or "XOF").upper()
+    dest_country = str(payload.destination_country or "").upper()
+    dest_ccy = str(payload.destination_currency or "").upper()
+
+    # Corridor : pays actif + remise espèces possible + frais dans les bornes
+    corridor = await db.corridors.find_one({"country_code": dest_country, "active": True}, {"_id": 0})
+    if not corridor:
+        raise HTTPException(status_code=400, detail=f"Destination {country_label(dest_country)} non desservie.")
+    from routers.corridors import _capabilities
+    if "cash" not in _capabilities(corridor):
+        raise HTTPException(status_code=400, detail=f"La remise en espèces n'est pas disponible vers {country_label(dest_country)}.")
+    fmin = float(corridor.get("fee_percent_min", 0.5))
+    fmax = float(corridor.get("fee_percent_max", 10))
+    if not (fmin <= payload.fee_percent <= fmax):
+        raise HTTPException(status_code=400, detail=f"Les frais pour cette destination doivent être entre {fmin:g}% et {fmax:g}%.")
+    from services import countries as _countries
+    await _countries.assert_destination_allowed(dest_country)
+
+    rate = await fx.cross_rate(send_ccy, dest_ccy)
+    if not rate:
+        raise HTTPException(status_code=400, detail="Taux de change indisponible pour ce corridor.")
+    from decimal import Decimal, ROUND_HALF_UP
+    _ZERO_DEC = {"XAF", "XOF", "JPY", "KRW", "VND", "CLP", "GNF", "RWF", "BIF", "DJF"}
+    _q = Decimal("1") if dest_ccy in _ZERO_DEC else Decimal("0.01")
+    receive_amount = float((Decimal(str(payload.send_amount)) * Decimal(str(rate))).quantize(_q, rounding=ROUND_HALF_UP))
+    fee_amount = round(payload.send_amount * payload.fee_percent / 100, 2)
+    total_collected = round(payload.send_amount + fee_amount, 2)
+
+    transfer_id = gen_id()
+    withdrawal_code = gen_withdrawal_code()
+    qr_token = sign_qr_payload({
+        "type": "transfer_pickup", "transfer_id": transfer_id,
+        "withdrawal_code": withdrawal_code,
+        "amount": receive_amount, "currency": dest_ccy,
+    })
+    transfer = {
+        "id": transfer_id,
+        # Le « user » du transfert = l'agent (compte opérationnel) — le client
+        # walk-in n'a pas de compte ; son identité est dans sender_snapshot.
+        "user_id": user["id"],
+        "origin": "agent_counter",
+        "counter_agent_id": agent["id"],
+        "destination_country": dest_country,
+        "destination_currency": dest_ccy,
+        "destination_city": (payload.beneficiary or {}).get("city"),
+        "send_currency": send_ccy,
+        "send_amount": payload.send_amount,
+        "receive_amount": receive_amount,
+        "fx_rate": rate,
+        "fee_percent": payload.fee_percent,
+        "fee_amount": fee_amount,
+        "total_amount": total_collected,
+        "delivery_mode": "cash",
+        "beneficiary": payload.beneficiary,
+        "delivery_details": {},
+        "purpose": payload.purpose,
+        "source_of_funds": "cash_counter",
+        "sender_snapshot": {
+            "full_name": payload.sender_name.strip(),
+            "phone": payload.sender_phone,
+            "country": agent.get("country_code") or agent.get("country"),
+            "via_agent": agent.get("full_name"),
+            "agency": agent.get("agency_name"),
+        },
+        "reference": gen_reference(),
+        "withdrawal_code": withdrawal_code,
+        "qr_token": qr_token,
+        "status": "BIDDING",
+        "agent_id": None, "agent_assigned_at": None, "completed_at": None,
+        "auction_round": 0,
+        "created_at": iso(now_utc()),
+        "confirmed_at": iso(now_utc()),
+    }
+    ben_phone = (payload.beneficiary or {}).get("phone") or ""
+    ben_digits = phone_match_digits(ben_phone) if ben_phone else ""
+    if ben_digits:
+        transfer["beneficiary_phone_digits"] = ben_digits
+
+    # Encaissement : la caisse de l'agent augmente du total collecté (montant +
+    # frais) — les espèces entrent physiquement au guichet.
+    from routers.agent_float import record_float_movement, _get_or_create_float
+    await _get_or_create_float(agent["id"], send_ccy)
+    fupd = await db.agent_floats.find_one_and_update(
+        {"agent_id": agent["id"], "currency": send_ccy},
+        {"$inc": {"balance": total_collected}, "$set": {"updated_at": iso(now_utc())}},
+        return_document=True,
+    )
+    await db.transfers.insert_one(transfer)
+    await record_float_movement(
+        agent_id=agent["id"], movement_type="counter_transfer_in",
+        amount_signed=total_collected, currency=send_ccy,
+        reason=f"Transfert comptoir {transfer.get('reference')} — {payload.sender_name.strip()}",
+        ref_transfer_id=transfer_id, balance_after=(fupd or {}).get("balance"),
+    )
+    if agent.get("parent_agent_id"):
+        from routers.agency_wallet import agency_root_id, central_credit
+        await central_credit(agency_root_id(agent), send_ccy, total_collected,
+            f"Encaissement transfert comptoir {transfer.get('reference')}",
+            actor_agent_id=agent["id"], ref_id=transfer_id)
+
+    # SMS au bénéficiaire avec son code de retrait (best-effort)
+    try:
+        from routers.transfers.core import _notify_beneficiary_sms
+        asyncio.create_task(_notify_beneficiary_sms(dict(transfer)))
+    except Exception:
+        pass
+
+    from routers.transfers.auction import start_auction
+    asyncio.create_task(start_auction(transfer_id))
+    return {
+        "ok": True, "transfer_id": transfer_id, "reference": transfer["reference"],
+        "receive_amount": receive_amount, "destination_currency": dest_ccy,
+        "fee_amount": fee_amount, "total_collected": total_collected, "send_currency": send_ccy,
+        "withdrawal_code": withdrawal_code,
+    }
+
+
 @router.get("/transfers")
 async def list_my_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None):
     agent = await _require_agent(user)

@@ -42,6 +42,31 @@ async def simulate_non_cash_delivery(transfer_id: str):
 
 
 
+async def _agent_can_cover(agent_id: str, dest_cur: str, recv_amount: float) -> bool:
+    """Sélection (demande boss) : on n'envoie les enchères qu'aux agents capables
+    de payer. Même règle que place_bid — float absent = compte non provisionné
+    (autorisé) ; float déclaré insuffisant = exclu, sauf si une autre caisse
+    couvre la remise après conversion FX."""
+    fl = await db.agent_floats.find_one(
+        {"agent_id": agent_id, "currency": dest_cur}, {"_id": 0, "balance": 1}
+    )
+    if fl is None:
+        return True
+    if float(fl.get("balance") or 0) >= recv_amount:
+        return True
+    try:
+        from services import fx
+        for other in await db.agent_floats.find(
+            {"agent_id": agent_id, "currency": {"$ne": dest_cur}}, {"_id": 0}
+        ).to_list(10):
+            rate = await fx.cross_rate(dest_cur, other["currency"])
+            if float(other.get("balance") or 0) >= recv_amount * rate:
+                return True
+    except Exception:
+        pass
+    return False
+
+
 async def start_auction(transfer_id: str, widen: int = 0):
     transfer = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
     if not transfer:
@@ -83,6 +108,16 @@ async def start_auction(transfer_id: str, widen: int = 0):
         if not agents:
             agents = await db.agents.find({"$and": base_conditions}, {"_id": 0}).to_list(200)
             logger.info(f"[auction] {transfer_id} no local agents for {target_country} → fallback {len(agents)} agents")
+    # Capacité de caisse (demande boss) : n'inviter que les agents capables de
+    # payer la remise — avant, un agent à caisse insuffisante recevait l'offre
+    # puis se faisait rejeter au moment d'enchérir.
+    dest_cur = (transfer.get("destination_currency") or "").upper()
+    recv_amount = float(transfer.get("receive_amount") or 0)
+    if dest_cur and recv_amount > 0 and agents:
+        before = len(agents)
+        agents = [a for a in agents if await _agent_can_cover(a["id"], dest_cur, recv_amount)]
+        if before != len(agents):
+            logger.info(f"[auction] {transfer_id} capacity filter: {before}→{len(agents)} agents (need {recv_amount} {dest_cur})")
     # Timestamp utilisé par le watchdog pour détecter les enchères bloquées
     await db.transfers.update_one({"id": transfer_id}, {"$set": {"bidding_started_at": iso(now_utc())}})
     asyncio.create_task(run_auction(transfer_id, transfer, agents))

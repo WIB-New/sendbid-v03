@@ -596,11 +596,11 @@ function MenuRow({ icon, label, onPress, last }: { icon: any; label: string; onP
 
 const walletMenuStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 8, paddingHorizontal: 12 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: "#E8D9CC" },
 });
 
 const makeStyles = (colors: typeof paybidColors) => StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "#022a6b" },
+  bg: { flex: 1, backgroundColor: "#54280f" },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -631,8 +631,8 @@ const makeStyles = (colors: typeof paybidColors) => StyleSheet.create({
   ccyCardLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
   ccyEyeCircle: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
   ccyCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#0B2545", alignItems: "center", justifyContent: "center" },
-  ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EAF0F9" },
+  ccyBadge: { width: 22, height: 22, borderRadius: 6, backgroundColor: "#3D1C0A", alignItems: "center", justifyContent: "center" },
+  ccySym: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: "#EFE0D2" },
   ccySymCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: "white", alignItems: "center", justifyContent: "center" },
   ccyCardAdd: { width: 96, borderRadius: radii.xl, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center", paddingVertical: 22 },
   sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },

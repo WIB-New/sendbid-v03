@@ -38,6 +38,8 @@ export default function PaybidDashboard() {
   const [float, setFloat] = useState<{ balance: number; currency: string } | null>(null);
   const [walletBal, setWalletBal] = useState<{ balance: number; currency: string } | null>(null);
   const [agentMe, setAgentMe] = useState<any | null>(null);
+  // Collaborateurs de l'agence — null = pas d'accès (guichetier simple) → section masquée
+  const [collabs, setCollabs] = useState<any[] | null>(null);
   const [available, setAvailable] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -61,10 +63,12 @@ export default function PaybidDashboard() {
     setRefreshing(true);
     setLoadError(null);
     try {
-      const [{ data: d }, { data: f }, { data: me }] = await Promise.all([
+      const [{ data: d }, { data: f }, { data: me }, { data: g }] = await Promise.all([
         api.get("/agent/dashboard", { __silent: true } as any),
         api.get("/agent/float", { __silent: true } as any).catch(() => ({ data: { items: [] } })),
         api.get("/agent/me", { __silent: true } as any).catch(() => ({ data: null })),
+        // Réservé responsable/contrôleur — 403 silencieux pour les autres profils
+        api.get("/agent/guichets", { __silent: true } as any).catch(() => ({ data: null })),
       ]);
       setData(d);
       setAvailable(d.agent?.available !== false);
@@ -72,6 +76,7 @@ export default function PaybidDashboard() {
       if (first) setFloat({ balance: first.balance || 0, currency: first.currency || "XOF" });
       if (me?.wallet) setWalletBal({ balance: me.wallet.balance || 0, currency: me.wallet.currency || "EUR" });
       setAgentMe(me?.agent || null);
+      setCollabs(g?.items ? g.items : null);
       // Réaffichage différé du bandeau KYC : masqué 24 h après fermeture.
       try {
         const ts = await AsyncStorage.getItem(kycDismissKey);
@@ -311,6 +316,46 @@ export default function PaybidDashboard() {
           )}
         </View>
 
+        {/* ===== Collaborateurs de l'agence (demande boss : visibles sur l'accueil) ===== */}
+        {collabs !== null ? (
+          <View style={{ marginTop: spacing.lg }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Collaborateurs{collabs.length > 0 ? ` (${collabs.length})` : ""}</TText>
+              <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
+                <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Gérer</TText>
+              </TouchableOpacity>
+            </View>
+            {collabs.length === 0 ? (
+              <TouchableOpacity style={styles.empty} onPress={() => router.push("/paybid/agency/guichets" as any)} activeOpacity={0.8}>
+                <Ionicons name="people-outline" size={32} color={paybidColors.neutrals.textTertiary} />
+                <TText variant="body" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun collaborateur — ajoutez-en un</TText>
+              </TouchableOpacity>
+            ) : (
+              collabs.slice(0, 4).map((g: any) => (
+                <TouchableOpacity
+                  key={g.id}
+                  style={styles.row}
+                  onPress={() => router.push("/paybid/agency/guichets" as any)}
+                >
+                  <View style={[styles.rowIcon, { backgroundColor: paybidColors.overlays.primarySoft }]}>
+                    <Ionicons name="storefront" size={16} color={paybidColors.accent.base} />
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 10 }}>
+                    <TText weight="semiBold">{g.label || g.full_name || "—"}</TText>
+                    <TText variant="label" color={paybidColors.neutrals.textSecondary}>
+                      {g.full_name || ""}{g.profile_id ? ` · @${g.profile_id}` : ""}
+                    </TText>
+                  </View>
+                  <View style={[styles.collabDot, { backgroundColor: g.active === false ? paybidColors.neutrals.textTertiary : g.available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]} />
+                  <TText variant="label" color={paybidColors.neutrals.textSecondary}>
+                    {g.active === false ? "Inactif" : g.available ? "En ligne" : "Hors ligne"}
+                  </TText>
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        ) : null}
+
         {/* ===== Opérations au guichet — encaissement / décaissement =====
             Un contrôleur supervise sans opérer : actions masquées pour lui. */}
         {!["controller", "partner"].includes(agent.agent_type) ? (
@@ -330,6 +375,13 @@ export default function PaybidDashboard() {
               </View>
               <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Payer un transfert</TText>
               <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Retrait ou transfert cash au client</TText>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/transfer" as any)}>
+              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.accent.base }]}>
+                <Ionicons name="send" size={20} color="white" />
+              </View>
+              <TText weight="extraBold" style={{ fontSize: 13, marginTop: 6 }}>Faire un transfert</TText>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>Client au comptoir sans compte</TText>
             </TouchableOpacity>
           </View>
         </View>
@@ -409,6 +461,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
   rowIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", padding: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  collabDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
 
   // Services — raccourcis compacts (parité SendBID)
   serviceShortcut: { alignItems: "center", width: 72 },

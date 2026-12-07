@@ -32,7 +32,7 @@ const SECTIONS = [
     title: "Opérations au guichet",
     items: [
       { q: "Recharger un compte client (encaisser)", a: "Encaisser → saisissez le montant d'espèces reçu → présentez le QR au client → il le scanne dans SENDBID et valide par son PIN → vous finalisez. Le numéro du client n'est jamais saisi. Le QR est valable 5 minutes." },
-      { q: "Payer un retrait (décaisser)", a: "Décaisser → saisissez le code de retrait donné par le client (ou scannez son QR) → confirmez par votre PIN → remettez les espèces. Ne payez jamais sans code valide." },
+      { q: "Payer un retrait (décaisser)", a: "Payer un transfert → saisissez le code de retrait donné par le client (ou scannez son QR) → confirmez par votre PIN → remettez les espèces. Ne payez jamais sans code valide." },
       { q: "Caisse et float — les règles", a: "Chaque guichet a son propre float, contrôlé par le serveur. Un décaissement supérieur au float est refusé. En dessous de 20 %, une alerte part au responsable : déclarez une réapprovisionnement (Encaisser → caisse) ou demandez un règlement au siège." },
     ],
   },

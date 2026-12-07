@@ -11,7 +11,6 @@ import { paymentFeedback } from "../../../src/scanFeedback";
 import { showToast } from "../../../src/toastBus";
 import { Button } from "../../../src/components/Button";
 import { api, apiError, wsUrl } from "../../../src/api";
-import { PinGate } from "../../../src/components/PinGate";
 import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { fmtAmount } from "../../../src/txLabels";
@@ -41,8 +40,6 @@ export default function PaybidAuctions() {
   const [now, setNow] = useState(Date.now());
   // Confirmation commission — données structurées (titre + lignes label/valeur)
   const [commission, setCommission] = useState<{ title: string; rows: { label: string; value: string }[]; note?: string } | null>(null);
-  const [pinBidOpen, setPinBidOpen] = useState(false);
-  const [pendingAccept, setPendingAccept] = useState(false);
   const [busyAct, setBusyAct] = useState<string | null>(null);
   const router = useRouter();
   const [validationReq, setValidationReq] = useState<"idle" | "sending" | "sent">("idle");
@@ -50,7 +47,7 @@ export default function PaybidAuctions() {
 
   const act = async (kind: "accept" | "decline") => {
     if (!bidOpen || busyAct) return;
-    if (kind === "accept") { setPinBidOpen(true); setPendingAccept(true); return; } // PIN requis
+    if (kind === "accept") { doAccept(); return; }
     setBusyAct(kind);
     setErr(null);
     try {
@@ -64,14 +61,14 @@ export default function PaybidAuctions() {
     }
   };
 
-  // Appelé après validation PIN — acceptation directe de l'offre
-  const doAccept = async (pin: string, transactionToken?: string) => {
-    setPendingAccept(false);
+  // Enchères SANS code PIN (demande boss : « ça va bloquer les gens ») —
+  // acceptation directe de l'offre, sans gate préalable.
+  const doAccept = async () => {
     if (!bidOpen || busyAct) return;
     setBusyAct("accept");
     setErr(null);
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`, { pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/accept`, {}, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
       setCommission({
@@ -219,7 +216,7 @@ export default function PaybidAuctions() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list]);
 
-  const submitBid = async (pin: string, transactionToken?: string) => {
+  const submitBid = async () => {
     if (busyAct) return;
     setErr(null);
     // Le plafond (taux fixé par l'expéditeur) n'est JAMAIS envoyé au client :
@@ -238,8 +235,8 @@ export default function PaybidAuctions() {
     }
     setBusyAct("bid");
     try {
-      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
-      paymentFeedback(); // bip + vibration : enchère confirmée après PIN
+      const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe }, { __silent: true } as any);
+      paymentFeedback(); // bip + vibration : enchère confirmée
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       setCommission({
@@ -332,7 +329,7 @@ export default function PaybidAuctions() {
         )}
       />
 
-      <CenteredModal visible={!!bidOpen && !pinBidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
+      <CenteredModal visible={!!bidOpen} onClose={() => setBidOpen(null)} colors={paybidColors}>
           <View>
             {/* Titre modale + badge round — identifié en un coup d'œil */}
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: spacing.md, paddingRight: 28 }}>
@@ -380,7 +377,7 @@ export default function PaybidAuctions() {
             {/* Éligibilité — si l'agent ne peut pas enchérir : notice claire
                 seule, le formulaire est masqué (modal épuré, pas de champs grisés) */}
             {!eligible && ineligibleReason ? (
-              <View style={{ backgroundColor: paybidColors.overlays.errorSoft || "#FDECEA", borderWidth: 1, borderColor: paybidColors.status.error, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md }}>
+              <View style={{ backgroundColor: paybidColors.overlays.errorSoft || "#F0E0D6", borderWidth: 1, borderColor: paybidColors.status.error, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.md }}>
                 <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
                   <Ionicons name="lock-closed" size={16} color={paybidColors.status.error} />
                   <TText variant="caption" weight="extraBold" color={paybidColors.status.error} style={{ marginLeft: 8 }}>Enchère indisponible</TText>
@@ -398,8 +395,8 @@ export default function PaybidAuctions() {
                     onPress={() => { setBidOpen(null); router.push("/support-chat" as any); }} />
                 ) : validationReq === "sent" ? (
                   <View style={{ flexDirection: "row", alignItems: "center", marginTop: spacing.md, backgroundColor: paybidColors.overlays.successSoft, borderRadius: radii.lg, padding: 10 }}>
-                    <Ionicons name="checkmark-circle" size={16} color="#10B981" />
-                    <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 6, flex: 1 }}>
+                    <Ionicons name="checkmark-circle" size={16} color={paybidColors.status.success} />
+                    <TText variant="label" weight="bold" color={paybidColors.status.success} style={{ marginLeft: 6, flex: 1 }}>
                       Demande envoyée — vous serez notifié dès activation. Rouvrez ce modal dans quelques instants.
                     </TText>
                   </View>
@@ -453,7 +450,7 @@ export default function PaybidAuctions() {
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
             <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-              <Button title="Enchérir — envoyer mon offre" disabled={!eligible} onPress={() => { setPendingAccept(false); setPinBidOpen(true); }} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
+              <Button title="Enchérir — envoyer mon offre" disabled={!eligible} loading={busyAct === "bid"} onPress={submitBid} icon="flash" style={{ backgroundColor: paybidColors.primary.base }} />
               <Button
                 title="Accepter au taux plafond"
                 icon="checkmark-circle-outline"
@@ -508,15 +505,6 @@ export default function PaybidAuctions() {
           </View>
       </CenteredModal>
 
-      <PinGate
-        visible={pinBidOpen}
-        title="Confirmer votre offre"
-        subtitle="Cette enchère vous engage — confirmez avec votre empreinte ou votre code PIN"
-        onSuccess={() => {}}
-        returnPinToCaller={(pin, token) => { setPinBidOpen(false); pendingAccept ? doAccept(pin, token) : submitBid(pin, token); }}
-        onCancel={() => { setPinBidOpen(false); setPendingAccept(false); }}
-        allowBiometric
-      />
       </WebShell>
     </SafeAreaView>
   );
