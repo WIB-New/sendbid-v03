@@ -6,6 +6,11 @@ from fastapi import HTTPException
 
 def effective_agent_type(agent: dict) -> str:
     kind = agent.get("agent_type") or "own"
+    # « independent » est l'ancien nom de « own » (agent indépendant) — des
+    # comptes créés avant le renommage restent en base ; sans cet alias ils
+    # échouent require_agent_operator alors que l'UI leur montre les opérations.
+    if kind == "independent":
+        kind = "own"
     return "mobile" if kind == "partner" and agent.get("parent_agent_id") else kind
 
 

@@ -47,10 +47,17 @@ async def admin_kpis(user: dict = Depends(get_current_user)):
             scope_transfers["destination_country"] = zone
             scope_agents["country"] = zone
     elif role == "agent_admin":
-        # Super-agent : ne voit que son réseau (agents dont parent_agent_id = user.id)
-        scope_agents["parent_agent_id"] = user["id"]
+        # Super-agent : ne voit que son réseau. parent_agent_id référence le
+        # document AGENT (agents.id), pas user.id — on résout d'abord le profil
+        # agent lié au compte (user_id, ou profile_id partagé ex. PBHQ01).
+        my_agent = await db.agents.find_one(
+            {"$or": [{"user_id": user["id"]}, {"profile_id": user.get("profile_id")}]},
+            {"id": 1},
+        )
+        parent_id = (my_agent or {}).get("id") or user["id"]
+        scope_agents["parent_agent_id"] = parent_id
         # Pour les transferts : on filtre par agent_id dans son réseau
-        own_agent_ids = [a["id"] async for a in db.agents.find({"parent_agent_id": user["id"]}, {"id": 1})]
+        own_agent_ids = [a["id"] async for a in db.agents.find({"parent_agent_id": parent_id}, {"id": 1})]
         if own_agent_ids:
             scope_transfers["winning_agent_id"] = {"$in": own_agent_ids}
 

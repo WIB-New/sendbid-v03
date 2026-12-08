@@ -27,7 +27,6 @@ export default function BeneficiaryDetail() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
-  const [relation, setRelation] = useState("");
 
   useEffect(() => {
     api.get(`/beneficiaries/${id}`)
@@ -37,7 +36,6 @@ export default function BeneficiaryDetail() {
         setPhone(r.data?.phone || "");
         setEmail(r.data?.email || "");
         setCity(r.data?.city || "");
-        setRelation(r.data?.relation || "");
       })
       .catch(() => showToast("Impossible de charger le bénéficiaire", "error"));
   }, [id]);
@@ -45,7 +43,7 @@ export default function BeneficiaryDetail() {
   const save = async () => {
     setBusy(true);
     try {
-      await api.put(`/beneficiaries/${id}`, { full_name, phone, email, city, relation });
+      await api.put(`/beneficiaries/${id}`, { full_name, phone, email, city });
       const r = await api.get(`/beneficiaries/${id}`);
       setB(r.data);
       setEdit(false);
@@ -78,7 +76,7 @@ export default function BeneficiaryDetail() {
           <View style={{ marginLeft: 12, flex: 1 }}>
             <TText variant="subtitle" weight="extraBold">{b.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {countryName(b.country)}{b.city ? ` · ${b.city}` : ""}{b.relation ? ` · ${b.relation}` : ""}
+              {b.city || countryName(b.country)}
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
               Mode par défaut : {modeLabel(b.default_delivery_mode)}
@@ -96,7 +94,6 @@ export default function BeneficiaryDetail() {
               <Input value={phone} onChangeText={setPhone} placeholder="Téléphone" icon="call-outline" keyboardType="phone-pad" />
               <Input value={email} onChangeText={setEmail} placeholder="Email" icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
               <Input value={city} onChangeText={setCity} placeholder="Ville" icon="location-outline" />
-              <Input value={relation} onChangeText={setRelation} placeholder="Relation (famille, ami…)" icon="people-outline" />
               <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
                 <Button title="Annuler" variant="outline" onPress={() => setEdit(false)} style={{ flex: 1 }} />
                 <Button title={busy ? "…" : "Enregistrer"} icon="checkmark" onPress={save} disabled={busy} style={{ flex: 1 }} />
@@ -106,8 +103,7 @@ export default function BeneficiaryDetail() {
             <>
               <DetailRow icon="call-outline" label="Téléphone" value={b.phone || "—"} />
               <DetailRow icon="mail-outline" label="Email" value={b.email || "—"} />
-              <DetailRow icon="location-outline" label="Ville" value={b.city || "—"} />
-              <DetailRow icon="people-outline" label="Relation" value={b.relation || "—"} last />
+              <DetailRow icon="location-outline" label="Ville" value={b.city || "—"} last />
             </>
           )}
         </View>

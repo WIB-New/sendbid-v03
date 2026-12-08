@@ -24,11 +24,16 @@ export function SendBidLogo({ size = 56, showText = false, variant = "dark", wit
   const iconAsset = brand === "paybid"
     ? require("../../assets/images/paybid-icon.png")
     : require("../../assets/images/sendbid-icon.png");
+  // require() peut retourner un string, {uri} ou {default:{uri}} selon le
+  // bundler — sans unwrap, l'URI "[object Object]" partait en GET 404.
+  const iconUri: string | undefined = typeof iconAsset === "string"
+    ? iconAsset
+    : (iconAsset as any)?.uri || (iconAsset as any)?.default?.uri || (iconAsset as any)?.default;
   return (
     <View style={styles.row}>
       {Platform.OS === "web" && withBackground ? (
         <Image
-          source={iconAsset}
+          source={{ uri: iconUri }}
           style={{ width: size, height: size, borderRadius: size * 0.22 }}
           resizeMode="contain"
         />

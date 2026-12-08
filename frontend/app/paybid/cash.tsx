@@ -30,6 +30,7 @@ import { txLabel, amountDecimals } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import CenteredModal from "../../src/components/CenteredModal";
 import WebShell from "../../src/components/WebShell";
+import { OperatorGate } from "../../src/components/OperatorGate";
 
 // Item 9 — Types de mouvements considérés comme "gestion des espèces".
 // Tous les autres (commissions, transferts, gains) sont exclus de cette vue.
@@ -123,7 +124,8 @@ export default function DeclareCashScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+    <OperatorGate>
+    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right", "bottom"]}>
       <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
@@ -253,6 +255,7 @@ export default function DeclareCashScreen() {
       />
       </WebShell>
     </SafeAreaView>
+    </OperatorGate>
   );
 }
 

@@ -27,6 +27,11 @@ async def create_notification(user_id: str, title: str, body: str, type_: str = 
 
     Jamais d'exception propagée : une notification ne doit pas transformer
     une opération financière réussie en erreur 500 mensongère."""
+    # Normalisation : plusieurs callers passent l'ID en string (ex.
+    # create_notification(..., "transfer", transfer_id)). Sans ça, le
+    # frontend énumère les caractères de la chaîne dans la carte DÉTAILS.
+    if isinstance(data, str):
+        data = {"transfer_id": data}
     try:
         # Dédup globale : le même événement appelé 2× (race accept/bid, retry
         # client, double transition de statut) ne produit qu'une seule notif.

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
-import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Modal, FlatList } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView, Platform, Modal, FlatList } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -16,6 +16,7 @@ import { markFreshLogin } from "../../src/components/AppLockGate";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { useKeyboardVisible } from "../../src/useKeyboardVisible";
+import { useKeyboardPadding } from "../../src/useKeyboardPadding";
 import { spacing, radii } from "../../src/theme";
 import WebShell from "../../src/components/WebShell";
 import { SendBidLogo } from "../../src/components/Logo";
@@ -38,6 +39,7 @@ const AGENT_TYPES: { value: AgentType; label: string; desc: string; icon: string
 
 export default function PaybidSignup() {
   const kbVisible = useKeyboardVisible();
+  const kbPadding = useKeyboardPadding();
   const paybidColors = useThemedPaybidColors();
   const router = useRouter();
 
@@ -138,7 +140,7 @@ export default function PaybidSignup() {
       <WebShell background={paybidColors.primary.dark} maxWidth={520}>
       {kbVisible ? null : (
       <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} style={styles.hero}>
-        <SafeAreaView edges={["top"]}>
+        <SafeAreaView edges={["top", "bottom"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity onPress={() => router.replace("/paybid/login" as any)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
@@ -161,8 +163,8 @@ export default function PaybidSignup() {
       </LinearGradient>
       )}
 
-      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
-        <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={styles.cardInner} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1 }}>
+        <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]} keyboardShouldPersistTaps="handled">
 
           {/* Sélecteur type d'agent — premier choix structurant */}
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={styles.sectionTitle}>
@@ -308,7 +310,7 @@ export default function PaybidSignup() {
             </TText>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       {/* Modal de sélection du Super-Agent parent */}
       {parentModalOpen ? (

@@ -20,11 +20,15 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { spacing, radii } from "../../../src/theme";
 import { formatMoney } from "../../../src/utils/money";
+import { CountryFlag } from "../../../src/components/CountryFlag";
+import { useKeyboardPadding } from "../../../src/useKeyboardPadding";
 import WebShell from "../../../src/components/WebShell";
+import { OperatorGate } from "../../../src/components/OperatorGate";
 
 type Corridor = {
   country_code: string;
-  name?: string;
+  country_name?: string;
+  flag?: string;
   currency: string;
   fx_rate_eur: number;
   fee_percent_min: number;
@@ -52,6 +56,7 @@ export default function PaybidCounterTransfer() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [pinModal, setPinModal] = useState(false);
+  const kbPadding = useKeyboardPadding();
 
   useEffect(() => {
     Promise.all([
@@ -112,7 +117,8 @@ export default function PaybidCounterTransfer() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+    <OperatorGate>
+    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right", "bottom"]}>
       <WebShell background={paybidColors.neutrals.background}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
@@ -121,7 +127,7 @@ export default function PaybidCounterTransfer() {
           </TouchableOpacity>
           <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Faire un transfert</TText>
         </View>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: kbPadding + spacing.xxxl }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
             <Ionicons name="send" size={30} color="white" />
             <TText weight="extraBold" color="white" style={{ fontSize: 15, marginTop: 8 }}>Transfert au comptoir</TText>
@@ -142,9 +148,11 @@ export default function PaybidCounterTransfer() {
             <Input label="Téléphone" value={benPhone} onChangeText={setBenPhone} icon="call-outline" keyboardType="phone-pad" />
             <Input label="Ville (optionnel)" value={benCity} onChangeText={setBenCity} icon="location-outline" />
             <TouchableOpacity style={styles.countryBtn} onPress={() => setCountryDD((v) => !v)}>
-              <Ionicons name="flag-outline" size={16} color={paybidColors.neutrals.textSecondary} />
+              {country
+                ? <CountryFlag code={country.country_code} size={18} />
+                : <Ionicons name="flag-outline" size={16} color={paybidColors.neutrals.textSecondary} />}
               <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 8 }} color={country ? paybidColors.neutrals.textPrimary : paybidColors.neutrals.textTertiary}>
-                {country ? `${country.name || country.country_code} — ${country.currency}` : "Pays de destination"}
+                {country ? `${country.country_name || country.country_code} — ${country.currency}` : "Pays de destination"}
               </TText>
               <Ionicons name={countryDD ? "chevron-up" : "chevron-down"} size={16} color={paybidColors.neutrals.textTertiary} />
             </TouchableOpacity>
@@ -153,7 +161,8 @@ export default function PaybidCounterTransfer() {
                 <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
                 {corridors.map((c) => (
                   <TouchableOpacity key={c.country_code} style={styles.countryRow} onPress={() => { setCountry(c); setCountryDD(false); setFeeInput(String(c.fee_percent_min ?? 1)); }}>
-                    <TText variant="body" weight="semiBold" style={{ flex: 1 }}>{c.name || c.country_code}</TText>
+                    <CountryFlag code={c.country_code} size={18} />
+                    <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 10 }}>{c.country_name || c.country_code}</TText>
                     <TText variant="label" color={paybidColors.neutrals.textSecondary}>{c.currency}</TText>
                   </TouchableOpacity>
                 ))}
@@ -202,6 +211,7 @@ export default function PaybidCounterTransfer() {
       />
       </WebShell>
     </SafeAreaView>
+    </OperatorGate>
   );
 }
 

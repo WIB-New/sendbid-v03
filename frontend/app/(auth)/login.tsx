@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
-import { View, StyleSheet, TouchableOpacity, Platform, ScrollView, KeyboardAvoidingView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
 import { confirmAction } from "../../src/confirm";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useKeyboardVisible } from "../../src/useKeyboardVisible";
+import { useKeyboardPadding } from "../../src/useKeyboardPadding";
 import { t, useLocale } from "../../src/i18n";
 /**
  * Login v4.0 — Dark navy gradient header with logo + "Bon retour parmi nous",
@@ -28,6 +29,7 @@ import { t, useLocale } from "../../src/i18n";
  */
 export default function Login() {
   const kbVisible = useKeyboardVisible();
+  const kbPadding = useKeyboardPadding();
   useLocale((state) => state.locale);
   const colors = useThemedColors();
   const router = useRouter();
@@ -199,13 +201,10 @@ export default function Login() {
       </LinearGradient>
       )}
 
-      <KeyboardAvoidingView
-        behavior={"padding"}
-        style={{ flex: 1 }}
-      >
+      <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.card}
-          contentContainerStyle={styles.cardInner}
+          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -287,7 +286,7 @@ export default function Login() {
             </TouchableOpacity>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       {/* PIN-gate obligatoire post mot-de-passe (à chaque connexion) */}
       <PinGate

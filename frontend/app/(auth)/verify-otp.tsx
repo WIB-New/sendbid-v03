@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, TouchableOpacity, ScrollView, StyleSheet, Platform, KeyboardAvoidingView, Modal, FlatList, TextInput, StatusBar } from "react-native";
+import { View, TouchableOpacity, ScrollView, StyleSheet, Platform, Modal, FlatList, TextInput, StatusBar } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,6 +19,8 @@ import { useAuth } from "../../src/store";
 import { markFreshLogin } from "../../src/components/AppLockGate";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { useKeyboardPadding } from "../../src/useKeyboardPadding";
+import { useKeyboardVisible } from "../../src/useKeyboardVisible";
 
 type Channel = { name: string; label: string; available: boolean };
 type Step = "email" | "phone";
@@ -58,6 +60,8 @@ function maskPhone(phone: string): string {
 export default function VerifyOtp() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
+  const kbPadding = useKeyboardPadding();
+  const kbVisible = useKeyboardVisible();
   const params = useLocalSearchParams<{
     user_id: string; email?: string; phone?: string; phone_channel?: string;
     dev_email_otp?: string; dev_phone_otp?: string; from_banner?: string; from_signup?: string;
@@ -285,10 +289,10 @@ export default function VerifyOtp() {
         </SafeAreaView>
       </LinearGradient>
 
-      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.card}
-          contentContainerStyle={styles.cardInner}
+          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -467,7 +471,7 @@ export default function VerifyOtp() {
             </TText>
           </TouchableOpacity>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       {/* Sélecteur de pays pour l'édition du numéro — même liste qu'à
           l'inscription (/corridors), recherche incluse. */}

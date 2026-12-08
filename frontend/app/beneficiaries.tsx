@@ -209,14 +209,8 @@ function BenRow({ b, last, colors, onSend, onFav, onDelete }: any) {
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
           <TText style={{ fontSize: 14 }}>{flagEmoji(b.country)}</TText>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }}>
-            {b.city ? `${b.city}, ${countryName(b.country)}` : countryName(b.country)}
+            {b.city || countryName(b.country)}
           </TText>
-          {b.relation ? (
-            <>
-              <TText variant="label" color={colors.neutrals.textTertiary}> · </TText>
-              <TText variant="label" color={colors.neutrals.textSecondary}>{b.relation}</TText>
-            </>
-          ) : null}
         </View>
         <View style={[styles.modeBadge, { backgroundColor: mode.color + "1F" }]}>
           <Ionicons name={mode.icon as any} size={10} color={mode.color} />

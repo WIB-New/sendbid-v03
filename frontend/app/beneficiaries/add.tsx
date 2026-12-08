@@ -19,8 +19,9 @@ import { useThemedColors } from "../../src/themeContext";
 import { useToast } from "../../src/components/Toast";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 // v6.4 — Bénéficiaire enrichi : Country/City autocomplete (pas de texte libre),
-// IBAN/RIB pour Bank, Opérateur+Téléphone pour MoMo, boutons Relation compacts.
-const RELATIONS = ["Famille", "Ami", "Conjoint", "Enfant", "Parent", "Collègue", "Autre"];
+// IBAN/RIB pour Bank, Opérateur+Téléphone pour MoMo.
+// v7 — Boss : formulaire minimal — prénom, nom, email, téléphone, pays, ville.
+// Adresse / code postal / relation / pièce d'identité retirés (non pertinents).
 const MOMO_OPERATORS = [
   { key: "wave", label: "Wave" },
   { key: "orange_money", label: "Orange Money" },
@@ -62,12 +63,7 @@ export default function AddBeneficiary() {
   const [phone, setPhone] = useState("");
   const [country, setCountry] = useState<Corridor | null>(null);
   const [city, setCity] = useState<string>("");
-  const [address, setAddress] = useState("");
-  const [poBox, setPoBox] = useState("");
   const [accountHolder, setAccountHolder] = useState("");
-  const [idType, setIdType] = useState("Carte nationale d'identité");
-  const [idNumber, setIdNumber] = useState("");
-  const [relation, setRelation] = useState("Famille");
   const [defaultMode, setDefaultMode] = useState<"cash" | "bank" | "momo">("cash");
   // Bank fields
   const [bankName, setBankName] = useState("");
@@ -110,7 +106,6 @@ export default function AddBeneficiary() {
         setFirstName(parts[0] || "");
         setLastName(parts.slice(1).join(" ") || "");
         if (u.email) setEmail(u.email);
-        if (u.address) setAddress(u.address);
         const c = corridors.find((x) => x.country_code === u.country);
         if (c) setCountry(c);
         if (u.phone) {
@@ -146,12 +141,7 @@ export default function AddBeneficiary() {
         setLastName(b.last_name || String(b.full_name || "").split(" ").slice(1).join(" ") || "");
         setEmail(b.email || "");
         setPhone(b.phone || "");
-        setAddress(b.address || "");
-        setPoBox(b.po_box || b.postal_code || "");
         setAccountHolder(b.account_holder || "");
-        setIdType(b.id_type || "Carte nationale d'identité");
-        setIdNumber(b.id_number || "");
-        setRelation(b.relation || "Famille");
         const dm = String(b.default_delivery_mode || "cash").toLowerCase();
         if (["cash", "bank", "momo"].includes(dm)) setDefaultMode(dm as any);
         setBankName(b.bank_name || "");
@@ -270,17 +260,11 @@ export default function AddBeneficiary() {
         phone,
         country: country.country_code,
         city,
-        address,
-        po_box: poBox,
-        postal_code: poBox,
-        relation,
         default_delivery_mode: defaultMode,
         bank_name: defaultMode === "bank" ? bankName : undefined,
         iban: defaultMode === "bank" ? iban : undefined,
         bic_swift: defaultMode === "bank" ? bicSwift : undefined,
         account_holder: defaultMode === "bank" ? accountHolder : undefined,
-        id_type: defaultMode === "cash" ? idType : undefined,
-        id_number: defaultMode === "cash" ? idNumber : undefined,
         momo_operator: defaultMode === "momo" ? momoOperator : undefined,
         momo_phone: defaultMode === "momo" ? momoPhone : undefined,
       };
@@ -383,11 +367,8 @@ export default function AddBeneficiary() {
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
 
-      <View style={[styles.twoColumns, { marginTop: spacing.md }]}>
-        <View style={{ flex: 1 }}>
-          <Input testID="ben-pobox" label="Code postal" value={poBox} onChangeText={setPoBox} icon="mail-open-outline" placeholder="10200" keyboardType="number-pad" />
-        </View>
-        <View style={{ flex: 1 }}>
+      <View style={{ marginTop: spacing.md }}>
+        <View>
           <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Ville *</TText>
           <TouchableOpacity
             testID="ben-city-pick"
@@ -462,26 +443,6 @@ export default function AddBeneficiary() {
           <Input testID="ben-momo-phone" label="Numéro Mobile Money *" value={momoPhone} onChangeText={setMomoPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
         </View>
       ) : null}
-
-      {/* Relation — boutons compacts */}
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>Relation</TText>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {RELATIONS.map((r) => {
-          const active = relation === r;
-          return (
-            <TouchableOpacity
-              key={r}
-              testID={`ben-rel-${r}`}
-              onPress={() => setRelation(r)}
-              style={[styles.relChip, active && styles.relChipActive]}
-            >
-              <TText variant="label" weight="extraBold" color={active ? "white" : colors.neutrals.textPrimary}>
-                {r}
-              </TText>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
 
       <Button testID="ben-add-submit" title="Enregistrer le bénéficiaire" icon="checkmark" onPress={submit} loading={busy} style={{ marginTop: spacing.lg }} />
 
@@ -586,7 +547,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.neutrals.border,
     paddingHorizontal: spacing.md, height: 52,
   },
-  twoColumns: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   modePill: {
     flex: 1, minHeight: 82, alignItems: "center", justifyContent: "center",
     backgroundColor: colors.neutrals.surface, borderRadius: radii.lg,
@@ -599,12 +559,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl, padding: spacing.md, marginTop: spacing.md,
     borderWidth: 1, borderColor: colors.neutrals.border,
   },
-  relChip: {
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderRadius: radii.full, borderWidth: 1, borderColor: colors.neutrals.border,
-    backgroundColor: colors.neutrals.surface,
-  },
-  relChipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalSheet: {
     backgroundColor: colors.neutrals.surface,

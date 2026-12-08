@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal, KeyboardAvoidingView, ScrollView } from "react-native";
+import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Modal, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -410,7 +410,7 @@ export default function Recharge() {
 
   return (
     <Screen title="Ajouter de l'argent" back hero scroll={false}>
-      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
           {/* Méthode picker — chips horizontaux comme RETRAIT */}
           <View style={styles.methodsRow}>
@@ -695,7 +695,7 @@ export default function Recharge() {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       <Modal visible={!!checkoutUrl} animationType="slide" onRequestClose={() => setCheckoutUrl(null)}>
         <View style={{ flex: 1, backgroundColor: colors.neutrals.surface, paddingBottom: insets.bottom }}>

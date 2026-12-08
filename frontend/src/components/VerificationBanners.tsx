@@ -70,7 +70,7 @@ export function VerificationBanners() {
   return (
     <View style={{ marginBottom: spacing.sm }}>
       {needsContactVerification ? (
-        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border, borderWidth: 1 }]}>
+        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.overlays.primarySoft, borderWidth: 0 }]}>
           <View style={[styles.iconWrap, { backgroundColor: colors.overlays.pendingSoft }]}>
             <Ionicons name="shield-checkmark-outline" size={18} color={colors.status.pending} />
           </View>
@@ -81,9 +81,9 @@ export function VerificationBanners() {
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.xs, lineHeight: 18 }}>
               {t("verifyBanner.subtitle")}
             </TText>
-            <TouchableOpacity testID="banner-verify" accessibilityRole="button" onPress={showPopup} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, marginTop: spacing.xs }}>
-              <TText variant="caption" weight="bold" color={colors.status.pending}>{t("verifyBanner.cta")}</TText>
-              <Ionicons name="chevron-forward" size={14} color={colors.status.pending} style={{ marginLeft: spacing.xs }} />
+            <TouchableOpacity testID="banner-verify" accessibilityRole="button" onPress={showPopup} style={styles.ctaPill}>
+              <TText variant="caption" weight="bold" color={colors.neutrals.textPrimary}>{t("verifyBanner.cta")}</TText>
+              <Ionicons name="chevron-forward" size={14} color={colors.neutrals.textPrimary} style={{ marginLeft: spacing.xs }} />
             </TouchableOpacity>
           </View>
           <TouchableOpacity testID="banner-close-contact" accessibilityLabel="Fermer" onPress={() => dismiss("contact")} style={styles.closeBtn} hitSlop={8}>
@@ -93,7 +93,7 @@ export function VerificationBanners() {
       ) : null}
 
       {needsKyc ? (
-        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border, borderWidth: 1, marginTop: needsContactVerification ? spacing.sm : 0 }]}>
+        <View style={[styles.banner, { alignItems: "flex-start", backgroundColor: colors.overlays.primarySoft, borderColor: colors.neutrals.borderStrong, borderWidth: 1, marginTop: needsContactVerification ? spacing.sm : 0 }]}>
           <View style={[styles.iconWrap, { backgroundColor: colors.overlays.primarySoft }]}>
             <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary.base} />
           </View>
@@ -104,9 +104,9 @@ export function VerificationBanners() {
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.xs, lineHeight: 18 }}>
               {t("verifyBanner.kycSubtitle")}
             </TText>
-            <TouchableOpacity testID="banner-kyc" accessibilityRole="button" onPress={() => router.push("/kyc" as any)} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, marginTop: spacing.xs }}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>{t("verifyBanner.kycCta")}</TText>
-              <Ionicons name="chevron-forward" size={14} color={colors.primary.base} style={{ marginLeft: spacing.xs }} />
+            <TouchableOpacity testID="banner-kyc" accessibilityRole="button" onPress={() => router.push("/kyc" as any)} style={styles.ctaPill}>
+              <TText variant="caption" weight="bold" color={colors.neutrals.textPrimary}>{t("verifyBanner.kycCta")}</TText>
+              <Ionicons name="chevron-forward" size={14} color={colors.neutrals.textPrimary} style={{ marginLeft: spacing.xs }} />
             </TouchableOpacity>
           </View>
           <TouchableOpacity testID="banner-close-kyc" accessibilityLabel="Fermer" onPress={() => dismiss("kyc")} style={styles.closeBtn} hitSlop={8}>
@@ -126,5 +126,12 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   },
   iconWrap: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   cta: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: radii.full, marginLeft: 8 },
+  // Boss : pillule « Vérifier » dans le même ton que la carte bénéficiaire
+  // (#E2E8F5), légèrement plus foncée, sans bordure.
+  ctaPill: {
+    flexDirection: "row", alignItems: "center", alignSelf: "flex-start",
+    backgroundColor: "#C7D2E8", borderRadius: radii.full,
+    paddingVertical: 7, paddingHorizontal: 14, marginTop: spacing.xs,
+  },
   closeBtn: { marginLeft: 6, padding: 4 },
 });

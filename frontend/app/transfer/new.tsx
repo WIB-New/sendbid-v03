@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
 import { requestBeneficiary } from "../../src/pickBenBus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,9 +70,6 @@ export default function TransferStep1() {
   const [country, setCountry] = useState<Corridor | null>(null);
   const [showCountry, setShowCountry] = useState(false);
   const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
-  // Armé quand on part scanner un SBTag — au retour, le nouveau bénéficiaire
-  // créé (auto-enregistré) est présélectionné automatiquement.
-  const pendingScanBen = useRef(false);
   const [selectedBen, setSelectedBen] = useState<any>(null);
 
   // Saisie bidirectionnelle des montants (identique à Accueil)
@@ -121,18 +118,18 @@ export default function TransferStep1() {
         if (d.beneficiary) setSelectedBen(d.beneficiary);
         setAmountLocked(d.send_amount != null);
       }
-      // Rafraîchit la liste au retour de /beneficiaries/add ; si on revenait
-      // d'un scan SBTag (auto-enregistrement), présélectionne le plus récent.
+      // Rafraîchit la liste au retour de /beneficiaries/add et présélectionne
+      // la fiche fraîchement enregistrée via last_ben_id.
       api.get("/beneficiaries").then(async (rb) => {
         const bens = rb.data || [];
         setBeneficiaries(bens);
-        if (pendingScanBen.current) {
-          pendingScanBen.current = false;
-          // Sélection par ID exact (créé OU déjà existant — l'endpoint
-          // renvoie la fiche existante en cas de doublon téléphone).
-          const lastId = await AsyncStorage.getItem("last_ben_id");
+        // Retour de /beneficiaries/add : présélectionne la fiche fraîchement
+        // créée (last_ben_id posé par l'écran d'ajout — nouvelle fiche OU
+        // existante en cas de doublon téléphone).
+        const lastId = await AsyncStorage.getItem("last_ben_id");
+        if (lastId) {
           await AsyncStorage.removeItem("last_ben_id");
-          const newest = (lastId ? bens.find((b: any) => b.id === lastId) : null) ||
+          const newest = bens.find((b: any) => b.id === lastId) ||
             [...bens].sort((a: any, b: any) =>
               String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
           if (newest) {
@@ -497,7 +494,7 @@ export default function TransferStep1() {
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText variant="body" weight="extraBold">{selectedBen.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {countryName(selectedBen.country)}{selectedBen.city ? ` · ${selectedBen.city}` : ""} {selectedBen.relation ? `· ${selectedBen.relation}` : ""}
+              {selectedBen.city || countryName(selectedBen.country)}
             </TText>
           </View>
           <TouchableOpacity testID="ben-clear" onPress={() => { setSelectedBen(null); setBenQuery(""); }} style={styles.clearBtn}>
@@ -514,41 +511,6 @@ export default function TransferStep1() {
             icon="search-outline"
             style={{ marginBottom: 0 } as any}
           />
-          {/* Création express : scanner le SBTag d'un client SENDBID enregistre
-              automatiquement le bénéficiaire et le sélectionne au retour. */}
-          <TouchableOpacity
-            testID="ben-scan-sbtag"
-            onPress={() => {
-              // Sauvegarde l'état du formulaire avant le scan — sinon le
-              // retour effaçait les champs déjà saisis (pays, montants…).
-              const sendAmt = parseFloat((sendAmountStr || "0").replace(",", ".")) || 0;
-              const receiveAmt = parseFloat((receiveAmountStr || "0").replace(",", ".")) || 0;
-              setDraft({
-                destination_country: country?.country_code,
-                destination_country_name: country?.country_name,
-                destination_currency: country?.currency,
-                send_amount: sendAmt,
-                receive_amount: receiveAmt,
-                fx_rate: fxRate,
-                fx_fixed: country?.fx_fixed,
-                send_currency: walletCcy,
-                delivery_mode: mode,
-                beneficiary: selectedBen,
-                fee_percent: parseFloat(feeInput) || 1,
-                purpose,
-                source_of_funds: source,
-                delivery_details: {},
-              });
-              pendingScanBen.current = true;
-              router.push("/contact-scan?mode=beneficiary&auto=1" as any);
-            }}
-            style={styles.scanBenBtn}
-          >
-            <Ionicons name="qr-code-outline" size={16} color={colors.primary.base} />
-            <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-              Scanner un SBTag — ajout automatique du bénéficiaire
-            </TText>
-          </TouchableOpacity>
           {benQuery.trim().length > 0 ? (
             <View style={styles.suggestBox}>
               {benSuggestions.length === 0 ? (
@@ -774,7 +736,6 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   suggestRow: { flexDirection: "row", alignItems: "center", padding: 10 },
   suggestRowSep: { borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   createBenBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary.base, paddingVertical: 10, borderRadius: radii.full, alignSelf: "flex-start", paddingHorizontal: 14 },
-  scanBenBtn: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, paddingHorizontal: 12, paddingVertical: 9, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.primary.base + "55", marginTop: 8, alignSelf: "flex-start" },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 8, marginLeft: 4 },
 
   // Bandeau bloquant rouge (maquette) — mode inutilisable pour le bénéficiaire

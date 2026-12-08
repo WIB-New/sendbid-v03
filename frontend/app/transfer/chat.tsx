@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, Alert, Linking } from "react-native";
+import { View, StyleSheet, TextInput, TouchableOpacity, FlatList, Platform, Alert, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -54,7 +54,7 @@ export default function Chat() {
 
   return (
     <Screen title="Chat 3 parties" back scroll={false}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={"padding"} keyboardVerticalOffset={80}>
+      <View style={{ flex: 1 }}>
         <View style={styles.banner}>
           <Ionicons name="people" size={16} color={colors.primary.base} />
           <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
@@ -111,7 +111,7 @@ export default function Chat() {
             <TText variant="caption" color={colors.neutrals.textSecondary}>Chat fermé (transfert finalisé)</TText>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

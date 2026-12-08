@@ -134,14 +134,14 @@ export default function Profile() {
           {!isFullyVerified(user) && (
             <TouchableOpacity testID="profile-open-verification" onPress={() => showVerifPopup()} activeOpacity={0.85} style={styles.verifyBanner}>
               <View style={styles.verifyBannerIcon}>
-                <Ionicons name="shield-checkmark-outline" size={20} color="#B45309" />
+                <Ionicons name="shield-checkmark-outline" size={20} color={colors.neutrals.textSecondary} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="extraBold" color="#92400E">Compte non vérifié</TText>
-                <TText variant="caption" color="#B45309" style={{ marginTop: 1 }}>Vérifiez votre email et votre téléphone</TText>
+                <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Compte non vérifié</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 1 }}>Vérifiez votre email et votre téléphone</TText>
               </View>
               <View style={styles.verifyBannerCta}>
-                <TText variant="label" weight="extraBold" color="white">Vérifier</TText>
+                <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary}>Vérifier</TText>
               </View>
             </TouchableOpacity>
           )}
@@ -209,9 +209,11 @@ const makeStyles = (c: typeof lightPaletteRef) => StyleSheet.create({
   heroDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.20)", marginTop: spacing.lg, marginBottom: spacing.md },
   heroContacts: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   contactChip: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(0,0,0,0.18)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full },
-  verifyBanner: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFBEB", borderRadius: radii.xl, padding: 14, marginTop: spacing.lg, borderWidth: 1, borderColor: "#FDE68A" },
-  verifyBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FEF3C7", alignItems: "center", justifyContent: "center" },
-  verifyBannerCta: { backgroundColor: "#D97706", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
+  // Boss : même teinte que la carte bénéficiaire (#E2E8F5), sans bordure ;
+  // la pillule « Vérifier » est légèrement plus foncée, dans le même ton.
+  verifyBanner: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.primarySoft, borderRadius: radii.xl, padding: 14, marginTop: spacing.lg },
+  verifyBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#D8E0EE", alignItems: "center", justifyContent: "center" },
+  verifyBannerCta: { backgroundColor: "#C7D2E8", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
   avatarWrapBig: { position: "relative" },
   avatarBig: { width: 92, height: 92, borderRadius: 46, backgroundColor: c.primary.base, borderWidth: 3, borderColor: c.neutrals.surface, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarVerified: { position: "absolute", bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#10B981", borderWidth: 2, borderColor: "white", alignItems: "center", justifyContent: "center" },

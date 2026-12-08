@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, StyleSheet, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
+import { View, StyleSheet, TextInput, TouchableOpacity, ScrollView, Platform, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
@@ -67,7 +67,7 @@ export default function SupportChat() {
 
   return (
     <Screen title="Chat en direct" back hero scroll={false}>
-      <KeyboardAvoidingView behavior={"padding"} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <View style={styles.statusBar}>
           <View style={styles.onlineDot} />
           <TText variant="caption" color={colors.neutrals.textSecondary}>Assistant SENDBID en ligne — réponse &lt; 30s</TText>
@@ -131,7 +131,7 @@ export default function SupportChat() {
             <Ionicons name="send" size={18} color="white" />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

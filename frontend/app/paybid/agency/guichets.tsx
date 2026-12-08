@@ -112,7 +112,7 @@ export default function AgencyGuichets() {
   };
 
   if (forbidden) return (
-    <SafeAreaView edges={["top"]} style={styles.center}>
+    <SafeAreaView edges={["top", "bottom"]} style={styles.center}>
       <Ionicons name="lock-closed-outline" size={40} color={paybidColors.neutrals.textTertiary} />
       <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 10, paddingHorizontal: 30 }}>
         {loadError || "Réservé au responsable et au contrôleur de l'agence."}
@@ -124,7 +124,7 @@ export default function AgencyGuichets() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
       <WebShell background={paybidColors.neutrals.background}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={"padding"}>
         <View style={styles.header}>

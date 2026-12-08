@@ -20,6 +20,7 @@ import { spacing, radii } from "../../src/theme";
 import { amountDecimals } from "../../src/txLabels";
 import { scanFeedback, paymentFeedback } from "../../src/scanFeedback";
 import WebShell from "../../src/components/WebShell";
+import { OperatorGate } from "../../src/components/OperatorGate";
 
 /**
  * PAYBID Scanner — agent-side QR/code validator + complete payout.
@@ -114,6 +115,7 @@ export default function PaybidScan() {
   const translateY = lineY.interpolate({ inputRange: [0, 1], outputRange: [0, 220] });
 
   return (
+    <OperatorGate>
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
       <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.headerRow}>
@@ -299,6 +301,7 @@ export default function PaybidScan() {
       />
       </WebShell>
     </SafeAreaView>
+    </OperatorGate>
   );
 }
 

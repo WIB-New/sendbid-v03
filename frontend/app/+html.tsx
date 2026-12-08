@@ -8,7 +8,7 @@ import Constants from "expo-constants";
 export default function Root({ children }: PropsWithChildren) {
   const paybid = Constants.expoConfig?.extra?.appVariant === "paybid";
   const asset = paybid ? require("../assets/images/paybid-icon.png") : require("../assets/images/sendbid-icon.png");
-  const icon = typeof asset === "string" ? asset : asset.uri;
+  const icon = typeof asset === "string" ? asset : (asset as any).uri || (asset as any).default?.uri || (asset as any).default;
   return (
     <html lang="fr">
       <head>

@@ -110,11 +110,15 @@ const STATUS_META: Record<
   AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: paybidColors.status.pending },
   PROCESSING: { label: "En cours", icon: "sync", color: paybidColors.status.info },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: paybidColors.primary.base },
+  PARTIALLY_PAID: { label: "Remise partielle", icon: "pie-chart", color: paybidColors.status.pending },
+  AWAITING_ADJUSTMENT: { label: "Ajustement en cours", icon: "time", color: paybidColors.status.pending },
   COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: paybidColors.status.success },
+  ABSORBED: { label: "Remise par la plateforme", icon: "shield-checkmark", color: paybidColors.status.info },
   CANCELLED_USER: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
   CANCELED: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
   EXPIRED: { label: "Expiré", icon: "time-outline", color: paybidColors.neutrals.textTertiary },
   FAILED: { label: "Échoué", icon: "alert-circle", color: paybidColors.status.error },
+  DRAFT: { label: "Brouillon", icon: "document-outline", color: paybidColors.neutrals.textTertiary },
 };
 
 export default function PaybidTransferDetail() {
@@ -201,20 +205,37 @@ export default function PaybidTransferDetail() {
 
   const timeline = useMemo(() => {
     if (!t) return [];
-    return [
+    const items: { label: string; date?: string; done: boolean; tone?: "ok" | "warn" | "info" }[] = [
       { label: "Transfert créé", date: t.created_at, done: true },
       { label: "Agent assigné (vous)", date: t.agent_assigned_at, done: !!t.agent_id },
-      {
-        label: "Livraison démarrée",
-        date: t.started_at,
-        done: ["PROCESSING", "READY_FOR_PICKUP", "COMPLETED"].includes(t.status),
-      },
-      {
-        label: "Remise effectuée",
-        date: t.completed_at,
-        done: t.status === "COMPLETED",
-      },
     ];
+    // Statuts terminaux : la mission est close — on affiche l'événement final
+    // réel au lieu d'étapes « En attente » fantômes qui ne se fermeront jamais.
+    const TERMINAL_TONES: Record<string, "warn" | "info"> = {
+      ABSORBED: "info", CANCELLED_USER: "warn", CANCELED: "warn", EXPIRED: "warn", FAILED: "warn",
+    };
+    const terminal = TERMINAL_TONES[t.status];
+    if (terminal) {
+      items.push({
+        label: t.status === "ABSORBED" ? "Mission clôturée — remise par la plateforme" : STATUS_META[t.status].label,
+        date: t.absorbed_at || t.cancelled_at || t.updated_at,
+        done: true,
+        tone: terminal,
+      });
+      return items;
+    }
+    items.push({
+      label: "Livraison démarrée",
+      date: t.started_at,
+      done: ["PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(t.status),
+    });
+    if (t.status === "PARTIALLY_PAID") {
+      items.push({ label: "Remise partielle", date: t.completed_at || t.updated_at, done: true });
+      items.push({ label: "Reliquat à remettre", done: false });
+    } else {
+      items.push({ label: "Remise effectuée", date: t.completed_at, done: t.status === "COMPLETED" });
+    }
+    return items;
   }, [t]);
 
   if (!t) {
@@ -243,7 +264,7 @@ export default function PaybidTransferDetail() {
       <WebShell background={paybidColors.primary.dark} maxWidth={640}>
       {/* ===== Hero ===== */}
       <LinearGradient colors={bgGradient} style={styles.hero}>
-        <SafeAreaView edges={["top"]}>
+        <SafeAreaView edges={["top", "bottom"]}>
           <View style={styles.heroTop}>
             <TouchableOpacity
               onPress={() => goBack(router)}
@@ -500,33 +521,27 @@ export default function PaybidTransferDetail() {
               },
             ]}
           >
-            {timeline.map((ev, i) => (
+            {timeline.map((ev, i) => {
+              const dotColor = !ev.done
+                ? colors.neutrals.border
+                : ev.tone === "warn"
+                ? colors.status.error
+                : ev.tone === "info"
+                ? colors.status.info
+                : paybidColors.status.success;
+              return (
               <View key={i} style={styles.tlRow}>
-                <View
-                  style={[
-                    styles.tlDot,
-                    {
-                      backgroundColor: ev.done
-                        ? paybidColors.status.success
-                        : colors.neutrals.border,
-                    },
-                  ]}
-                >
+                <View style={[styles.tlDot, { backgroundColor: dotColor }]}>
                   {ev.done ? (
-                    <Ionicons name="checkmark" size={14} color="white" />
+                    <Ionicons
+                      name={ev.tone === "warn" ? "close" : ev.tone === "info" ? "shield-checkmark" : "checkmark"}
+                      size={14}
+                      color="white"
+                    />
                   ) : null}
                 </View>
                 {i < timeline.length - 1 ? (
-                  <View
-                    style={[
-                      styles.tlLine,
-                      {
-                        backgroundColor: ev.done
-                          ? paybidColors.status.success
-                          : colors.neutrals.border,
-                      },
-                    ]}
-                  />
+                  <View style={[styles.tlLine, { backgroundColor: dotColor }]} />
                 ) : null}
                 <View style={{ flex: 1, marginLeft: 12, paddingBottom: 14 }}>
                   <TText
@@ -545,7 +560,7 @@ export default function PaybidTransferDetail() {
                   </TText>
                 </View>
               </View>
-            ))}
+            );})}
           </View>
         ) : (
           <View

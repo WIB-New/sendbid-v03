@@ -103,6 +103,13 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace 'com.sendbid.app'
+    // Ressources propres à la variante (splash, icônes, couleurs) :
+    // src/sendbid/res ou src/paybid/res selon APP_VARIANT
+    sourceSets {
+        main {
+            res.srcDirs += "src/${appVariant}/res"
+        }
+    }
     defaultConfig {
         applicationId appId
         minSdkVersion rootProject.ext.minSdkVersion

@@ -32,7 +32,7 @@ type Mode = "cash" | "bank" | "momo";
 const ORDER_FULL = ["DRAFT", "PENDING_PAYMENT", "BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "COMPLETED"];
 
 function s(idx: number, cur: number, status: string): ProgressStep["state"] {
-  if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) return idx <= cur ? "failed" : "pending";
+  if (["FAILED", "EXPIRED", "CANCELLED_USER", "CANCELED"].includes(status)) return idx <= cur ? "failed" : "pending";
   if (idx < cur) return "completed";
   if (idx === cur) return "active";
   return "pending";
@@ -90,9 +90,9 @@ function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): Pro
   // READY_FOR_PICKUP (agent a démarré) + PARTIALLY_PAID (versement partiel)
   // appartiennent à l'étape remise — avant ils retombaient sur cur=0 et la
   // timeline régressait visuellement à « Transfert créé ».
-  else if (["PROCESSING", "NOTIFIED", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(status)) cur = 3;
+  else if (["PROCESSING", "NOTIFIED", "READY_FOR_PICKUP", "PARTIALLY_PAID", "ABSORBED", "AWAITING_ADJUSTMENT"].includes(status)) cur = 3;
   else if (status === "COMPLETED") cur = 4;
-  else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
+  else if (["FAILED", "EXPIRED", "CANCELLED_USER", "CANCELED"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
   const agentId = tx.agent_snapshot?.profile_id || "—";
@@ -123,8 +123,8 @@ function buildBank(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
-  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(status)) cur = 2;
-  else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
+  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED", "ABSORBED", "AWAITING_ADJUSTMENT"].includes(status)) cur = 2;
+  else if (["FAILED", "EXPIRED", "CANCELLED_USER", "CANCELED"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
   const ts = (idx: number, keys: string[]) => {
@@ -146,8 +146,8 @@ function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
   const status = tx.status as string;
   let cur = 0;
   if (status === "PENDING_PAYMENT") cur = 1;
-  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(status)) cur = 2;
-  else if (["FAILED", "EXPIRED", "CANCELLED_USER"].includes(status)) cur = -1;
+  else if (["BIDDING", "AGENT_ASSIGNED", "NOTIFIED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED", "ABSORBED", "AWAITING_ADJUSTMENT"].includes(status)) cur = 2;
+  else if (["FAILED", "EXPIRED", "CANCELLED_USER", "CANCELED"].includes(status)) cur = -1;
 
   const ref = (tx.reference || tx.id || "").slice(-8).toUpperCase();
   const ts = (idx: number, keys: string[]) => {

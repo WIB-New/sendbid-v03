@@ -26,6 +26,7 @@ import { spacing, radii } from "../../src/theme";
 import { formatMoney } from "../../src/utils/money";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import WebShell from "../../src/components/WebShell";
+import { OperatorGate } from "../../src/components/OperatorGate";
 
 export default function PaybidCashRecharge() {
   const paybidColors = useThemedPaybidColors();
@@ -84,7 +85,8 @@ export default function PaybidCashRecharge() {
   const mine = requests.filter((r: any) => (r.kind || "cash") === (isWallet ? "wallet" : "cash"));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right"]}>
+    <OperatorGate>
+    <SafeAreaView style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }} edges={["top", "left", "right", "bottom"]}>
       <WebShell background={paybidColors.neutrals.background}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
@@ -137,6 +139,7 @@ export default function PaybidCashRecharge() {
       </ScrollView>
       </WebShell>
     </SafeAreaView>
+    </OperatorGate>
   );
 }
 

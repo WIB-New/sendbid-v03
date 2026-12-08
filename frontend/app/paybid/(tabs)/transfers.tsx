@@ -29,10 +29,15 @@ const STATUS_META: Record<string, { label: string; tint: "pending" | "success" |
   PENDING_PAYMENT: { label: "En attente de paiement", tint: "muted" },
   PROCESSING: { label: "En cours", tint: "pending" },
   READY_FOR_PICKUP: { label: "Prêt pour retrait", tint: "pending" },
+  PARTIALLY_PAID: { label: "Remise partielle", tint: "pending" },
+  AWAITING_ADJUSTMENT: { label: "Ajustement en cours", tint: "muted" },
   COMPLETED: { label: "Terminé", tint: "success" },
+  ABSORBED: { label: "Remise par la plateforme", tint: "muted" },
   CANCELLED_USER: { label: "Annulé", tint: "error" },
+  CANCELED: { label: "Annulé", tint: "error" },
   FAILED: { label: "Échoué", tint: "error" },
   EXPIRED: { label: "Expiré", tint: "muted" },
+  DRAFT: { label: "Brouillon", tint: "muted" },
 };
 
 export default function PaybidTransfers() {
@@ -60,7 +65,7 @@ export default function PaybidTransfers() {
 
   const filtered = list.filter((t) => {
     if (cat === "all") return true;
-    if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
+    if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(t.status);
     return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
   });
 

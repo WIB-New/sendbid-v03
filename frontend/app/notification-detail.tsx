@@ -42,7 +42,20 @@ export default function NotificationDetail() {
 
   const tint = TYPE_COLOR[item.type] || colors.primary.base;
   const icon = TYPE_ICON[item.type] || "information-circle-outline";
-  const data = item.data || {};
+  // data peut être une string (legacy : transfer_id passé en brut — énumérer
+  // ses caractères produisait une ligne par lettre dans DÉTAILS). On le
+  // reconvertit en transfer_id pour garder le bouton « Ouvrir » fonctionnel.
+  const rawData = item.data;
+  const data = rawData && typeof rawData === "object" && !Array.isArray(rawData)
+    ? rawData
+    : typeof rawData === "string" && rawData.trim()
+      ? { transfer_id: rawData.trim() }
+      : {};
+  // DÉTAILS : uniquement les valeurs primitives, sans les clés techniques
+  // de navigation (*_id, type) qui alimentent déjà le bouton « Ouvrir ».
+  const detailRows = Object.entries(data).filter(
+    ([k, v]) => !k.endsWith("_id") && k !== "type" && ["string", "number", "boolean"].includes(typeof v) && String(v).trim() !== ""
+  );
   const hasAction = !!(data.transfer_id || data.pay_request_id || data.dispute_id || data.kyc_tier !== undefined);
 
   const goAction = () => {
@@ -76,12 +89,12 @@ export default function NotificationDetail() {
           </TText>
         </View>
 
-        {Object.keys(data).length > 0 ? (
+        {detailRows.length > 0 ? (
           <View style={styles.card}>
             <TText variant="caption" color={colors.neutrals.textSecondary} weight="extraBold" style={{ letterSpacing: 0.5, marginBottom: 6 }}>
               DÉTAILS
             </TText>
-            {Object.entries(data).map(([k, v]) => (
+            {detailRows.map(([k, v]) => (
               <View key={k} style={styles.kvRow}>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>{k}</TText>
                 <TText variant="caption" weight="bold" style={{ flexShrink: 1, textAlign: "right" }}>{String(v)}</TText>

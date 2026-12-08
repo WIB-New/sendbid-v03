@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +17,7 @@ import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import { useKeyboardVisible } from "../../src/useKeyboardVisible";
+import { useKeyboardPadding } from "../../src/useKeyboardPadding";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import WebShell from "../../src/components/WebShell";
@@ -33,8 +34,12 @@ export default function PaybidLogin() {
   const [loading, setLoading] = useState(false);
   const [pinGateOpen, setPinGateOpen] = useState(false);
   const kbVisible = useKeyboardVisible();
+  const kbPadding = useKeyboardPadding();
+  const scrollRef = React.useRef<ScrollView>(null);
   const [postLoginUser, setPostLoginUser] = useState<any>(null);
   const [bioToken, setBioToken] = useState<string | null>(null);
+
+
 
   React.useEffect(() => {
     getBio().then(setBioToken).catch(() => {});
@@ -130,12 +135,12 @@ export default function PaybidLogin() {
         </SafeAreaView>
       </LinearGradient>
       )}
-      <KeyboardAvoidingView behavior={"padding"} style={styles.formWrap}>
+      <View style={styles.formWrap}>
         <ScrollView
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
-          // @ts-ignore — inset clavier auto (iOS 13+ / Android)
-          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPadding + 24, justifyContent: kbVisible ? "flex-end" : "flex-start" }}
         >
         <SafeAreaView edges={["bottom"]} style={styles.form}>
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
@@ -189,7 +194,7 @@ export default function PaybidLogin() {
           </TouchableOpacity>
         </SafeAreaView>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
 
       <PinGate
         visible={pinGateOpen}
