@@ -222,7 +222,7 @@ async def agent_web_cashin(request: Request, profile_id: str = Form(...),
         await agency_cashin({"profile_id": profile_id, "amount": amount, "pin": pin}, user)
     except HTTPException as e:
         return _redir(request, "/agent/operations", err=str(e.detail))
-    return _redir(request, "/agent/operations", ok=f"Encaissement enregistré — {amount} crédités au client {profile_id.upper()}.")
+    return _redir(request, "/agent/operations", ok=f"Encaissement de {amount} enregistré — en attente de la validation PIN du client {profile_id.upper()}.")
 
 
 @router.post("/web/agent/cashout")

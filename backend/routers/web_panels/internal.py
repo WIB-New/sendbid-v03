@@ -50,7 +50,7 @@ async def compliance_dashboard(request: Request):
         return _login_page(request, "compliance")
     kyc_pending = await db.users.count_documents({"kyc_status": {"$in": ["pending", "submitted", "in_review"]}})
     kyb_pending = await db.agents.count_documents({"status": "pending_verification"})
-    audits_24h = await db.audit_logs.count_documents(
+    audits_24h = await db.admin_audit_log.count_documents(
         {"created_at": {"$gte": iso(now_utc() - _dt.timedelta(hours=24))}})
     from services import countries as _countries
     registry = await _countries.list_countries()
@@ -179,16 +179,18 @@ async def compliance_audit(request: Request):
     user, ctx = await _ctx(request, "compliance", "audit")
     if not user:
         return _login_page(request, "compliance")
-    docs, pager = await _paginate(db.audit_logs, {}, request)
+    # Collection réelle des écrits : admin_audit_log (audit_logs n'est
+    # jamais alimentée — la page était vide à vie).
+    docs, pager = await _paginate(db.admin_audit_log, {}, request)
     ctx.update(
         section_title="Journal d'audit — actions sensibles (append-only)",
         columns=["Date", "Acteur", "Rôle", "Action", "Ressource", "Détail"],
         rows=[[
             str(d.get("created_at") or "")[:19],
-            d.get("actor_id") or "—", d.get("actor_role") or "—",
+            d.get("actor_email") or d.get("actor_id") or "—", d.get("actor_role") or "—",
             {"pill": d.get("action") or "—"},
-            d.get("resource") or "—",
-            str(d.get("detail") or "")[:80],
+            f"{d.get('target_type') or '—'}:{d.get('target_id') or '—'}",
+            str(d.get("reason") or "")[:80],
         ] for d in docs],
         pager=pager, empty_text="Aucun événement audité pour le moment.",
     )

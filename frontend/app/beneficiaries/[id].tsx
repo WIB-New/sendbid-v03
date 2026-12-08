@@ -12,7 +12,6 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
-import { modeLabel } from "../../src/txLabels";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function BeneficiaryDetail() {
@@ -21,6 +20,7 @@ export default function BeneficiaryDetail() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [b, setB] = useState<any>(null);
+  const [activity, setActivity] = useState<any[]>([]);
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [full_name, setFullName] = useState("");
@@ -38,6 +38,22 @@ export default function BeneficiaryDetail() {
         setCity(r.data?.city || "");
       })
       .catch(() => showToast("Impossible de charger le bénéficiaire", "error"));
+    // « Activité » (maquette boss) : les transferts passés avec CE bénéficiaire
+    api.get(`/beneficiaries/${id}`).then((r) => {
+      const ben = r.data || {};
+      const benPhoneDigits = String(ben.phone || "").replace(/\D/g, "");
+      api.get("/transfers", { params: { limit: 50 }, __silent: true } as any)
+        .then((tr) => {
+          // Même logique que les stats backend : match par id OU par téléphone
+          // (le transfert peut avoir été fait avant que la fiche soit liée).
+          const list = (tr.data || []).filter((t: any) =>
+            t.beneficiary?.id === id || t.beneficiary_id === id
+            || (benPhoneDigits.length >= 6 && String(t.beneficiary?.phone || "").replace(/\D/g, "").includes(benPhoneDigits))
+          );
+          setActivity(list);
+        })
+        .catch(() => {});
+    }).catch(() => {});
   }, [id]);
 
   const save = async () => {
@@ -76,11 +92,13 @@ export default function BeneficiaryDetail() {
           <View style={{ marginLeft: 12, flex: 1 }}>
             <TText variant="subtitle" weight="extraBold">{b.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {b.city || countryName(b.country)}
+              {b.phone || b.city || countryName(b.country)}
             </TText>
-            <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
-              Mode par défaut : {modeLabel(b.default_delivery_mode)}
-            </TText>
+            {b.profile_id ? (
+              <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
+                {b.profile_id}
+              </TText>
+            ) : null}
           </View>
         </View>
 
@@ -128,6 +146,42 @@ export default function BeneficiaryDetail() {
             </TouchableOpacity>
           </View>
         ) : null}
+
+        {/* === Activité — les transferts passés avec ce bénéficiaire
+            (maquette boss : « est-ce qu'il nous a envoyé de l'argent ? »,
+            un clic → détail de la transaction). === */}
+        <View style={[styles.card, { marginTop: spacing.lg }]}>
+          <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.8, marginBottom: 8 }}>
+            ACTIVITÉ
+          </TText>
+          {activity.length === 0 ? (
+            <TText variant="caption" color={colors.neutrals.textTertiary}>
+              Aucune transaction avec {b.full_name.split(" ")[0]} pour le moment.
+            </TText>
+          ) : (
+            activity.map((t: any, i: number) => (
+              <TouchableOpacity
+                key={t.id}
+                testID={`ben-activity-${i}`}
+                onPress={() => router.push(`/transfer/${t.id}` as any)}
+                style={[styles.row, i < activity.length - 1 && styles.rowBorder]}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="paper-plane-outline" size={18} color={colors.primary.base} />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <TText variant="label" color={colors.neutrals.textSecondary}>
+                    {t.created_at ? new Date(t.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                  </TText>
+                  <TText variant="body" weight="semiBold">
+                    {t.send_amount != null ? `${Number(t.send_amount).toFixed(2)} ${t.send_currency || ""}` : "—"}
+                    {t.status ? ` · ${t.status}` : ""}
+                  </TText>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
       </ScrollView>
     </Screen>
   );

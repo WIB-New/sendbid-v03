@@ -18,10 +18,11 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import WebShell from "../../../src/components/WebShell";
+import { currencyLabel } from "../../../src/utils/money";
 
 const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
-const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${ccy}`;
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${currencyLabel(ccy)}`;
 
 export default function PaybidAuctions() {
   const paybidColors = useThemedPaybidColors();
@@ -273,8 +274,8 @@ export default function PaybidAuctions() {
           { label: "Votre taux", value: `${proposed.toFixed(2)} %` },
           { label: "Délai annoncé", value: `${etaSafe} min` },
           ...(c ? [
-            { label: "Commission entreprise", value: `${Number(c.company_share).toFixed(2)} ${cur}` },
-            { label: "Votre gain net si sélectionné", value: `${Number(c.agent_net).toFixed(2)} ${cur}` },
+            { label: "Commission entreprise", value: `${Number(c.company_share).toFixed(2)} ${currencyLabel(cur)}` },
+            { label: "Votre gain net si sélectionné", value: `${Number(c.agent_net).toFixed(2)} ${currencyLabel(cur)}` },
           ] : []),
         ],
         note: "L'attribution finale a lieu à la fin du round selon les autres offres.",

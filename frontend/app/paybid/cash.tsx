@@ -25,7 +25,7 @@ import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
-import { formatMoney } from "../../src/utils/money";
+import { currencyLabel, formatMoney } from "../../src/utils/money";
 import { txLabel, amountDecimals } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import CenteredModal from "../../src/components/CenteredModal";
@@ -204,7 +204,7 @@ export default function DeclareCashScreen() {
                 {t.note ? <TText variant="caption" color={paybidColors.neutrals.textTertiary} numberOfLines={2} style={{ marginTop: 2 }}>{t.note}</TText> : null}
               </View>
               <TText weight="extraBold" color={t.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-                {t.amount >= 0 ? "+" : ""}{Number(t.amount || 0).toFixed(amountDecimals(t.currency))} {t.currency}
+                {t.amount >= 0 ? "+" : ""}{Number(t.amount || 0).toFixed(amountDecimals(t.currency))} {currencyLabel(t.currency)}
               </TText>
               <Ionicons name="chevron-forward" size={16} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 6 }} />
             </TouchableOpacity>

@@ -17,6 +17,7 @@ import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { currencyLabel } from "../../src/utils/money";
 type Method = "cash" | "bank" | "momo" | "paypal";
 
 // Branding par opérateur (même source que payment-methods) : couleur + icône
@@ -257,10 +258,10 @@ export default function Withdraw() {
       setPinModal(false);
       paymentFeedback();
       setPendingMsg(method === "momo"
-          ? `Retrait de ${amount} ${walletCcy} vers ${momoOp} (${momoNumber}) en cours — la confirmation arrive par notification.`
+          ? `Retrait de ${amount} ${currencyLabel(walletCcy)} vers ${momoOp} (${momoNumber}) en cours — la confirmation arrive par notification.`
           : method === "paypal"
-          ? `Transfert de ${amount} ${walletCcy} vers PayPal (${paypalEmail}) en cours — traité par nos équipes sous 1-3 jours ouvrés.`
-          : `Virement de ${amount} ${walletCcy} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`);
+          ? `Transfert de ${amount} ${currencyLabel(walletCcy)} vers PayPal (${paypalEmail}) en cours — traité par nos équipes sous 1-3 jours ouvrés.`
+          : `Virement de ${amount} ${currencyLabel(walletCcy)} vers ${bankName || "votre banque"} programmé. Délai 1–2 jours ouvrés.`);
       setResult("pending");
       setQr(null);
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
@@ -319,7 +320,7 @@ export default function Withdraw() {
         </TText>
       </View>
 
-      <Input testID="withdraw-amount" label={`Montant à retirer (${walletCcy})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="10 000" />
+      <Input testID="withdraw-amount" label={`Montant à retirer (${currencyLabel(walletCcy)})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="10 000" />
 
       {method === "bank" ? (
         <>
@@ -437,37 +438,37 @@ export default function Withdraw() {
       <View style={styles.recapBox}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Montant</TText>
-          <TText weight="semiBold">{parseFloat(amount || "0").toFixed(2)} {walletCcy}</TText>
+          <TText weight="semiBold">{parseFloat(amount || "0").toFixed(2)} {currencyLabel(walletCcy)}</TText>
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 4 }}>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
-          <TText weight="semiBold">{feeIsQuote ? "" : "≈ "}{fee.toFixed(2)} {walletCcy}</TText>
+          <TText weight="semiBold">{feeIsQuote ? "" : "≈ "}{fee.toFixed(2)} {currencyLabel(walletCcy)}</TText>
         </View>
         {method === "paypal" ? (
           <View style={{ marginTop: 2 }}>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }}>
-              · Plateforme (0,5 %) : {platformPaypalFee.toFixed(2)} {walletCcy}
+              · Plateforme (0,5 %) : {platformPaypalFee.toFixed(2)} {currencyLabel(walletCcy)}
             </TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ fontSize: 10 }}>
-              · PayPal (2 % + 0,35 €) : {paypalProviderFee.toFixed(2)} {walletCcy}
+              · PayPal (2 % + 0,35 €) : {paypalProviderFee.toFixed(2)} {currencyLabel(walletCcy)}
             </TText>
           </View>
         ) : null}
         <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginVertical: 8 }} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <TText weight="bold">Total débité</TText>
-          <TText weight="extraBold" color={colors.status.error}>{(parseFloat(amount || "0") + fee).toFixed(2)} {walletCcy}</TText>
+          <TText weight="extraBold" color={colors.status.error}>{(parseFloat(amount || "0") + fee).toFixed(2)} {currencyLabel(walletCcy)}</TText>
         </View>
       </View>
 
       {method === "momo" && amt > 0 && amt < momoMin ? (
         <TText variant="label" color={colors.status.error} style={{ marginBottom: 8 }}>
-          Montant minimum de retrait mobile : {momoMin} {walletCcy}
+          Montant minimum de retrait mobile : {momoMin} {currencyLabel(walletCcy)}
         </TText>
       ) : null}
       {insufficient ? (
         <TText variant="label" color={colors.status.error} style={{ marginBottom: 8 }}>
-          Solde insuffisant (frais inclus) — disponible : {(currentWallet?.balance || 0).toFixed(2)} {walletCcy}
+          Solde insuffisant (frais inclus) — disponible : {(currentWallet?.balance || 0).toFixed(2)} {currencyLabel(walletCcy)}
         </TText>
       ) : null}
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
@@ -478,7 +479,7 @@ export default function Withdraw() {
               QRCode rendu sur TOUTES les plateformes (web + natif) au lieu d'un placeholder Ionicons sur web */}
           <QRCode value={qr.qr_token} size={200} color={colors.primary.base} backgroundColor="white" />
           <TText variant="title" weight="extraBold" color={colors.status.error} style={{ marginTop: 12 }}>
-            -{qr.amount.toFixed(2)} {walletCcy}
+            -{qr.amount.toFixed(2)} {currencyLabel(walletCcy)}
           </TText>
           <TText variant="caption" color={colors.neutrals.textSecondary}>Valide 15 min</TText>
         </View>
@@ -491,7 +492,7 @@ export default function Withdraw() {
         onClose={() => router.replace("/(tabs)/wallet" as any)}
         type="success"
         title="Espèces remises"
-        message={`${Number(qr?.amount || amount || 0).toFixed(2)} ${walletCcy} remis par l'agent et débités de votre wallet.`}
+        message={`${Number(qr?.amount || amount || 0).toFixed(2)} ${currencyLabel(walletCcy)} remis par l'agent et débités de votre wallet.`}
         primaryAction={{ label: "Voir mes opérations", icon: "list", onPress: () => router.replace("/(tabs)/wallet" as any) }}
         secondaryAction={{ label: "Nouveau retrait", icon: "add", onPress: () => { setResult(null); setQr(null); } }}
         colors={colors}
@@ -523,7 +524,7 @@ export default function Withdraw() {
       <PinGate
         visible={pinModal}
         title="Confirmer le retrait"
-        subtitle={`Confirmez le retrait de ${amount} ${walletCcy} avec votre empreinte ou votre PIN`}
+        subtitle={`Confirmez le retrait de ${amount} ${currencyLabel(walletCcy)} avec votre empreinte ou votre PIN`}
         onSuccess={() => {}}
         returnPinToCaller={submit}
         submitError={err}

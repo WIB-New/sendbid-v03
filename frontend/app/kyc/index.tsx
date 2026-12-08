@@ -11,6 +11,7 @@ import { useAuth } from "../../src/store";
 import { api } from "../../src/api";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { currencyLabel } from "../../src/utils/money";
 // KYC Status v4.0 — "38 KYC Status" : hero gold + progress Tier 1→2→3 + checklist verified
 // Plafonds de référence en EUR — affichés convertis en devise du wallet.
 const TIERS = [
@@ -42,7 +43,7 @@ export default function KycHome() {
   const limitLabel = (eur: number | null) =>
     eur == null ? "Illimité" : walletCcy === "EUR"
       ? `${eur.toLocaleString("fr-FR")} €/mois`
-      : `${Math.round(eur * rate).toLocaleString("fr-FR")} ${walletCcy}/mois (≈${eur.toLocaleString("fr-FR")} €)`;
+      : `${Math.round(eur * rate).toLocaleString("fr-FR")} ${currencyLabel(walletCcy)}/mois (≈${eur.toLocaleString("fr-FR")} €)`;
 
   // Le fetch /kyc est la source de vérité (l'objet user peut être périmé) ;
   // fallback sur le store en attendant la réponse.

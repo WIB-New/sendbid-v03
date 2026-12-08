@@ -20,6 +20,7 @@ import { amountDecimals, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../s
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { currencyLabel } from "../../src/utils/money";
 
 // Modes de livraison — même structure que la page Accueil
 const DELIVERY_MODES = [
@@ -63,6 +64,7 @@ export default function TransferStep1() {
   const params = useLocalSearchParams<{ beneficiary_id?: string; send_amount?: string; fee_percent?: string; mode?: string }>();
   const setDraft = useDraft((s) => s.setDraft);
   const wallet = useAuth((s) => s.wallet);
+  const user = useAuth((s) => s.user);
   // Devise d'envoi = devise locale du portefeuille (ex. XAF pour un compte CM)
   const walletCcy = wallet?.currency || "EUR";
 
@@ -153,7 +155,10 @@ export default function TransferStep1() {
         const name = String(b.full_name || "").toLowerCase();
         const first = String(b.first_name || "").toLowerCase();
         const last = String(b.last_name || "").toLowerCase();
-        return name.includes(q) || first.startsWith(q) || last.startsWith(q);
+        const phoneDigits = String(b.phone || "").replace(/\D/g, "");
+        const qDigits = q.replace(/\D/g, "");
+        return name.includes(q) || first.startsWith(q) || last.startsWith(q)
+          || (qDigits.length >= 2 && phoneDigits.includes(qDigits));
       })
       .slice(0, 8);
   }, [benQuery, beneficiaries]);
@@ -260,7 +265,7 @@ export default function TransferStep1() {
     if (!Number.isFinite(effRate) || effRate <= 0) return fail("Taux de change indisponible. Réessayez avant de poursuivre.");
     if (sendAmt <= 0) return fail("Saisissez un montant valide.");
     const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
-    if (sendAmt < minSend) return fail(`Le montant minimum d'envoi est de ${minSend} ${walletCcy}.`);
+    if (sendAmt < minSend) return fail(`Le montant minimum d'envoi est de ${minSend} ${currencyLabel(walletCcy)}.`);
     if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
     if (String(selectedBen.country || "").toUpperCase() !== country.country_code.toUpperCase()) {
       return fail(`${selectedBen.full_name} n'est pas un bénéficiaire de ${country.country_name} — changez de pays ou de bénéficiaire.`);
@@ -307,18 +312,29 @@ export default function TransferStep1() {
         Étape 1/2 — Bénéficiaire et montant
       </TText>
 
-      {/* Pays du bénéficiaire */}
+      {/* Pays ou destination (maquette boss) — sur une ligne : pays local +
+          devise + drapeau de l'expéditeur À GAUCHE, pays du bénéficiaire +
+          devise + drapeau À DROITE. Le côté droit ouvre le sélecteur. */}
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-        Pays du bénéficiaire
+        Pays ou destination
       </TText>
-      <TouchableOpacity testID="transfer-country" style={styles.selector} onPress={() => setShowCountry(true)}>
-        <TText weight="semiBold">
-          {country
-            ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}`
-            : "Sélectionner"}
-        </TText>
-        <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
-      </TouchableOpacity>
+      <View style={styles.corridorRow}>
+        <View style={styles.corridorSide}>
+          <TText weight="semiBold" numberOfLines={1}>
+            {flagEmoji(user?.country || "")} {countryName(user?.country || "") || "—"}
+          </TText>
+          <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>{currencyLabel(walletCcy)}</TText>
+        </View>
+        <Ionicons name="arrow-forward" size={18} color={colors.neutrals.textTertiary} />
+        <TouchableOpacity testID="transfer-country" style={[styles.corridorSide, { alignItems: "flex-end" }]} onPress={() => setShowCountry(true)}>
+          <TText weight="semiBold" numberOfLines={1} color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
+            {country ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}` : "Sélectionner"}
+          </TText>
+          <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
+            {country ? country.currency : "Devise"}
+          </TText>
+        </TouchableOpacity>
+      </View>
 
       {/* === Combien voulez-vous envoyer ? — résumé si déjà saisi à
           l'accueil, sinon saisie bidirectionnelle === */}
@@ -329,7 +345,7 @@ export default function TransferStep1() {
         <View style={styles.amountSummary}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <TText variant="title" weight="extraBold" numberOfLines={1}>
-              {sendAmountStr} <TText variant="body" weight="bold" color={colors.neutrals.textSecondary}>{walletCcy}</TText>
+              {sendAmountStr} <TText variant="body" weight="bold" color={colors.neutrals.textSecondary}>{currencyLabel(walletCcy)}</TText>
             </TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }} numberOfLines={1}>
               Le bénéficiaire reçoit ≈ {receiveAmountStr || "—"} {country?.currency || ""}
@@ -355,7 +371,7 @@ export default function TransferStep1() {
               style={{ marginBottom: 0 } as any}
             />
             <View style={styles.currencyChip}>
-              <TText variant="caption" weight="extraBold">{walletCcy}</TText>
+              <TText variant="caption" weight="extraBold">{currencyLabel(walletCcy)}</TText>
             </View>
           </View>
         </View>
@@ -477,7 +493,7 @@ export default function TransferStep1() {
           </View>
           <View style={styles.feePreview}>
             <TText variant="caption" color={colors.neutrals.textSecondary}>Frais estimés</TText>
-            <TText variant="body" weight="extraBold" color={colors.primary.base}>{feeAmount.toFixed(2)} {walletCcy}</TText>
+            <TText variant="body" weight="extraBold" color={colors.primary.base}>{feeAmount.toFixed(2)} {currencyLabel(walletCcy)}</TText>
           </View>
         </View>
       ) : null}
@@ -494,7 +510,7 @@ export default function TransferStep1() {
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText variant="body" weight="extraBold">{selectedBen.full_name}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary}>
-              {selectedBen.city || countryName(selectedBen.country)}
+              {selectedBen.phone || selectedBen.city || countryName(selectedBen.country)}
             </TText>
           </View>
           <TouchableOpacity testID="ben-clear" onPress={() => { setSelectedBen(null); setBenQuery(""); }} style={styles.clearBtn}>
@@ -543,7 +559,7 @@ export default function TransferStep1() {
                     <View style={{ flex: 1, marginLeft: 10 }}>
                       <TText variant="body" weight="semiBold">{b.full_name}</TText>
                       <TText variant="label" color={colors.neutrals.textSecondary}>
-                        {countryName(b.country)}{b.city ? ` · ${b.city}` : ""}{b.default_delivery_mode ? ` · ${modeLabel(b.default_delivery_mode)}` : ""}
+                        {b.phone || `${countryName(b.country)}${b.city ? ` · ${b.city}` : ""}`}{b.default_delivery_mode ? ` · ${modeLabel(b.default_delivery_mode)}` : ""}
                       </TText>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
@@ -647,7 +663,7 @@ export default function TransferStep1() {
                   <TText style={{ fontSize: 22, marginRight: 10 }}>{item.flag || flagEmoji(item.country_code)}</TText>
                   <View style={{ flex: 1 }}>
                     <TText weight="semiBold">{item.country_name}</TText>
-                    <TText variant="caption" color={colors.neutrals.textSecondary}>{item.capital || "—"} • {item.currency}</TText>
+                    <TText variant="caption" color={colors.neutrals.textSecondary}>{item.capital || "—"} • {currencyLabel(item.currency)}</TText>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
                 </TouchableOpacity>
@@ -668,6 +684,13 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border,
     paddingHorizontal: spacing.lg, height: 52,
   },
+  corridorRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: c.neutrals.background,
+    borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border,
+    paddingHorizontal: spacing.lg, paddingVertical: 12,
+  },
+  corridorSide: { flex: 1, minWidth: 0 },
   amountsRow: { flexDirection: "row", gap: 10, marginTop: 8 },
   amountSummary: {
     flexDirection: "row", alignItems: "center", gap: 10, marginTop: 8,

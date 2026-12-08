@@ -24,6 +24,7 @@ import { useAuth, useDraft } from "../../../src/store"; // useDraft pour "Répé
 import { colors, spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
 import { txLabel, modeLabel, fmtRate, fmtRateStrongToWeak } from "../../../src/txLabels";
+import { currencyLabel } from "../../../src/utils/money";
 
 const INCOMING_TYPES = ["recharge", "recharge_qr", "recharge_card", "recharge_momo", "recharge_paypal", "p2p_in", "transfer_release", "refund"];
 
@@ -160,7 +161,7 @@ export default function WalletOperationDetail() {
       events.push({ label: "Demande de retrait initiée", sub: "Application mobile SendBid", date: tx.created_at, done: true });
       events.push({ label: "Fonds réservés sur votre compte", sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
       events.push({ label: "Code de retrait généré", sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
-      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString("fr-FR")} ${ccy}`, date: tx.completed_at || tx.paid_at, done });
+      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString("fr-FR")} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
     } else if (isRecharge) {
       // Maquette « Calendrier de l'opération » — parcours recharge :
       // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
@@ -174,7 +175,7 @@ export default function WalletOperationDetail() {
       events.push({ label: "Demande de recharge initiée", date: tx.created_at, done: true });
       events.push({ label: payStep, date: tx.paid_at || tx.created_at, done });
       events.push({ label: `Fonds reçus sur votre compte en ${ccyName}`, date: tx.created_at, done });
-      events.push({ label: `Portefeuille crédité de +${Math.abs(amount).toFixed(2)} ${ccy}`, date: tx.created_at, done });
+      events.push({ label: `Portefeuille crédité de +${Math.abs(amount).toFixed(2)} ${currencyLabel(ccy)}`, date: tx.created_at, done });
     } else {
       events.push({ label: "Vous avez créé l'envoi", date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque

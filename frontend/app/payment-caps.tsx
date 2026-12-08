@@ -8,6 +8,7 @@ import { api } from "../src/api";
 import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { currencyLabel } from "../src/utils/money";
 type Cap = { method: string; label: string; icon: any; perTx: number; daily: number; currency: string; note?: string };
 
 // Libellés/icônes par méthode — les montants EUR viennent du serveur
@@ -66,8 +67,8 @@ export default function PaymentCaps() {
             <TText weight="bold">{c.label}</TText>
             {c.note ? <TText variant="caption" color={colors.neutrals.textSecondary}>{c.note}</TText> : null}
             <View style={{ flexDirection: "row", marginTop: 8, gap: 16 }}>
-              <Stat label="Par transaction" value={`${conv(c.perTx)} ${walletCcy}`} />
-              <Stat label="Quotidien" value={`${conv(c.daily)} ${walletCcy}`} />
+              <Stat label="Par transaction" value={`${conv(c.perTx)} ${currencyLabel(walletCcy)}`} />
+              <Stat label="Quotidien" value={`${conv(c.daily)} ${currencyLabel(walletCcy)}`} />
             </View>
           </View>
         </View>

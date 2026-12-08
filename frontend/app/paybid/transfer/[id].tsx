@@ -37,6 +37,7 @@ import { spacing, radii } from "../../../src/theme";
 import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
+import { currencyLabel } from "../../../src/utils/money";
 
 const openExternal = async (
   kind: "phone" | "sms" | "whatsapp" | "maps",
@@ -98,7 +99,7 @@ function fmtDate(iso?: string) {
 
 const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
-const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${ccy}`;
+const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${currencyLabel(ccy)}`;
 
 const STATUS_META: Record<
   string,

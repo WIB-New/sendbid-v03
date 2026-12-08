@@ -26,8 +26,9 @@
     <a href="{{ url_prefix }}/{{ sr }}/notifications" class="{% if section == 'notifications' %}active{% endif %}"><i data-lucide="bell" class="nav-icon"></i>Notifications</a>
     <a href="{{ url_prefix }}/{{ sr }}/wallets" class="{% if section == 'wallets' %}active{% endif %}"><i data-lucide="credit-card" class="nav-icon"></i>Wallets</a>
     <a href="{{ url_prefix }}/{{ sr }}/audit" class="{% if section == 'audit' %}active{% endif %}"><i data-lucide="scroll-text" class="nav-icon"></i>Audit logs</a>
-    <a href="{{ url_prefix }}/{{ sr }}/support" class="{% if section == 'support' %}active{% endif %}"><i data-lucide="mail" class="nav-icon"></i>Tickets support</a>
-    <a href="{{ url_prefix }}/{{ sr }}/settings" class="{% if section == 'settings' %}active{% endif %}"><i data-lucide="settings" class="nav-icon"></i>Paramètres</a>
+    {# support/settings n'existent que sous /admin — superadmin y accède via le cookie admin posé au login #}
+    <a href="{{ url_prefix }}/{{ 'admin' if sr == 'superadmin' else sr }}/support" class="{% if section == 'support' %}active{% endif %}"><i data-lucide="mail" class="nav-icon"></i>Tickets support</a>
+    <a href="{{ url_prefix }}/{{ 'admin' if sr == 'superadmin' else sr }}/settings" class="{% if section == 'settings' %}active{% endif %}"><i data-lucide="settings" class="nav-icon"></i>Paramètres</a>
   {% endif %}
 {% endblock %}
 
@@ -195,7 +196,9 @@
       <div class="card-header">
         <h2>Tous les utilisateurs ({{ users|length }})</h2>
         <div style="display:flex; gap:6px; align-items:center;">
+          {% if role in ('admin', 'superadmin') %}
           <button class="btn btn-primary" onclick="openExportModal('users')">📥 Exporter CSV</button>
+          {% endif %}
         </div>
       </div>
       <div class="hint" style="padding: 0 16px 12px">Actions : ajuster solde, gérer KYC{% if role == 'superadmin' %}, forcer KYC 3, supprimer{% endif %}.</div>
@@ -272,7 +275,9 @@
       <div class="card-header">
         <h2>Tous les transferts ({{ transfers|length }})</h2>
         <div style="display:flex; gap:6px; align-items:center;">
+          {% if role in ('admin', 'superadmin') %}
           <button class="btn btn-primary" onclick="openExportModal('transfers')">📥 Exporter CSV</button>
+          {% endif %}
         </div>
       </div>
       <table>
@@ -287,9 +292,13 @@
               <td><b>{{ '{:,.2f}'.format(t.send_amount or 0).replace(',', ' ') }} €</b></td>
               <td><span class="pill pill-{{ t.status }}">{{ t.status or 'N/A' }}</span></td>
               <td>
-                <a class="btn btn-sm" href="{{ url_prefix }}/{{ sidebar_role_path or role }}/transfers/{{ t.id }}/chat"><i data-lucide="message-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Chat</a>
+                {% if (sidebar_role_path or role) in ('admin', 'superadmin') %}
+                <a class="btn btn-sm" href="{{ url_prefix }}/admin/transfers/{{ t.id }}/chat"><i data-lucide="message-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Chat</a>
+                {% endif %}
+                {% if role in ('admin', 'superadmin') %}
                 <button class="btn btn-sm" onclick="transferAction('override', '{{ t.id }}')"><i data-lucide="refresh-cw" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Forcer statut</button>
                 <button class="btn btn-sm" onclick="transferAction('cancel-refund', '{{ t.id }}')" style="color:#b45309"><i data-lucide="send" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Annul.+remb.</button>
+                {% endif %}
                 {% if role == 'superadmin' %}
                   <button class="btn btn-sm btn-danger" onclick="transferAction('delete', '{{ t.id }}')"><i data-lucide="trash-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px"></i> Supp.</button>
                 {% endif %}

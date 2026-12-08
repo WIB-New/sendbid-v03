@@ -274,8 +274,9 @@ async def superadmin_credit_submit(request: Request, user_id: str = Form(...), a
 
 @router.get("/web/superadmin/audit", response_class=HTMLResponse)
 async def superadmin_audit(request: Request):
-    ctx = await _super_ctx(request, "audit", section_title="Audit logs",
-                           movements=await db.admin_audit_log.find({}, {"_id": 0}).sort("created_at", -1).to_list(200))
+    # Même page que /admin/audit : la table est alimentée en JS par
+    # /admin-ops/audit-log — `movements` (docs bruts) n'était jamais rendu.
+    ctx = await _super_ctx(request, "audit", section_title="Audit logs")
     if not ctx:
         return _login_page(request, "superadmin")
     return templates.TemplateResponse("panels/admin.html", ctx)

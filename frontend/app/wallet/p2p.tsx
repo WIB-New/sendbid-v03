@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Modal, TouchableOpacity, Alert, Platform, FlatList, ActivityIndicator } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Alert, Platform, ActivityIndicator } from "react-native";
+import { requestBeneficiary } from "../../src/pickBenBus";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
@@ -15,12 +15,11 @@ import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
-import { formatMoney } from "../../src/utils/money";
+import { currencyLabel, formatMoney } from "../../src/utils/money";
 import { useThemedColors } from "../../src/themeContext";
 // Virement P2P gratuit v6.4 — refonte design lisible (hero gradient + cards séparées,
 // solde en évidence, contrastes corrects, layout aéré).
 export default function P2P() {
-  const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const wallet = useAuth((s) => s.wallet);
@@ -36,9 +35,6 @@ export default function P2P() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState<{ amount: number; balance: number } | null>(null);
-  const [benOpen, setBenOpen] = useState(false);
-  const [bens, setBens] = useState<any[]>([]);
-  const [benLoading, setBenLoading] = useState(false);
 
   // Pré-remplir si destination passée en paramètre (contacts ou scan QR/SBTag)
   useEffect(() => {
@@ -70,24 +66,15 @@ export default function P2P() {
     return () => { alive = false; clearTimeout(t); };
   }, [recipient]);
 
-  const openBeneficiaries = async () => {
-    setBenOpen(true);
-    if (bens.length || benLoading) return;
-    setBenLoading(true);
-    try {
-      const r = await api.get("/beneficiaries", { __silent: true } as any);
-      setBens((r.data || []).filter((b: any) => b.phone));
-    } catch (e: any) {
-      setErr(apiError(e));
-    } finally {
-      setBenLoading(false);
-    }
-  };
-
-  const pickBeneficiary = (b: any) => {
-    setRecipient(String(b.phone));
-    setRecipientName(String(b.full_name || ""));
-    setBenOpen(false);
+  // Homogénéité (boss) : même page de sélection que le flux transfert,
+  // filtrée sur les bénéficiaires ayant un numéro (requis pour le P2P).
+  const openBeneficiaries = () => {
+    requestBeneficiary().then((b) => {
+      if (!b) return;
+      setRecipient(String(b.phone));
+      setRecipientName(String(b.full_name || ""));
+    });
+    router.push("/beneficiaries/pick?phone_only=1" as any);
   };
 
   // Devise du portefeuille débité — carte sélectionnée dans l'onglet
@@ -96,8 +83,8 @@ export default function P2P() {
   const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
   const selWallet = ((wallet as any)?.wallets || []).find((w: any) => w.currency === walletCcy);
   const balance = selWallet ? (selWallet.balance || 0) : (wallet?.balance || 0);
-  // Maquette : les francs CFA s'affichent « F CFA » (pas le code ISO XAF/XOF)
-  const dispCcy = (walletCcy === "XAF" || walletCcy === "XOF") ? "F CFA" : walletCcy;
+  // Standard produit : les codes ISO XAF/XOF ne sont jamais affichés — « Francs CFA »
+  const dispCcy = currencyLabel(walletCcy);
   const fmt = (n: number) => formatMoney(n, walletCcy, { withCurrency: false });
   const sendAmt = parseFloat(amount.replace(",", ".")) || 0;
   const insufficient = sendAmt > balance;
@@ -305,42 +292,8 @@ export default function P2P() {
         </>
       )}
 
-      <Modal visible={benOpen} animationType="slide" onRequestClose={() => setBenOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: colors.neutrals.background, paddingTop: Math.max(insets.top, 12), paddingBottom: insets.bottom }}>
-          <View style={{ flexDirection: "row", alignItems: "center", padding: 14 }}>
-            <TouchableOpacity onPress={() => setBenOpen(false)} style={{ padding: 6 }}>
-              <Ionicons name="close" size={26} color={colors.neutrals.textPrimary} />
-            </TouchableOpacity>
-            <TText weight="extraBold" style={{ marginLeft: 8 }}>Choisir un bénéficiaire</TText>
-          </View>
-          {benLoading ? (
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 24 }}>Chargement…</TText>
-          ) : bens.length === 0 ? (
-            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 24 }}>
-              Aucun bénéficiaire avec numéro de téléphone.
-            </TText>
-          ) : (
-            <FlatList
-              data={bens}
-              keyExtractor={(b) => String(b.id)}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  testID={`p2p-ben-${item.id}`}
-                  onPress={() => pickBeneficiary(item)}
-                  style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }}
-                >
-                  <View style={styles.avatarSm}><TText weight="extraBold" color="white">{String(item.full_name || "?").charAt(0).toUpperCase()}</TText></View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <TText weight="semiBold">{item.full_name}</TText>
-                    <TText variant="label" color={colors.neutrals.textSecondary}>{item.phone}</TText>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
-                </TouchableOpacity>
-              )}
-            />
-          )}
-        </View>
-      </Modal>
+      {/* La sélection du bénéficiaire passe par la page partagée
+          /beneficiaries/pick?phone_only=1 (homogénéité des parcours). */}
 
       <PinGate
         visible={pinModal}

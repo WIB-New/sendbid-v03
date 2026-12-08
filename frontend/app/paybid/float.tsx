@@ -17,6 +17,7 @@ import WebShell from "../../src/components/WebShell";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
 import { txLabel } from "../../src/txLabels";
+import { currencyLabel } from "../../src/utils/money";
 
 /**
  * PAYBID Float — Déclaration et gestion des espèces en caisse (v02).
@@ -69,7 +70,7 @@ export default function AgentFloat() {
   const submit = async (pin?: string, transactionToken?: string) => {
     const v = parseFloat(amount.replace(",", "."));
     if (!isFinite(v) || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
-    if (v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currency}).`, "error"); return; }
+    if (v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currencyLabel(currency)}).`, "error"); return; }
     setBusy(true);
     try {
       await api.post("/agent/float/settle", { amount: v, currency, reason, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
@@ -107,7 +108,7 @@ export default function AgentFloat() {
         <LinearGradient colors={[pc.primary.dark, pc.primary.base, pc.primary.dark]} style={styles.hero}>
           <TText variant="caption" color="rgba(255,255,255,0.7)" weight="semiBold">CAISSE AGENCE — COMPTE COMMUN</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-            {balance.toLocaleString("fr-FR")} {currency}
+            {balance.toLocaleString("fr-FR")} {currencyLabel(currency)}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)">
             {floats[0]?.declared_at ? `Déclaré le ${new Date(floats[0].declared_at).toLocaleDateString("fr-FR")}` : "Aucune déclaration enregistrée"}
@@ -157,7 +158,7 @@ export default function AgentFloat() {
                 <TText weight="bold" color={Number(m.amount_signed ?? 0) >= 0 ? paybidColors.primary.base : paybidColors.status.error}>
                   {Number(m.amount_signed ?? 0) >= 0 ? "+" : ""}{Number(m.amount_signed ?? 0).toLocaleString("fr-FR")}
                 </TText>
-                <TText variant="label" color="#A89078">{m.balance_after != null ? Number(m.balance_after).toLocaleString("fr-FR") : "—"} {m.currency}</TText>
+                <TText variant="label" color="#A89078">{m.balance_after != null ? Number(m.balance_after).toLocaleString("fr-FR") : "—"} {currencyLabel(m.currency)}</TText>
               </View>
             </View>
           ))}
@@ -170,7 +171,7 @@ export default function AgentFloat() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 14 }}>
           Espèces excédentaires remises au collecteur du partenaire de zone ou déposées à la banque (joignez la référence du bordereau de dépôt).
         </TText>
-        <Input testID="float-settle-amount" label={`Montant versé en ${currency}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" placeholder="50 000" />
+        <Input testID="float-settle-amount" label={`Montant versé en ${currencyLabel(currency)}`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" placeholder="50 000" />
         <Input testID="float-settle-reason" label="Référence (bordereau, coursier…)" value={reason} onChangeText={setReason} icon="reader-outline" placeholder="Bordereau n°…" />
         <Button testID="float-settle-submit" title="Confirmer le versement" icon="send" loading={busy} onPress={() => setPinMode("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.status.error }} />
       </CenteredModal>

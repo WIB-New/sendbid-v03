@@ -2,7 +2,8 @@
 import logging
 from typing import Optional
 
-from fastapi import Request, Form, HTTPException
+from fastapi import Depends, Request, Form, HTTPException
+from core.rate_limit import rate_limit
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from core.db import db, now_utc, iso, clean_doc
@@ -19,13 +20,20 @@ from .utils import (
 logger = logging.getLogger("sendbid.web_panels.auth_panel")
 
 
-@router.post("/web/{role}/login")
+@router.post("/web/{role}/login", dependencies=[Depends(rate_limit("panel:login", 8, 60))])
 async def panel_login(role: str, request: Request, email: str = Form(...), password: str = Form(...)):
     if role not in ALLOWED_ROLES_BY_PANEL:
         raise HTTPException(404)
     user = await db.users.find_one({"email": email.lower().strip()})
+    # Même mapping de template que _login_page — sinon un échec de login
+    # sur superadmin/partner/agency/internal rend un TemplateNotFound → 500.
+    template_role = role
+    if role in ("superadmin", "partner", "agency"):
+        template_role = "admin"
+    elif role in ("compliance", "finance", "sav", "manager", "guichetier"):
+        template_role = "internal"
     err_resp = lambda msg: templates.TemplateResponse(
-        f"panels/{role}.html",
+        f"panels/{template_role}.html",
         _panel_base_ctx(request, role, user=None, error=msg, email_prefill=email),
         status_code=401,
     )
@@ -42,9 +50,23 @@ async def panel_login(role: str, request: Request, email: str = Form(...), passw
         value=token,
         max_age=12 * 3600,
         httponly=True,
+        secure=True,
         samesite="lax",
         path="/",
     )
+    # super_admin est autorisé sur le panel admin — on pose aussi ce cookie
+    # pour que les pages partagées (/admin/support, /admin/settings, chat
+    # transfert) fonctionnent depuis la sidebar superadmin sans ré-auth.
+    if user.get("role") == "super_admin" and role != "admin":
+        resp.set_cookie(
+            key=COOKIE_PREFIX + "admin",
+            value=token,
+            max_age=12 * 3600,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            path="/",
+        )
     return resp
 
 
@@ -55,4 +77,7 @@ async def panel_logout(role: str, request: Request):
     prefix = _url_prefix(request)
     resp = RedirectResponse(url=f"{prefix}/{role}" or f"/{role}", status_code=303)
     resp.delete_cookie(COOKIE_PREFIX + role, path="/")
+    if role == "superadmin":
+        # Cookie admin posé au login superadmin — on le retire aussi.
+        resp.delete_cookie(COOKIE_PREFIX + "admin", path="/")
     return resp

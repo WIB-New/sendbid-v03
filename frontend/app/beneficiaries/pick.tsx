@@ -18,7 +18,7 @@ import { resolveBeneficiary } from "../../src/pickBenBus";
  * avec la liste des bénéficiaires, et non une bottom-sheet. Ouverte depuis le
  * flux de transfert ; filtrée par pays de destination quand fourni.
  */
-/** « il y a 3 jours / 2 mois / 1 an » — historique de relation (boss). */
+/** « il y a 3 jours / 2 mois / 1 an » — dernière relation avec ce bénéficiaire. */
 function timeAgo(isoDate?: string | null): string {
   if (!isoDate) return "";
   const then = new Date(isoDate).getTime();
@@ -37,7 +37,7 @@ export default function PickBeneficiary() {
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
-  const params = useLocalSearchParams<{ country?: string }>();
+  const params = useLocalSearchParams<{ country?: string; phone_only?: string }>();
   const [list, setList] = useState<any[] | null>(null);
   const [query, setQuery] = useState("");
 
@@ -54,12 +54,17 @@ export default function PickBeneficiary() {
   }, []));
 
   const cc = (params.country || "").toUpperCase();
+  const qDigits = query.replace(/\D/g, "");
   const filtered = (list || []).filter((b) =>
+    // phone_only=1 (flux P2P wallet) : seuls les bénéficiaires avec numéro
+    (!params.phone_only || String(b.phone || "").trim().length > 0) &&
     (!cc || String(b.country || "").toUpperCase() === cc) &&
-    (!query || String(b.full_name || "").toLowerCase().includes(query.toLowerCase()))
+    (!query
+      || String(b.full_name || "").toLowerCase().includes(query.toLowerCase())
+      || (qDigits.length >= 2 && String(b.phone || "").replace(/\D/g, "").includes(qDigits)))
   ).sort((a, b) => {
-    // Relations actives d'abord : dernier envoi le plus récent en tête,
-    // jamais-sollicités à la fin (boss : savoir à qui on a déjà envoyé).
+    // Relations actives d'abord : dernier envoi le plus récent en tête —
+    // l'utilisateur voit d'emblée à qui il a déjà envoyé de l'argent.
     const ta = a.last_transfer_at ? new Date(a.last_transfer_at).getTime() : 0;
     const tb = b.last_transfer_at ? new Date(b.last_transfer_at).getTime() : 0;
     return tb - ta;
@@ -71,7 +76,14 @@ export default function PickBeneficiary() {
   };
 
   return (
-    <Screen title="Choisir un bénéficiaire" back scroll={false} bottomInset={false}>
+    <Screen title="Choisir un bénéficiaire" back scroll={false} bottomInset={false}
+      right={
+        <TouchableOpacity testID="ben-pick-add-btn" onPress={() => router.push("/beneficiaries/add" as any)}
+          style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" }}
+          hitSlop={8} accessibilityLabel="Ajouter un bénéficiaire">
+          <Ionicons name="add" size={20} color="white" />
+        </TouchableOpacity>
+      }>
       {/* Recherche */}
       <View style={[styles.searchBox, { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
         <Ionicons name="search" size={18} color={colors.neutrals.textTertiary} />
@@ -120,7 +132,7 @@ export default function PickBeneficiary() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText weight="semiBold">{item.full_name}</TText>
                 <TText variant="caption" color={colors.neutrals.textSecondary}>
-                  {flagEmoji(item.country)} {countryName(item.country)}{item.relation ? ` • ${item.relation}` : ""}
+                  {item.phone || `${flagEmoji(item.country)} ${countryName(item.country)}`}
                 </TText>
                 {item.transfer_count === undefined || item.transfer_count === null ? null : item.transfer_count > 0 ? (
                   <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>

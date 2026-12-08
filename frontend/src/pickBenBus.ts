@@ -6,10 +6,13 @@
  */
 type Beneficiary = any;
 
-let resolver: ((b: Beneficiary) => void) | null = null;
+let resolver: ((b: Beneficiary | null) => void) | null = null;
 
 export function requestBeneficiary(): Promise<Beneficiary | null> {
   return new Promise((resolve) => {
+    // Une sélection déjà en attente est abandonnée — sinon sa promesse
+    // resterait pendante jusqu'au timeout (fuite mémoire + état mort).
+    if (resolver) resolver(null);
     // Sécurité : si l'utilisateur revient sans choisir (back hardware / flèche),
     // la promesse ne doit pas rester pendante — timeout long, résolution null.
     const timeout = setTimeout(() => { resolver = null; resolve(null); }, 10 * 60 * 1000);

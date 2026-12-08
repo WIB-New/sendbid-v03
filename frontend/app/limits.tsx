@@ -11,6 +11,7 @@ import { useAuth } from "../src/store";
 import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { currencyLabel } from "../src/utils/money";
 const TIERS = [
   {
     tier: 0, label: "Non vérifié", color: colors.neutrals.textSecondary, icon: "person-outline" as const,
@@ -81,7 +82,7 @@ export default function Limits() {
       </Card>
 
       <TText variant="subtitle" weight="bold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>
-        Vos limites actuelles ({ccy})
+        Vos limites actuelles ({currencyLabel(ccy)})
       </TText>
       <View style={styles.limitsRow}>
         <LimitCard label="Par transfert" value={Math.round(TIERS[currentTier].perTx * rate)} icon="paper-plane-outline" />

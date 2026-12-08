@@ -35,24 +35,46 @@ def _partner_zones(user: dict) -> list[str]:
 
 
 def _agents_scope(user: dict) -> dict:
+    if user.get("role") == "super_admin":
+        return {}
     zones = _partner_zones(user)
-    return {"country": {"$in": zones}} if zones else {}
+    # Partenaire SANS zone configurée : deny-all — sinon il voyait (et
+    # modérait) tous les agents de la plateforme (fuite + élévation).
+    if not zones:
+        return {"country": {"$in": []}}
+    return {"country": {"$in": zones}}
 
 
 def _transfers_scope(user: dict) -> dict:
+    if user.get("role") == "super_admin":
+        return {}
     zones = _partner_zones(user)
     if not zones:
-        return {}
+        return {"destination_country": {"$in": []}}
     return {"$or": [
         {"destination_country": {"$in": zones}},
         {"send_country": {"$in": zones}},
     ]}
 
 
+def _assert_agent_in_zone(user: dict, agent: dict) -> None:
+    """Modération : super_admin partout ; partenaire uniquement dans SES
+    zones — et aucune zone configurée = aucune action possible."""
+    if user.get("role") == "super_admin":
+        return
+    zones = _partner_zones(user)
+    if not zones:
+        raise HTTPException(403, "Aucune zone de responsabilité configurée — modération impossible.")
+    if agent.get("country") not in zones:
+        raise HTTPException(403, "Hors de votre zone")
+
+
 async def _partner_kpis(user: dict) -> dict:
     ag_scope = _agents_scope(user)
     tr_scope = _transfers_scope(user)
-    users_scope: dict = {"country": {"$in": _partner_zones(user)}} if _partner_zones(user) else {}
+    users_scope: dict = {}
+    if user.get("role") != "super_admin":
+        users_scope = {"country": {"$in": _partner_zones(user)}} if _partner_zones(user) else {"country": {"$in": []}}
 
     total_agents = await db.agents.count_documents(ag_scope)
     active_agents = await db.agents.count_documents({**ag_scope, "status": "approved", "available": True})
@@ -302,6 +324,10 @@ async def partner_create_agency(
         "city": city.strip(), "country": cc, "country_code": cc,
         "available": True, "status": "approved", "approved_at": iso(now_utc()),
         "approved_by": user["id"],
+        # Même règle que guichets.py : le compte agence provisionné par un
+        # partenaire reçoit kyc_tier 3 — sinon require_agent_operator
+        # bloque toutes ses opérations (compte mort à la création).
+        "kyc_tier": 3, "kyc_status": "verified",
         "agent_type": "super_agent" if kind == "holding" else "agency", "parent_agent_id": None,
         "float_currency": float_currency.strip().upper() or "XOF",
         "rating": 0.0, "rating_count": 0, "total_transfers": 0, "total_earnings_eur": 0.0,
@@ -329,12 +355,10 @@ async def partner_approve_agent(agent_id: str, request: Request):
     user = await _resolve_session("partner", request)
     if not user:
         raise HTTPException(403, "Non authentifié")
-    zones = _partner_zones(user)
     agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(404, "Agent introuvable")
-    if zones and agent.get("country") not in zones:
-        raise HTTPException(403, "Hors de votre zone")
+    _assert_agent_in_zone(user, agent)
     await db.agents.update_one(
         {"id": agent_id},
         {"$set": {"status": "approved", "approved_at": iso(now_utc()), "approved_by": user["id"]}},
@@ -350,12 +374,10 @@ async def partner_suspend_agent(agent_id: str, request: Request):
     user = await _resolve_session("partner", request)
     if not user:
         raise HTTPException(403, "Non authentifié")
-    zones = _partner_zones(user)
     agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(404, "Agent introuvable")
-    if zones and agent.get("country") not in zones:
-        raise HTTPException(403, "Hors de votre zone")
+    _assert_agent_in_zone(user, agent)
     await db.agents.update_one(
         {"id": agent_id},
         {"$set": {"status": "suspended", "suspended_at": iso(now_utc()), "suspended_by": user["id"], "available": False}},
@@ -371,12 +393,10 @@ async def partner_reject_agent(agent_id: str, request: Request):
     user = await _resolve_session("partner", request)
     if not user:
         raise HTTPException(403, "Non authentifié")
-    zones = _partner_zones(user)
     agent = await db.agents.find_one({"id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(404, "Agent introuvable")
-    if zones and agent.get("country") not in zones:
-        raise HTTPException(403, "Hors de votre zone")
+    _assert_agent_in_zone(user, agent)
     await db.agents.update_one(
         {"id": agent_id},
         {"$set": {"status": "rejected", "rejected_at": iso(now_utc()), "rejected_by": user["id"]}},

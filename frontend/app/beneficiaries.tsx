@@ -209,7 +209,7 @@ function BenRow({ b, last, colors, onSend, onFav, onDelete }: any) {
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
           <TText style={{ fontSize: 14 }}>{flagEmoji(b.country)}</TText>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 4 }}>
-            {b.city || countryName(b.country)}
+            {b.phone || b.city || countryName(b.country)}
           </TText>
         </View>
         <View style={[styles.modeBadge, { backgroundColor: mode.color + "1F" }]}>

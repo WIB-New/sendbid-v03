@@ -19,7 +19,7 @@ import { StatusChip } from "../../src/components/StatusChip";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../src/utils/money";
+import { currencyLabel, formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../src/utils/money";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
 const CURRENCIES = SUPPORTED_CURRENCIES;
@@ -124,7 +124,7 @@ export default function WalletTab() {
       await refreshMe();
       setAddCurModal(false);
       setSelCcy(ccy);
-      showToast(`Portefeuille ${ccy} ouvert`, "success");
+      showToast(`Portefeuille ${currencyLabel(ccy)} ouvert`, "success");
     } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
@@ -249,13 +249,13 @@ export default function WalletTab() {
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
                   <View style={styles.ccyCardLeft}>
-                    <CountryFlag currency={w.currency} size={22} />
+                    <CountryFlag currency={currencyLabel(w.currency)} size={22} />
                     <TText variant="label" weight="semiBold" color="white" style={{ fontSize: 13 }}>
                       {CURRENCY_SYMBOLS[w.currency] || w.currency}
                     </TText>
                   </View>
                   {on && (
-                    <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
+                    <TouchableOpacity testID={`ccy-eye-${currencyLabel(w.currency)}`} hitSlop={8}
                       onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
                       <View style={styles.ccyEyeCircle}>
                         <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={15} color="rgba(255,255,255,0.9)" />
@@ -476,9 +476,9 @@ export default function WalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
                       onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); setShowFromPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={w.currency} size={16} />
+                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
                       <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
-                        {w.currency} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
+                        {currencyLabel(w.currency)} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                       </TText>
                     </TouchableOpacity>
                   ))}
@@ -530,8 +530,8 @@ export default function WalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-to-${w.currency}`}
                       onPress={() => { setConvTo(w.currency); setConvQuote(null); setShowToPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={w.currency} size={16} />
-                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{w.currency}</TText>
+                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
+                      <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{currencyLabel(w.currency)}</TText>
                     </TouchableOpacity>
                   ))}
                 </View>

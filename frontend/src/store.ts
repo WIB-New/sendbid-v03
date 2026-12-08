@@ -48,6 +48,8 @@ export type User = {
   first_login_at?: string;
   verification_popup_shown_at?: string;
   role?: string;
+  country?: string | null;
+  created_at?: string;
 };
 
 export type Wallet = { id: string; user_id: string; balance: number; currency: string };

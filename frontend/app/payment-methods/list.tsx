@@ -21,13 +21,22 @@ const TYPE_META: Record<string, { title: string; accent: string; icon: any; filt
   cards: { title: "Toutes mes cartes", accent: "", icon: "card", filter: "card", emptyIcon: "card-outline", emptyText: "Aucune carte enregistrée" },
   momo: { title: "Tous mes portefeuilles mobiles", accent: "#F59E0B", icon: "phone-portrait", filter: "momo", emptyIcon: "phone-portrait-outline", emptyText: "Aucun compte mobile money" },
   paypal: { title: "Tous mes comptes PayPal", accent: "#003087", icon: "logo-paypal", filter: "paypal", emptyIcon: "logo-paypal", emptyText: "Aucun compte PayPal" },
+  bank: { title: "Tous mes comptes bancaires", accent: "#0F766E", icon: "business", filter: "bank", emptyIcon: "business-outline", emptyText: "Aucun compte bancaire" },
 };
 
+// Même liste que payment-methods.tsx — sinon les comptes d'opérateurs
+// manquants s'affichent sans nom ni couleur dans la vue « Voir tout ».
 const MOBILE_PROVIDERS = [
   { id: "orange_money", name: "Orange Money", colors: ["#FF7900", "#F59E0B"] },
   { id: "wave", name: "Wave", colors: ["#1DCDFE", "#0EA5E9"] },
   { id: "mtn_momo", name: "MTN MoMo", colors: ["#FFCC00", "#F59E0B"] },
   { id: "moov_money", name: "Moov Money", colors: ["#0066CC", "#003D80"] },
+  { id: "free_money", name: "Free Money", colors: ["#E2001A", "#B91C1C"] },
+  { id: "airtel_money", name: "Airtel Money", colors: ["#ED1C24", "#DC2626"] },
+  { id: "mpesa", name: "M-Pesa", colors: ["#4BB543", "#16A34A"] },
+  { id: "tigo_pesa", name: "Tigo Pesa", colors: ["#0033A0", "#1D4ED8"] },
+  { id: "vodafone_cash", name: "Vodafone Cash", colors: ["#E60000", "#B91C1C"] },
+  { id: "express_union", name: "Express Union", colors: ["#0072CE", "#0369A1"] },
 ];
 
 export default function PaymentMethodsList() {
@@ -85,6 +94,23 @@ export default function PaymentMethodsList() {
             <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{m.label || provider?.name || m.provider}</TText>
             <TText variant="label" color={themed.neutrals.textSecondary}>{m.phone || "—"}</TText>
             {m.full_name ? <TText variant="label" color={themed.neutrals.textTertiary}>{m.full_name}</TText> : null}
+          </View>
+          <TouchableOpacity testID={`rm-${m.id}`} onPress={() => remove(m)} style={[styles.trash, { backgroundColor: themed.overlays.errorSoft }]}>
+            <Ionicons name="trash-outline" size={16} color="#EF4444" />
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    if (m.type === "bank" || m.iban) {
+      return (
+        <View style={[styles.row, { backgroundColor: themed.neutrals.surface, borderColor: themed.neutrals.border }]}>
+          <View style={[styles.icon, { backgroundColor: accent }]}>
+            <Ionicons name="business" size={20} color="white" />
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{m.bank_name || m.label || "Compte bancaire"}</TText>
+            <TText variant="label" color={themed.neutrals.textSecondary}>{m.iban ? `${m.iban.slice(0, 4)} •••• ${m.iban.slice(-4)}` : "—"}</TText>
+            {m.holder ? <TText variant="label" color={themed.neutrals.textTertiary}>{m.holder}</TText> : null}
           </View>
           <TouchableOpacity testID={`rm-${m.id}`} onPress={() => remove(m)} style={[styles.trash, { backgroundColor: themed.overlays.errorSoft }]}>
             <Ionicons name="trash-outline" size={16} color="#EF4444" />

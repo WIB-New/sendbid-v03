@@ -30,6 +30,18 @@ export const SUPPORTED_CURRENCIES: string[] = [
   "SLL", "GMD", "GNF", "MGA", "MUR", "BIF",
 ];
 
+/**
+ * Libellé d'affichage d'une devise — décision produit : les codes ISO
+ * XOF/XAF ne sont JAMAIS montrés à l'utilisateur ; on affiche « Francs CFA ».
+ * Les codes ISO restent utilisés en interne (API, logique, clés) — cette
+ * fonction est purement cosmétique et ne doit être appliquée qu'au rendu.
+ */
+export function currencyLabel(code: string | null | undefined): string {
+  const c = (code || "").toUpperCase();
+  if (c === "XOF" || c === "XAF") return "Francs CFA";
+  return c || "";
+}
+
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   USD: "$",
@@ -48,7 +60,7 @@ export function formatMoney(amount: number | string | null | undefined, currency
 
   const n = Number(amount);
   if (!Number.isFinite(n)) {
-    return withCurrency ? `0,00 ${useSymbol ? (CURRENCY_SYMBOLS[currency] || currency) : currency}` : "0,00";
+    return withCurrency ? `0,00 ${useSymbol ? (CURRENCY_SYMBOLS[currency] || currencyLabel(currency)) : currencyLabel(currency)}` : "0,00";
   }
 
   // Format avec Intl en fr-FR — produit "1 500,50" directement.
@@ -61,7 +73,7 @@ export function formatMoney(amount: number | string | null | undefined, currency
   }).format(n).replace(/[\s\u00A0\u202F]/g, "\u00A0");
 
   if (!withCurrency) return normalized;
-  const cur = useSymbol ? (CURRENCY_SYMBOLS[currency] || currency) : currency;
+  const cur = useSymbol ? (CURRENCY_SYMBOLS[currency] || currencyLabel(currency)) : currencyLabel(currency);
   return `${normalized} ${cur}`;
 }
 
@@ -69,5 +81,5 @@ export function formatMoney(amount: number | string | null | undefined, currency
  * Masquage du montant (mode "œil fermé") : conserve la devise.
  */
 export function maskMoney(currency: string = "EUR"): string {
-  return `•••••• ${currency}`;
+  return `•••••• ${currencyLabel(currency)}`;
 }

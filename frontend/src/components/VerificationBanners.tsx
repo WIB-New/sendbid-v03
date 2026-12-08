@@ -21,6 +21,7 @@ import { TText } from "./TText";
 import { useAuth } from "../store";
 import { useVerifPopup } from "../uiState";
 import { isFullyVerified } from "../utils/verification";
+import { api } from "../api";
 import { colors, spacing, radii } from "../theme";
 import { useThemedColors } from "../themeContext";
 import { t } from "../i18n";
@@ -36,6 +37,7 @@ export function VerificationBanners() {
   const user = useAuth((s) => s.user);
   const showPopup = useVerifPopup((s) => s.show);
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+  const [hasActivity, setHasActivity] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -54,6 +56,19 @@ export function VerificationBanners() {
     return () => { alive = false; };
   }, [user?.id]);
 
+  // Retour boss : le KYC affiché dès la création du compte fait fuir le
+  // nouvel utilisateur — on ne le montre qu'une fois qu'il « a commencé »
+  // (≥ 1 transfert). L'exigence métier reste appliquée côté serveur au
+  // moment de l'opération sensible.
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    api.get("/transfers", { params: { limit: 1 }, __silent: true } as any)
+      .then((r) => { if (alive) setHasActivity((r.data || []).length > 0); })
+      .catch(() => { if (alive) setHasActivity(false); });
+    return () => { alive = false; };
+  }, [user?.id]);
+
   const dismiss = async (kind: string) => {
     setDismissed((d) => ({ ...d, [kind]: true }));
     if (user?.id) {
@@ -64,7 +79,9 @@ export function VerificationBanners() {
   if (!user) return null;
   const needsContactVerification = !isFullyVerified(user) && !dismissed.contact;
   const kycTier = user.kyc_tier ?? 0;
-  const needsKyc = kycTier < 2 && !dismissed.kyc;
+  // « Une fois qu'il a commencé » (boss) : le KYC se propose seulement quand
+  // l'utilisateur a une activité — jamais sur un compte fraîchement créé.
+  const needsKyc = kycTier < 2 && !dismissed.kyc && hasActivity === true;
   if (!needsContactVerification && !needsKyc) return null;
 
   return (

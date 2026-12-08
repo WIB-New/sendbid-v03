@@ -419,15 +419,9 @@ async def admin_audit(request: Request):
     user = await _resolve_session("admin", request)
     if not user:
         return _login_page(request, "admin")
-    movements = []
-    async for x in db.agent_float_movements.aggregate([
-        {"$group": {
-            "_id": {"type": "$type", "currency": "$currency"},
-            "total": {"$sum": "$amount_signed"}, "count": {"$sum": 1},
-        }},
-    ]):
-        movements.append({"type": x["_id"]["type"], "currency": x["_id"]["currency"], "total": x["total"], "count": x["count"]})
-    ctx = _panel_base_ctx(request, "admin", user, section="audit", section_title="Audit logs", movements=movements)
+    # La table se charge côté JS via /admin-ops/audit-log — pas de contexte
+    # serveur nécessaire ici (l'ancien `movements` agrégé n'était pas rendu).
+    ctx = _panel_base_ctx(request, "admin", user, section="audit", section_title="Audit logs")
     return templates.TemplateResponse("panels/admin.html", ctx)
 
 

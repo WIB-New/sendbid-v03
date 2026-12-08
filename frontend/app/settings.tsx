@@ -212,7 +212,7 @@ export default function Settings() {
                   <TText variant="title">{c.flag}</TText>
                   <View style={{ flex: 1, marginLeft: 14 }}>
                     <TText weight="semiBold">{c.label}</TText>
-                    <TText variant="caption" color={colors.neutrals.textSecondary}>{c.code}</TText>
+                    {c.code === "XOF" || c.code === "XAF" ? null : <TText variant="caption" color={colors.neutrals.textSecondary}>{c.code}</TText>}
                   </View>
                   {c.code === currency ? <Ionicons name="checkmark-circle" size={22} color={colors.primary.base} /> : <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />}
                 </TouchableOpacity>

@@ -24,7 +24,7 @@ import { showToast } from "../../src/toastBus";
 import { confirmAction } from "../../src/confirm";
 import { useAuth } from "../../src/store";
 import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
-import { formatMoney } from "../../src/utils/money";
+import { currencyLabel, formatMoney } from "../../src/utils/money";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
@@ -308,9 +308,9 @@ export default function RequestMoney() {
       <View style={styles.sectionCard}>
         <View style={styles.sectionHead}>
           <Ionicons name="calculator" size={16} color={colors.primary.base} />
-          <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>MONTANT DEMANDÉ ({ccy})</TText>
+          <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>MONTANT DEMANDÉ ({currencyLabel(ccy)})</TText>
         </View>
-        <Input testID="req-amount" label="Montant" value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" placeholder={`0.00 ${ccy}`} />
+        <Input testID="req-amount" label="Montant" value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" placeholder={`0.00 ${currencyLabel(ccy)}`} />
         <Input testID="req-note" label="Motif (optionnel)" value={note} onChangeText={setNote} icon="chatbox-outline" placeholder="Ex : remboursement repas" />
         {err ? (
           <View style={styles.errRow}>

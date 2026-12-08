@@ -18,16 +18,30 @@ from services.safe import best_effort
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+# Lecture : les rôles « lecture seule » (partner_admin, agent_admin) peuvent
+# consulter les KPIs/listes — conforme au docstring du module.
 ADMIN_ROLES = {"super_admin", "admin", "partner_admin", "agent_admin"}
+# Écriture : toute mutation (décisions, payouts, modération, réglages) est
+# réservée aux vrais administrateurs — un partenaire ne doit JAMAIS pouvoir
+# créditer un float, clore un litige ou décider un KYC corporate.
+ADMIN_RW_ROLES = {"super_admin", "admin"}
 
 
-async def _require_admin(user: dict, min_role: str = "admin") -> dict:
+async def _require_admin(user: dict) -> dict:
     role = user.get("role", "")
     if role not in ADMIN_ROLES:
         # Support via le champ user.admin_role si défini
         role = user.get("admin_role", "")
     if role not in ADMIN_ROLES:
         raise HTTPException(status_code=403, detail="Accès réservé aux administrateurs")
+    return user
+
+
+async def _require_admin_rw(user: dict) -> dict:
+    """Mutation — partner_admin / agent_admin sont en lecture seule."""
+    role = user.get("role", "") or user.get("admin_role", "")
+    if role not in ADMIN_RW_ROLES:
+        raise HTTPException(status_code=403, detail="Action réservée aux administrateurs (lecture seule pour votre rôle)")
     return user
 
 
@@ -116,7 +130,7 @@ class AgentModerationIn(BaseModel):
 
 @router.post("/agents/moderate")
 async def moderate_agent(payload: AgentModerationIn, user: dict = Depends(get_current_user)):
-    await _require_admin(user)
+    await _require_admin_rw(user)
     status_map = {
         "approve": "approved", "reject": "rejected",
         "suspend": "suspended", "reactivate": "approved",
@@ -219,7 +233,7 @@ class LimitRequestDecisionIn(BaseModel):
 @router.post("/limit-requests/{rid}/decision")
 async def decide_limit_request(rid: str, payload: LimitRequestDecisionIn, user: dict = Depends(get_current_user)):
     """Approuve ou rejette une demande d'augmentation de plafonds."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     if payload.action not in ("approve", "reject"):
         raise HTTPException(status_code=400, detail="Action inconnue")
     req = await db.limit_upgrade_requests.find_one_and_update(
@@ -340,7 +354,7 @@ async def get_platform_settings(user: dict = Depends(get_current_user)):
 async def update_platform_settings(payload: PlatformSettingsIn, user: dict = Depends(get_current_user)):
     """Personnalise les limites depuis le dashboard admin — valeurs positives,
     appliquées immédiatement (recharge carte + plafonds KYC par tier)."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     values = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not values:
         raise HTTPException(status_code=400, detail="Aucun paramètre fourni")
@@ -395,7 +409,7 @@ async def _notify_request_owner(req: dict, collection: str, title: str, body: st
 async def decide_cash_request(rid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
     """Valide (« deliver ») ou refuse (« reject ») une demande de
     réapprovisionnement caisse/wallet d'un agent."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     if payload.action not in ("deliver", "reject", "verify"):
         raise HTTPException(status_code=400, detail="Action inconnue (deliver/reject/verify)")
     new_status = {"deliver": "delivered", "reject": "rejected", "verify": "verified"}[payload.action]
@@ -421,7 +435,7 @@ async def decide_cash_request(rid: str, payload: RequestDecisionIn, user: dict =
 async def decide_loan_request(rid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
     """Approuve (« approve » → crédite le float de l'agent) ou refuse
     (« reject ») une demande d'avance/encours."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     if payload.action not in ("approve", "reject"):
         raise HTTPException(status_code=400, detail="Action inconnue (approve/reject)")
     new_status = "approved" if payload.action == "approve" else "rejected"
@@ -455,7 +469,7 @@ async def decide_loan_request(rid: str, payload: RequestDecisionIn, user: dict =
 @router.post("/disputes/{did}/resolve")
 async def resolve_dispute(did: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
     """Clôt un litige ouvert (investigation terminée)."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     upd = await db.disputes.find_one_and_update(
         {"id": did, "status": {"$ne": "resolved"}},
         {"$set": {"status": "resolved", "resolved_at": iso(now_utc()),
@@ -488,7 +502,7 @@ async def list_payouts(user: dict = Depends(get_current_user), status: Optional[
 async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
     """Marque un payout comme versé (le virement/cash-out a été effectué
     côté prestataire). Le wallet a déjà été débité à la demande."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     # Payout lié à un transfert annulé/remboursé : le versement serait une
     # double sortie de fonds — on refuse avant de marquer COMPLETED.
     pre = await db.payout_requests.find_one({"id": pid}, {"_id": 0, "transfer_id": 1})
@@ -540,7 +554,7 @@ async def complete_payout(pid: str, payload: RequestDecisionIn, user: dict = Dep
 async def fail_payout(pid: str, payload: RequestDecisionIn, user: dict = Depends(get_current_user)):
     """Échoue un payout → remboursement atomique du wallet (montant +
     frais) et notification du client. Jamais de perte de fonds."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     upd = await db.payout_requests.find_one_and_update(
         {"id": pid, "status": {"$in": ["PENDING", "PROCESSING"]}},
         {"$set": {"status": "FAILED", "failed_at": iso(now_utc()),
@@ -638,7 +652,7 @@ async def decide_kyc_corporate(user_id: str, payload: RequestDecisionIn, user: d
     """Approbation / refus d'un dossier entreprise par la conformité.
     APPROVED débloque le plafond corporate 500 k€/an ; REJECTED renvoie le
     dossier avec la raison pour que le client corrige et resoumette."""
-    await _require_admin(user)
+    await _require_admin_rw(user)
     dossier = await db.kyc_corporate.find_one({"user_id": user_id}, {"_id": 0})
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier entreprise introuvable")

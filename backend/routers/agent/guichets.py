@@ -100,6 +100,10 @@ async def _create_agent_user(
         "city": parent.get("city"), "country": parent.get("country"),
         "country_code": parent.get("country_code") or parent.get("country"),
         "available": True, "status": "approved",
+        # Provisionné par une agence de confiance → KYC 3 sur le DOC AGENT
+        # (require_agent_operator lit agent.kyc_tier — sans ça le compte
+        # créé via panel était un compte mort : 403 sur toutes les ops).
+        "kyc_tier": 3, "kyc_status": "verified",
         "agent_type": agent_type,
         "parent_agent_id": parent["id"],
         "guichet_label": guichet_label,
