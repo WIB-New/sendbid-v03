@@ -21,7 +21,7 @@ export default function ResetPassword() {
   const submit = async () => {
     setErr(null);
     if (pwd.length < 8) {
-      setErr("8 caractères minimum");
+      setErr(t("auth3.pwdMinShort"));
       return;
     }
     setLoading(true);
@@ -40,9 +40,9 @@ export default function ResetPassword() {
       <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md, marginBottom: spacing.lg }}>
         Choisissez un nouveau mot de passe
       </TText>
-      <Input testID="reset-pwd" label={t("auth2.newPassword")} value={pwd} onChangeText={setPwd} secureTextEntry passwordToggle icon="lock-closed-outline" placeholder="8+ caractères, 1 majuscule, 1 chiffre" />
+      <Input testID="reset-pwd" label={t("auth2.newPassword")} value={pwd} onChangeText={setPwd} secureTextEntry passwordToggle icon="lock-closed-outline" placeholder={t("auth3.pwdHint")} />
       {err ? <TText variant="caption" color={colors.status.error}>{err}</TText> : null}
-      <Button testID="reset-submit" title="Mettre à jour" onPress={submit} loading={loading} />
+      <Button testID="reset-submit" title={t("auth3.update")} onPress={submit} loading={loading} />
     </Screen>
   );
 }

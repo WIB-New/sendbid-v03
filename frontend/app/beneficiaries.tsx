@@ -72,9 +72,9 @@ export default function Beneficiaries() {
     confirmAction(b.full_name, "Supprimer ce bénéficiaire ?", async () => {
       try {
         await api.delete(`/beneficiaries/${b.id}`);
-        showToast("Bénéficiaire supprimé.", "success");
+        showToast(t("benFlow.deleted"), "success");
         load();
-      } catch { showToast("Suppression impossible — réessayez.", "error"); }
+      } catch { showToast(t("benFlow.deleteFail"), "error"); }
     }, "Supprimer");
   };
 
@@ -96,7 +96,7 @@ export default function Beneficiaries() {
           </View>
           <View style={styles.searchBox}>
             <Ionicons name="search-outline" size={18} color="rgba(255,255,255,0.6)" />
-            <TextInput placeholder="Rechercher un bénéficiaire…" placeholderTextColor="rgba(255,255,255,0.5)" value={query} onChangeText={setQuery} style={styles.searchInput} />
+            <TextInput placeholder={t("benFlow.searchPh")} placeholderTextColor="rgba(255,255,255,0.5)" value={query} onChangeText={setQuery} style={styles.searchInput} />
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -166,7 +166,7 @@ export default function Beneficiaries() {
                   <Ionicons name={loadErr ? "alert-circle-outline" : "people-outline"} size={32} color={loadErr ? "#EF4444" : colors.neutrals.textTertiary} />
                   <TText variant="caption" color={loadErr ? "#EF4444" : colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>{loadErr || t("screens.noBeneficiaries")}</TText>
                   {loadErr ? (
-                    <Button title="Réessayer" icon="refresh" variant="outline" onPress={load} style={{ marginTop: 12 }} />
+                    <Button title={t("benFlow.retry")} icon="refresh" variant="outline" onPress={load} style={{ marginTop: 12 }} />
                   ) : (
                     <Button title={t("screens.addBeneficiary")} icon="add" variant="outline" onPress={() => router.push("/beneficiaries/add" as any)} style={{ marginTop: 12 }} />
                   )}

@@ -780,7 +780,11 @@ def register_websocket(app):
             await ws.close(code=4401)
             return
         user = await get_user_from_token(token)
-        if not user or user.get("role") != "agent":
+        # Même famille que _require_agent (core.permissions.AGENT_APP_ROLES) —
+        # un check `role == "agent"` strict fermait le socket aux responsables
+        # (super_agent, agent_admin, holding) qui ne recevaient aucune enchère.
+        from core.permissions import AGENT_APP_ROLES
+        if not user or (user.get("role") not in AGENT_APP_ROLES and not user.get("agent_type")):
             await ws.close(code=4403)
             return
         # broadcast_agents() cible les ids de profils agents (db.agents.id) :

@@ -27,21 +27,25 @@ export default function Referral() {
   const styles = makeStyles(colors);
   const router = useRouter();
   const user = useAuth((s) => s.user);
-  const [stats, setStats] = useState<any>({ invited: 0, earned: 0, bonuses: 0 });
+  const [stats, setStats] = useState<any>({ invites: [], rewards_eur: 0 });
 
   useEffect(() => {
     api.get("/referral", { __silent: true } as any).then((r) => setStats(r.data || {})).catch(() => {});
   }, []);
 
-  const code = (user?.referral_code || user?.profile_id || "SENDBID").toUpperCase();
+  // Champs réels de GET /referral : { code: "SB-<pid>", share_url, invites[], rewards_eur }
+  // — le front lisait invited/earned/bonuses (inexistants) → stats bloquées à 0.
+  const code = (stats.code || user?.referral_code || (user?.profile_id ? `SB-${user.profile_id}` : "SENDBID")).toUpperCase();
+  const shareUrl = stats.share_url || "https://sendbid.app";
+  const invites: any[] = Array.isArray(stats.invites) ? stats.invites : [];
   const milestone = 10;
-  const invited = stats.invited || 0;
+  const invited = invites.length;
   const progress = Math.min((invited / milestone) * 100, 100);
 
   const copy = async () => { await Clipboard.setStringAsync(code); };
   const share = async () => {
     try {
-      await Share.share({ message: `Rejoins-moi sur SENDBID avec mon code ${code} — tu recevras 5€ offerts ! https://sendbid.app` });
+      await Share.share({ message: `Rejoins-moi sur SENDBID avec mon code ${code} — tu recevras 5€ offerts ! ${shareUrl}` });
     } catch {}
   };
 
@@ -91,11 +95,11 @@ export default function Referral() {
 
         {/* Stats */}
         <View style={styles.statsRow}>
-          <StatBox label="Invités" value={invited} color={colors.primary.base} icon="people-outline" />
+          <StatBox label={t("acct.invited")} value={invited} color={colors.primary.base} icon="people-outline" />
           <View style={styles.sep} />
-          <StatBox label="Gagnés" value={`${stats.earned || 0} €`} color={colors.accent.base} icon="cash-outline" />
+          <StatBox label={t("acct.earned")} value={`${stats.rewards_eur || 0} €`} color={colors.accent.base} icon="cash-outline" />
           <View style={styles.sep} />
-          <StatBox label="Bonus" value={stats.bonuses || 0} color={colors.status.pending} icon="gift-outline" />
+          <StatBox label="Bonus" value={`${(stats.rewards_eur || 0) / 5}`} color={colors.status.pending} icon="gift-outline" />
         </View>
 
         {/* Progress bar towards next milestone */}
@@ -116,7 +120,7 @@ export default function Referral() {
         <View style={styles.stepsBox}>
           <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 8 }}>
             <Ionicons name="information-circle" size={16} color={colors.status.pending} />
-            <TText variant="caption" weight="extraBold" style={{ marginLeft: 6, color: colors.status.pending }}>Comment ça marche ?</TText>
+            <TText variant="caption" weight="extraBold" style={{ marginLeft: 6, color: colors.status.pending }}>{t("acct.howItWorksQ")}</TText>
           </View>
           {STEPS.map((s) => (
             <View key={s.n} style={styles.stepRow}>

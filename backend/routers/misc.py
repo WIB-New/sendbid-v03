@@ -2,7 +2,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.db import db, now_utc, iso, clean_doc
 from core.deps import get_current_user
@@ -10,6 +10,7 @@ from core.security import gen_id
 from core.rate_limit import rate_limit
 from routers.notifications import create_notification
 from routers.transfers import TransferDraftIn
+from services import fx
 
 router = APIRouter(tags=["misc"])
 
@@ -75,6 +76,88 @@ async def create_scheduled(payload: ScheduleTransferIn, user: dict = Depends(get
 async def delete_scheduled(sid: str, user: dict = Depends(get_current_user)):
     await db.scheduled_transfers.delete_one({"id": sid, "user_id": user["id"]})
     return {"ok": True}
+
+
+class SchedulePatchIn(BaseModel):
+    active: bool
+
+
+@router.patch("/scheduled-transfers/{sid}")
+async def patch_scheduled(sid: str, payload: SchedulePatchIn, user: dict = Depends(get_current_user)):
+    """Pause / reprise d'un virement programmé."""
+    r = await db.scheduled_transfers.update_one(
+        {"id": sid, "user_id": user["id"]},
+        {"$set": {"active": payload.active, "updated_at": iso(now_utc())}},
+    )
+    if not r.matched_count:
+        raise HTTPException(status_code=404, detail="Programmation introuvable")
+    return {"ok": True, "active": payload.active}
+
+
+async def run_due_scheduled() -> int:
+    """Exécute les virements programmés arrivés à échéance.
+
+    À `schedule_at` : crée un brouillon frais (taux FX actuel, validité 48h
+    via le flag `scheduled` — le PIN reste exigé à la confirmation) et
+    notifie l'utilisateur. Récurrent → reprogrammé ; sinon → désactivé.
+    """
+    from datetime import timedelta as _td
+    from routers.transfers.core import create_draft
+    now = now_utc()
+    due = db.scheduled_transfers.find(
+        {"active": True, "schedule_at": {"$lte": iso(now)}}, {"_id": 0}
+    ).limit(20)
+    ran = 0
+    async for s in due:
+        user = await db.users.find_one({"id": s["user_id"]}, {"_id": 0})
+        if not user:
+            await db.scheduled_transfers.update_one({"id": s["id"]}, {"$set": {"active": False, "last_error": "user_missing"}})
+            continue
+        try:
+            payload = TransferDraftIn(**(s.get("draft") or {}))
+            # Le taux a bougé depuis la programmation → on recote le montant
+            # reçu au taux du jour, sinon create_draft rejetterait le devis
+            # obsolète (409) à chaque passage.
+            try:
+                rate = await fx.cross_rate(
+                    (payload.send_currency or "").upper() or "EUR",
+                    payload.destination_currency,
+                )
+                payload.receive_amount = round(payload.send_amount * rate, 2)
+                payload.fx_rate = rate
+            except Exception:
+                pass  # create_draft appliquera son propre contrôle de taux
+            draft = await create_draft(payload, user)
+            await db.transfer_drafts.update_one(
+                {"id": draft["id"]},
+                {"$set": {"scheduled": True, "scheduled_id": s["id"]}},
+            )
+            rec = s.get("recurrence") or "once"
+            upd = {"last_run_at": iso(now), "runs": int(s.get("runs") or 0) + 1, "last_error": None}
+            if rec == "weekly":
+                upd["schedule_at"] = iso(now + _td(days=7))
+            elif rec == "monthly":
+                upd["schedule_at"] = iso(now + _td(days=30))
+            else:
+                upd["active"] = False
+            await db.scheduled_transfers.update_one({"id": s["id"]}, {"$set": upd})
+            await create_notification(
+                user["id"],
+                "Virement programmé prêt",
+                "Votre virement programmé est prêt — confirmez-le avec votre code PIN.",
+                "scheduled_ready",
+                {"draft_id": draft["id"], "scheduled_id": s["id"], "route": "/scheduled-transfers"},
+            )
+            ran += 1
+        except Exception as e:
+            detail = getattr(e, "detail", str(e))
+            attempts = int(s.get("attempts") or 0) + 1
+            await db.scheduled_transfers.update_one(
+                {"id": s["id"]},
+                {"$set": {"attempts": attempts, "last_error": str(detail)[:300],
+                          **({"active": False} if attempts >= 3 else {})}},
+            )
+    return ran
 
 
 @router.get("/disputes")
@@ -190,6 +273,49 @@ async def my_ratings(user: dict = Depends(get_current_user)):
     return items
 
 
+class RatingIn(BaseModel):
+    transfer_id: str
+    score: int = Field(ge=1, le=5)
+    comment: Optional[str] = None
+
+
+@router.post("/ratings", dependencies=[Depends(rate_limit("ratings:create", 20, 60))])
+async def create_rating(payload: RatingIn, user: dict = Depends(get_current_user)):
+    """Le client note l'agent qui a exécuté son transfert — une seule note par
+    transfert. `user_id` = la personne notée (l'utilisateur derrière le profil
+    agent), cohérent avec GET /ratings (reçues/données)."""
+    t = await db.transfers.find_one({"id": payload.transfer_id}, {"_id": 0})
+    if not t or t.get("user_id") != user["id"]:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if t.get("status") != "COMPLETED":
+        raise HTTPException(status_code=409, detail="Le transfert doit être terminé pour être noté.")
+    if not t.get("agent_id"):
+        raise HTTPException(status_code=409, detail="Ce transfert n'a pas d'agent assigné.")
+    if await db.ratings.find_one({"transfer_id": t["id"], "author_id": user["id"]}, {"_id": 1}):
+        raise HTTPException(status_code=409, detail="Vous avez déjà noté ce transfert.")
+    agent = await db.agents.find_one({"id": t["agent_id"]}, {"_id": 0, "user_id": 1})
+    doc = {
+        "id": gen_id(), "transfer_id": t["id"], "author_id": user["id"],
+        "user_id": (agent or {}).get("user_id") or t["agent_id"],
+        "agent_id": t["agent_id"],
+        "score": payload.score,
+        "comment": (payload.comment or "").strip() or None,
+        "created_at": iso(now_utc()),
+    }
+    await db.ratings.insert_one(dict(doc))
+    # Note moyenne du profil agent — utilisée par les écrans de réputation.
+    agg = await db.ratings.aggregate([
+        {"$match": {"agent_id": t["agent_id"]}},
+        {"$group": {"_id": None, "avg": {"$avg": "$score"}, "n": {"$sum": 1}}},
+    ]).to_list(1)
+    if agg:
+        await db.agents.update_one(
+            {"id": t["agent_id"]},
+            {"$set": {"rating_avg": round(agg[0]["avg"], 2), "rating_count": agg[0]["n"]}},
+        )
+    return {"ok": True, "rating": doc}
+
+
 @router.get("/loyalty/history")
 async def loyalty_history(user: dict = Depends(get_current_user)):
     """Historique des points de fidélité (crédits/débits)."""
@@ -200,6 +326,35 @@ async def loyalty_history(user: dict = Depends(get_current_user)):
 class LimitUpgradeIn(BaseModel):
     requested_tier: Optional[int] = None
     reason: Optional[str] = None
+
+
+@router.get("/limits")
+async def get_limits(user: dict = Depends(get_current_user)):
+    """Plafonds effectifs de l'utilisateur — source unique : services/settings
+    (paramètres admin). Plus de valeurs codées en dur côté client."""
+    from core.deps import _tier_cap
+    from services import settings as _settings
+    tier = int(user.get("kyc_tier") or 0)
+    if tier > 0 and user.get("kyc_status") not in {"verified", "approved"}:
+        tier = 0  # même règle que require_kyc_for_amount — jamais de cap fantaisiste
+    tiers = []
+    for lvl in range(4):
+        cap = _tier_cap(lvl)
+        tiers.append({"tier": lvl, "per_tx_eur": cap, "unlimited": cap is None})
+    return {
+        "current_tier": tier,
+        "kyc_tier": int(user.get("kyc_tier") or 0),
+        "kyc_status": user.get("kyc_status") or "none",
+        "cap_per_tx_eur": _tier_cap(tier),
+        "tiers": tiers,
+        # Plafonds par moyen de paiement (EUR) — utilisés par l'écran limites
+        "method_caps": {
+            "card":   {"per_tx": _settings.get("cap_card_per_tx_eur"),   "daily": _settings.get("cap_card_daily_eur")},
+            "paypal": {"per_tx": _settings.get("cap_paypal_per_tx_eur"), "daily": _settings.get("cap_paypal_daily_eur")},
+            "momo":   {"per_tx": _settings.get("cap_momo_per_tx_eur"),   "daily": _settings.get("cap_momo_daily_eur")},
+            "cash":   {"per_tx": _settings.get("cap_cash_per_tx_eur"),   "daily": _settings.get("cap_cash_daily_eur")},
+        },
+    }
 
 
 @router.post("/limits/upgrade-request")

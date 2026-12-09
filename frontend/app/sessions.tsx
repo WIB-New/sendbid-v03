@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { confirmAction } from "../src/confirm";
 import { showToast } from "../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, Platform } from "react-native";
@@ -11,6 +12,7 @@ import { useAuth } from "../src/store";
 import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 export default function Sessions() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const logout = useAuth((s) => s.logout);
@@ -31,21 +33,21 @@ export default function Sessions() {
   useEffect(() => { load(); }, []);
 
   const revokeOne = (id: string) => {
-    confirmAction("Déconnecter cet appareil ?", "La session de cet appareil sera fermée immédiatement.", async () => {
+    confirmAction(t("sessions.revokeTitle"), t("sessions.revokeMsg"), async () => {
       try {
         await api.post("/sessions/revoke", { session_id: id }, { __silent: true } as any);
-        showToast("Appareil déconnecté.", "success");
+        showToast(t("acct.deviceDisconnected"), "success");
         await load();
       } catch (e: any) { showToast(apiError(e), "error"); }
-    }, "Déconnecter");
+    }, t("sessions.revokeCta"));
   };
 
   const logoutAll = () => {
-    confirmAction("Tout déconnecter", "Toutes vos sessions seront fermées sur tous les appareils. Vous serez aussi déconnecté ici.", async () => {
+    confirmAction(t("sessions.logoutAllTitle"), t("sessions.logoutAllMsg"), async () => {
       try {
         await api.post("/sessions/revoke-all", {}, { __silent: true } as any);
       } catch {
-        showToast("Révocation distante échouée — vos autres appareils restent peut-être connectés. Réessayez.", "error");
+        showToast(t("acct.revokeFail"), "error");
       }
       try { await logout(); } catch {}
       // Sur web, force un reload pour effacer tout l'état mémoire.
@@ -65,21 +67,21 @@ export default function Sessions() {
   };
 
   const fmt = (iso: string) => {
-    try { return new Date(iso).toLocaleString("fr-FR"); } catch { return iso; }
+    try { return new Date(iso).toLocaleString(localeTag()); } catch { return iso; }
   };
 
   return (
-    <Screen title="Sessions actives" back hero scroll={false}>
+    <Screen title={t("sessions.title")} back hero scroll={false}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-          Gérez vos appareils et navigateurs connectés à votre compte SENDBID.
+          {t("sessions.description")}
         </TText>
         {err ? <TText variant="caption" color={colors.status.error} style={{ marginBottom: 8 }}>{err}</TText> : null}
 
         {sessions.length === 0 && !refreshing ? (
           <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
             <Ionicons name="lock-closed-outline" size={40} color={colors.neutrals.textTertiary} />
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune session active.</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>{t("sessions.none")}</TText>
           </View>
         ) : null}
 
@@ -90,16 +92,16 @@ export default function Sessions() {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <TText variant="body" weight="semiBold" numberOfLines={1} style={{ flexShrink: 1 }}>{s.device || "Appareil inconnu"}</TText>
+                <TText variant="body" weight="semiBold" numberOfLines={1} style={{ flexShrink: 1 }}>{s.device || t("sessions.deviceUnknown")}</TText>
                 {s.is_current ? (
                   <View style={styles.currentChip}>
-                    <TText variant="label" weight="bold" color={colors.status.success}>Cet appareil</TText>
+                    <TText variant="label" weight="bold" color={colors.status.success}>{t("sessions.thisDevice")}</TText>
                   </View>
                 ) : null}
               </View>
               <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                {s.kind === "biometric" ? "Biométrique • " : s.kind === "register" ? "Inscription • " : s.kind === "otp" ? "OTP • " : ""}
-                {s.ip || "IP inconnue"} • {fmt(s.last_seen || s.created_at)}
+                {s.kind === "biometric" ? `${t("sessions.biometric")} • ` : s.kind === "register" ? `${t("sessions.register")} • ` : s.kind === "otp" ? `${t("sessions.otp")} • ` : ""}
+                {s.ip || t("sessions.ipUnknown")} • {fmt(s.last_seen || s.created_at)}
               </TText>
             </View>
             <TouchableOpacity testID={`sess-revoke-${s.id}`} onPress={() => revokeOne(s.id)}>
@@ -113,8 +115,8 @@ export default function Sessions() {
             <Ionicons name="log-out-outline" size={20} color="#EF4444" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <TText variant="body" weight="semiBold" color="#EF4444">Déconnecter tous les appareils</TText>
-            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>Fermer toutes les sessions actives</TText>
+            <TText variant="body" weight="semiBold" color="#EF4444">{t("acct.disconnectAll")}</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("acct.closeSessions")}</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>

@@ -11,8 +11,12 @@ import { Button } from "../../../src/components/Button";
 import { api, apiError } from "../../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
+import { ccy } from "../../../src/utils/money";
+import { localeTag } from "../../../src/i18n";
+import { t, useLocale } from "../../../src/i18n";
 
 export default function AdminUserDetail() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [data, setData] = useState<any>(null);
@@ -63,7 +67,7 @@ export default function AdminUserDetail() {
         delta,
         reason: creditReason.trim() || "Ajustement admin console",
       });
-      showToast(`Solde : ${data.old_balance} → ${data.new_balance} ${data.currency || "EUR"}`, "success");
+      showToast(`Solde : ${data.old_balance} → ${data.new_balance} ${ccy(data.currency || "EUR")}`, "success");
       setCreditAmount(""); setCreditReason("");
       load();
     } catch (e: any) {
@@ -89,7 +93,7 @@ export default function AdminUserDetail() {
           <View style={{ alignItems: "center", paddingVertical: 40 }}>
             <Ionicons name="cloud-offline-outline" size={36} color={colors.neutrals.textTertiary} />
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{loadError}</TText>
-            <Button title="Réessayer" variant="outline" onPress={load} style={{ marginTop: 12 }} />
+            <Button title={t("adminOps.retry")} variant="outline" onPress={load} style={{ marginTop: 12 }} />
           </View>
         ) : null}
 
@@ -120,7 +124,7 @@ export default function AdminUserDetail() {
                 <KV l="Email vérifié" v={u.email_verified ? "Oui" : "Non"} colors={colors} />
                 <KV l="Téléphone vérifié" v={u.phone_verified ? "Oui" : "Non"} colors={colors} />
                 <KV l="Suspendu" v={u.suspended ? "Oui" : "Non"} colors={colors} />
-                <KV l="Créé le" v={u.created_at ? new Date(u.created_at).toLocaleString("fr-FR") : "—"} colors={colors} />
+                <KV l="Créé le" v={u.created_at ? new Date(u.created_at).toLocaleString(localeTag()) : "—"} colors={colors} />
               </View>
             </View>
 
@@ -140,8 +144,8 @@ export default function AdminUserDetail() {
 
             {/* ===== Wallet & activité ===== */}
             <View style={styles.card}>
-              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Wallet & activité</TText>
-              <KV l="Solde" v={wallet ? `${(wallet.balance ?? 0).toFixed(2)} ${wallet.currency || "EUR"}` : "—"} colors={colors} />
+              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>{t("adminOps.walletActivity")}</TText>
+              <KV l="Solde" v={wallet ? `${(wallet.balance ?? 0).toFixed(2)} ${ccy(wallet.currency || "EUR")}` : "—"} colors={colors} />
               {stats ? (
                 <>
                   <KV l="Transferts envoyés" v={String(stats.transfers_sent ?? 0)} colors={colors} />
@@ -153,19 +157,19 @@ export default function AdminUserDetail() {
 
             {/* ===== Créditer / débiter le wallet ===== */}
             <View style={styles.card}>
-              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Ajuster le solde</TText>
+              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>{t("adminOps.adjustBalance")}</TText>
               <View style={{ flexDirection: "row", gap: 10 }}>
                 <View style={{ flex: 1 }}>
-                  <Input label="Montant (+ crédit / − débit)" value={creditAmount} onChangeText={setCreditAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="ex: 50 ou -20" />
+                  <Input label={t("adminOps.creditAmount")} value={creditAmount} onChangeText={setCreditAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder={t("adminOps.amountPh")} />
                 </View>
               </View>
-              <Input label="Raison (journalisée)" value={creditReason} onChangeText={setCreditReason} icon="create-outline" placeholder="ex: correction, promo" />
+              <Input label={t("adminOps.reasonLogged")} value={creditReason} onChangeText={setCreditReason} icon="create-outline" placeholder={t("adminOps.reasonExamplePh")} />
               <Button title="Appliquer l'ajustement" icon="checkmark" onPress={submitCredit} loading={creditLoading} disabled={!creditAmount.trim() || creditLoading} />
             </View>
 
             {/* ===== KYC ===== */}
             <View style={styles.card}>
-              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Vérification KYC</TText>
+              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{t("adminOps.kycVerification")}</TText>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button
                   title={`Valider (T${Math.min((u.kyc_tier ?? 0) + 1, 3)})`}
@@ -193,10 +197,10 @@ export default function AdminUserDetail() {
 
             {/* ===== Identifiants & sécurité ===== */}
             <View style={styles.card}>
-              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>Identifiants & sécurité</TText>
+              <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 8 }}>{t("adminOps.credentialsSecurity")}</TText>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button
-                  title="Réinit. PIN"
+                  title={t("adminOps.resetPin")}
                   icon="keypad-outline"
                   loading={actBusy}
                   onPress={() => adminAction(
@@ -207,7 +211,7 @@ export default function AdminUserDetail() {
                   style={{ flex: 1 }}
                 />
                 <Button
-                  title="Réinit. mot de passe"
+                  title={t("adminOps.resetPwd")}
                   icon="key-outline"
                   loading={actBusy}
                   onPress={async () => {
@@ -216,7 +220,7 @@ export default function AdminUserDetail() {
                     try {
                       const { data } = await api.post("/admin-ops/users/reset-password", { user_id: id, reason: "Réinitialisation mot de passe depuis la console admin" }, { __silent: true } as any);
                       setTempPwd(data.temporary_password || null);
-                      showToast("Mot de passe réinitialisé — sessions révoquées", "success");
+                      showToast(t("adminOps.pwdResetDone"), "success");
                     } catch (e: any) {
                       showToast(apiError(e), "error");
                     } finally {
@@ -229,7 +233,7 @@ export default function AdminUserDetail() {
               </View>
               {tempPwd ? (
                 <View style={[styles.tempPwdBox, { backgroundColor: colors.overlays.goldSoft, borderColor: colors.neutrals.border }]}>
-                  <TText variant="caption" weight="extraBold" color={colors.primary.base}>Mot de passe temporaire (à communiquer une fois)</TText>
+                  <TText variant="caption" weight="extraBold" color={colors.primary.base}>{t("adminOps.tempPwd")}</TText>
                   <TText weight="extraBold" style={{ fontSize: 18, letterSpacing: 1, marginTop: 4 }} selectable>{tempPwd}</TText>
                 </View>
               ) : null}

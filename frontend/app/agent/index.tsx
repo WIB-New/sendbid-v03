@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -16,6 +17,7 @@ import { useThemedColors } from "../../src/themeContext";
  * Ce panel est réservé au rôle agent_admin (super-agent).
  */
 export default function AgentPanel() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -62,17 +64,17 @@ export default function AgentPanel() {
             </View>
           ) : null}
 
-          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>PERFORMANCE RÉSEAU</TText>
+          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>{t("clean.networkPerf")}</TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             <Kpi label="Agents actifs" value={kpis?.agents?.active ?? "—"} icon="people-circle" tint="#FFA500" />
-            <Kpi label="Float réseau" value={kpis?.float?.total_declared?.toLocaleString("fr-FR") ?? "—"} icon="cash" tint="#54280f" />
+            <Kpi label={t("ops.networkFloat")} value={kpis?.float?.total_declared?.toLocaleString(localeTag()) ?? "—"} icon="cash" tint="#54280f" />
             <Kpi label="Transferts" value={kpis?.transfers?.total ?? "—"} icon="swap-horizontal" tint="#8B5CF6" />
-            <Kpi label="Complétés" value={kpis?.transfers?.completed ?? "—"} icon="checkmark-done" tint="#CC7A00" />
+            <Kpi label={t("ops.completed")} value={kpis?.transfers?.completed ?? "—"} icon="checkmark-done" tint="#CC7A00" />
             <Kpi label="En cours" value={kpis?.transfers?.in_progress ?? "—"} icon="flash" tint="#F59E0B" />
-            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString("fr-FR") ?? "—"} icon="trending-up" tint="#0EA5E9" />
+            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString(localeTag()) ?? "—"} icon="trending-up" tint="#0EA5E9" />
           </View>
 
-          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>GESTION DU RÉSEAU</TText>
+          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>{t("clean.networkMgmt")}</TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {CARDS.map((c) => (
               <TouchableOpacity key={c.key} testID={`agent-card-${c.key}`} onPress={() => router.push(c.route as any)} style={styles.moduleCard}>
@@ -87,7 +89,7 @@ export default function AgentPanel() {
 
           <TouchableOpacity testID="agent-logout" style={styles.logoutBtn} onPress={async () => { await logout(); router.replace("/welcome"); }}>
             <Ionicons name="log-out-outline" size={20} color="white" />
-            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>Se déconnecter</TText>
+            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>{t("ops.logout")}</TText>
           </TouchableOpacity>
         </ScrollView>
       </Screen>

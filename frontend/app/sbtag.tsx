@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { t, useLocale } from "../src/i18n";
 import { showToast } from "../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Share, ScrollView, Modal, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -33,6 +34,7 @@ const TAG_SHORT = IS_PAYBID ? "PBTag" : "SBTag";
 const ACTION_COLOR = IS_PAYBID ? "#4E1E00" : null;
 
 export default function SBTagPage() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -64,7 +66,7 @@ export default function SBTagPage() {
 
   const onCopy = async () => {
     await Clipboard.setStringAsync(payLink);
-    showToast("Copié — Le lien de paiement a été copié dans le presse-papiers.", "success");
+    showToast(t("acct.linkCopiedPay"), "success");
   };
 
   const onDownload = async () => {
@@ -72,7 +74,7 @@ export default function SBTagPage() {
       if (Platform.OS === "web") {
         const ref = qrRef.current;
         if (!ref?.toDataURL) {
-          showToast("Impossible — Composant QR non prêt — réessayez dans 1 seconde.", "error");
+          showToast(t("acct.qrNotReady"), "error");
           return;
         }
         ref.toDataURL((b64: string) => {
@@ -95,13 +97,13 @@ export default function SBTagPage() {
           const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync();
           if (status === "granted") {
             await MediaLibrary.saveToLibraryAsync(uri);
-            showToast(`QR code ${TAG_SHORT} enregistré dans votre galerie.`, "success");
+            showToast(t("acct.qrSaved", { tag: TAG_SHORT }), "success");
             return;
           }
           if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(uri, { dialogTitle: `Enregistrer mon QR ${TAG_SHORT}`, mimeType: "image/png" });
           } else if (!canAskAgain) {
-            showToast("Permission refusée — Autorisez l'accès aux médias dans les paramètres pour enregistrer le QR.", "error");
+            showToast(t("acct.permDenied"), "error");
           }
         } catch {
           if (await Sharing.isAvailableAsync()) {
@@ -110,7 +112,7 @@ export default function SBTagPage() {
         }
       });
     } catch (e: any) {
-      showToast("Téléchargement impossible — essayez le bouton Partager.", "error");
+      showToast(t("acct.downloadFail"), "error");
     }
   };
 
@@ -183,7 +185,7 @@ export default function SBTagPage() {
         {/* Actions principales */}
         <View style={styles.actionsRow}>
           <ActionBtn testID="sbtag-share" icon="share-social-outline" label="Partager" color={ACTION_COLOR || colors.primary.base} colors={colors} onPress={onShare} />
-          <ActionBtn testID="sbtag-download" icon="download-outline" label="Télécharger" color={ACTION_COLOR || ACCENT_DARK} colors={colors} onPress={onDownload} />
+          <ActionBtn testID="sbtag-download" icon="download-outline" label={t("acct.download")} color={ACTION_COLOR || ACCENT_DARK} colors={colors} onPress={onDownload} />
           <ActionBtn testID="sbtag-scan" icon="scan-outline" label="Scanner" color={ACTION_COLOR || colors.primary.dark} colors={colors} onPress={onScan} />
         </View>
 

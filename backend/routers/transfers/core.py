@@ -219,7 +219,8 @@ async def confirm_transfer(payload: ConfirmTransferIn, user: dict = Depends(requ
     wallet = await primary_wallet(user["id"])
     if not wallet or wallet.get("currency") != candidate.get("send_currency"):
         raise HTTPException(status_code=409, detail="La devise du portefeuille a changé. Recréez le transfert.")
-    if now_utc() - datetime.fromisoformat(candidate["created_at"]) > timedelta(minutes=5):
+    _ttl = timedelta(hours=48) if candidate.get("scheduled") else timedelta(minutes=5)
+    if now_utc() - datetime.fromisoformat(candidate["created_at"]) > _ttl:
         raise HTTPException(status_code=409, detail="Le devis a expiré. Recréez le transfert pour obtenir le taux actuel.")
     require_kyc_for_amount(user, await fx.convert(candidate["send_amount"], wallet["currency"], "EUR"))
     # L4 : la destination peut avoir été bloquée entre le draft et la confirmation
@@ -406,7 +407,9 @@ async def validate_code(payload: ValidateCodeIn, user: dict = Depends(get_curren
     # Réservé aux agents PAYBID — le code de retrait expose les données du
     # bénéficiaire ; un client authentifié ne doit pas pouvoir interroger
     # n'importe quel code.
-    if user.get("role") not in ("agent", "super_agent", "agent_admin", "agent_controller") and not user.get("is_admin"):
+    from core.permissions import AGENT_APP_ROLES
+    if (user.get("role") not in AGENT_APP_ROLES and not user.get("agent_type")
+            and not user.get("is_admin") and user.get("role") not in ("admin", "super_admin")):
         raise HTTPException(status_code=403, detail="Accès réservé aux agents")
     """
     PAYBID agent helper: looks up an active transfer by withdrawal_code (10 digits)

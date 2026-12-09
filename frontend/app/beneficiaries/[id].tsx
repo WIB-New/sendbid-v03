@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { showToast } from "../../src/toastBus";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { confirmAction } from "../../src/confirm";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -14,6 +14,7 @@ import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { ccy } from "../../src/utils/money";
 export default function BeneficiaryDetail() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
@@ -37,7 +38,7 @@ export default function BeneficiaryDetail() {
         setEmail(r.data?.email || "");
         setCity(r.data?.city || "");
       })
-      .catch(() => showToast("Impossible de charger le bénéficiaire", "error"));
+      .catch(() => showToast(t("benFlow.loadFail"), "error"));
     // « Activité » (maquette boss) : les transferts passés avec CE bénéficiaire
     api.get(`/beneficiaries/${id}`).then((r) => {
       const ben = r.data || {};
@@ -80,7 +81,7 @@ export default function BeneficiaryDetail() {
     confirmAction("Supprimer", `Supprimer ${b.full_name} de vos bénéficiaires ? Cette action est définitive.`, exec, "Supprimer");
   };
 
-  if (!b) return <Screen title="Bénéficiaire" back><TText>Chargement…</TText></Screen>;
+  if (!b) return <Screen title={t("benFlow.title")} back><TText>Chargement…</TText></Screen>;
 
   return (
     <Screen title={b.full_name} back>
@@ -109,7 +110,7 @@ export default function BeneficiaryDetail() {
           {edit ? (
             <>
               <Input value={full_name} onChangeText={setFullName} placeholder="Nom complet" icon="person-outline" />
-              <Input value={phone} onChangeText={setPhone} placeholder="Téléphone" icon="call-outline" keyboardType="phone-pad" />
+              <Input value={phone} onChangeText={setPhone} placeholder={t("benFlow.phoneLbl")} icon="call-outline" keyboardType="phone-pad" />
               <Input value={email} onChangeText={setEmail} placeholder="Email" icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
               <Input value={city} onChangeText={setCity} placeholder="Ville" icon="location-outline" />
               <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
@@ -119,7 +120,7 @@ export default function BeneficiaryDetail() {
             </>
           ) : (
             <>
-              <DetailRow icon="call-outline" label="Téléphone" value={b.phone || "—"} />
+              <DetailRow icon="call-outline" label={t("benFlow.phoneLbl")} value={b.phone || "—"} />
               <DetailRow icon="mail-outline" label="Email" value={b.email || "—"} />
               <DetailRow icon="location-outline" label="Ville" value={b.city || "—"} last />
             </>
@@ -170,10 +171,10 @@ export default function BeneficiaryDetail() {
                 <Ionicons name="paper-plane-outline" size={18} color={colors.primary.base} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <TText variant="label" color={colors.neutrals.textSecondary}>
-                    {t.created_at ? new Date(t.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                    {t.created_at ? new Date(t.created_at).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }) : "—"}
                   </TText>
                   <TText variant="body" weight="semiBold">
-                    {t.send_amount != null ? `${Number(t.send_amount).toFixed(2)} ${t.send_currency || ""}` : "—"}
+                    {t.send_amount != null ? `${Number(t.send_amount).toFixed(2)} ${ccy(t.send_currency)}` : "—"}
                     {t.status ? ` · ${t.status}` : ""}
                   </TText>
                 </View>

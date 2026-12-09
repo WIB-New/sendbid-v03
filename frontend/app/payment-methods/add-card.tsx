@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
@@ -25,6 +26,7 @@ function luhnOK(num: string) {
 }
 
 export default function AddCard() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [number, setNumber] = useState("");
@@ -85,7 +87,7 @@ export default function AddCard() {
         exp_year: 2000 + parseInt(exp.split("/")[1]),
         save,
       });
-      showToast(`Carte ajoutée — ${brand.name} •••• ${last4} a bien été enregistrée.`, "success");
+      showToast(t("misc2.cardAdded", { brand: brand.name, last4 }), "success");
       goBack(router);
     } catch (e: any) {
       setErr(apiError(e));
@@ -93,7 +95,7 @@ export default function AddCard() {
   };
 
   return (
-    <Screen title="Ajouter une carte bancaire" back>
+    <Screen title={t("misc2.addCardTitle")} back>
       {/* Card preview */}
       <View style={[styles.cardPreview, { backgroundColor: brand.color }]}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -115,7 +117,7 @@ export default function AddCard() {
         </View>
       </View>
 
-      <Input testID="card-number" label="Numéro de carte" value={number} onChangeText={(v) => setNumber(formatNumber(v))} keyboardType="number-pad" icon="card-outline" placeholder="4242 4242 4242 4242" error={errNumber} />
+      <Input testID="card-number" label={t("misc2.cardNumber")} value={number} onChangeText={(v) => setNumber(formatNumber(v))} keyboardType="number-pad" icon="card-outline" placeholder="4242 4242 4242 4242" error={errNumber} />
       <Input testID="card-holder" label="Titulaire" value={holder} onChangeText={setHolder} icon="person-outline" autoCapitalize="characters" error={errHolder} placeholder="FRANCK TITUS" />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1 }}>
@@ -142,7 +144,7 @@ export default function AddCard() {
 
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{err}</TText> : null}
 
-      <Button testID="add-card-submit" title="Ajouter la carte" icon="shield-checkmark" onPress={submit} loading={busy} style={{ marginTop: spacing.lg }} />
+      <Button testID="add-card-submit" title={t("misc2.addCard")} icon="shield-checkmark" onPress={submit} loading={busy} style={{ marginTop: spacing.lg }} />
     </Screen>
   );
 }

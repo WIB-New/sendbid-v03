@@ -2,6 +2,7 @@
  * /paybid/agency/cashout.tsx — Décaissement client (payer retrait / transfert).
  */
 import React, { useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,6 +22,7 @@ import WebShell from "../../../src/components/WebShell";
 import { OperatorGate } from "../../../src/components/OperatorGate";
 
 export default function PaybidAgencyCashout() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -41,7 +43,7 @@ export default function PaybidAgencyCashout() {
       const amt = r.data?.amount || 0;
       const cur = r.data?.currency || "EUR";
       setPinModal(false);
-      showToast(`Retrait validé — remettez ${formatMoney(amt, cur)} au client.`, "success");
+      showToast(t("pbOps.withdrawalValidated", { amount: formatMoney(amt, cur) }), "success");
       goBack(router);
     } catch (e: any) {
       const msg = apiError(e);
@@ -60,13 +62,13 @@ export default function PaybidAgencyCashout() {
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 6 }}>
           <TText variant="title" weight="extraBold">Payer un transfert</TText>
-          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Saisissez le code de retrait fourni par le client</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.enterClientCode")}</TText>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={styles.formCard}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary}>Code de retrait</TText>
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary}>{t("pbOps.withdrawalCodeLbl")}</TText>
             <TText variant="label" color={paybidColors.neutrals.textTertiary}>{code.length}/10 caractères</TText>
           </View>
           <Input value={code} onChangeText={(t) => setCode(t.toUpperCase())} icon="key" autoCapitalize="characters" maxLength={10} placeholder="EX : SB7K29QX94" />
@@ -76,7 +78,7 @@ export default function PaybidAgencyCashout() {
           <View style={{ alignItems: "center", marginTop: 16 }}>
             <Button
               testID="cashout-validate"
-              title="Valider et payer"
+              title={t("pbOps.validatePay")}
               icon="card-outline"
               loading={busy}
               disabled={!code.trim() || code.trim().length < 10}
@@ -93,7 +95,7 @@ export default function PaybidAgencyCashout() {
       </ScrollView>
       <PinGate
         visible={pinModal}
-        title="Confirmer le paiement"
+        title={t("misc2.confirmPayment")}
         subtitle={`Remise d'espèces au client — code ${code.trim().toUpperCase()}`}
         onSuccess={() => {}}
         returnPinToCaller={submit}

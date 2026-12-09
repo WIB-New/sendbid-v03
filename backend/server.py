@@ -421,6 +421,22 @@ async def on_startup():
     asyncio.create_task(_auction_watchdog_loop())
     asyncio.create_task(_marketing_push_loop())
     asyncio.create_task(_fxp_keepalive_loop())
+    asyncio.create_task(_scheduled_transfers_loop())
+
+
+async def _scheduled_transfers_loop():
+    """Exécute les virements programmés arrivés à échéance (toutes les 30s)."""
+    from routers.misc import run_due_scheduled
+    import asyncio as _asyncio
+    await _asyncio.sleep(20)  # laisser le boot se finir
+    while True:
+        try:
+            n = await run_due_scheduled()
+            if n:
+                logger.info(f"[scheduled] {n} virement(s) programmé(s) déclenché(s)")
+        except Exception:
+            logger.exception("[scheduled] cycle en échec")
+        await _asyncio.sleep(30)
 
 
 async def _auction_watchdog_loop():

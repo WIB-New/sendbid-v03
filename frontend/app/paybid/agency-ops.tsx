@@ -2,6 +2,7 @@
  * /paybid/agency-ops.tsx — Opérations consolidées de l'agence (super-agent only).
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -23,6 +24,7 @@ const MOVEMENT_LABELS: Record<string, string> = {
 };
 
 export default function PaybidAgencyOps() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -54,7 +56,7 @@ export default function PaybidAgencyOps() {
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Opérations agence</TText>
+        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>{t("adminOps.agencyOps")}</TText>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         {error ? (

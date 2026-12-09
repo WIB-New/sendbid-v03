@@ -62,7 +62,7 @@ export default function Call() {
       const { data } = await api.post("/calls/bridge", { transfer_id });
       if (data?.ok) {
         setStatus("ringing");
-        showToast("Appel en cours — SENDBID vous appelle puis vous connecte à l'agent.", "success");
+        showToast(t("callTx.inProgress"), "success");
         setTimeout(() => setStatus("in_call"), 8000);
         return;
       }
@@ -77,10 +77,10 @@ export default function Call() {
   };
 
   const dialNative = async () => {
-    if (!phone) { showToast("Numéro indisponible — Aucun numéro n'est associé à cet agent.", "error"); return; }
+    if (!phone) { showToast(t("callTx.noNumber"), "error"); return; }
     const url = `tel:${phone.replace(/\s+/g, "")}`;
     if (Platform.OS === "web") {
-      showToast("Appel indisponible sur le web — Sur téléphone, cette action ouvrira directement votre composeur.", "error"); return;
+      showToast(t("callTx.webUnavailable"), "error"); return;
     }
     Linking.openURL(url);
   };
@@ -113,14 +113,14 @@ export default function Call() {
           </TText>
           <View style={styles.secBadge}>
             <Ionicons name="lock-closed" size={12} color="#10B981" />
-            <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 4 }}>Via votre opérateur téléphonique</TText>
+            <TText variant="label" weight="bold" color="#10B981" style={{ marginLeft: 4 }}>{t("callTx.viaOperator")}</TText>
           </View>
         </View>
 
         {/* Controls */}
         <View style={styles.controls}>
           <View style={styles.ctrlRow}>
-            <CtrlBtn icon="chatbubble-ellipses" onPress={() => router.replace({ pathname: "/transfer/chat", params: { transfer_id: transfer_id! } } as any)} label="Chat" />
+            <CtrlBtn icon="chatbubble-ellipses" onPress={() => router.replace(`/chat/${transfer_id}` as any)} label="Chat" />
             <CtrlBtn icon="call" onPress={dialInternal} label="Rappeler" tint="#3B82F6" />
             <CtrlBtn icon="arrow-back" onPress={() => goBack(router)} label="Retour" />
           </View>

@@ -13,13 +13,13 @@ import { useAuth, useDraft } from "../../src/store";
 import { modeLabel, amountDecimals, fmtRateStrongToWeak } from "../../src/txLabels";
 import { VerificationBanners } from "../../src/components/VerificationBanners";
 import { api } from "../../src/api";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { flagEmoji } from "../../src/utils/dialCodes";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
-import { currencyLabel, formatMoney } from "../../src/utils/money";
+import { currencyLabel, formatMoney, ccy } from "../../src/utils/money";
 import { requestBeneficiary } from "../../src/pickBenBus";
 
 type Corridor = {
@@ -64,6 +64,9 @@ export default function Home() {
   const colors = tokens;
   const styles = makeStyles(tokens);
   const walletCcy = wallet?.currency || "EUR";
+  // >1 portefeuille franc CFA (XOF+XAF = même étiquette « FCFA ») →
+  // drapeau pays sur les lignes d'opérations pour les distinguer.
+  const multiCfa = ((wallet as any)?.wallets || []).filter((w: any) => ["XOF", "XAF"].includes(String(w?.currency || "").toUpperCase())).length > 1;
 
   const [operations, setOperations] = useState<any[]>([]);
   const [receivedTransfers, setReceivedTransfers] = useState<any[]>([]);
@@ -152,10 +155,10 @@ export default function Home() {
   const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
 
   const goSend = () => {
-    if (sendAmt <= 0) return showToast("Saisissez un montant à envoyer.", "error");
+    if (sendAmt <= 0) return showToast(t("home.enterAmount"), "error");
     if (sendAmt < minSend) return showToast(`Le montant minimum d'envoi est de ${minSend} ${currencyLabel(walletCcy)}.`, "error");
-    if (insufficient) return showToast("Solde insuffisant — rechargez votre portefeuille.", "error");
-    if (country && (!fxRate || fxRate <= 0)) return showToast("Taux de change indisponible. Réessayez.", "error");
+    if (insufficient) return showToast(t("home.insufficientBalance"), "error");
+    if (country && (!fxRate || fxRate <= 0)) return showToast(t("home.rateUnavailable"), "error");
     // Pré-remplit le brouillon : l'écran /transfer/new reprend pays, montant
     // et taux — il ne reste au client que le bénéficiaire, le mode et les frais.
     // Sans bénéficiaire/pays, seul le montant est pré-rempli — la destination
@@ -268,7 +271,7 @@ export default function Home() {
         {/* === CARTE ENVOI DIRECT — le cœur de l'accueil (SF-SB-06) === */}
         <View style={styles.sendCard}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <TText variant="body" weight="extraBold">Envoyer de l'argent</TText>
+            <TText variant="body" weight="extraBold">{t("home.sendMoney")}</TText>
             <TouchableOpacity
               testID="home-pick-beneficiary"
               onPress={openBenPick}
@@ -336,7 +339,7 @@ export default function Home() {
             {/* Bénéficiaire — pays + devise destination */}
             <View style={styles.amountCard}>
               <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                Bénéficiaire · {country?.currency || "—"}
+                Bénéficiaire · {ccy(country?.currency) || "—"}
               </TText>
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
                 <TText weight="extraBold" numberOfLines={1}
@@ -384,7 +387,7 @@ export default function Home() {
             activeOpacity={0.85}
             style={[styles.sendCta, sendAmt <= 0 && { opacity: 0.5 }]}
           >
-            <TText variant="body" weight="extraBold" color="white">Envoyer de l'argent</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("home.sendMoney")}</TText>
             <Ionicons name="arrow-forward" size={18} color="white" style={{ marginLeft: 10 }} />
           </TouchableOpacity>
         </View>
@@ -400,14 +403,14 @@ export default function Home() {
           {operations.length === 0 ? (
             <View style={styles.empty}>
               <Ionicons name="diamond-outline" size={36} color={colors.neutrals.textTertiary} />
-              <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucune opération pour l&apos;instant</TText>
+              <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>{t("home.noOps")}</TText>
             </View>
           ) : (
             <View style={{ gap: spacing.sm }}>
               {operations.slice(0, 3).map((op) => {
                 const initials = (op.title || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
                 const d = new Date(op.ts);
-                const dateStr = `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+                const dateStr = `${d.toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" })}`;
                 return (
                   <TouchableOpacity key={`${op.kind}-${op.id}`} testID={`op-${op.id}`} style={styles.txRow} onPress={() => router.push(op.route as any)} activeOpacity={0.7}>
                     <View style={styles.txAvatar}>
@@ -418,9 +421,12 @@ export default function Home() {
                       <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>{dateStr}</TText>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>
-                      <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
-                        {op.amount >= 0 ? "+" : "−"}{formatMoney(Math.abs(op.amount), op.currency, { withCurrency: false })} {currencyLabel(op.currency)}
-                      </TText>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                        {multiCfa ? <CountryFlag currency={op.currency} size={13} /> : null}
+                        <TText variant="body" weight="bold" color={op.amount >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                          {op.amount >= 0 ? "+" : "−"}{formatMoney(Math.abs(op.amount), op.currency, { symbol: true })}
+                        </TText>
+                      </View>
                       {op.status ? <View style={{ marginTop: 4 }}><StatusChip status={op.status} /></View> : null}
                     </View>
                   </TouchableOpacity>

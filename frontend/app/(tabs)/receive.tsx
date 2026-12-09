@@ -111,7 +111,7 @@ export default function Receive() {
               <TText weight="extraBold" color={colors.status.success}>
                 {receivedTransfers.length === 1 ? "Un transfert vous attend" : `${receivedTransfers.length} transferts vous attendent`}
               </TText>
-              <TText variant="caption" color={colors.neutrals.textSecondary}>Voir mon code de retrait</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary}>{t("finalBits.withdrawCodeCta")}</TText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.status.success} />
           </TouchableOpacity>
@@ -150,7 +150,7 @@ export default function Receive() {
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="body" weight="extraBold" color={colors.primary.base}>
-                  {formatMoney(r.amount || 0, r.currency || "EUR", { withCurrency: false })} {r.currency}
+                  {formatMoney(r.amount || 0, r.currency || "EUR", { symbol: true })}
                 </TText>
                 <TText variant="label" color={colors.accent.base} weight="bold">Payer</TText>
               </View>

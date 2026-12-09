@@ -76,7 +76,7 @@ export default function CreatePin() {
 
   const submit = async () => {
     if (pin !== confirm) {
-      setErr("Les PIN ne correspondent pas. Veuillez réessayer.");
+      setErr(t("auth3.pinsMismatch"));
       setConfirm("");
       // Garde l'utilisateur sur cette étape — pas de retour arrière permis
       return;

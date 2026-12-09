@@ -9,12 +9,15 @@ import { api } from "../../src/api";
 import { useAuth } from "../../src/store";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { localeTag } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 /**
  * Admin Dashboard — panel web RÉSERVÉ aux rôles `admin` et `super_admin`.
  * Les partner_admin sont redirigés vers /partner, les agent_admin vers /agent.
  * Le super-admin a les mêmes modules que l'admin + indicateur de niveau supérieur.
  */
 export default function AdminDashboard() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -70,10 +73,10 @@ export default function AdminDashboard() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: spacing.md }}>
             <Kpi label="Utilisateurs" value={kpis?.users?.total ?? "—"} icon="people" tint="#3B82F6" colors={colors} />
             <Kpi label="Agents actifs" value={kpis?.agents?.active ?? "—"} icon="people-circle" tint="#10B981" colors={colors} />
-            <Kpi label="Agents en attente" value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" colors={colors} />
+            <Kpi label={t("adminOps.pendingAgents")} value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" colors={colors} />
             <Kpi label="Transferts" value={kpis?.transfers?.total ?? "—"} icon="swap-horizontal" tint="#8B5CF6" colors={colors} />
             <Kpi label="En cours" value={kpis?.transfers?.in_progress ?? "—"} icon="flash" tint="#EC4899" colors={colors} />
-            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString("fr-FR") ?? "—"} icon="trending-up" tint="#0EA5E9" colors={colors} />
+            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString(localeTag()) ?? "—"} icon="trending-up" tint="#0EA5E9" colors={colors} />
           </View>
 
           {/* Navigation cards */}
@@ -92,7 +95,7 @@ export default function AdminDashboard() {
 
           <TouchableOpacity testID="admin-logout" style={styles.logoutBtn} onPress={async () => { await logout(); router.replace("/welcome"); }}>
             <Ionicons name="log-out-outline" size={20} color="white" />
-            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>Se déconnecter</TText>
+            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>{t("adminOps.logout")}</TText>
           </TouchableOpacity>
         </ScrollView>
       </Screen>

@@ -25,6 +25,7 @@ import { showToast } from "../toastBus";
 import { useAuth } from "../store";
 import { useThemedPaybidColors } from "../themeContext";
 import { spacing, radii } from "../theme";
+import { localeTag } from "../i18n";
 
 type Invite = {
   transfer_id: string;
@@ -178,7 +179,7 @@ export default function AuctionAlert() {
             <InfoRow icon="location" label="Destination"
               value={`${invite.destination_city ? invite.destination_city + ", " : ""}${countryName(invite.destination_country) || "—"}`} colors={paybidColors} />
             <InfoRow icon="cash" label="Montant à remettre"
-              value={`${Number(invite.send_amount || 0).toLocaleString("fr-FR")}`} colors={paybidColors} />
+              value={`${Number(invite.send_amount || 0).toLocaleString(localeTag())}`} colors={paybidColors} />
             {/* client_fee_pct jamais affiché à l'agent — seul le système connaît
                 le pourcentage de l'expéditeur ; l'agent ne voit que son gain net. */}
             {gainNet != null ? (

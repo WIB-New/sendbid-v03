@@ -57,6 +57,8 @@ function isNewerVersion(latest: string, current: string): boolean {
 import { useLocale } from "../../../src/i18n";
 import { spacing, radii } from "../../../src/theme";
 import WebShell from "../../../src/components/WebShell";
+import { ccy } from "../../../src/utils/money";
+import { t } from "../../../src/i18n";
 
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: "logo-facebook", url: "https://facebook.com/paybid" },
@@ -87,10 +89,10 @@ export default function PaybidProfile() {
       if (isNewerVersion(data?.latest_version, APP_VERSION)) {
         setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
       } else {
-        showToast(`PAYBID ${APP_VERSION} est à jour.`, "success");
+        showToast(t("paybidApp.upToDate", { version: APP_VERSION }), "success");
       }
     } catch {
-      showToast("Impossible de joindre le serveur. Vérifiez votre connexion.", "error");
+      showToast(t("paybidApp.serverUnreachable"), "error");
     } finally {
       setCheckingUpdate(false);
     }
@@ -155,7 +157,7 @@ export default function PaybidProfile() {
       </TText>
       {loadError ? (
         <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
-          <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+          <TText variant="caption" weight="extraBold" color="white">{t("paybidApp.retry")}</TText>
         </TouchableOpacity>
       ) : null}
     </SafeAreaView>
@@ -357,7 +359,7 @@ export default function PaybidProfile() {
                 icon="time"
                 color={paybidColors.accent.light}
                 value={`${agent?.days_active || 0}j`}
-                label="Ancienneté"
+                label={t("paybidApp.seniority")}
               />
             </View>
 
@@ -447,7 +449,7 @@ export default function PaybidProfile() {
             ) : null}
             <DetailRow
               icon="options"
-              label="Modes de remise"
+              label={t("paybidApp.deliveryModes")}
               value={(agent?.delivery_modes || [])
                 .map((m: string) => ({ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(m).toLowerCase()] || m))
                 .join(" · ") || "—"}
@@ -456,7 +458,7 @@ export default function PaybidProfile() {
             <DetailRow
               icon="cash"
               label="Solde wallet"
-              value={`${Number(wallet?.balance || 0).toFixed(2)} ${wallet?.currency || "EUR"}`}
+              value={`${Number(wallet?.balance || 0).toFixed(2)} ${ccy(wallet?.currency || "EUR")}`}
               tint={paybidColors.status.success}
               last
             />
@@ -655,7 +657,7 @@ export default function PaybidProfile() {
       {/* ===== Confirmation déconnexion (action sensible) ===== */}
       <ConfirmModal
         visible={confirmLogout}
-        title="Se déconnecter de PAYBID"
+        title={t("paybidApp.logoutPaybid")}
         message="Voulez-vous vraiment vous déconnecter ? Vous devrez vous reconnecter avec vos identifiants."
         confirmLabel="Se déconnecter"
         icon="log-out-outline"
@@ -715,7 +717,7 @@ export default function PaybidProfile() {
             onPress={() => {
               const url = updateInfo?.url;
               setUpdateInfo(null);
-              if (url) Linking.openURL(url).catch(() => showToast("Impossible d'ouvrir le lien.", "error"));
+              if (url) Linking.openURL(url).catch(() => showToast(t("clean.cannotOpenLink"), "error"));
             }}
           >
             <TText variant="body" weight="extraBold" color="white">

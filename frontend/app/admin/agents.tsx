@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { countryName } from "../../src/utils/countryNames";
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Modal, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +12,7 @@ import { api, apiError } from "../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function AdminAgents() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const [items, setItems] = useState<any[]>([]);
@@ -50,7 +52,7 @@ export default function AdminAgents() {
   ];
 
   return (
-    <Screen title="Gestion des agents" back scroll={false}>
+    <Screen title={t("adminOps.agentMgmt")} back scroll={false}>
       <View style={styles.chipRow}>
         {STATUSES.map((s) => (
           <TouchableOpacity key={s.k} onPress={() => setStatusFilter(s.k)} style={[styles.chip, statusFilter === s.k && styles.chipActive]}>
@@ -63,7 +65,7 @@ export default function AdminAgents() {
         data={items}
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>Aucun agent</TText></View>}
+        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>{t("clean.noAgent")}</TText></View>}
         renderItem={({ item }) => (
           <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
             <View style={styles.avatar}><Ionicons name="person" size={20} color="white" /></View>

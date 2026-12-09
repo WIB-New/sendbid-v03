@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../src/i18n";
 import { countryName } from "../src/utils/countryNames";
 import { showToast } from "../src/toastBus";
 import { confirmAction } from "../src/confirm";
@@ -11,13 +12,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { fmtAmount, modeLabel } from "../src/txLabels";
-import { api } from "../src/api";
+import { ccy } from "../src/utils/money";
+import { api, apiError } from "../src/api";
+import { localeTag } from "../src/i18n";
 import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Transferts programmés v4.0 — "33 Programmés" : header navy + liste calendaires + badge fréquence
 const FREQ_LABEL: any = { weekly: "Hebdomadaire", monthly: "Mensuel", biweekly: "Bi-mensuel", once: "Une fois" };
 
 export default function Scheduled() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [list, setList] = useState<any[]>([]);
@@ -28,9 +32,17 @@ export default function Scheduled() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const cancel = (s: any) => {
-    confirmAction("Arrêter", `Arrêter le transfert programmé vers ${s.beneficiary_name || "—"} ?`, async () => {
+    const name = s.draft?.beneficiary?.full_name || "—";
+    confirmAction("Arrêter", `Arrêter le transfert programmé vers ${name} ?`, async () => {
       try { await api.delete(`/scheduled-transfers/${s.id}`); load(); } catch {}
     }, "Arrêter");
+  };
+
+  const togglePause = async (s: any) => {
+    try {
+      await api.patch(`/scheduled-transfers/${s.id}`, { active: !s.active });
+      load();
+    } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
   return (
@@ -41,7 +53,7 @@ export default function Scheduled() {
             <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Transferts programmés</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("acct.scheduledTitle")}</TText>
             <TouchableOpacity onPress={() => router.push("/transfer/new" as any)} style={styles.iconBtn}>
               <Ionicons name="add" size={20} color="white" />
             </TouchableOpacity>
@@ -49,9 +61,9 @@ export default function Scheduled() {
           <View style={styles.heroBody}>
             <Ionicons name="calendar" size={36} color="white" />
             <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 8 }}>
-              {list.length} transfert{list.length > 1 ? "s" : ""} actif{list.length > 1 ? "s" : ""}
+              {list.filter((s) => s.active).length} transfert{list.filter((s) => s.active).length > 1 ? "s" : ""} actif{list.filter((s) => s.active).length > 1 ? "s" : ""}
             </TText>
-            <TText variant="caption" color="rgba(255,255,255,0.8)">Programmez vos envois récurrents</TText>
+            <TText variant="caption" color="rgba(255,255,255,0.8)">{t("acct.scheduleSub")}</TText>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -60,26 +72,29 @@ export default function Scheduled() {
         {list.length === 0 ? (
           <View style={styles.emptyBox}>
             <Ionicons name="calendar-outline" size={36} color={colors.neutrals.textTertiary} />
-            <TText variant="body" weight="extraBold" style={{ marginTop: 10 }}>Aucun transfert programmé</TText>
+            <TText variant="body" weight="extraBold" style={{ marginTop: 10 }}>{t("acct.noScheduled")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, paddingHorizontal: spacing.lg }}>
               Programmez des envois récurrents pour aider votre famille chaque mois.
             </TText>
-            <Button title="Créer un transfert programmé" icon="add" onPress={() => router.push("/transfer/new" as any)} style={{ marginTop: spacing.lg, width: "100%" }} />
+            <Button title={t("acct.createScheduled")} icon="add" onPress={() => router.push("/transfer/new" as any)} style={{ marginTop: spacing.lg, width: "100%" }} />
           </View>
-        ) : list.map((s) => (
+        ) : list.map((s) => {
+          const d = s.draft || {};
+          const benName = d.beneficiary?.full_name || "Bénéficiaire";
+          return (
           <View key={s.id} style={styles.sCard}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <View style={styles.sAvatar}>
-                <TText variant="body" weight="extraBold" color="white">{(s.beneficiary_name || "?").charAt(0).toUpperCase()}</TText>
+                <TText variant="body" weight="extraBold" color="white">{benName.charAt(0).toUpperCase()}</TText>
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="extraBold">{s.beneficiary_name || "Bénéficiaire"}</TText>
-                <TText variant="label" color={colors.neutrals.textSecondary}>{countryName(s.destination_country)} · {modeLabel(s.delivery_mode)}</TText>
+                <TText variant="body" weight="extraBold">{benName}</TText>
+                <TText variant="label" color={colors.neutrals.textSecondary}>{countryName(d.destination_country)} · {modeLabel(d.delivery_mode)}</TText>
               </View>
               <View style={styles.freqChip}>
                 <Ionicons name="sync" size={10} color={colors.primary.base} />
                 <TText variant="label" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 3 }}>
-                  {FREQ_LABEL[s.frequency] || s.frequency}
+                  {FREQ_LABEL[s.recurrence] || s.recurrence || FREQ_LABEL.once}
                 </TText>
               </View>
             </View>
@@ -88,22 +103,26 @@ export default function Scheduled() {
               <View>
                 <TText variant="label" color={colors.neutrals.textTertiary}>PROCHAIN ENVOI</TText>
                 <TText variant="caption" weight="extraBold">
-                  {s.next_run_at ? new Date(s.next_run_at).toLocaleDateString("fr-FR") : "—"}
+                  {s.active && s.schedule_at ? new Date(s.schedule_at).toLocaleString(localeTag()) : "En pause"}
                 </TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <TText variant="label" color={colors.neutrals.textTertiary}>MONTANT</TText>
                 <TText variant="body" weight="extraBold" color={colors.primary.base}>
-                  {fmtAmount(Number(s.amount || 0), s.source_currency)} {s.source_currency || "EUR"}
+                  {fmtAmount(Number(d.send_amount || 0), d.send_currency)} {ccy(d.send_currency || "EUR")}
                 </TText>
               </View>
             </View>
+            {s.last_error ? (
+              <TText variant="label" color="#EF4444" style={{ marginTop: 6 }}>Dernier essai en échec : {String(s.last_error).slice(0, 120)}</TText>
+            ) : null}
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.md }}>
-              <Button title="Pause" icon="pause" variant="outline" style={{ flex: 1 }} onPress={() => showToast("Mise en pause — Fonctionnalité bientôt disponible", "info")} />
-              <Button title="Arrêter" icon="close" variant="ghost" style={{ flex: 1 }} textStyle={{ color: "#EF4444" } as any} onPress={() => cancel(s)} />
+              <Button title={s.active ? "Pause" : "Reprendre"} icon={s.active ? "pause" : "play"} variant="outline" style={{ flex: 1 }} onPress={() => togglePause(s)} />
+              <Button title={t("acct.stop")} icon="close" variant="ghost" style={{ flex: 1 }} textStyle={{ color: "#EF4444" } as any} onPress={() => cancel(s)} />
             </View>
           </View>
-        ))}
+          );
+        })}
       </ScrollView>
     </View>
   );

@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useEffect } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing } from "react-native";
 import { showToast } from "../../../src/toastBus";
@@ -16,6 +17,7 @@ import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii, shadows } from "../../../src/theme";
 import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
+import { ccy } from "../../../src/utils/money";
 
 // SERVICES — une destination unique par bouton, et uniquement des destinations
 // absentes du reste de la page : "Offres", "Transferts" et "Profil" étaient
@@ -29,6 +31,7 @@ const SERVICES = [
 ];
 
 export default function PaybidDashboard() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -114,7 +117,7 @@ export default function PaybidDashboard() {
           </TText>
           {loadError ? (
             <TouchableOpacity onPress={load} style={{ marginTop: 12, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paybidColors.primary.base }}>
-              <TText variant="caption" weight="extraBold" color="white">Réessayer</TText>
+              <TText variant="caption" weight="extraBold" color="white">{t("finalBits.retry")}</TText>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -212,10 +215,10 @@ export default function PaybidDashboard() {
                   {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
                 </TText>
                 <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.75)" style={{ marginLeft: 4, marginBottom: 3 }}>
-                  {float?.currency || "XOF"}
+                  {ccy(float?.currency || "XOF")}
                 </TText>
               </View>
-              <TText variant="label" color="rgba(255,255,255,0.55)" style={{ marginTop: 4 }}>Espèces · compte commun</TText>
+              <TText variant="label" color="rgba(255,255,255,0.55)" style={{ marginTop: 4 }}>{t("finalBits.cashShared")}</TText>
             </View>
             <View style={styles.heroPanelAmber}>
               <TText variant="label" color="rgba(36,18,5,0.65)">PORTEFEUILLE{walletBal?.currency ? ` ${walletBal.currency}` : ""}</TText>
@@ -242,7 +245,7 @@ export default function PaybidDashboard() {
                 Collaborateurs : {collabs.filter((g: any) => g.available && g.active !== false).length} en activité
               </TText>
               <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
-                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>Gérer</TText>
+                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>{t("finalBits.manage")}</TText>
               </TouchableOpacity>
             </View>
           ) : (
@@ -254,7 +257,7 @@ export default function PaybidDashboard() {
               </View>
               <View style={styles.kpiSep} />
               <View style={styles.kpiCol}>
-                <TText variant="caption" color="rgba(255,255,255,0.75)">Terminés 7j</TText>
+                <TText variant="caption" color="rgba(255,255,255,0.75)">{t("clean.done7d")}</TText>
                 <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.week_completed || 0}</TText>
               </View>
               <View style={styles.kpiSep} />
@@ -299,7 +302,7 @@ export default function PaybidDashboard() {
           {active_transfers.length === 0 ? (
             <View style={styles.emptyCompact}>
               <Ionicons name="checkmark-done-circle-outline" size={18} color={paybidColors.neutrals.textTertiary} />
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 8 }}>Aucune mission en cours — tout est traité</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginLeft: 8 }}>{t("finalBits.noMission")}</TText>
             </View>
           ) : (
             active_transfers.slice(0, 5).map((t: any) => (
@@ -318,7 +321,7 @@ export default function PaybidDashboard() {
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText serif weight="bold" color={paybidColors.accent.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })} {t.destination_currency}</TText>
+                  <TText serif weight="bold" color={paybidColors.accent.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })} {ccy(t.destination_currency)}</TText>
                   <TText variant="label" weight="bold" color={paybidColors.primary.base} style={{ marginTop: 2 }}>Payer ›</TText>
                 </View>
               </TouchableOpacity>
@@ -332,13 +335,13 @@ export default function PaybidDashboard() {
             <View style={styles.sectionHead}>
               <TText variant="caption" weight="bold" style={{ fontSize: 12 }}>Collaborateurs{collabs.length > 0 ? ` (${collabs.length})` : ""}</TText>
               <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
-                <TText variant="caption" weight="bold" color={paybidColors.primary.base}>Gérer</TText>
+                <TText variant="caption" weight="bold" color={paybidColors.primary.base}>{t("finalBits.manage")}</TText>
               </TouchableOpacity>
             </View>
             {collabs.length === 0 ? (
               <TouchableOpacity style={styles.empty} onPress={() => router.push("/paybid/agency/guichets" as any)} activeOpacity={0.8}>
                 <Ionicons name="people-outline" size={32} color={paybidColors.neutrals.textTertiary} />
-                <TText variant="body" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun collaborateur — ajoutez-en un</TText>
+                <TText variant="body" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("clean.noCollaborator")}</TText>
               </TouchableOpacity>
             ) : (
               collabs.slice(0, 4).map((g: any) => (

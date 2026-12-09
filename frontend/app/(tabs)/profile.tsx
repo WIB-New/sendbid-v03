@@ -137,11 +137,11 @@ export default function Profile() {
                 <Ionicons name="shield-checkmark-outline" size={20} color={colors.neutrals.textSecondary} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Compte non vérifié</TText>
-                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 1 }}>Vérifiez votre email et votre téléphone</TText>
+                <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("home.unverifiedAccount")}</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 1 }}>{t("home.verifyEmailPhone")}</TText>
               </View>
               <View style={styles.verifyBannerCta}>
-                <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary}>Vérifier</TText>
+                <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary}>{t("home.verify")}</TText>
               </View>
             </TouchableOpacity>
           )}
@@ -183,7 +183,7 @@ export default function Profile() {
         </ScrollView>
         <ConfirmModal
           visible={confirmLogout}
-          title="Se déconnecter ?"
+          title={t("home.logoutConfirm")}
           message="Vous devrez vous reconnecter pour accéder à votre compte."
           confirmLabel="Se déconnecter"
           icon="power-outline"

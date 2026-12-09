@@ -9,6 +9,7 @@
  *   - CTAs Démarrer la livraison / Confirmer remise (code 10 chiffres)
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
 import {
   View,
@@ -31,13 +32,14 @@ import { PinGate } from "../../../src/components/PinGate";
 import ConfirmModal from "../../../src/components/ConfirmModal";
 import { paymentFeedback } from "../../../src/scanFeedback";
 import { api, apiError } from "../../../src/api";
+import { useAuth } from "../../../src/store";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
 import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
-import { currencyLabel } from "../../../src/utils/money";
+import { currencyLabel, ccy } from "../../../src/utils/money";
 
 const openExternal = async (
   kind: "phone" | "sms" | "whatsapp" | "maps",
@@ -123,6 +125,7 @@ const STATUS_META: Record<
 };
 
 export default function PaybidTransferDetail() {
+  useLocale((st) => st.locale);
   const colors = useThemedPaybidColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -134,11 +137,17 @@ export default function PaybidTransferDetail() {
   const [err, setErr] = useState<string | null>(null);
   const [pinModal, setPinModal] = useState(false);
   const [confirmStart, setConfirmStart] = useState(false);
+  const [agentType, setAgentType] = useState((useAuth.getState().user as any)?.agent_type || "");
 
   const load = async () => {
     try {
       const r = await api.get(`/transfers/${id}`);
       setT(r.data);
+      if (!agentType) {
+        api.get("/agent/me", { __silent: true } as any)
+          .then((m: any) => setAgentType(m.data?.agent?.agent_type || "own"))
+          .catch(() => {});
+      }
     } catch (e: any) {
       setErr(apiError(e) || "Impossible de charger ce transfert.");
     }
@@ -193,7 +202,7 @@ export default function PaybidTransferDetail() {
       showToast(
         // earned = montant en devise wallet (earned_eur est la référence EUR,
         // l'afficher avec le code devise du wallet mélangeait les unités)
-        `Transfert terminé — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(2)} ${data?.currency || "EUR"} gagnés`,
+        `Transfert terminé — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(2)} ${ccy(data?.currency || "EUR")} gagnés`,
         "success"
       );
       goBack(router);
@@ -247,14 +256,15 @@ export default function PaybidTransferDetail() {
         <View style={{ flex: 1, backgroundColor: colors.neutrals.background, justifyContent: "center", alignItems: "center", padding: 24 }}>
           <Ionicons name="alert-circle-outline" size={40} color={colors.status.error} />
           <TText variant="body" weight="semiBold" color={colors.status.error} align="center" style={{ marginTop: 12 }}>{err}</TText>
-          <Button title="Réessayer" icon="refresh" onPress={() => { setErr(null); load(); }} style={{ marginTop: 20 }} />
+          <Button title={t("ops.retry")} icon="refresh" onPress={() => { setErr(null); load(); }} style={{ marginTop: 20 }} />
         </View>
       );
     }
     return null;
   }
-  const canStart = ["AGENT_ASSIGNED"].includes(t.status);
-  const canComplete = ["PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
+  const isSupervisor = ["controller", "partner"].includes(agentType);
+  const canStart = !isSupervisor && ["AGENT_ASSIGNED"].includes(t.status);
+  const canComplete = !isSupervisor && ["PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
   const status = STATUS_META[t.status] || { label: t.status, icon: "ellipse", color: colors.neutrals.textSecondary };
   const bgGradient = canStart
     ? paybidColors.gradients.hero
@@ -311,7 +321,7 @@ export default function PaybidTransferDetail() {
                 weight="bold"
                 color="rgba(255,255,255,0.85)"
               >
-                {t.destination_currency}
+                {ccy(t.destination_currency)}
               </TText>
             </TText>
             <View style={styles.statusPill}>
@@ -371,7 +381,7 @@ export default function PaybidTransferDetail() {
             {(t.beneficiary?.city || t.beneficiary?.address) ? (
               <ContactBtn
                 icon="navigate"
-                label="Itinéraire"
+                label={t("ops.route")}
                 color={paybidColors.status.pending}
                 onPress={() =>
                   openExternal(
@@ -390,7 +400,7 @@ export default function PaybidTransferDetail() {
         {canStart ? (
           <Button
             testID="paybid-detail-start"
-            title="Démarrer la livraison"
+            title={t("ops.startDelivery")}
             icon="play"
             onPress={() => setConfirmStart(true)}
             loading={busy}
@@ -421,7 +431,7 @@ export default function PaybidTransferDetail() {
               l&apos;expéditeur.
             </TText>
             <Input
-              label="Code à 10 chiffres"
+              label={t("ops.code10")}
               value={code}
               onChangeText={(v) => { setCode(v); setVerified(null); }}
               keyboardType="number-pad"
@@ -445,7 +455,7 @@ export default function PaybidTransferDetail() {
                 {verified.beneficiary?.phone ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.phone}</TText> : null}
                 {verified.beneficiary?.city ? <TText variant="caption" color={colors.neutrals.textSecondary}>{verified.beneficiary.city}</TText> : null}
                 <TText weight="extraBold" color={paybidColors.primary.base} style={{ marginTop: 6 }}>
-                  À remettre : {Number(verified.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(verified.currency), maximumFractionDigits: amountDecimals(verified.currency) })} {verified.currency}
+                  À remettre : {Number(verified.amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(verified.currency), maximumFractionDigits: amountDecimals(verified.currency) })} {ccy(verified.currency)}
                 </TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 6 }}>
                   Vérifiez la pièce d'identité de la personne devant vous avant de remettre les espèces.
@@ -576,12 +586,12 @@ export default function PaybidTransferDetail() {
             ]}
           >
             <Row
-              label="Bénéficiaire"
+              label={t("ops.beneficiary")}
               value={t.beneficiary?.full_name || "—"}
               bold
             />
             <Row
-              label="Téléphone"
+              label={t("ops.phone")}
               value={t.beneficiary?.phone || "—"}
             />
             {t.beneficiary?.city || t.beneficiary?.address ? (
@@ -594,18 +604,18 @@ export default function PaybidTransferDetail() {
             ) : null}
             <Row
               label="Pays / Devise"
-              value={`${countryName(t.destination_country)} · ${t.destination_currency}`}
+              value={`${countryName(t.destination_country)} · ${ccy(t.destination_currency)}`}
             />
             <Row label="Mode" value={modeLabel(t.delivery_mode)} />
             <Row
-              label="Montant à remettre"
+              label={t("ops.amountToHand")}
               value={fmtRecv(t.receive_amount, t.destination_currency)}
               bold
             />
             <Row
-              label="Votre commission"
+              label={t("clean.yourCommission")}
               value={t.selected_bid?.bid_fee_percent != null
-                ? `+${(Number(t.send_amount || 0) * Number(t.selected_bid.bid_fee_percent) / 100).toFixed(2)} ${t.send_currency || "EUR"}`
+                ? `+${(Number(t.send_amount || 0) * Number(t.selected_bid.bid_fee_percent) / 100).toFixed(2)} ${ccy(t.send_currency || "EUR")}`
                 : "—"}
               tint={paybidColors.primary.base}
             />
@@ -626,8 +636,8 @@ export default function PaybidTransferDetail() {
                 mono
               />
             ) : null}
-            <Row label="Référence" value={t.id} mono />
-            <Row label="Créé le" value={fmtDate(t.created_at)} />
+            <Row label={t("ops.reference")} value={t.id} mono />
+            <Row label={t("ops.createdOn")} value={fmtDate(t.created_at)} />
           </View>
         )}
 
@@ -636,8 +646,8 @@ export default function PaybidTransferDetail() {
 
       <PinGate
         visible={pinModal}
-        title="Confirmer la remise"
-        subtitle="Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+        title={t("ops.confirmHandover")}
+        subtitle={t("ops.handoverSubtitle")}
         returnPinToCaller={(pin: string, transactionToken?: string) => doComplete(pin, transactionToken)}
         onSuccess={() => {}}
         onCancel={() => setPinModal(false)}
@@ -647,7 +657,7 @@ export default function PaybidTransferDetail() {
       {/* Confirmation démarrage — le client est notifié que vous partez */}
       <ConfirmModal
         visible={confirmStart}
-        title="Démarrer la livraison ?"
+        title={t("ops.startDeliveryQ")}
         message="Le client sera notifié que vous partez remettre les espèces au bénéficiaire."
         confirmLabel="Démarrer"
         icon="bicycle-outline"

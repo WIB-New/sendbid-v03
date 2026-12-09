@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { countryName, resolveCountryInput } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Platform } from "react-native";
@@ -23,6 +24,7 @@ import { useThemedColors } from "../../src/themeContext";
 const ENTITY_TYPES = ["SAS", "SA", "SARL", "EURL", "SASU", "SCI", "Association", "ONG", "Auto-entrepreneur", "Autre"];
 
 export default function KycCorporate() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [status, setStatus] = useState<any>(null);
@@ -96,7 +98,7 @@ export default function KycCorporate() {
   }, []);
 
   const submitL1 = async () => {
-    if (!legalName || !regNum || !cEmail || !cPhone) { showToast("Champs requis — Raison sociale, numéro d'enregistrement, email et téléphone sont obligatoires.", "error"); return; }
+    if (!legalName || !regNum || !cEmail || !cPhone) { showToast(t("kycFlow.corpRequired"), "error"); return; }
     setBusy(true);
     try {
       await api.post("/kyc/corporate/level1", {
@@ -162,18 +164,18 @@ export default function KycCorporate() {
       {status?.status === "APPROVED" ? (
         <LinearGradient colors={["#D1FAE5", "#A7F3D0"]} style={styles.approvedBox}>
           <Ionicons name="checkmark-circle" size={40} color="#059669" />
-          <TText variant="subtitle" weight="extraBold" color="#065F46" style={{ marginTop: 8 }}>Entreprise vérifiée</TText>
-          <TText variant="caption" color="#065F46" align="center">Plafond annuel de 500 000 € débloqué.</TText>
+          <TText variant="subtitle" weight="extraBold" color="#065F46" style={{ marginTop: 8 }}>{t("kycFlow.companyVerified")}</TText>
+          <TText variant="caption" color="#065F46" align="center">{t("kycFlow.capUnlocked")}</TText>
         </LinearGradient>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: spacing.xxxl }} keyboardShouldPersistTaps="handled">
           {step === 1 && (
             <>
-              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Niveau 1 — Informations de base</TText>
+              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>{t("kycFlow.level1")}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
                 Identité légale de votre structure (SAS, SARL, Association, ONG…).
               </TText>
-              <Input testID="kc-legal-name" label="Raison sociale *" value={legalName} onChangeText={setLegalName} icon="business-outline" placeholder="Société Exemple SARL" />
+              <Input testID="kc-legal-name" label={t("kycFlow.legalName")} value={legalName} onChangeText={setLegalName} icon="business-outline" placeholder={t("kycFlow.companyPh")} />
               <TText variant="caption" weight="semiBold" style={{ marginBottom: 6 }}>Forme juridique</TText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                 {ENTITY_TYPES.map((t) => (
@@ -187,36 +189,36 @@ export default function KycCorporate() {
                 <View style={{ flex: 1 }}><CountryPickerInput label="Pays *" value={country} onChange={setCountry} testID="kc-country" /></View>
                 <View style={{ flex: 2 }}><Input label="Ville" value={legalCity} onChangeText={setLegalCity} icon="location-outline" /></View>
               </View>
-              <Input label="Adresse légale" value={legalAddress} onChangeText={setLegalAddress} icon="home-outline" multiline />
-              <Input label="Code d'activité (NAF/NACE)" value={activityCode} onChangeText={setActivityCode} icon="layers-outline" />
-              <Input testID="kc-email" label="Email de contact *" value={cEmail} onChangeText={setCEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="contact@societe.com" />
-              <Input testID="kc-phone" label="Téléphone de contact *" value={cPhone} onChangeText={setCPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
+              <Input label={t("kycFlow.legalAddress")} value={legalAddress} onChangeText={setLegalAddress} icon="home-outline" multiline />
+              <Input label={t("kycFlow.activityCode")} value={activityCode} onChangeText={setActivityCode} icon="layers-outline" />
+              <Input testID="kc-email" label={t("kycFlow.contactEmail")} value={cEmail} onChangeText={setCEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="contact@societe.com" />
+              <Input testID="kc-phone" label={t("kycFlow.contactPhone")} value={cPhone} onChangeText={setCPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
               <Button testID="kc-l1-submit" title="Continuer" icon="arrow-forward" loading={busy} onPress={submitL1} style={{ marginTop: spacing.lg }} />
             </>
           )}
 
           {step === 2 && (
             <>
-              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Niveau 2 — Documents légaux</TText>
+              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>{t("kycFlow.level2")}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
                 Kbis récent (&lt; 3 mois), statuts à jour, liste des bénéficiaires effectifs (UBO).
               </TText>
               <DocRow label="Extrait Kbis (&lt; 3 mois)" doc={kbisDoc} busy={uploading} onPress={() => pickDoc(setKbisDoc)} />
-              <DocRow label="Statuts de la société" doc={statutesDoc} busy={uploading} onPress={() => pickDoc(setStatutesDoc)} />
-              <Input label="Bénéficiaire effectif (UBO) — Nom complet" value={uboName} onChangeText={setUboName} icon="people-outline" />
+              <DocRow label={t("kycFlow.statutes")} doc={statutesDoc} busy={uploading} onPress={() => pickDoc(setStatutesDoc)} />
+              <Input label={t("kycFlow.uboName")} value={uboName} onChangeText={setUboName} icon="people-outline" />
               <Button testID="kc-l2-submit" title="Continuer" icon="arrow-forward" loading={busy} onPress={submitL2} style={{ marginTop: spacing.lg }} />
             </>
           )}
 
           {step === 3 && (
             <>
-              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>Niveau 3 — Représentant légal</TText>
+              <TText variant="subtitle" weight="bold" style={{ marginBottom: 4 }}>{t("kycFlow.level3")}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
                 Pièce d&apos;identité, selfie, preuve d&apos;adresse du dirigeant.
               </TText>
-              <Input label="Nom complet du représentant *" value={repName} onChangeText={setRepName} icon="person-outline" />
-              <Input label="Date de naissance (JJ/MM/AAAA) *" value={repDob} onChangeText={setRepDob} icon="calendar-outline" />
-              <TText variant="caption" weight="semiBold" style={{ marginBottom: 6, marginTop: 8 }}>Rôle</TText>
+              <Input label={t("kycFlow.repName")} value={repName} onChangeText={setRepName} icon="person-outline" />
+              <Input label={t("kycFlow.repDob")} value={repDob} onChangeText={setRepDob} icon="calendar-outline" />
+              <TText variant="caption" weight="semiBold" style={{ marginBottom: 6, marginTop: 8 }}>{t("kycFlow.role")}</TText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                 {["Président", "Gérant", "Directeur", "Trésorier"].map((r) => (
                   <TouchableOpacity key={r} onPress={() => setRepRole(r)} style={[styles.chip, repRole === r && styles.chipActive]}>
@@ -224,8 +226,8 @@ export default function KycCorporate() {
                   </TouchableOpacity>
                 ))}
               </View>
-              <DocRow label="Pièce d'identité (recto)" doc={idDoc} busy={uploading} onPress={() => pickDoc(setIdDoc)} />
-              <DocRow label="Selfie avec pièce d'identité" doc={selfieDoc} busy={uploading} onPress={() => pickDoc(setSelfieDoc)} />
+              <DocRow label={t("kycFlow.idFront")} doc={idDoc} busy={uploading} onPress={() => pickDoc(setIdDoc)} />
+              <DocRow label={t("kycFlow.selfieId")} doc={selfieDoc} busy={uploading} onPress={() => pickDoc(setSelfieDoc)} />
               <DocRow label="Preuve d'adresse (&lt; 3 mois)" doc={addrDoc} busy={uploading} onPress={() => pickDoc(setAddrDoc)} />
               <Button testID="kc-l3-submit" title="Soumettre & valider" icon="shield-checkmark" loading={busy} onPress={submitL3} style={{ marginTop: spacing.lg }} />
             </>

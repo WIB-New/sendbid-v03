@@ -6,6 +6,7 @@
  * Chaque ligne est cliquable et ouvre une modale détail.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -17,9 +18,10 @@ import CenteredModal from "../../src/components/CenteredModal";
 import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
-import { formatMoney } from "../../src/utils/money";
+import { formatMoney, ccy } from "../../src/utils/money";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import WebShell from "../../src/components/WebShell";
+import { localeTag } from "../../src/i18n";
 
 type Movement = {
   id: string;
@@ -50,6 +52,7 @@ const movementLabel = (m: Movement) =>
   || String(m?.type || m?.movement_type || "Opération").replace(/_/g, " ");
 
 export default function PaybidMovements() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -104,15 +107,15 @@ export default function PaybidMovements() {
       {items.length > 0 ? (
         <View style={styles.totalsRow}>
           <View style={styles.totalCard}>
-            <TText variant="label" color={paybidColors.neutrals.textSecondary}>Total entrées</TText>
+            <TText variant="label" color={paybidColors.neutrals.textSecondary}>{t("pbOps.totalEntries")}</TText>
             <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
-              +{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) >= 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString("fr-FR")}
+              +{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) >= 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
             </TText>
           </View>
           <View style={styles.totalCard}>
             <TText variant="label" color={paybidColors.neutrals.textSecondary}>Total sorties</TText>
             <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
-              −{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) < 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString("fr-FR")}
+              −{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) < 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
             </TText>
           </View>
         </View>
@@ -127,7 +130,7 @@ export default function PaybidMovements() {
         ) : filtered.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="file-tray-outline" size={42} color={paybidColors.neutrals.textTertiary} />
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun mouvement</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>{t("clean.noMovement")}</TText>
           </View>
         ) : (
           filtered.map((m) => {
@@ -142,7 +145,7 @@ export default function PaybidMovements() {
                     {movementLabel(m)}
                   </TText>
                   <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-                    {m.created_at ? new Date(m.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                    {m.created_at ? new Date(m.created_at).toLocaleString(localeTag(), { dateStyle: "short", timeStyle: "short" }) : "—"}
                   </TText>
                 </View>
                 <TText weight="extraBold" color={sign >= 0 ? paybidColors.status.success : paybidColors.status.error} style={{ fontSize: 13 }}>
@@ -158,7 +161,7 @@ export default function PaybidMovements() {
       <CenteredModal visible={!!detail} onClose={() => setDetail(null)} colors={paybidColors}>
         {detail ? (
           <View style={{ alignItems: "center" }}>
-            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>Détail du mouvement</TText>
+            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>{t("paybidApp.movementDetail")}</TText>
             <View style={[styles.iconWrap, { width: 56, height: 56, borderRadius: 28, alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
               <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
@@ -167,9 +170,9 @@ export default function PaybidMovements() {
             </TText>
             <View style={{ marginTop: 16, width: "100%" }}>
               <DetailLine label="Type" value={movementLabel(detail)} />
-              <DetailLine label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : "—"} />
-              <DetailLine label="Devise" value={detail.currency || "—"} />
-              {detail.reference ? <DetailLine label="Référence" value={detail.reference} mono /> : null}
+              <DetailLine label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString(localeTag(), { dateStyle: "long", timeStyle: "short" }) : "—"} />
+              <DetailLine label="Devise" value={ccy(detail.currency) || "—"} />
+              {detail.reference ? <DetailLine label={t("finalBits.reference")} value={detail.reference} mono /> : null}
               {detail.note ? <DetailLine label="Note" value={detail.note} /> : null}
               <DetailLine label="ID" value={detail.id} mono />
             </View>

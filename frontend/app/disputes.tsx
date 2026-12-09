@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { t, useLocale } from "../src/i18n";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { goBack } from "../src/utils/goBack";
@@ -48,7 +48,7 @@ export default function Disputes() {
             <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Litiges et réclamations</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("acct.disputesTitle")}</TText>
             <View style={{ width: 36 }} />
           </View>
           <View style={styles.heroBody}>
@@ -65,7 +65,7 @@ export default function Disputes() {
             <View style={styles.csep} />
             <Counter label="En cours" value={counts.in_review} color="#FCD34D" />
             <View style={styles.csep} />
-            <Counter label="Résolus" value={counts.resolved} color="#6EE7B7" />
+            <Counter label={t("acct.resolved")} value={counts.resolved} color="#6EE7B7" />
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -82,7 +82,7 @@ export default function Disputes() {
             </TText>
             {loadErr ? (
               <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
-                <TText variant="caption" weight="bold" color={colors.primary.base}>Réessayer</TText>
+                <TText variant="caption" weight="bold" color={colors.primary.base}>{t("acct.retry")}</TText>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -101,7 +101,7 @@ export default function Disputes() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText variant="body" weight="extraBold" numberOfLines={1}>{d.subject || d.reason || "Litige"}</TText>
                   <TText variant="label" color={colors.neutrals.textSecondary}>
-                    Ouvert le {new Date(d.created_at).toLocaleDateString("fr-FR")}
+                    Ouvert le {new Date(d.created_at).toLocaleDateString(localeTag())}
                   </TText>
                 </View>
                 <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.neutrals.textTertiary} />
@@ -119,7 +119,7 @@ export default function Disputes() {
                       </TText>
                     </TouchableOpacity>
                   ) : null}
-                  <Button title="Contacter le support" icon="chatbubbles-outline" variant="outline" onPress={() => router.push("/contact" as any)} style={{ marginTop: 10 }} />
+                  <Button title={t("acct.contactSupport")} icon="chatbubbles-outline" variant="outline" onPress={() => router.push("/contact" as any)} style={{ marginTop: 10 }} />
                 </View>
               ) : null}
             </TouchableOpacity>

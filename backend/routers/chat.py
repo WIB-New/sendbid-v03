@@ -45,7 +45,7 @@ async def _resolve_chat_access(transfer_id: str, user: dict) -> tuple[dict, str]
     if t:
         return t, "sender"
     # 2) Agent assigné
-    if role in ("agent", "agent_admin", "super_agent"):
+    if role in ("agent", "agent_admin", "super_agent", "holding", "guichetier"):
         agent_id = user.get("agent_id")
         if agent_id:
             t = await db.transfers.find_one({"id": transfer_id, "agent_id": agent_id}, {"_id": 0})

@@ -18,6 +18,7 @@
  *   - "Opérations en Caisse" : Encaisser / Décaisser / Règlement / Déclaration.
  */
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,7 +32,7 @@ import { api, apiError } from "../../../src/api";
 import { useAuth } from "../../../src/store";
 import { paybidColors } from "../../../src/paybidTheme";
 import { spacing, radii } from "../../../src/theme";
-import { formatMoney, maskMoney } from "../../../src/utils/money";
+import { formatMoney, maskMoney, ccy } from "../../../src/utils/money";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import WebShell from "../../../src/components/WebShell";
 
@@ -40,6 +41,7 @@ const todayKey = () => new Date().toISOString().slice(0, 10);
 const isToday = (d?: string) => !!d && new Date(d).toISOString().slice(0, 10) === todayKey();
 
 export default function PaybidAccount() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -218,8 +220,8 @@ export default function PaybidAccount() {
         {/* Demandes — responsable uniquement (guichet et contrôleur exclus) */}
         {canManage ? (
           <View style={styles.row3}>
-            <ColorBtn icon="cash-outline" color={paybidColors.accent.base} label="Besoin en caisse" onPress={() => router.push("/paybid/cash-recharge?kind=cash" as any)} />
-            <ColorBtn icon="wallet-outline" color={paybidColors.status.success} label="Besoin en wallet" onPress={() => router.push("/paybid/cash-recharge?kind=wallet" as any)} />
+            <ColorBtn icon="cash-outline" color={paybidColors.accent.base} label={t("paybidApp.cashNeed")} onPress={() => router.push("/paybid/cash-recharge?kind=cash" as any)} />
+            <ColorBtn icon="wallet-outline" color={paybidColors.status.success} label={t("paybidApp.walletNeed")} onPress={() => router.push("/paybid/cash-recharge?kind=wallet" as any)} />
           </View>
         ) : (
           <View style={styles.infoBox}>
@@ -249,12 +251,12 @@ export default function PaybidAccount() {
 
         {/* Opérations en Caisse — actions quotidiennes en premier */}
         {canOperate ? <>
-        <SectionHeader label="Opérations en caisse" />
+        <SectionHeader label={t("paybidApp.cashOps")} />
         <View style={styles.opsGrid}>
           <OpTile icon="arrow-down-circle" color={paybidColors.status.success} label="Encaisser" hint="Recharger un compte client" onPress={() => router.push("/paybid/agency/cashin" as any)} />
           <OpTile icon="arrow-up-circle" color={paybidColors.status.error} label="Payer un transfert" hint="Retrait ou transfert cash" onPress={() => router.push("/paybid/agency/cashout" as any)} />
-          <OpTile icon="business" color={paybidColors.status.pending} label="Règlement au siège" hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
-          <OpTile icon="document-text" color={paybidColors.accent.base} label="Déclaration d'espèces" hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
+          <OpTile icon="business" color={paybidColors.status.pending} label={t("paybidApp.hqSettlement")} hint="Reverser le fonds de caisse" onPress={() => router.push("/paybid/float" as any)} />
+          <OpTile icon="document-text" color={paybidColors.accent.base} label={t("paybidApp.cashDeclaration")} hint="Nouvelle entrée en caisse" onPress={() => router.push("/paybid/cash" as any)} />
         </View>
         </> : null}
 
@@ -317,11 +319,11 @@ export default function PaybidAccount() {
         ) : null}
 
         {/* Dashboard du jour */}
-        <SectionHeader label="Dashboard du jour" onSeeAll={canMonitor ? () => router.push("/paybid/agency-ops" as any) : undefined} seeAllLabel="Consolidé" />
+        <SectionHeader label={t("paybidApp.dailyDashboard")} onSeeAll={canMonitor ? () => router.push("/paybid/agency-ops" as any) : undefined} seeAllLabel="Consolidé" />
         <View style={styles.dashCard}>
-          <DashKpi label="Encaissé" value={dayIn} currency={floatData.currency} color={paybidColors.status.success} icon="arrow-down" />
-          <DashKpi label="Décaissé" value={dayOut} currency={floatData.currency} color={paybidColors.status.error} icon="arrow-up" />
-          <DashKpi label="Rechargé" value={dayReload} currency={floatData.currency} color={paybidColors.accent.base} icon="add-circle" />
+          <DashKpi label={t("paybidApp.cashedIn")} value={dayIn} currency={floatData.currency} color={paybidColors.status.success} icon="arrow-down" />
+          <DashKpi label={t("paybidApp.cashedOut")} value={dayOut} currency={floatData.currency} color={paybidColors.status.error} icon="arrow-up" />
+          <DashKpi label={t("paybidApp.recharged")} value={dayReload} currency={floatData.currency} color={paybidColors.accent.base} icon="add-circle" />
         </View>
         {canMonitor && Object.keys(perGuichet).length > 0 ? (
           <View style={{ marginTop: 6 }}>
@@ -361,7 +363,7 @@ export default function PaybidAccount() {
         })}
 
         {/* Mes opérations (transferts) */}
-        <SectionHeader label="Mes opérations" onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />
+        <SectionHeader label={t("paybidApp.myOps")} onSeeAll={() => router.push("/paybid/(tabs)/transfers" as any)} />
         {operations.length === 0 ? <EmptyRow text="Aucune opération récente" /> : operations.slice(0, 5).map((op: any) => (
           <TouchableOpacity key={op.id || op._id || `${op.created_at}-${op.amount}`} onPress={() => router.push(`/paybid/transfer/${op.id}` as any)} style={styles.histRow} activeOpacity={0.7}>
             <View style={[styles.histIcon, { backgroundColor: paybidColors.overlays.primarySoft }]}>
@@ -389,7 +391,7 @@ export default function PaybidAccount() {
       <CenteredModal visible={!!detail} onClose={() => setDetail(null)} colors={paybidColors}>
         {detail ? (
           <View style={{ alignItems: "center" }}>
-            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>Détail du mouvement</TText>
+            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>{t("paybidApp.movementDetail")}</TText>
             <View style={[styles.detailIcon, { alignSelf: "center", marginBottom: 12, backgroundColor: Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
               <Ionicons name={Number(detail.amount_signed ?? 0) >= 0 ? "arrow-down" : "arrow-up"} size={28} color={Number(detail.amount_signed ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
@@ -399,9 +401,9 @@ export default function PaybidAccount() {
             <View style={{ marginTop: 14, width: "100%" }}>
               <DL label="Type" value={(detail.type || detail.movement_type || "—").replace(/_/g, " ")} />
               <DL label="Date" value={detail.created_at ? new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : "—"} />
-              <DL label="Devise" value={detail.currency || "—"} />
+              <DL label="Devise" value={ccy(detail.currency) || "—"} />
               {detail.agent_name ? <DL label="Collaborateur" value={detail.agent_name} /> : null}
-              {detail.reference ? <DL label="Référence" value={detail.reference} mono /> : null}
+              {detail.reference ? <DL label={t("paybidApp.reference")} value={detail.reference} mono /> : null}
               {detail.note ? <DL label="Note" value={detail.note} /> : null}
               <DL label="ID" value={detail.id || "—"} mono />
             </View>

@@ -9,6 +9,7 @@
  * figure pas encore.
  */
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Modal } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../../src/utils/goBack";
@@ -26,6 +27,7 @@ import { spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
 
 export default function PayRequestScreen() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -47,10 +49,10 @@ export default function PayRequestScreen() {
       try {
         const { data } = await api.get(`/wallet/payment-requests/${id}`, { __silent: true } as any);
         setReq(data);
-        if (data.is_owner) setErr("C'est votre propre demande — partagez-la pour être payé.");
-        else if (data.status === "EXPIRED") setErr("Cette demande a expiré (validité 15 minutes) — demandez un nouveau lien à l'émetteur.");
-        else if (data.status === "CANCELLED") setErr("Cette demande a été annulée par l'émetteur.");
-        else if (data.status === "PAID") setErr("Cette demande a déjà été payée.");
+        if (data.is_owner) setErr(t("clean.ownRequest"));
+        else if (data.status === "EXPIRED") setErr(t("misc2.reqExpired"));
+        else if (data.status === "CANCELLED") setErr(t("misc2.reqCancelled"));
+        else if (data.status === "PAID") setErr(t("misc2.reqPaid"));
       } catch (e: any) {
         setErr(apiError(e));
       } finally { setLoading(false); }
@@ -87,7 +89,7 @@ export default function PayRequestScreen() {
   const addContact = async () => {
     try {
       await api.post("/contacts", { full_name: done.requester_name, profile_id: done.requester_profile_id }, { __silent: true } as any);
-      showToast(`${done.requester_name} ajouté à vos contacts`, "success");
+      showToast(t("misc2.addedToContacts", { name: done.requester_name }), "success");
     } catch (e: any) { showToast(apiError(e), "error"); }
     finally { setContactPrompt(false); }
   };
@@ -95,7 +97,7 @@ export default function PayRequestScreen() {
   /* ---------- Rendus ---------- */
   if (loading) {
     return (
-      <Screen title="Demande de paiement" back hero scroll={false}>
+      <Screen title={t("misc2.payreqTitle")} back hero scroll={false}>
         <ActivityIndicator color={colors.primary.base} style={{ marginTop: 60 }} size="large" />
       </Screen>
     );
@@ -103,7 +105,7 @@ export default function PayRequestScreen() {
 
   if (err || !req) {
     return (
-      <Screen title="Demande de paiement" back hero scroll={false}>
+      <Screen title={t("misc2.payreqTitle")} back hero scroll={false}>
         <View style={styles.endCard}>
           <View style={[styles.endIcon, { backgroundColor: "#EF4444" }]}>
             <Ionicons name="alert" size={36} color="white" />
@@ -118,12 +120,12 @@ export default function PayRequestScreen() {
 
   if (done) {
     return (
-      <Screen title="Paiement effectué" back hero scroll={false}>
+      <Screen title={t("misc2.paymentDone")} back hero scroll={false}>
         <View style={styles.endCard}>
           <View style={[styles.endIcon, { backgroundColor: "#10B981" }]}>
             <Ionicons name="checkmark" size={40} color="white" />
           </View>
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>Paiement envoyé !</TText>
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>{t("misc2.paymentSent")}</TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
             {formatMoney(done.paid_amount, done.paid_currency)} payés à {done.requester_name}
           </TText>
@@ -131,7 +133,7 @@ export default function PayRequestScreen() {
             <TText variant="caption" color={colors.status.success}>Nouveau solde</TText>
             <TText variant="title" weight="extraBold" color={colors.status.success}>{formatMoney(done.new_balance, done.paid_currency)}</TText>
           </View>
-          <Button title="Retour au wallet" icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
+          <Button title={t("misc2.backToWallet")} icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
         </View>
 
         {/* Ajout automatique aux contacts (scénario alternatif de la story) */}
@@ -147,7 +149,7 @@ export default function PayRequestScreen() {
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
                 Retrouvez-le facilement pour vos prochaines opérations.
               </TText>
-              <Button testID="payreq-add-contact" title="Ajouter aux contacts" icon="person-add" onPress={addContact} style={{ marginTop: spacing.lg }} />
+              <Button testID="payreq-add-contact" title={t("misc2.addToContacts")} icon="person-add" onPress={addContact} style={{ marginTop: spacing.lg }} />
               <TouchableOpacity testID="payreq-skip-contact" onPress={() => setContactPrompt(false)} style={{ paddingVertical: 12 }}>
                 <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary}>Plus tard</TText>
               </TouchableOpacity>
@@ -161,12 +163,12 @@ export default function PayRequestScreen() {
   const sameCcy = req.debit_currency === req.currency;
 
   return (
-    <Screen title="Confirmer le paiement" back hero scroll>
+    <Screen title={t("misc2.confirmPayment")} back hero scroll>
       {/* Récap pré-rempli — identités des deux parties */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHead}>
           <Ionicons name="receipt" size={16} color={colors.primary.base} />
-          <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>RÉCAPITULATIF</TText>
+          <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>{t("clean.summaryCaps")}</TText>
         </View>
 
         <View style={styles.partyRow}>
@@ -174,7 +176,7 @@ export default function PayRequestScreen() {
             <TText weight="extraBold" color="white">{(req.payer_name || "V").charAt(0).toUpperCase()}</TText>
           </View>
           <View style={{ flex: 1, marginLeft: 10 }}>
-            <TText variant="label" color={colors.neutrals.textSecondary}>Payeur (vous)</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary}>{t("clean.payerYou")}</TText>
             <TText weight="bold">{req.payer_name || user?.full_name}</TText>
             <TText variant="label" color={colors.neutrals.textSecondary}>@{req.payer_profile_id || user?.profile_id}</TText>
           </View>
@@ -193,14 +195,14 @@ export default function PayRequestScreen() {
         </View>
 
         <View style={styles.divider} />
-        <KV label="Montant demandé" value={formatMoney(req.amount, req.currency)} colors={colors} />
+        <KV label={t("misc2.amountRequested")} value={formatMoney(req.amount, req.currency)} colors={colors} />
         {!sameCcy && (
-          <KV label="Débité de votre wallet" value={formatMoney(req.debit_amount, req.debit_currency)} sub={`Taux : 1 ${req.currency} ≈ ${req.fx_rate} ${req.debit_currency}`} colors={colors} />
+          <KV label={t("misc2.debitedWallet")} value={formatMoney(req.debit_amount, req.debit_currency)} sub={`Taux : 1 ${req.currency} ≈ ${req.fx_rate} ${req.debit_currency}`} colors={colors} />
         )}
         <KV label="Frais" value={formatMoney(0, req.debit_currency || req.currency)} sub="Virement P2P gratuit" colors={colors} />
         {req.note ? <KV label="Motif" value={req.note} colors={colors} /> : null}
         <View style={styles.totalRow}>
-          <TText variant="body" weight="extraBold">Total à payer</TText>
+          <TText variant="body" weight="extraBold">{t("misc2.totalToPay")}</TText>
           <TText variant="title" weight="extraBold" color={colors.primary.base}>
             {formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)}
           </TText>
@@ -215,7 +217,7 @@ export default function PayRequestScreen() {
             <TText variant="caption" weight="bold" color="#92400E">
               Solde insuffisant ({formatMoney(req.payer_balance || 0, req.debit_currency)} disponibles)
             </TText>
-            <TText variant="label" color="#B45309" style={{ marginTop: 2 }}>Rechargez votre portefeuille pour payer cette demande.</TText>
+            <TText variant="label" color="#B45309" style={{ marginTop: 2 }}>{t("misc2.rechargeToPay")}</TText>
           </View>
         </View>
       )}
@@ -244,7 +246,7 @@ export default function PayRequestScreen() {
 
       <PinGate
         visible={pinOpen}
-        title="Confirmer le paiement"
+        title={t("misc2.confirmPayment")}
         subtitle={`${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)} à ${req.requester_name}`}
         returnPinToCaller={pay}
         submitError={payErr}

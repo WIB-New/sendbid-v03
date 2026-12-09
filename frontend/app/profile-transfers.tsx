@@ -1,8 +1,10 @@
 import React from "react";
+import { t, useLocale } from "../src/i18n";
 import { HubScreen, HubItem } from "../src/components/HubScreen";
 import { useThemedColors } from "../src/themeContext";
 
 export default function ProfileTransfers() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const items: HubItem[] = [
     { icon: "swap-horizontal-outline", label: "Historique des transferts", description: "Transferts envoyés, reçus et en cours", route: "/(tabs)/transfers", tint: colors.primary.base },
@@ -11,5 +13,5 @@ export default function ProfileTransfers() {
     { icon: "shield-checkmark-outline", label: "Plafonds de paiement", description: "Consulter vos plafonds et leur consommation", route: "/payment-caps", tint: colors.primary.base },
     { icon: "calendar-outline", label: "Transferts programmés", description: "Consulter vos programmations existantes", route: "/scheduled-transfers", tint: colors.primary.base },
   ];
-  return <HubScreen title="Gérer les transferts" items={items} />;
+  return <HubScreen title={t("ops.manageTransfers")} items={items} />;
 }

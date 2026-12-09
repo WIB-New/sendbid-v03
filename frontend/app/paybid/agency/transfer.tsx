@@ -5,6 +5,7 @@
  * augmente, le transfert part en enchère côté destination.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -19,7 +20,7 @@ import { showToast } from "../../../src/toastBus";
 import { paybidColors } from "../../../src/paybidTheme";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { spacing, radii } from "../../../src/theme";
-import { currencyLabel, formatMoney } from "../../../src/utils/money";
+import { ccy, currencyLabel, formatMoney } from "../../../src/utils/money";
 import { CountryFlag } from "../../../src/components/CountryFlag";
 import { useKeyboardPadding } from "../../../src/useKeyboardPadding";
 import WebShell from "../../../src/components/WebShell";
@@ -37,6 +38,7 @@ type Corridor = {
 };
 
 export default function PaybidCounterTransfer() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -107,7 +109,7 @@ export default function PaybidCounterTransfer() {
         transaction_token: transactionToken,
       });
       setPinModal(false);
-      showToast(`Transfert ${data.reference} créé — encaissez ${formatMoney(data.total_collected, data.send_currency)}. Code client : ${data.withdrawal_code}`, "success");
+      showToast(t("pbOps.transferCreatedTpl", { ref: data.reference, amount: formatMoney(data.total_collected, data.send_currency), code: data.withdrawal_code }), "success");
       goBack(router);
     } catch (e: any) {
       const msg = apiError(e);
@@ -127,28 +129,28 @@ export default function PaybidCounterTransfer() {
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 6 }}>
             <TText variant="title" weight="extraBold">Faire un transfert</TText>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Envoi pour un client sans compte</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.sendUnregistered")}</TText>
           </View>
         </View>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: kbPadding + spacing.xxxl }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
 
           <View style={styles.formCard}>
-            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>EXPÉDITEUR (client au comptoir)</TText>
-            <Input label="Nom complet de l'expéditeur" value={senderName} onChangeText={setSenderName} icon="person" />
-            <Input label="Téléphone (optionnel)" value={senderPhone} onChangeText={setSenderPhone} icon="call" keyboardType="phone-pad" />
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>{t("clean.senderCounter")}</TText>
+            <Input label={t("pbOps.senderFullName")} value={senderName} onChangeText={setSenderName} icon="person" />
+            <Input label={t("acct.phoneOptional")} value={senderPhone} onChangeText={setSenderPhone} icon="call" keyboardType="phone-pad" />
           </View>
 
           <View style={styles.formCard}>
-            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>BÉNÉFICIAIRE</TText>
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>{t("clean.beneficiaryCaps")}</TText>
             <Input label="Nom complet" value={benName} onChangeText={setBenName} icon="person-outline" />
-            <Input label="Téléphone" value={benPhone} onChangeText={setBenPhone} icon="call-outline" keyboardType="phone-pad" />
+            <Input label={t("ops.phone")} value={benPhone} onChangeText={setBenPhone} icon="call-outline" keyboardType="phone-pad" />
             <Input label="Ville (optionnel)" value={benCity} onChangeText={setBenCity} icon="location-outline" />
             <TouchableOpacity style={styles.countryBtn} onPress={() => setCountryDD((v) => !v)}>
               {country
                 ? <CountryFlag code={country.country_code} size={18} />
                 : <Ionicons name="flag-outline" size={16} color={paybidColors.neutrals.textSecondary} />}
               <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 8 }} color={country ? paybidColors.neutrals.textPrimary : paybidColors.neutrals.textTertiary}>
-                {country ? `${country.country_name || country.country_code} — ${country.currency}` : "Pays de destination"}
+                {country ? `${country.country_name || country.country_code} — ${ccy(country.currency)}` : "Pays de destination"}
               </TText>
               <Ionicons name={countryDD ? "chevron-up" : "chevron-down"} size={16} color={paybidColors.neutrals.textTertiary} />
             </TouchableOpacity>
@@ -159,7 +161,7 @@ export default function PaybidCounterTransfer() {
                   <TouchableOpacity key={c.country_code} style={styles.countryRow} onPress={() => { setCountry(c); setCountryDD(false); setFeeInput(String(c.fee_percent_min ?? 1)); }}>
                     <CountryFlag code={c.country_code} size={18} />
                     <TText variant="body" weight="semiBold" style={{ flex: 1, marginLeft: 10 }}>{c.country_name || c.country_code}</TText>
-                    <TText variant="label" color={paybidColors.neutrals.textSecondary}>{c.currency}</TText>
+                    <TText variant="label" color={paybidColors.neutrals.textSecondary}>{ccy(c.currency)}</TText>
                   </TouchableOpacity>
                 ))}
                 </ScrollView>
@@ -184,9 +186,9 @@ export default function PaybidCounterTransfer() {
             <Input label={`Frais (${country ? `${country.fee_percent_min}–${country.fee_percent_max}` : "?"} %)`} value={feeInput} onChangeText={setFeeInput} icon="pricetag-outline" keyboardType="decimal-pad" />
             {receive != null ? (
               <View style={styles.quoteBox}>
-                <Row label="Le bénéficiaire reçoit" value={`${formatMoney(receive, country?.currency || "")}`} bold />
+                <Row label={t("transferFlow.theyReceive")} value={`${formatMoney(receive, country?.currency || "")}`} bold />
                 <Row label="Frais" value={formatMoney(feeAmt, floatCcy)} />
-                <Row label="Total à encaisser" value={formatMoney(total, floatCcy)} bold />
+                <Row label={t("pbOps.totalToCollect")} value={formatMoney(total, floatCcy)} bold />
                 {rate && rate !== 1 ? (
                   <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 4 }}>
                     1 {currencyLabel(floatCcy)} = {rate.toFixed(4)} {country?.currency}
@@ -196,7 +198,7 @@ export default function PaybidCounterTransfer() {
             ) : null}
             {err ? <TText color={paybidColors.status.error} style={{ marginTop: 6 }}>{err}</TText> : null}
             <Button
-              title="Encaisser et envoyer"
+              title={t("pbOps.collectAndSend")}
               icon="send"
               loading={busy}
               disabled={!valid}
@@ -208,7 +210,7 @@ export default function PaybidCounterTransfer() {
       </KeyboardAvoidingView>
       <PinGate
         visible={pinModal}
-        title="Confirmer le transfert"
+        title={t("pbOps.confirmTransfer")}
         subtitle={`Encaissement de ${formatMoney(total, floatCcy)} au comptoir`}
         onSuccess={() => {}}
         returnPinToCaller={submit}

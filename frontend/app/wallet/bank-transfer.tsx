@@ -5,6 +5,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
+import { ccy as fmtCcy } from "../../src/utils/money";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
@@ -43,10 +44,10 @@ export default function BankTransfer() {
     api.get("/wallet", { __silent: true } as any).then((r) => setWallet(r.data)).catch(() => {
       // Sans le solde on ne peut pas pré-valider — le backend refusera de
       // toute façon un dépassement, mais l'utilisateur doit être prévenu.
-      showToast("Solde indisponible — le montant sera vérifié à la validation.", "info");
+      showToast(t("bankFlow.balanceUnavailable"), "info");
     });
     api.get("/payment-methods", { __silent: true } as any).then((r) => setSavedBanks((r.data || []).filter((m: any) => m.type === "bank"))).catch(() => {
-      showToast("Vos comptes enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
+      showToast(t("bankFlow.accountsLoadFail"), "info");
     });
   }, []);
 
@@ -111,7 +112,7 @@ export default function BankTransfer() {
             type: "bank", label: bank ? `${bank} •••• ${iban.slice(-4)}` : `Compte •••• ${iban.slice(-4)}`,
             holder, iban, bank_name: bank || undefined, bic_swift: bic || undefined, last4: iban.slice(-4),
           }, { __silent: true } as any).then(() => setSavedBanks((l) => [...l, { type: "bank", holder, iban, bank_name: bank, bic_swift: bic }])).catch(() => {
-            showToast("Le virement part, mais le compte n'a pas pu être enregistré.", "info");
+            showToast(t("bankFlow.accountNotSaved"), "info");
           });
         }
       }
@@ -123,7 +124,7 @@ export default function BankTransfer() {
         setWallet(r.data);
       } catch (e) { console.warn("[bank-transfer] refetch wallet après virement", e); }
       await refreshMe();
-      showToast(`${v.toFixed(2)} ${ccy || wallet?.currency || "EUR"} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
+      showToast(`${v.toFixed(2)} ${fmtCcy(ccy || wallet?.currency || "EUR")} ${t("walletOps2.willCredit")} ${iban.slice(-4).padStart(iban.length, "•")}`, "info");
       goBack(router);
     } catch (e: any) {
       setErr(apiError(e));
@@ -136,12 +137,12 @@ export default function BankTransfer() {
         <LinearGradient colors={[colors.primary.base, colors.primary.base]} style={styles.balanceCard}>
           <TText variant="caption" color="rgba(255,255,255,0.7)">Solde Portefeuille disponible</TText>
           <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
-            {currentWallet ? `${(currentWallet.balance || 0).toFixed(2)} ${currentWallet.currency || "EUR"}` : "…"}
+            {currentWallet ? `${(currentWallet.balance || 0).toFixed(2)} ${fmtCcy(currentWallet.currency || "EUR")}` : "…"}
           </TText>
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={14} color="rgba(255,255,255,0.7)" />
             <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginLeft: 6 }}>
-              Délai 1-3 jours ouvrés{fee != null ? ` • Frais ${fee.toFixed(2)} ${ccy || wallet?.currency || "EUR"}` : ""}
+              Délai 1-3 jours ouvrés{fee != null ? ` • Frais ${fee.toFixed(2)} ${fmtCcy(ccy || wallet?.currency || "EUR")}` : ""}
             </TText>
           </View>
         </LinearGradient>
@@ -163,7 +164,7 @@ export default function BankTransfer() {
                   >
                     <Ionicons name="business-outline" size={15} color={colors.primary.base} />
                     <TText variant="label" weight="bold" style={{ marginLeft: 6 }} numberOfLines={1}>
-                      {b.bank_name || "Banque"} •••• {String(b.iban || "").slice(-4)}
+                      {b.bank_name || t("bankFlow.defaultBank")} •••• {String(b.iban || "").slice(-4)}
                     </TText>
                     {active ? <Ionicons name="checkmark-circle" size={15} color={colors.primary.base} style={{ marginLeft: 4 }} /> : null}
                   </TouchableOpacity>
@@ -173,11 +174,11 @@ export default function BankTransfer() {
           </>
         ) : null}
 
-        <Input testID="bt-amount" label={`Montant à virer (${ccy || wallet?.currency || "EUR"})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" placeholder="100,00" />
-        <Input testID="bt-holder" label="Titulaire du compte" value={holder} onChangeText={setHolder} icon="person-outline" placeholder="Aminata Diallo" />
+        <Input testID="bt-amount" label={t("bankFlow.amountLabel", { ccy: fmtCcy(ccy || wallet?.currency || "EUR") })} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" placeholder="100,00" />
+        <Input testID="bt-holder" label={t("bankFlow.holderLabel")} value={holder} onChangeText={setHolder} icon="person-outline" placeholder="Aminata Diallo" />
         <Input testID="bt-iban" label="IBAN" value={iban} onChangeText={setIban} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
-        <Input testID="bt-bank" label="Nom de la banque" value={bank} onChangeText={setBank} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
-        <Input testID="bt-bic" label="BIC / SWIFT (optionnel)" value={bic} onChangeText={setBic} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
+        <Input testID="bt-bank" label={t("bankFlow.bankNameLabel")} value={bank} onChangeText={setBank} icon="business-outline" placeholder={t("bankFlow.bankPh")} />
+        <Input testID="bt-bic" label={t("bankFlow.bicLabel")} value={bic} onChangeText={setBic} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
 
         <TouchableOpacity style={styles.saveCheck} onPress={() => setSaveBank((v) => !v)} activeOpacity={0.7}>
           <Ionicons name="bookmark-outline" size={18} color={colors.primary.base} />
@@ -197,7 +198,7 @@ export default function BankTransfer() {
       <PinGate
         visible={pinOpen}
         title={t("walletOps.bankTitle")}
-        subtitle={`Confirmez votre PIN pour valider le virement de ${amount || "0"} ${ccy || wallet?.currency || "EUR"}`}
+        subtitle={t("bankFlow.pinSub", { amount: amount || "0", ccy: fmtCcy(ccy || wallet?.currency || "EUR") })}
         onSuccess={() => {}}
         returnPinToCaller={submitWithPin}
         submitError={err}

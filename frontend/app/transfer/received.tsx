@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
-import { useLocale } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 import { View, ScrollView, StyleSheet, TouchableOpacity, RefreshControl, Modal, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,6 +12,7 @@ import { StatusChip } from "../../src/components/StatusChip";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { fmtAmount } from "../../src/txLabels";
+import { ccy } from "../../src/utils/money";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useAuth } from "../../src/store";
@@ -73,7 +74,7 @@ export default function ReceivedTransfers() {
     try {
       await api.post("/auth/verify-phone-otp", { code: otpCode.trim() }, { __silent: true } as any);
       setOtpOpen(false);
-      showToast("Numéro vérifié — votre code de retrait est disponible", "success");
+      showToast(t("txTrack.phoneVerified"), "success");
       await refreshMe();
       load();
     } catch (e) {
@@ -84,7 +85,7 @@ export default function ReceivedTransfers() {
   };
 
   return (
-    <Screen title="Transferts reçus" back>
+    <Screen title={t("txTrack.receivedTransfers")} back>
       <ScrollView
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.primary.base} />}
@@ -115,7 +116,7 @@ export default function ReceivedTransfers() {
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <View style={{ flex: 1 }}>
                     <TText variant="body" weight="extraBold">
-                      {fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} {t.destination_currency}
+                      {fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} {ccy(t.destination_currency)}
                     </TText>
                     <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                       De {t.sender_name || "un expéditeur"} · {countryName(t.destination_country) || ""}
@@ -138,12 +139,12 @@ export default function ReceivedTransfers() {
                       <View style={[styles.codeBox, { backgroundColor: colors.overlays.successSoft, borderColor: colors.status.success }]}>
                         <Ionicons name="key" size={16} color={colors.status.success} />
                         <View style={{ flex: 1, marginLeft: 8 }}>
-                          <TText variant="label" color={colors.status.success}>Code de retrait</TText>
-                          <TouchableOpacity onPress={() => { Clipboard.setStringAsync(t.withdrawal_code); showToast("Code copié", "success"); }}>
+                          <TText variant="label" color={colors.status.success}>{t("txTrack.withdrawalCode")}</TText>
+                          <TouchableOpacity onPress={() => { Clipboard.setStringAsync(t.withdrawal_code); showToast(t("txTrack.codeCopied"), "success"); }}>
                             <TText variant="title" weight="extraBold" style={styles.codeValue}>{t.withdrawal_code}</TText>
                           </TouchableOpacity>
                         </View>
-                        <TouchableOpacity onPress={() => { Clipboard.setStringAsync(t.withdrawal_code); showToast("Code copié", "success"); }}>
+                        <TouchableOpacity onPress={() => { Clipboard.setStringAsync(t.withdrawal_code); showToast(t("txTrack.codeCopied"), "success"); }}>
                           <Ionicons name="copy-outline" size={18} color={colors.status.success} />
                         </TouchableOpacity>
                       </View>

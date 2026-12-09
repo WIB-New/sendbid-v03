@@ -20,7 +20,7 @@ import { amountDecimals, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../s
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { currencyLabel } from "../../src/utils/money";
+import { currencyLabel, ccy } from "../../src/utils/money";
 
 // Modes de livraison — même structure que la page Accueil
 const DELIVERY_MODES = [
@@ -30,6 +30,14 @@ const DELIVERY_MODES = [
 ];
 const PURPOSES = ["Aide familiale", "Épargne", "Éducation", "Investissement", "Autres"];
 const SOURCES = ["Salaire", "Autres revenus", "Économies", "Investissements", "Emprunts et découverts bancaires", "Autre"];
+const PURPOSE_KEYS: Record<string, string> = {
+  "Aide familiale": "purposeFamily", "Épargne": "purposeSavings", "Éducation": "purposeEducation",
+  "Investissement": "purposeInvestment", "Autres": "purposeOther",
+};
+const SOURCE_KEYS: Record<string, string> = {
+  "Salaire": "sourceSalary", "Autres revenus": "sourceOtherIncome", "Économies": "sourceSavings",
+  "Investissements": "sourceInvestments", "Emprunts et découverts bancaires": "sourceLoans", "Autre": "sourceOther",
+};
 
 // Montant minimum d'envoi par devise du portefeuille — aligné sur
 // MIN_SEND_AMOUNTS du backend (transfers/core.py).
@@ -177,14 +185,14 @@ export default function TransferStep1() {
     if (!selectedBen) return null;
     if (mode === "bank") {
       const hasBank = selectedBen.iban || selectedBen.bank_account;
-      if (!hasBank) return "Coordonnées bancaires manquantes (IBAN/RIB) pour un virement bancaire.";
+      if (!hasBank) return t("transferFlow.missingBank");
     }
     if (mode === "momo") {
       const hasMomo = (selectedBen.momo_phone || selectedBen.momo_number) && selectedBen.momo_operator;
-      if (!hasMomo) return "Opérateur Mobile Money et numéro manquants pour un transfert vers portefeuille mobile.";
+      if (!hasMomo) return t("transferFlow.missingMomo");
     }
     if (mode === "cash") {
-      if (!selectedBen.phone) return "Numéro de téléphone manquant — requis pour notifier le bénéficiaire du retrait en agence.";
+      if (!selectedBen.phone) return t("transferFlow.missingPhone");
     }
     return null;
   }, [selectedBen, mode]);
@@ -220,7 +228,7 @@ export default function TransferStep1() {
     setFxRate(null);
     api.get("/transfers/fx-rate", { params: { from_currency: walletCcy, to_currency: country.currency }, __silent: true } as any)
       .then((r) => { if (alive) setFxRate(Number(r.data?.rate) || null); })
-      .catch(() => { if (alive) { setFxRate(null); setErr("Taux de change indisponible. Réessayez avant de poursuivre le transfert."); } });
+      .catch(() => { if (alive) { setFxRate(null); setErr(t("transferFlow.errNoRate")); } });
     return () => { alive = false; };
   }, [country?.country_code, walletCcy]);
 
@@ -261,18 +269,24 @@ export default function TransferStep1() {
       setErr(message);
       showToast(message, "error");
     };
-    if (!country) return fail("Sélectionnez un pays.");
-    if (!Number.isFinite(effRate) || effRate <= 0) return fail("Taux de change indisponible. Réessayez avant de poursuivre.");
-    if (sendAmt <= 0) return fail("Saisissez un montant valide.");
+    if (!country) return fail(t("transferFlow.errSelectCountry"));
+    if (!Number.isFinite(effRate) || effRate <= 0) return fail(t("transferFlow.errNoRateShort"));
+    if (sendAmt <= 0) return fail(t("transferFlow.errInvalidAmount"));
     const minSend = MIN_SEND_AMOUNTS[walletCcy] ?? 1;
-    if (sendAmt < minSend) return fail(`Le montant minimum d'envoi est de ${minSend} ${currencyLabel(walletCcy)}.`);
-    if (!selectedBen) return fail("Sélectionnez un bénéficiaire.");
+    if (sendAmt < minSend) return fail(t("transferFlow.errMinSend", { min: minSend, ccy: currencyLabel(walletCcy) }));
+    if (!selectedBen) return fail(t("transferFlow.errSelectBen"));
     if (String(selectedBen.country || "").toUpperCase() !== country.country_code.toUpperCase()) {
-      return fail(`${selectedBen.full_name} n'est pas un bénéficiaire de ${country.country_name} — changez de pays ou de bénéficiaire.`);
+      return fail(t("transferFlow.errBenCountry", { name: selectedBen.full_name, country: country.country_name }));
     }
-    if (mode === "cash" && (feePercent < 0.5 || feePercent > 10)) return fail("Le pourcentage de frais doit être compris entre 0,5 % et 10 %.");
+    // Bornes du corridor (backend /transfers/draft applique le même contrôle
+    // pour TOUS les modes — le cash seul était vérifié ici avec 0.5–10 en dur).
+    const feeMin = Number(country.fee_percent_min ?? 0.5);
+    const feeMax = Number(country.fee_percent_max ?? 10);
+    if (feePercent < feeMin || feePercent > feeMax) {
+      return fail(t("transferFlow.errFeeRangeBounds", { min: feeMin, max: feeMax }));
+    }
     if (!country.delivery_modes.includes(mode)) {
-      return fail(`Mode "${mode}" indisponible pour ${country.country_name}.`);
+      return fail(t("transferFlow.errModeUnavailable", { mode, country: country.country_name }));
     }
     if (benDataMissing) return fail(benDataMissing);
     const deliveryDetails = mode === "cash"
@@ -304,19 +318,19 @@ export default function TransferStep1() {
   );
 
   return (
-    <Screen title="Nouveau transfert" back hero footer={
-      <Button testID="transfer-next-1" title="Continuer" onPress={next} icon="arrow-forward" />
+    <Screen title={t("transferFlow.newTitle")} back hero footer={
+      <Button testID="transfer-next-1" title={t("common.continue")} onPress={next} icon="arrow-forward" />
     }>
       <StepIndicator step={1} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-        Étape 1/2 — Bénéficiaire et montant
+        {t("transferFlow.step1Caption")}
       </TText>
 
       {/* Pays ou destination (maquette boss) — sur une ligne : pays local +
           devise + drapeau de l'expéditeur À GAUCHE, pays du bénéficiaire +
           devise + drapeau À DROITE. Le côté droit ouvre le sélecteur. */}
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-        Pays ou destination
+        {t("transferFlow.countryLabel")}
       </TText>
       <View style={styles.corridorRow}>
         <View style={styles.corridorSide}>
@@ -328,18 +342,18 @@ export default function TransferStep1() {
         <Ionicons name="arrow-forward" size={18} color={colors.neutrals.textTertiary} />
         <TouchableOpacity testID="transfer-country" style={[styles.corridorSide, { alignItems: "flex-end" }]} onPress={() => setShowCountry(true)}>
           <TText weight="semiBold" numberOfLines={1} color={country ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
-            {country ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}` : "Sélectionner"}
+            {country ? `${country.flag || flagEmoji(country.country_code) || ""} ${country.country_name}` : t("transferFlow.select")}
           </TText>
           <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
-            {country ? country.currency : "Devise"}
+            {country ? country.currency : t("transferFlow.currencyPh")}
           </TText>
         </TouchableOpacity>
       </View>
 
-      {/* === Combien voulez-vous envoyer ? — résumé si déjà saisi à
+      {/* === {t("transferFlow.howMuch")} — résumé si déjà saisi à
           l'accueil, sinon saisie bidirectionnelle === */}
       <TText variant="body" weight="extraBold" style={{ marginTop: spacing.md }}>
-        Combien voulez-vous envoyer ?
+        {t("transferFlow.howMuch")}
       </TText>
       {amountLocked && sendAmt > 0 ? (
         <View style={styles.amountSummary}>
@@ -348,19 +362,19 @@ export default function TransferStep1() {
               {sendAmountStr} <TText variant="body" weight="bold" color={colors.neutrals.textSecondary}>{currencyLabel(walletCcy)}</TText>
             </TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }} numberOfLines={1}>
-              Le bénéficiaire reçoit ≈ {receiveAmountStr || "—"} {country?.currency || ""}
+              Le bénéficiaire reçoit ≈ {receiveAmountStr || "—"} {ccy(country?.currency)}
             </TText>
           </View>
           <TouchableOpacity testID="amount-edit" onPress={() => setAmountLocked(false)} style={styles.amountEditBtn} hitSlop={8}>
             <Ionicons name="create-outline" size={14} color={colors.primary.base} />
-            <TText variant="label" weight="extraBold" color={colors.primary.base}>Modifier</TText>
+            <TText variant="label" weight="extraBold" color={colors.primary.base}>{t("common.edit")}</TText>
           </TouchableOpacity>
         </View>
       ) : (
       <View style={styles.amountsRow}>
         <View style={styles.amountBoxHalf}>
           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginBottom: 4 }}>
-            Vous envoyez
+            {t("transferFlow.youSend")}
           </TText>
           <View style={styles.amountInner}>
             <Input
@@ -388,7 +402,7 @@ export default function TransferStep1() {
               <TText variant="body" weight="semiBold">{receiveAmountStr || "—"}</TText>
             </View>
             <View style={styles.currencyChip}>
-              <TText variant="caption" weight="extraBold">{country?.currency || "—"}</TText>
+              <TText variant="caption" weight="extraBold">{ccy(country?.currency) || "—"}</TText>
             </View>
           </View>
         </View>
@@ -400,15 +414,15 @@ export default function TransferStep1() {
           {country
             ? effRate
               ? fmtRateStrongToWeak(effRate, walletCcy, country.currency) +
-                ` ${country.fx_fixed ? "• parité fixe" : "• taux variable"}`
-              : "Chargement du taux…"
-            : "Sélectionnez un pays pour afficher le taux"}
+                ` ${country.fx_fixed ? t("transferFlow.fixedParity") : t("transferFlow.variableRate")}`
+              : t("transferFlow.rateLoading")
+            : t("transferFlow.rateSelectCountry")}
         </TText>
       </View>
 
       {/* === Mode de remise — chips horizontaux === */}
       <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg }}>
-        Comment voulez-vous que le bénéficiaire reçoive l&apos;argent ?
+        {t("transferFlow.deliveryQuestion")}
       </TText>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
         {/* Les modes indisponibles pour le pays (ex. pas d'opérateur
@@ -433,7 +447,7 @@ export default function TransferStep1() {
                 numberOfLines={2}
                 style={{ marginLeft: 4, flexShrink: 1, fontSize: 10.5, textAlign: "center" }}
               >
-                {m.label}
+                {t("delivery." + m.key)}
               </TText>
             </TouchableOpacity>
           );
@@ -449,7 +463,7 @@ export default function TransferStep1() {
           </View>
           <View style={{ flex: 1, marginLeft: 10 }}>
             <TText variant="label" weight="extraBold" color={colors.status.error}>
-              {modeLabel(mode)} indisponible
+              {modeLabel(mode)} {t("transferFlow.unavailable")}
             </TText>
             <TText variant="label" color={colors.status.error} style={{ marginTop: 2 }}>
               {benDataMissing}
@@ -461,7 +475,7 @@ export default function TransferStep1() {
             >
               <Ionicons name="create-outline" size={13} color={colors.status.error} />
               <TText variant="label" weight="extraBold" color={colors.status.error} style={{ marginLeft: 4 }}>
-                Mettre à jour les informations
+                {t("transferFlow.updateInfo")}
               </TText>
             </TouchableOpacity>
           </View>
@@ -472,8 +486,8 @@ export default function TransferStep1() {
       {mode === "cash" ? (
         <View style={styles.feeSection}>
           <View style={{ flex: 1 }}>
-            <TText variant="body" weight="extraBold">Frais du transfert</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 3 }}>Choisissez entre 0,5 % et 10 %. Les agents enchériront à la baisse.</TText>
+            <TText variant="body" weight="extraBold">{t("transferFlow.transferFees")}</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 3 }}>{t("transferFlow.feeHint")}</TText>
           </View>
           <View style={styles.feeInputRow}>
             <View style={styles.feeControl}>
@@ -492,7 +506,7 @@ export default function TransferStep1() {
             </View>
           </View>
           <View style={styles.feePreview}>
-            <TText variant="caption" color={colors.neutrals.textSecondary}>Frais estimés</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>{t("transferFlow.estimatedFees")}</TText>
             <TText variant="body" weight="extraBold" color={colors.primary.base}>{feeAmount.toFixed(2)} {currencyLabel(walletCcy)}</TText>
           </View>
         </View>
@@ -500,7 +514,7 @@ export default function TransferStep1() {
 
       {/* === Bénéficiaire — recherche dynamique === */}
       <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg }}>
-        À qui voulez-vous envoyer de l&apos;argent ?
+        {t("transferFlow.whoReceive")}
       </TText>
       {selectedBen ? (
         <View style={styles.selectedBenRow}>
@@ -523,7 +537,7 @@ export default function TransferStep1() {
             testID="ben-search-input"
             value={benQuery}
             onChangeText={setBenQuery}
-            placeholder="Tapez le nom ou prénom du bénéficiaire…"
+            placeholder={t("transferFlow.benSearchPh")}
             icon="search-outline"
             style={{ marginBottom: 0 } as any}
           />
@@ -532,7 +546,7 @@ export default function TransferStep1() {
               {benSuggestions.length === 0 ? (
                 <View style={{ padding: spacing.md }}>
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>
-                    Aucun bénéficiaire trouvé pour « {benQuery} ».
+                    {t("transferFlow.noBenFound", { q: benQuery })}
                   </TText>
                   <TouchableOpacity
                     testID="ben-create-new"
@@ -541,7 +555,7 @@ export default function TransferStep1() {
                   >
                     <Ionicons name="person-add" size={16} color="white" />
                     <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 6 }}>
-                      Créer un bénéficiaire
+                      {t("transferFlow.createBen")}
                     </TText>
                   </TouchableOpacity>
                 </View>
@@ -575,7 +589,7 @@ export default function TransferStep1() {
             }}>
               <Ionicons name="people-outline" size={16} color={colors.primary.base} />
               <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
-                Voir tous mes bénéficiaires ({beneficiaries.length})
+                {t("transferFlow.seeAllBen", { count: beneficiaries.length })}
               </TText>
             </TouchableOpacity>
           )}
@@ -585,16 +599,16 @@ export default function TransferStep1() {
 
       <View style={styles.complianceRow}>
         <View style={{ flex: 1 }}>
-          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Motif du transfert</TText>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("transferFlow.purposeLabel")}</TText>
           <TouchableOpacity testID="purpose-dropdown" style={styles.compactDropdown} onPress={() => setShowPurpose(true)}>
-            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{purpose}</TText>
+            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{t("transferFlow." + (PURPOSE_KEYS[purpose] ?? "purposeOther"))}</TText>
             <Ionicons name="chevron-down" size={16} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
         </View>
         <View style={{ flex: 1 }}>
-          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Origine des fonds</TText>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("transferFlow.sourceLabel")}</TText>
           <TouchableOpacity testID="source-dropdown" style={styles.compactDropdown} onPress={() => setShowSource(true)}>
-            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{source}</TText>
+            <TText variant="caption" weight="semiBold" numberOfLines={1} style={{ flex: 1 }}>{t("transferFlow." + (SOURCE_KEYS[source] ?? "sourceOther"))}</TText>
             <Ionicons name="chevron-down" size={16} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -611,10 +625,10 @@ export default function TransferStep1() {
       <Modal visible={showPurpose} transparent animationType="slide" onRequestClose={() => setShowPurpose(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowPurpose(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.choiceSheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Motif du transfert</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("transferFlow.purposeLabel")}</TText>
             {PURPOSES.map((item) => (
               <TouchableOpacity key={item} style={styles.choiceRow} onPress={() => { setPurpose(item); setShowPurpose(false); }}>
-                <TText weight={purpose === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{item}</TText>
+                <TText weight={purpose === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{t("transferFlow." + (PURPOSE_KEYS[item] ?? "purposeOther"))}</TText>
                 {purpose === item ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
               </TouchableOpacity>
             ))}
@@ -625,10 +639,10 @@ export default function TransferStep1() {
       <Modal visible={showSource} transparent animationType="slide" onRequestClose={() => setShowSource(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowSource(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.choiceSheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Origine des fonds</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("transferFlow.sourceLabel")}</TText>
             {SOURCES.map((item) => (
               <TouchableOpacity key={item} style={styles.choiceRow} onPress={() => { setSource(item); setShowSource(false); }}>
-                <TText weight={source === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{item}</TText>
+                <TText weight={source === item ? "extraBold" : "semiBold"} style={{ flex: 1 }}>{t("transferFlow." + (SOURCE_KEYS[item] ?? "sourceOther"))}</TText>
                 {source === item ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
               </TouchableOpacity>
             ))}
@@ -640,11 +654,11 @@ export default function TransferStep1() {
       <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
         <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowCountry(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.modalSheetTall, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="bold">Pays de destination</TText>
+            <TText variant="subtitle" weight="bold">{t("transferFlow.destCountry")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
-              {corridors.length} pays disponibles
+              {t("transferFlow.countriesAvailable", { count: corridors.length })}
             </TText>
-            <Input testID="country-search" value={search} onChangeText={setSearch} placeholder="Rechercher…" icon="search-outline" />
+            <Input testID="country-search" value={search} onChangeText={setSearch} placeholder={t("transferFlow.searchPh")} icon="search-outline" />
             <FlatList
               data={filtered}
               keyExtractor={(i) => i.country_code}
@@ -654,7 +668,7 @@ export default function TransferStep1() {
                   // Changer de pays désélectionne un bénéficiaire qui
                   // n'y appartient pas — un bénéficiaire est lié à un pays.
                   if (selectedBen && String(selectedBen.country || "").toUpperCase() !== item.country_code.toUpperCase()) {
-                    showToast(`${selectedBen.full_name} n'opère pas en ${item.country_name} — sélectionnez un autre bénéficiaire.`, "info");
+                    showToast(t("transferFlow.benNotInCountry", { name: selectedBen.full_name, country: item.country_name }), "info");
                     setSelectedBen(null);
                   }
                   setCountry(item); setShowCountry(false); setSearch("");

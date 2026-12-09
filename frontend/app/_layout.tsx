@@ -124,7 +124,8 @@ export default function RootLayout() {
     // au rôle exotique rebouclait : login → tabs → !isAgent → login.
     const isAgent = (user as any)?.role === "agent" || !!(user as any)?.agent_type
       || ["agent_admin", "super_agent", "mobile_agent", "cashier", "guichet",
-          "responsible", "controller"].includes((user as any)?.role);
+          "responsible", "controller", "agent_controller", "holding",
+          "partner_admin", "agent_commerce", "guichetier"].includes((user as any)?.role);
 
     // === v10 — PIN-GATE STRICTE POST-INSCRIPTION ===
     // Spec utilisateur item 1 : "La création du code PIN ne peut se déclencher que si

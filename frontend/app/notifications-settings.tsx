@@ -56,7 +56,7 @@ export default function NotificationsSettings() {
   };
 
   return (
-    <Screen title="Réglage des notifications" back hero>
+    <Screen title={t("ops.notifSettings")} back hero>
       <View style={styles.card}>
         {PREFS.map((p, i) => (
           <View key={p.key} style={[styles.row, i < PREFS.length - 1 && styles.rowBorder]}>

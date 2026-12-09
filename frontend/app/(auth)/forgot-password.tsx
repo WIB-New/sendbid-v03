@@ -28,7 +28,7 @@ export default function ForgotPassword() {
       const { data } = await api.post("/auth/forgot-password", { email }, { __silent: true } as any);
       // delivered=false = compte existant mais envoi email impossible côté serveur
       if (data.delivered === false) {
-        setErr("L'email n'a pas pu être envoyé (service momentanément indisponible). Réessayez plus tard ou contactez le support.");
+        setErr(t("clean.emailNotSent"));
         return;
       }
       setSent(true);
@@ -64,7 +64,7 @@ export default function ForgotPassword() {
           {token ? (
             <Button
               testID="forgot-use-token"
-              title="Utiliser le lien (DEV)"
+              title={t("auth3.useLinkDev")}
               variant="outline"
               style={{ marginTop: spacing.md }}
               onPress={() => router.replace({ pathname: "/(auth)/reset-password", params: { token } })}
@@ -85,7 +85,7 @@ export default function ForgotPassword() {
           />
           <Button
             testID="forgot-submit"
-            title="Envoyer le lien"
+            title={t("auth3.sendLink")}
             onPress={submit}
             loading={loading}
             disabled={!email}
@@ -97,7 +97,7 @@ export default function ForgotPassword() {
 
       {/* Comment ça marche — étapes numérotées (maquette) */}
       <View style={{ marginTop: spacing.xl, backgroundColor: colors.neutrals.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md }}>
-        <TText variant="label" weight="extraBold" style={{ marginBottom: spacing.sm }}>Comment ça marche</TText>
+        <TText variant="label" weight="extraBold" style={{ marginBottom: spacing.sm }}>{t("auth3.howItWorks")}</TText>
         {[
           "Saisissez l'email de votre compte.",
           "Ouvrez le lien reçu, valide 10 minutes.",

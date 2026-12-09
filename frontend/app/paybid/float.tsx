@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { useFocusEffect } from "expo-router"; // même source que les autres écrans — le hook @react-navigation/native plantait l'écran en build release
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
@@ -11,6 +12,7 @@ import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
 import { PinGate } from "../../src/components/PinGate";
+import { OperatorGate } from "../../src/components/OperatorGate";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import WebShell from "../../src/components/WebShell";
 import { paybidColors } from "../../src/paybidTheme";
@@ -33,6 +35,7 @@ import { currencyLabel } from "../../src/utils/money";
  *   au partenaire de zone (voir onglet Gestion).
  */
 export default function AgentFloat() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const pc = useThemedPaybidColors();
@@ -80,7 +83,7 @@ export default function AgentFloat() {
   const submit = async (pin?: string, transactionToken?: string) => {
     const v = parseFloat(amount.replace(",", "."));
     if (!isFinite(v) || v <= 0) { showToast("Saisir un montant positif.", "error"); return; }
-    if (v > balance) { showToast(`Versement supérieur au solde de caisse (${balance.toLocaleString("fr-FR")} ${currencyLabel(currency)}).`, "error"); return; }
+    if (v > balance) { showToast(t("pbOps.overBalance", { balance: `${balance.toLocaleString("fr-FR")} ${currencyLabel(currency)}` }), "error"); return; }
     setBusy(true);
     try {
       const destLabel = dest === "bank" ? "Dépôt bancaire" : "Superviseur agence";
@@ -107,6 +110,7 @@ export default function AgentFloat() {
   const label = (type: string) => txLabel({ type });
 
   return (
+    <OperatorGate>
     <Screen title="Ma caisse" back scroll={false}>
       <WebShell background={paybidColors.neutrals.background}>
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
@@ -144,11 +148,11 @@ export default function AgentFloat() {
         <View style={styles.btnRow}>
           <TouchableOpacity testID="float-settle-btn" style={[styles.action, styles.actionOutline]} onPress={() => setShowSettle(true)}>
             <Ionicons name="arrow-up-outline" size={16} color={paybidColors.accent.base} />
-            <TText variant="caption" weight="extraBold" color={paybidColors.accent.base} style={{ marginLeft: 6 }}>Remise d&apos;excédent</TText>
+            <TText variant="caption" weight="extraBold" color={paybidColors.accent.base} style={{ marginLeft: 6 }}>{t("pbOps.excessHandover")}</TText>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.action, { backgroundColor: paybidColors.accent.base }]} onPress={() => router.push("/paybid/cash" as any)}>
             <Ionicons name="add" size={16} color="white" />
-            <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>Déclarer espèces</TText>
+            <TText variant="caption" weight="extraBold" color="white" style={{ marginLeft: 6 }}>{t("pbOps.declareCash")}</TText>
           </TouchableOpacity>
         </View>
 
@@ -156,7 +160,7 @@ export default function AgentFloat() {
         <TText weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Aujourd&apos;hui</TText>
         <View style={styles.todayGrid}>
           <View style={styles.todayCell}>
-            <TText variant="label" color={paybidColors.neutrals.textSecondary}>Entrées ↓</TText>
+            <TText variant="label" color={paybidColors.neutrals.textSecondary}>{t("pbOps.entriesDown")}</TText>
             <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 18, marginTop: 4 }}>+{todayIn.toLocaleString("fr-FR")}</TText>
           </View>
           <View style={styles.todayCell}>
@@ -164,7 +168,7 @@ export default function AgentFloat() {
             <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 18, marginTop: 4 }}>−{todayOut.toLocaleString("fr-FR")}</TText>
           </View>
           <View style={styles.todayCell}>
-            <TText variant="label" color={paybidColors.neutrals.textSecondary}>Net du jour</TText>
+            <TText variant="label" color={paybidColors.neutrals.textSecondary}>{t("pbOps.netDay")}</TText>
             <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 18, marginTop: 4 }}>{todayIn - todayOut >= 0 ? "+" : "−"}{Math.abs(todayIn - todayOut).toLocaleString("fr-FR")}</TText>
           </View>
           <View style={styles.todayCell}>
@@ -174,7 +178,7 @@ export default function AgentFloat() {
         </View>
         {creditTotal != null ? (
           <View style={styles.creditRow}>
-            <TText variant="body" color={paybidColors.neutrals.textSecondary}>Crédit total reçu</TText>
+            <TText variant="body" color={paybidColors.neutrals.textSecondary}>{t("pbOps.totalCreditReceived")}</TText>
             <TText weight="extraBold">{Number(creditTotal).toLocaleString("fr-FR")} {currencyLabel(currency)}</TText>
           </View>
         ) : null}
@@ -182,7 +186,7 @@ export default function AgentFloat() {
         {/* Règles métier — pliables (maquette : carte compacte « + ») */}
         <TouchableOpacity style={styles.infoCard} activeOpacity={0.8} onPress={() => setRulesOpen((o) => !o)}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <TText variant="caption" weight="bold" color={pc.accent.base}>Règles de la caisse</TText>
+            <TText variant="caption" weight="bold" color={pc.accent.base}>{t("pbOps.cashRules")}</TText>
             <Ionicons name={rulesOpen ? "remove" : "add"} size={18} color={paybidColors.accent.base} />
           </View>
           {rulesOpen ? (
@@ -198,7 +202,7 @@ export default function AgentFloat() {
 
         {/* Historique des mouvements */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg, marginBottom: 8 }}>
-          <TText weight="extraBold">Mouvements récents</TText>
+          <TText weight="extraBold">{t("pbOps.recentMovements")}</TText>
           <TouchableOpacity onPress={() => router.push("/paybid/movements" as any)}>
             <TText variant="caption" weight="bold" color={paybidColors.accent.light}>Voir tout ›</TText>
           </TouchableOpacity>
@@ -207,7 +211,7 @@ export default function AgentFloat() {
           {moves.length === 0 ? (
             <View style={{ padding: spacing.xl, alignItems: "center" }}>
               <Ionicons name="receipt-outline" size={28} color={paybidColors.neutrals.textTertiary} />
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun mouvement</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("clean.noMovement")}</TText>
             </View>
           ) : moves.map((m, i) => (
             <View key={m.id} style={[styles.move, i < moves.length - 1 && styles.moveBorder]}>
@@ -232,20 +236,20 @@ export default function AgentFloat() {
 
       {/* Modal Settlement — centrée */}
       <CenteredModal visible={showSettle && pinMode === null} onClose={() => setShowSettle(false)} colors={paybidColors}>
-        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 2 }}>Remise d&apos;excédent</TText>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 2 }}>{t("pbOps.excessHandover")}</TText>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
           Disponible : {balance.toLocaleString("fr-FR")} {currencyLabel(currency)}
         </TText>
         {/* Montant + « Tout remettre » (maquette) */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-          <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary}>Montant à remettre</TText>
+          <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary}>{t("paybidApp.amountToHand")}</TText>
           <TouchableOpacity onPress={() => setAmount(String(balance))}>
             <TText variant="label" weight="bold" color={paybidColors.accent.base} style={{ textDecorationLine: "underline" }}>Tout remettre</TText>
           </TouchableOpacity>
         </View>
         <Input testID="float-settle-amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="arrow-up-circle-outline" placeholder="50 000" />
         {/* Destinataire de la remise (maquette : radios) */}
-        <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Destinataire de la remise</TText>
+        <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("pbOps.handoverRecipient")}</TText>
         {([
           { key: "supervisor" as const, icon: "person-outline" as const, title: "Superviseur agence", sub: "Collecte par le partenaire de zone" },
           { key: "bank" as const, icon: "business-outline" as const, title: "Dépôt bancaire", sub: "Compte SENDBID — joindre le bordereau" },
@@ -264,12 +268,12 @@ export default function AgentFloat() {
             </TouchableOpacity>
           );
         })}
-        <Input testID="float-settle-reason" label="N° de bordereau / référence" value={reason} onChangeText={setReason} icon="reader-outline" placeholder="BRD-…" />
+        <Input testID="float-settle-reason" label={t("pbOps.slipRef")} value={reason} onChangeText={setReason} icon="reader-outline" placeholder="BRD-…" />
         {/* Solde après remise (maquette : carte d'aperçu) */}
         {isFinite(parseFloat(amount.replace(",", "."))) ? (
           <View style={styles.afterCard}>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Solde après remise</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.balanceAfter")}</TText>
               <TText variant="caption" weight="extraBold">{Math.max(0, balance - parseFloat(amount.replace(",", "."))).toLocaleString("fr-FR")} {currencyLabel(currency)}</TText>
             </View>
             <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 6 }}>
@@ -277,13 +281,13 @@ export default function AgentFloat() {
             </TText>
           </View>
         ) : null}
-        <Button testID="float-settle-submit" title="Soumettre la remise" icon="arrow-forward" loading={busy} onPress={() => setPinMode("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.accent.base }} />
+        <Button testID="float-settle-submit" title={t("pbOps.submitHandover")} icon="arrow-forward" loading={busy} onPress={() => setPinMode("settle")} style={{ marginTop: spacing.md, backgroundColor: paybidColors.accent.base }} />
       </CenteredModal>
 
       <PinGate
         visible={pinMode !== null}
-        title="Confirmer le versement"
-        subtitle="Confirmez avec votre empreinte ou votre code PIN"
+        title={t("pbOps.confirmPayment")}
+        subtitle={t("pbOps.confirmPinBio")}
         returnPinToCaller={async (pin, transactionToken) => { setPinMode(null); await submit(pin, transactionToken); }}
         onSuccess={() => {}}
         onCancel={() => setPinMode(null)}
@@ -291,6 +295,7 @@ export default function AgentFloat() {
       />
       </WebShell>
     </Screen>
+    </OperatorGate>
   );
 }
 

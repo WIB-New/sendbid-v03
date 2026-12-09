@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { t, useLocale } from "../src/i18n";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -48,7 +48,7 @@ export default function PaymentCaps() {
     api.get("/transfers/fx-rate", { params: { from_currency: "EUR", to_currency: walletCcy }, __silent: true } as any)
       .then((r) => setRate(r?.data?.rate || 1)).catch(() => {});
   }, [walletCcy]);
-  const conv = (eur: number) => Math.round(eur * rate).toLocaleString("fr-FR");
+  const conv = (eur: number) => Math.round(eur * rate).toLocaleString(localeTag());
   return (
     <Screen title={t("screens.paymentCaps")} back hero>
       <View style={styles.banner}>

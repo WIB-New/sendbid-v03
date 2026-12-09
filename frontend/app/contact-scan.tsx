@@ -4,6 +4,7 @@
  * puis est redirigé vers l'envoi P2P pré-rempli avec ce destinataire.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { t, useLocale } from "../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform, TextInput } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -25,6 +26,7 @@ function extractProfileId(raw: string): string | null {
 }
 
 export default function ContactScan() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   // mode=beneficiary → le SBTag scanné pré-remplit le formulaire de création
@@ -50,7 +52,7 @@ export default function ContactScan() {
   const go = (raw: string) => {
     const pid = extractProfileId(raw);
     if (!pid) {
-      showToast("QR non reconnu — scannez le SBTag d'un utilisateur SENDBID.", "error");
+      showToast(t("misc2.qrNotRecognized"), "error");
       setScanned(false);
       busy.current = false;
       return;
@@ -85,7 +87,7 @@ export default function ContactScan() {
             <TText variant="caption" color="rgba(255,255,255,0.7)" align="center" style={{ marginTop: 10 }}>
               Autorisez la caméra pour scanner le QR d'un contact, ou saisissez son code.
             </TText>
-            <Button title="Autoriser la caméra" icon="camera" style={{ marginTop: spacing.md, alignSelf: "center" }} onPress={requestCamPermission} />
+            <Button title={t("misc2.allowCamera")} icon="camera" style={{ marginTop: spacing.md, alignSelf: "center" }} onPress={requestCamPermission} />
           </View>
         )}
         <View style={styles.frameCorner} pointerEvents="none">
@@ -101,7 +103,7 @@ export default function ContactScan() {
       </TText>
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg }}>
-        <Button title="Saisir le code" icon="keypad-outline" variant="outline" style={{ flex: 1 }} onPress={() => setManualOpen(true)} />
+        <Button title={t("misc2.enterCode")} icon="keypad-outline" variant="outline" style={{ flex: 1 }} onPress={() => setManualOpen(true)} />
         {scanned ? (
           <Button title="Re-scanner" icon="refresh" variant="ghost" style={{ flex: 1 }}
             onPress={() => { setScanned(false); busy.current = false; }} />
@@ -109,7 +111,7 @@ export default function ContactScan() {
       </View>
 
       <CenteredModal visible={manualOpen} onClose={() => setManualOpen(false)} colors={colors}>
-        <TText variant="subtitle" weight="bold">Code du contact</TText>
+        <TText variant="subtitle" weight="bold">{t("misc2.contactCode")}</TText>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: spacing.md }}>
           Exemple : SB123456 (visible dans son profil ou sur son QR)
         </TText>

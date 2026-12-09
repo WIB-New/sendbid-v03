@@ -27,6 +27,8 @@ import { TText } from "../../src/components/TText";
 import { api, apiError } from "../../src/api";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { localeTag } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 
 type Msg = {
   id: string;
@@ -54,7 +56,7 @@ const ROLE_META: Record<string, { label: string; icon: keyof typeof Ionicons.gly
 
 function formatTime(iso: string) {
   try {
-    return new Date(iso).toLocaleTimeString("fr-FR", {
+    return new Date(iso).toLocaleTimeString(localeTag(), {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -64,6 +66,7 @@ function formatTime(iso: string) {
 }
 
 export default function ChatScreen() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useThemedColors();
@@ -353,7 +356,7 @@ export default function ChatScreen() {
             testID="chat-input"
             value={text}
             onChangeText={setText}
-            placeholder="Écrire un message…"
+            placeholder={t("clean.writeMsgPh")}
             placeholderTextColor={colors.neutrals.textTertiary}
             multiline
             style={[

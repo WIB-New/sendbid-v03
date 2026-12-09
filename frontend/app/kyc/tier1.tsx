@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { countryName, resolveCountryInput } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
 import { Platform, View, TouchableOpacity, StyleSheet } from "react-native";
@@ -22,6 +23,7 @@ const ID_TYPES = [
 ];
 
 export default function KycTier1() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -63,7 +65,7 @@ export default function KycTier1() {
       if (Platform.OS === "web") {
         setTimeout(() => goBack(router), 800);
       } else {
-        showToast("KYC validé — niveau Silver débloqué !", "success");
+        showToast(t("kycFlow.silverUnlocked"), "success");
         goBack(router);
       }
     } catch (e: any) {
@@ -79,13 +81,13 @@ export default function KycTier1() {
         Renseignez vos informations personnelles pour passer en niveau Silver.
       </TText>
       <Input label="Nom complet" value={f.full_name} onChangeText={(v) => setF({ ...f, full_name: v })} icon="person-outline" />
-      <Input label="Date de naissance (YYYY-MM-DD)" value={f.date_of_birth} onChangeText={(v) => setF({ ...f, date_of_birth: v })} icon="calendar-outline" placeholder="1990-01-31" keyboardType="numbers-and-punctuation" />
-      <CountryPickerInput label="Nationalité *" value={f.nationality} onChange={(iso) => setF({ ...f, nationality: iso })} testID="kyc-t1-nationality" />
+      <Input label={t("kycFlow.dobLabel")} value={f.date_of_birth} onChangeText={(v) => setF({ ...f, date_of_birth: v })} icon="calendar-outline" placeholder="1990-01-31" keyboardType="numbers-and-punctuation" />
+      <CountryPickerInput label={t("kycFlow.nationality")} value={f.nationality} onChange={(iso) => setF({ ...f, nationality: iso })} testID="kyc-t1-nationality" />
       <Input label="Adresse" value={f.address} onChangeText={(v) => setF({ ...f, address: v })} icon="home-outline" />
       <Input label="Ville" value={f.city} onChangeText={(v) => setF({ ...f, city: v })} icon="business-outline" />
       <CountryPickerInput label="Pays *" value={f.country} onChange={(iso) => setF({ ...f, country: iso })} testID="kyc-t1-country" />
 
-      <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>TYPE DE PIÈCE</TText>
+      <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>{t("clean.docType")}</TText>
       <View style={styles.idTypes}>
         {ID_TYPES.map((t) => {
           const active = f.id_type === t.key;
@@ -104,7 +106,7 @@ export default function KycTier1() {
         })}
       </View>
 
-      <Input label="Numéro de pièce" value={f.id_number} onChangeText={(v) => setF({ ...f, id_number: v })} icon="finger-print-outline" autoCapitalize="characters" />
+      <Input label={t("kycFlow.idNumber")} value={f.id_number} onChangeText={(v) => setF({ ...f, id_number: v })} icon="finger-print-outline" autoCapitalize="characters" />
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginVertical: spacing.sm }}>{err}</TText> : null}
       {okMsg ? <TText variant="caption" color={colors.status.success} weight="bold" align="center" style={{ marginVertical: spacing.sm }}>{okMsg}</TText> : null}
       <Button testID="kyc-tier1-submit" title="Soumettre" onPress={submit} loading={loading} disabled={!valid} />

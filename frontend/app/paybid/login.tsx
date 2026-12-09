@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { LinearGradient } from "expo-linear-gradient";
@@ -23,6 +24,7 @@ import { spacing, radii } from "../../src/theme";
 import WebShell from "../../src/components/WebShell";
 
 export default function PaybidLogin() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -39,6 +41,15 @@ export default function PaybidLogin() {
   const [postLoginUser, setPostLoginUser] = useState<any>(null);
   const [bioToken, setBioToken] = useState<string | null>(null);
 
+  // Famille complète des rôles PAYBID — alignée sur AGENT_APP_ROLES
+  // (core/permissions.py) : un superviseur HQ (holding, agent_admin) ne
+  // doit pas être rejeté à la connexion.
+  const isPaybidRole = (u: any) => !!u?.agent_type || [
+    "agent", "agent_admin", "super_agent", "mobile_agent", "cashier",
+    "guichet", "responsible", "controller", "agent_controller", "holding",
+    "partner_admin", "agent_commerce", "guichetier",
+  ].includes(u?.role);
+
 
 
   React.useEffect(() => {
@@ -54,13 +65,13 @@ export default function PaybidLogin() {
   const submit = async () => {
     setErr(null);
     if (!email.trim() || !password) {
-      setErr("Renseignez votre email et votre mot de passe.");
+      setErr(t("pbOps.emailPwdRequired"));
       return;
     }
     setLoading(true);
     try {
       const { data } = await api.post("/auth/login", { identifier: email.trim(), password }, { __silent: true } as any);
-      if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
+      if (!isPaybidRole(data.user)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
       }
@@ -96,7 +107,7 @@ export default function PaybidLogin() {
   const biometricLogin = async () => {
     if (loading) return;
     if (!bioToken) {
-      showToast("Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Sécurité.", "info");
+      showToast(t("pbOps.bioSetupMsg"), "info");
       return;
     }
     setErr(null);
@@ -106,7 +117,7 @@ export default function PaybidLogin() {
         if (!r.success) return;
       }
       const { data } = await api.post("/auth/biometric-login", { biometric_token: bioToken }, { __silent: true } as any);
-      if (!["agent", "super_agent", "agent_admin"].includes(data.user?.role)) {
+      if (!isPaybidRole(data.user)) {
         setErr("Ce compte n'est pas un compte agent PAYBID");
         return;
       }
@@ -144,7 +155,7 @@ export default function PaybidLogin() {
         >
         <SafeAreaView edges={["bottom"]} style={styles.form}>
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
-          <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>Identifiants fournis par votre superviseur SENDBID.</TText>
+          <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>{t("pbOps.supervisorCreds")}</TText>
           <Input
             testID="paybid-email"
             label="Email agent"
@@ -161,13 +172,13 @@ export default function PaybidLogin() {
           />
           <Input
             testID="paybid-password"
-            label="Mot de passe"
+            label={t("finalBits.password")}
             value={password}
             onChangeText={setPassword}
             icon="lock-closed-outline"
             secureTextEntry
             passwordToggle
-            placeholder="Votre mot de passe"
+            placeholder={t("finalBits.yourPassword")}
             labelColor={paybidColors.accent.base}
             boxStyle={{ backgroundColor: paybidColors.neutrals.surface, borderColor: paybidColors.neutrals.border }}
             style={{ color: paybidColors.neutrals.textPrimary }}
@@ -175,7 +186,7 @@ export default function PaybidLogin() {
           />
           {err ? <TText variant="caption" color={paybidColors.status.error}>{err}</TText> : null}
           <TouchableOpacity testID="paybid-forgot" onPress={() => router.push("/(auth)/forgot-password" as any)} style={{ alignSelf: "flex-end", marginBottom: 8 }}>
-            <TText variant="caption" weight="semiBold" color={paybidColors.primary.base}>Mot de passe oublié ?</TText>
+            <TText variant="caption" weight="semiBold" color={paybidColors.primary.base}>{t("pbOps.forgotPwd")}</TText>
           </TouchableOpacity>
           <View style={{ height: 8 }} />
           <Button testID="paybid-submit" title="Se connecter" loading={loading} onPress={submit} icon="arrow-forward" style={{ backgroundColor: paybidColors.primary.base }} />

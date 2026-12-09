@@ -68,7 +68,7 @@ export default function PreferencesScreen() {
   const currentTheme = THEMES.find((t) => t.key === theme) || THEMES[2];
 
   return (
-    <Screen title="Préférences" back hero>
+    <Screen title={t("ops.preferences")} back hero>
       <View style={styles.card}>
         {/* LANGUE — menu déroulant */}
         <TouchableOpacity testID="pref-lang-trigger" style={[styles.dropdownRow, styles.rowBorder]} onPress={() => setOpenLang(true)}>
@@ -88,7 +88,7 @@ export default function PreferencesScreen() {
             <Ionicons name="contrast-outline" size={20} color={colors.neutrals.textSecondary} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Thème</TText>
+            <TText variant="body" weight="semiBold">{t("ops.theme")}</TText>
             <TText variant="label" color={colors.neutrals.textSecondary}>{currentTheme.label}</TText>
           </View>
           <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
@@ -112,7 +112,7 @@ export default function PreferencesScreen() {
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Devise secondaire</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary}>Affichée au second plan</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary}>{t("ops.secondPlan")}</TText>
           </View>
           <View style={styles.activePill}>
             <TText variant="label" weight="extraBold" color="white">{secondary}</TText>
@@ -161,7 +161,7 @@ export default function PreferencesScreen() {
       <Modal visible={openTheme} transparent animationType="slide" onRequestClose={() => setOpenTheme(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenTheme(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Thème</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("ops.theme")}</TText>
             <ScrollView>
               {THEMES.map((t) => (
                 <TouchableOpacity key={t.key} testID={`pref-theme-${t.key}`} onPress={() => saveTheme(t.key)} style={styles.optRow}>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { View, StyleSheet, TextInput, TouchableOpacity, ScrollView, Platform, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
@@ -10,6 +11,7 @@ import { useLocalSearchParams } from "expo-router";
 type Msg = { id: string; sender: "user" | "bot" | "staff" | "agent"; text: string; created_at: string };
 
 export default function SupportChat() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -66,11 +68,11 @@ export default function SupportChat() {
   };
 
   return (
-    <Screen title="Chat en direct" back hero scroll={false}>
+    <Screen title={t("misc2.liveChat")} back hero scroll={false}>
       <View style={{ flex: 1 }}>
         <View style={styles.statusBar}>
           <View style={styles.onlineDot} />
-          <TText variant="caption" color={colors.neutrals.textSecondary}>Assistant SENDBID en ligne — réponse &lt; 30s</TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary}>{t("misc2.assistantOnline")}</TText>
         </View>
 
         <ScrollView
@@ -101,8 +103,8 @@ export default function SupportChat() {
           {messages.length === 0 ? (
             <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
               <Ionicons name="chatbubble-ellipses-outline" size={32} color={colors.neutrals.textTertiary} />
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun message — écrivez-nous</TText>
-              {err ? <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginTop: 6 }} onPress={load}>Réessayer</TText> : null}
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>{t("misc2.noMessage")}</TText>
+              {err ? <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginTop: 6 }} onPress={load}>{t("misc2.retry")}</TText> : null}
             </View>
           ) : (
             messages.map((m) => <Bubble key={m.id} msg={m} />)
@@ -120,7 +122,7 @@ export default function SupportChat() {
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Écrivez votre message..."
+            placeholder={t("misc2.writeMessage")}
             placeholderTextColor={colors.neutrals.textTertiary}
             style={styles.input}
             multiline
@@ -156,7 +158,7 @@ function Bubble({ msg }: { msg: Msg }) {
         ) : null}
         <TText variant="body" color={fg} style={{ lineHeight: 20 }}>{msg.text}</TText>
         <TText variant="label" color={isUser ? "rgba(255,255,255,0.7)" : colors.neutrals.textTertiary} style={{ marginTop: 4, fontSize: 10 }}>
-          {new Date(msg.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+          {new Date(msg.created_at).toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" })}
         </TText>
       </View>
     </View>

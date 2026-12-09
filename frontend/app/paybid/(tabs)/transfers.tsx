@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,6 +42,7 @@ const STATUS_META: Record<string, { label: string; tint: "pending" | "success" |
 };
 
 export default function PaybidTransfers() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -76,7 +78,7 @@ export default function PaybidTransfers() {
         <TText variant="title" weight="extraBold">Mes transferts</TText>
       </View>
 
-      {/* === ITEM 2 : Section "Offres en temps réel" intégrée en haut de Transferts === */}
+      {/* === ITEM 2 : Section t("paybidApp.liveOffers") intégrée en haut de Transferts === */}
       <TouchableOpacity
         testID="auctions-section"
         onPress={() => router.push("/paybid/(tabs)/auctions" as any)}
@@ -87,7 +89,7 @@ export default function PaybidTransfers() {
           <Ionicons name="flash" size={22} color={paybidColors.status.pending} />
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <TText weight="extraBold" color={paybidColors.neutrals.textPrimary}>Offres en temps réel</TText>
+          <TText weight="extraBold" color={paybidColors.neutrals.textPrimary}>{t("finalBits.realtimeOffers")}</TText>
           <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
             Voir les enchères ouvertes près de vous et y participer
           </TText>
@@ -137,7 +139,7 @@ export default function PaybidTransfers() {
               </View>
               <View style={styles.cardBottom}>
                 <View>
-                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Montant à remettre</TText>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>{t("paybidApp.amountToHand")}</TText>
                   <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 19 }}>
                     {Number(item.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(item.destination_currency), maximumFractionDigits: amountDecimals(item.destination_currency) })} {item.destination_currency}
                   </TText>
@@ -147,7 +149,7 @@ export default function PaybidTransfers() {
                     {new Date(item.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
                   </TText>
                   <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
-                    <TText variant="label" weight="bold" color={paybidColors.primary.base}>Détail</TText>
+                    <TText variant="label" weight="bold" color={paybidColors.primary.base}>{t("paybidApp.detail")}</TText>
                     <Ionicons name="chevron-forward" size={12} color={paybidColors.primary.base} />
                   </View>
                 </View>

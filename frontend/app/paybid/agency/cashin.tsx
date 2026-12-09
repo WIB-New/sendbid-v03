@@ -6,6 +6,7 @@
  * l'agent finalise SANS PIN. Le numéro SendBid du client n'est jamais saisi.
  */
 import React, { useState, useEffect, useRef } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,6 +30,7 @@ import WebShell from "../../../src/components/WebShell";
 import { OperatorGate } from "../../../src/components/OperatorGate";
 
 export default function PaybidAgencyCashin() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -65,7 +67,7 @@ export default function PaybidAgencyCashin() {
           paymentFeedback();
         } else if (r.data?.status === "EXPIRED" || r.data?.status === "CANCELLED") {
           stopPoll();
-          showToast("QR expiré — générez-en un nouveau.", "info");
+          showToast(t("pbOps.qrExpired"), "info");
           setIntent(null); setValidatedBy(null);
         }
       } catch { /* réseau : on retentera au prochain tick */ }
@@ -97,7 +99,7 @@ export default function PaybidAgencyCashin() {
       setDone(validatedBy || "Client");
       setValidatedBy(null);
       paymentFeedback();
-      showToast("Encaissement finalisé — wallet client crédité.", "success");
+      showToast(t("pbOps.cashinFinalized"), "success");
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
     } finally { setBusy(false); }
@@ -109,7 +111,7 @@ export default function PaybidAgencyCashin() {
     setBusy(true); setErr(null);
     try {
       await api.post(`/agent/cashin/${intent.id}/cancel`, {}, { __silent: true } as any);
-      showToast("Opération annulée.", "info");
+      showToast(t("pbOps.opCancelled"), "info");
       reset();
     } catch (e: any) { /* déjà clôturé */
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
@@ -128,7 +130,7 @@ export default function PaybidAgencyCashin() {
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 6 }}>
           <TText variant="title" weight="extraBold">Encaisser</TText>
-          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Recharger le wallet SendBid d&apos;un client</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.rechargeClientWallet")}</TText>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -143,7 +145,7 @@ export default function PaybidAgencyCashin() {
           <ResultModal
             visible
             type="success"
-            title="Encaissement confirmé"
+            title={t("pbOps.cashinConfirmed")}
             message={`Validé par ${done} — espèces ajoutées à votre caisse.`}
             details={[
               { label: "Montant", value: formatMoney(intent?.amount || 0, intent?.currency || "XOF") },
@@ -169,7 +171,7 @@ export default function PaybidAgencyCashin() {
               </View>
               <View style={styles.verifiedPill}>
                 <Ionicons name="checkmark-circle" size={12} color={paybidColors.accent.base} />
-                <TText variant="label" weight="extraBold" color={paybidColors.accent.base} style={{ marginLeft: 4 }}>Vérifié</TText>
+                <TText variant="label" weight="extraBold" color={paybidColors.accent.base} style={{ marginLeft: 4 }}>{t("pbOps.verified")}</TText>
               </View>
             </View>
             {/* Récap complet : montant, client + compte, moyen de paiement —
@@ -185,8 +187,8 @@ export default function PaybidAgencyCashin() {
                 <TText variant="body" weight="bold" color={paybidColors.neutrals.textPrimary}>{r.v}</TText>
               </View>
             ))}
-            <Button title="Finaliser la transaction" icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.accent.base }} />
-            <Button title="Annuler l'opération" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 8 }} />
+            <Button title={t("pbOps.finalizeTx")} icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.accent.base }} />
+            <Button title={t("pbOps.cancelOp")} variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
@@ -208,7 +210,7 @@ export default function PaybidAgencyCashin() {
         ) : (
           <>
             {/* Montant — grande saisie dans carte ambrée (maquette) */}
-            <TText variant="caption" weight="bold" style={{ marginBottom: 8 }}>Montant reçu en espèces</TText>
+            <TText variant="caption" weight="bold" style={{ marginBottom: 8 }}>{t("pbOps.cashReceived")}</TText>
             <View style={styles.amountCard}>
               <TextInput
                 testID="cashin-amount"
@@ -240,7 +242,7 @@ export default function PaybidAgencyCashin() {
                 testID="cashin-source"
                 value={source}
                 onChangeText={setSource}
-                placeholder="Espèces"
+                placeholder={t("pbOps.cash")}
                 placeholderTextColor={paybidColors.neutrals.textTertiary}
                 style={{ flex: 1, minWidth: 0, marginLeft: 10, textAlign: "right", fontWeight: "700", color: paybidColors.neutrals.textPrimary, paddingVertical: 0 }}
               />
@@ -274,9 +276,9 @@ export default function PaybidAgencyCashin() {
       {/* Confirmation annulation — le QR peut être en cours de scan client */}
       <ConfirmModal
         visible={confirmCancel}
-        title="Annuler l'opération ?"
+        title={t("pbOps.cancelOpQ")}
         message="L'encaissement en cours sera abandonné. Le client ne pourra plus valider ce QR."
-        confirmLabel="Annuler l'opération"
+        confirmLabel={t("pbOps.cancelOp")}
         icon="close-circle-outline"
         danger
         onConfirm={() => { setConfirmCancel(false); cancel(); }}

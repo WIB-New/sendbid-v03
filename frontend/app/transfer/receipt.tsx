@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Linking, Platform, Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -16,6 +16,7 @@ import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { fmtAmount, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
+import { ccy } from "../../src/utils/money";
 /**
  * Official Receipt v4.0 — matches "29 Reçu de transfert":
  * - Dark hero "Reçu officiel" + SENDBID logo
@@ -59,7 +60,7 @@ export default function OfficialReceipt() {
   const share = async () => {
     try {
       await Share.share({
-        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"} → ${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${tx.destination_currency}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
+        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")} → ${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${ccy(tx.destination_currency)}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
       });
     } catch {}
   };
@@ -77,7 +78,7 @@ export default function OfficialReceipt() {
             <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Reçu officiel</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("txTrack.officialReceipt")}</TText>
             <TouchableOpacity onPress={share} style={styles.iconBtn}>
               <Ionicons name="share-social-outline" size={18} color="white" />
             </TouchableOpacity>
@@ -103,7 +104,7 @@ export default function OfficialReceipt() {
           {/* Header block */}
           <View style={styles.paperHead}>
             <View>
-              <TText variant="label" color={colors.neutrals.textTertiary} style={{ letterSpacing: 1 }}>RÉFÉRENCE</TText>
+              <TText variant="label" color={colors.neutrals.textTertiary} style={{ letterSpacing: 1 }}>{t("clean.referenceCaps")}</TText>
               <TText variant="body" weight="extraBold" style={styles.mono}>
                 #{(tx.reference || tx.id).slice(-10).toUpperCase()}
               </TText>
@@ -119,37 +120,37 @@ export default function OfficialReceipt() {
 
           <Divider />
 
-          <PaperRow label="Date d'émission" value={new Date(tx.created_at).toLocaleString("fr-FR")} />
+          <PaperRow label={t("txTrack.issueDate")} value={new Date(tx.created_at).toLocaleString(localeTag())} />
           {tx.completed_at ? (
-            <PaperRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} />
+            <PaperRow label={t("txTrack.deliveredOn")} value={new Date(tx.completed_at).toLocaleString(localeTag())} />
           ) : null}
-          <PaperRow label="Mode de remise" value={modeLabel(tx.delivery_mode)} />
+          <PaperRow label={t("txTrack.deliveryModeLbl")} value={modeLabel(tx.delivery_mode)} />
 
           <Divider />
 
           {/* EXPÉDITEUR */}
-          <SectionTitle label="EXPÉDITEUR" icon="person-outline" color={colors.status.info} />
+          <SectionTitle label={t("clean.senderCaps")} icon="person-outline" color={colors.status.info} />
           <PaperRow label="Nom" value={tx.sender_snapshot?.full_name || "—"} />
           <PaperRow label="Pays" value={countryName(tx.sender_snapshot?.country) || "—"} />
 
           <Divider />
 
           {/* BÉNÉFICIAIRE */}
-          <SectionTitle label="BÉNÉFICIAIRE" icon="people-outline" color={colors.status.success} />
+          <SectionTitle label={t("clean.beneficiaryCaps")} icon="people-outline" color={colors.status.success} />
           <PaperRow label="Nom" value={tx.beneficiary?.full_name || "—"} />
           <PaperRow label="Pays" value={countryName(tx.destination_country) || "—"} />
-          {tx.beneficiary?.phone ? <PaperRow label="Téléphone" value={tx.beneficiary.phone} /> : null}
+          {tx.beneficiary?.phone ? <PaperRow label={t("txTrack.phoneLbl")} value={tx.beneficiary.phone} /> : null}
 
           <Divider />
 
           {/* FINANCIER */}
           <SectionTitle label="FINANCIER" icon="cash-outline" color={colors.status.pending} />
-          <PaperRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <PaperRow label="Taux de change" value={fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")} />
-          <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <PaperRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
+          <PaperRow label={t("txTrack.amountSent")} value={`${Number(tx.send_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} />
+          <PaperRow label={t("txTrack.fxRateLbl")} value={fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")} />
+          <PaperRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} />
+          <PaperRow label={t("txTrack.totalDebited")} value={`${Number(tx.total_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} bold />
           <View style={styles.receivedRow}>
-            <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary}>REÇU PAR LE BÉNÉFICIAIRE</TText>
+            <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary}>{t("clean.receivedByBeneficiary")}</TText>
             <TText variant="title" weight="extraBold" color={colors.status.success} style={{ marginTop: 4 }}>
               {fmtAmount(Number(tx.receive_amount), tx.destination_currency)} {tx.destination_currency}
             </TText>

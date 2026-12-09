@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { countryName } from "../../src/utils/countryNames";
 import React, { useEffect, useRef, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform, InteractionManager } from "react-native";
 import { useRouter } from "expo-router";
@@ -22,6 +23,7 @@ import { useThemedColors } from "../../src/themeContext";
  * the SENDBID client preview build.
  */
 export default function AgentScan() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const router = useRouter();
@@ -97,7 +99,7 @@ export default function AgentScan() {
       <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg }}>
         <Button
           testID="agent-scan-manual"
-          title="Saisir le code"
+          title={t("ops.enterCode")}
           icon="keypad-outline"
           variant="outline"
           style={{ flex: 1 }}
@@ -129,7 +131,7 @@ export default function AgentScan() {
             </TText>
             {result?.ok ? (
               <View style={{ width: "100%", marginTop: spacing.md }}>
-                <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
+                <Row label={t("ops.beneficiary")} value={result.beneficiary?.full_name || "—"} />
                 <Row label="Pays" value={countryName(result.destination_country) || "—"} />
                 <Row label="Montant" value={`${result.receive_amount?.toFixed?.(0) || "—"} ${result.destination_currency || ""}`} bold />
                 <Row label="Mode" value={modeLabel(result.delivery_mode)} />
@@ -142,7 +144,7 @@ export default function AgentScan() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg, width: "100%" }}>
               <Button title="Re-scanner" variant="outline" onPress={reset} style={{ flex: 1 }} />
               {result?.ok ? (
-                <Button title="Confirmer remise" icon="checkmark" onPress={() => { showToast("Confirmé — Fonds remis (démo)", "success"); reset(); InteractionManager.runAfterInteractions(() => goBack(router)); }} style={{ flex: 1 }} />
+                <Button title="Confirmer remise" icon="checkmark" onPress={() => { showToast(t("ops.fundsHanded"), "success"); reset(); InteractionManager.runAfterInteractions(() => goBack(router)); }} style={{ flex: 1 }} />
               ) : null}
             </View>
           </View>
@@ -153,7 +155,7 @@ export default function AgentScan() {
       <Modal visible={manualOpen} transparent animationType="slide" onRequestClose={() => setManualOpen(false)}>
         <View style={styles.modalBg}>
           <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="bold">Saisir le code de retrait</TText>
+            <TText variant="subtitle" weight="bold">{t("ops.enterWithdrawalCode")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
               Code à 10 chiffres fourni par le client
             </TText>
@@ -166,7 +168,7 @@ export default function AgentScan() {
               placeholder="XXXXXXXXXX"
               style={styles.codeInput}
             />
-            <Button testID="agent-scan-submit" title="Vérifier" onPress={() => submit(code)} disabled={code.trim().length < 6} />
+            <Button testID="agent-scan-submit" title={t("ops.verify")} onPress={() => submit(code)} disabled={code.trim().length < 6} />
             <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
               <TText color={colors.neutrals.textSecondary}>Annuler</TText>
             </TouchableOpacity>

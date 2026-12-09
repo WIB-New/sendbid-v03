@@ -23,8 +23,8 @@ export default function ChangePassword() {
 
   const submit = async () => {
     setErr(null); setOk(null);
-    if (next.length < 8) { setErr("Au moins 8 caractères."); return; }
-    if (next !== confirm) { setErr("Les deux nouveaux mots de passe ne correspondent pas."); return; }
+    if (next.length < 8) { setErr(t("misc2.min8chars")); return; }
+    if (next !== confirm) { setErr(t("clean.newPwdMismatch")); return; }
     setLoading(true);
     try {
       await api.post("/auth/change-password", { current_password: cur, new_password: next }, { __silent: true } as any);
@@ -35,16 +35,16 @@ export default function ChangePassword() {
   };
 
   return (
-    <Screen title="Changer le mot de passe" back hero>
+    <Screen title={t("misc2.changePwdTitle")} back hero>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
         Votre mot de passe doit contenir au moins 8 caractères, idéalement un mélange de majuscules, minuscules, chiffres et symboles.
       </TText>
       <Input label={t("auth2.currentPassword")} value={cur} onChangeText={setCur} secureTextEntry passwordToggle icon="lock-closed-outline" />
       <Input label={t("auth2.newPassword")} value={next} onChangeText={setNext} secureTextEntry passwordToggle icon="lock-closed-outline" />
-      <Input label="Confirmer le nouveau mot de passe" value={confirm} onChangeText={setConfirm} secureTextEntry passwordToggle icon="lock-closed-outline" />
+      <Input label={t("misc2.confirmNewPwd")} value={confirm} onChangeText={setConfirm} secureTextEntry passwordToggle icon="lock-closed-outline" />
       {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 6 }}>{err}</TText> : null}
       {ok ? <TText variant="caption" color={colors.status.success} weight="bold" align="center" style={{ marginTop: 6 }}>{ok}</TText> : null}
-      <Button title="Mettre à jour" icon="checkmark" loading={loading} onPress={submit} style={{ marginTop: spacing.lg }} />
+      <Button title={t("misc2.update")} icon="checkmark" loading={loading} onPress={submit} style={{ marginTop: spacing.lg }} />
     </Screen>
   );
 }

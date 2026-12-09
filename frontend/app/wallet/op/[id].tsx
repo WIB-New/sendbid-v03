@@ -7,6 +7,7 @@
  * - Bouton Télécharger la confirmation de transfert (PDF via /api/transfers/{id}/receipt-pdf)
  */
 import React, { useEffect, useMemo, useState } from "react";
+import { t, useLocale, localeTag } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Share, Linking, Modal } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -32,24 +33,25 @@ function fmtDate(iso?: string) {
   if (!iso) return "—";
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) +
-      " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleDateString(localeTag(), { day: "numeric", month: "long", year: "numeric" }) +
+      " à " + d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
   } catch { return iso; }
 }
 
 // Maquette : « Date » et « Heure » en lignes séparées
 function fmtDay(iso?: string) {
   if (!iso) return "—";
-  try { return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+  try { return new Date(iso).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }); }
   catch { return iso; }
 }
 function fmtTime(iso?: string) {
   if (!iso) return "—";
-  try { return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+  try { return new Date(iso).toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" }); }
   catch { return "—"; }
 }
 
 export default function WalletOperationDetail() {
+  useLocale((st: any) => st.locale);
   const insets = useSafeAreaInsets();
   const themed = useThemedColors();
   const colors = themed;
@@ -161,7 +163,7 @@ export default function WalletOperationDetail() {
       events.push({ label: "Demande de retrait initiée", sub: "Application mobile SendBid", date: tx.created_at, done: true });
       events.push({ label: "Fonds réservés sur votre compte", sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
       events.push({ label: "Code de retrait généré", sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
-      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString("fr-FR")} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
+      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString(localeTag())} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
     } else if (isRecharge) {
       // Maquette « Calendrier de l'opération » — parcours recharge :
       // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
@@ -274,7 +276,7 @@ export default function WalletOperationDetail() {
         // Web sans API share : copie dans le presse-papiers + toast,
         // jamais de popup navigateur.
         await Clipboard.setStringAsync(txt);
-        showToast("Message copié — collez-le où vous voulez le partager", "success");
+        showToast(t("opDetail.msgCopied"), "success");
       }
       setShareSheet(false);
     } catch {}
@@ -283,7 +285,7 @@ export default function WalletOperationDetail() {
   const copyTrackLink = async () => {
     try {
       await Clipboard.setStringAsync(transferRef);
-      showToast("Référence copiée", "success");
+      showToast(t("opDetail.refCopied"), "success");
     } catch {
       showToast("Copie impossible", "error");
     }
@@ -438,7 +440,7 @@ export default function WalletOperationDetail() {
               <View style={styles.infoNote}>
                 <Ionicons name="shield-checkmark-outline" size={16} color={colors.status.info} />
                 <View style={{ flex: 1, marginLeft: 8 }}>
-                  <TText variant="label" weight="extraBold" color={colors.status.info}>Vérification de sécurité guichet</TText>
+                  <TText variant="label" weight="extraBold" color={colors.status.info}>{t("opDetail.securityCheck")}</TText>
                   <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                     Présentation de la pièce d'identité confirmée.
                   </TText>
@@ -468,7 +470,7 @@ export default function WalletOperationDetail() {
             {!isIncoming ? (
               <TouchableOpacity onPress={() => setShareSheet(true)} style={styles.linkRow}>
                 <Ionicons name="share-social-outline" size={16} color={colors.accent.dark} />
-                <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>Partager avec le bénéficiaire</TText>
+                <TText variant="caption" weight="extraBold" color={colors.accent.dark} style={{ marginLeft: 6 }}>{t("opDetail.shareWithBen")}</TText>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
@@ -495,16 +497,16 @@ export default function WalletOperationDetail() {
             {/* Maquette réception : sous le montant reçu, la contrepartie
                 en devise de destination (« + 98 390,50 F CFA ») */}
             <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold
-              sub={isIncoming && transfer?.receive_amount ? `+ ${Number(transfer.receive_amount).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}` : undefined} />
+              sub={isIncoming && transfer?.receive_amount ? `+ ${Number(transfer.receive_amount).toLocaleString(localeTag(), { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}` : undefined} />
             {transfer ? (
               transfer.status === "EXPIRED" || transfer.refunded ? (
                 <>
-                  <KV label="Montant remboursé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                  <KV label={t("opDetail.refundedAmount")} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                   <KV label="Raison" value="Aucun agent disponible — enchère expirée" />
                   <KV label="Transfert d'origine" value={transfer.id.slice(0, 8).toUpperCase()} pill />
                   <KV label="Destination" value={countryName(transfer.destination_country) || "—"} />
-                  <KV label="Bénéficiaire prévu" value={transfer.beneficiary?.full_name || "—"} />
-                  <KV label="Remboursé le" value={fmtDate(transfer.refunded_at || tx.created_at)} />
+                  <KV label={t("opDetail.intendedBen")} value={transfer.beneficiary?.full_name || "—"} />
+                  <KV label={t("opDetail.refundedOn")} value={fmtDate(transfer.refunded_at || tx.created_at)} />
                   <KV label="Statut" value="Complété" />
                 </>
               ) : (
@@ -514,32 +516,32 @@ export default function WalletOperationDetail() {
                     Taux, Bénéficiaire reçoit, Code de retrait */}
                 {!isIncoming ? (
                   <>
-                    <KV label="Bénéficiaire reçoit" value={`${Number(transfer.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
+                    <KV label={t("opDetail.benReceives")} value={`${Number(transfer.receive_amount || 0).toLocaleString(localeTag(), { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}`} bold />
                     {transfer.fx_rate ? (
                       <KV label="Taux" value={fmtRateStrongToWeak(transfer.fx_rate, txCcy, transfer.destination_currency || "")} />
                     ) : null}
                     <KV label="Frais" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${txCcy}`} />
                   </>
                 ) : null}
-                <KV label="Mode de remise" value={modeLabel(transfer.delivery_mode)} />
+                <KV label={t("opDetail.deliveryMode")} value={modeLabel(transfer.delivery_mode)} />
                 {/* Maquette réception espèces : « Agence ou agent de dépôt »
                     (« Partenaire PayBid » + agence en sous-ligne) */}
                 {isIncoming && transfer.delivery_mode === "cash" && (transfer.agent_snapshot || transfer.agent_id) ? (
-                  <KV label="Agence ou agent de retrait"
+                  <KV label={t("opDetail.withdrawAgency")}
                     value={transfer.agent_snapshot?.full_name || "Partenaire PayBid"}
                     sub={transfer.agent_snapshot?.agency_name || transfer.agent_snapshot?.agency || transfer.agent_snapshot?.city} />
                 ) : null}
                 {(transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator) ? (
-                  <KV label="Opérateur" value={transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator} />
+                  <KV label={t("opDetail.operatorLbl")} value={transfer.delivery_details?.momo_operator || transfer.beneficiary?.momo_operator} />
                 ) : null}
                 {(transfer.delivery_details?.phone || transfer.beneficiary?.phone) ? (
-                  <KV label="N° de téléphone" value={transfer.delivery_details?.phone || transfer.beneficiary?.phone} />
+                  <KV label={t("opDetail.phoneNumberLbl")} value={transfer.delivery_details?.phone || transfer.beneficiary?.phone} />
                 ) : null}
-                {transfer.purpose ? <KV label="Motif du transfert" value={transfer.purpose} /> : null}
-                {transfer.source_of_funds ? <KV label="Origine des fonds" value={countryName(transfer.source_of_funds) || transfer.source_of_funds} /> : null}
-                {transfer.withdrawal_code ? <KV label="Code de retrait" value={transfer.withdrawal_code} pill /> : null}
-                <KV label="N° de transfert" value={`#${(transfer.reference || `SBD${transfer.id.slice(0, 8)}`).toUpperCase()}`} pill />
-                {!isIncoming ? <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill /> : null}
+                {transfer.purpose ? <KV label={t("opDetail.transferPurpose")} value={transfer.purpose} /> : null}
+                {transfer.source_of_funds ? <KV label={t("clean.sourceOfFunds")} value={countryName(transfer.source_of_funds) || transfer.source_of_funds} /> : null}
+                {transfer.withdrawal_code ? <KV label={t("opDetail.withdrawalCode")} value={transfer.withdrawal_code} pill /> : null}
+                <KV label={t("opDetail.transferNo")} value={`#${(transfer.reference || `SBD${transfer.id.slice(0, 8)}`).toUpperCase()}`} pill />
+                {!isIncoming ? <KV label={t("opDetail.transactionNo")} value={tx.id.slice(0, 12).toUpperCase()} pill /> : null}
                 {/* Maquette : « Date » et « Heure » en lignes séparées */}
                 <KV label="Date" value={fmtDay(transfer.created_at)} />
                 <KV label="Heure" value={fmtTime(transfer.created_at)} />
@@ -572,33 +574,33 @@ export default function WalletOperationDetail() {
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.4 }}>
                   MONTANTS &amp; FRAIS
                 </TText>
-                <KV label="Montant retiré" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
-                <KV label="Frais de retrait de service" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
-                <KV label="Total débité du compte" value={`${(Math.abs(amount) + Number(tx.fee ?? tx.meta?.fee ?? 0)).toFixed(2)} ${txCcy}`} bold />
+                <KV label={t("opDetail.withdrawnAmount")} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label={t("opDetail.serviceFee")} value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
+                <KV label={t("opDetail.totalDebited")} value={`${(Math.abs(amount) + Number(tx.fee ?? tx.meta?.fee ?? 0)).toFixed(2)} ${txCcy}`} bold />
                 <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
                   OPÉRATION &amp; POINT DE SERVICE
                 </TText>
-                {(tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart) ? <KV label="Point de retrait" value={tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart} sub="Partenaire PayBid" /> : null}
-                <KV label="Référence guichet" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
-                <KV label="N° de transaction" value={tx.id.slice(0, 12).toUpperCase()} pill />
-                <KV label="Date et heure" value={fmtDate(tx.created_at)} />
+                {(tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart) ? <KV label={t("opDetail.withdrawPoint")} value={tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || counterpart} sub="Partenaire PayBid" /> : null}
+                <KV label={t("opDetail.counterRef")} value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label={t("opDetail.transactionNo")} value={tx.id.slice(0, 12).toUpperCase()} pill />
+                <KV label={t("opDetail.dateTime")} value={fmtDate(tx.created_at)} />
                 <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Remis au client" : st === "FAILED" ? "Échoué — remboursé" : "En cours"; })()} />
               </>
             ) : isRecharge ? (
               <>
                 {/* Recharge — maquette : Montant rechargé, Provenance,
                     Moyen utilisé, Référence, N° de l'opération, Date */}
-                <KV label="Montant rechargé" value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
+                <KV label={t("opDetail.rechargedAmount")} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                 {Number(tx.fee ?? tx.meta?.fee ?? 0) > 0 ? (
                   <KV label="Frais" value={`${Number(tx.fee ?? tx.meta?.fee ?? 0).toFixed(2)} ${txCcy}`} />
                 ) : null}
                 {counterpart && counterpart !== "SENDBID" ? <KV label="Provenance" value={counterpart} /> : null}
                 {(tx.payment_method?.label || tx.method_label) ? (
-                  <KV label="Moyen utilisé" value={tx.payment_method?.label || tx.method_label} pill />
+                  <KV label={t("opDetail.methodUsed")} value={tx.payment_method?.label || tx.method_label} pill />
                 ) : null}
-                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
-                <KV label="N° de l'opération" value={tx.id.slice(0, 12).toUpperCase()} pill />
-                <KV label="Date de l'opération" value={fmtDate(tx.created_at)} />
+                <KV label={t("opDetail.referenceLbl")} value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label={t("opDetail.operationNo")} value={tx.id.slice(0, 12).toUpperCase()} pill />
+                <KV label={t("opDetail.operationDate")} value={fmtDate(tx.created_at)} />
                 {(tx.sender_iban || tx.sender_bank_name || tx.payment_method?.iban) ? (
                   <>
                     <TText variant="caption" weight="extraBold" color={themed.neutrals.textSecondary} style={{ marginTop: spacing.lg, marginBottom: 6, letterSpacing: 0.4 }}>
@@ -616,12 +618,12 @@ export default function WalletOperationDetail() {
                 <KV label={isIncoming ? "Émetteur" : "Destinataire"} value={counterpart} />
                 <KV label={isIncoming ? "Montant reçu" : "Montant envoyé"} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                 {isIncoming ? <KV label="Frais" value={`0.00 ${txCcy}`} /> : null}
-                {tx?.note ? <KV label="Motif de l'opération" value={tx.note} /> : null}
+                {tx?.note ? <KV label={t("opDetail.operationPurpose")} value={tx.note} /> : null}
                 {tx?.counterpart_currency && tx?.counterpart_currency !== tx?.currency && tx?.counterpart_amount ? (
-                  <KV label="Contrepartie reçue" value={`${Number(tx.counterpart_amount).toFixed(2)} ${tx.counterpart_currency}`} />
+                  <KV label={t("opDetail.counterpartReceived")} value={`${Number(tx.counterpart_amount).toFixed(2)} ${tx.counterpart_currency}`} />
                 ) : null}
-                <KV label="Référence" value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
-                <KV label="N° de l'opération" value={tx.id.slice(0, 12).toUpperCase()} pill />
+                <KV label={t("opDetail.referenceLbl")} value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
+                <KV label={t("opDetail.operationNo")} value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label={isIncoming ? "Reçu le" : "Date"} value={fmtDate(tx.created_at)} />
               </>
             )}
@@ -635,7 +637,7 @@ export default function WalletOperationDetail() {
                 style={styles.shareCta}
               >
                 <Ionicons name="share-social-outline" size={18} color="white" />
-                <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>Partager le reçu</TText>
+                <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>{t("opDetail.shareReceipt")}</TText>
               </TouchableOpacity>
             ) : null}
             {transfer ? (
@@ -679,10 +681,10 @@ export default function WalletOperationDetail() {
           <View style={styles.sheetBtnRow}>
             <TouchableOpacity onPress={copyTrackLink} style={styles.sheetBtnOutline} testID="copy-track-link">
               <Ionicons name="copy-outline" size={16} color={colors.neutrals.textPrimary} />
-              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>Copier le lien</TText>
+              <TText variant="caption" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6 }}>{t("opDetail.copyLink")}</TText>
             </TouchableOpacity>
             <TouchableOpacity onPress={shareWithBen} style={styles.sheetBtnGreen} testID="share-ben">
-              <TText variant="caption" weight="extraBold" color="white">Options de partage</TText>
+              <TText variant="caption" weight="extraBold" color="white">{t("opDetail.shareOptions")}</TText>
             </TouchableOpacity>
           </View>
         </View>

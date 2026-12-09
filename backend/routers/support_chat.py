@@ -79,7 +79,7 @@ async def _get_or_create_ticket(user_id: str) -> dict:
     # L9 : file séparée selon l'univers — un agent PAYBID (role agent/super_agent)
     # ne mélange pas ses demandes avec celles des clients SENDBID.
     u = await db.users.find_one({"id": user_id}, {"_id": 0, "role": 1})
-    queue = "agent" if (u or {}).get("role") in ("agent", "super_agent") else "client"
+    queue = "agent" if (u or {}).get("role") in ("agent", "super_agent", "agent_admin", "holding", "guichetier") else "client"
     t = {
         "id": gen_id(),
         "user_id": user_id,

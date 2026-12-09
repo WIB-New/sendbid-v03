@@ -124,10 +124,10 @@ export default function P2P() {
   };
 
   return (
-    <Screen title="Virement P2P gratuit" back hero scroll={true} footer={success ? undefined : (
+    <Screen title={t("p2pFlow.title")} back hero scroll={true} footer={success ? undefined : (
       <Button
         testID="p2p-send"
-        title="Envoyer"
+        title={t("p2pFlow.send")}
         icon="paper-plane"
         onPress={() => { setErr(null); setPinModal(true); }}
         disabled={!canSend}
@@ -158,16 +158,16 @@ export default function P2P() {
             <Ionicons name="checkmark-circle" size={48} color="white" />
           </View>
           <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 12 }}>
-            Virement effectué !
+            {t("p2pFlow.successTitle")}
           </TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-            {fmt(success.amount)} {dispCcy} envoyés à {recipientName || recipient}
+            {t("p2pFlow.sentTo", { amount: fmt(success.amount), ccy: dispCcy, name: recipientName || recipient })}
           </TText>
           <View style={styles.balanceChip}>
             <TText variant="caption" color={colors.status.success}>{t("walletOps.newBalance")}</TText>
             <TText variant="title" weight="extraBold" color={colors.status.success}>{fmt(success.balance)} {dispCcy}</TText>
           </View>
-          <Button testID="p2p-new" title="Nouveau virement" icon="add-circle-outline" onPress={reset} variant="outline" style={{ marginTop: spacing.md }} />
+          <Button testID="p2p-new" title={t("p2pFlow.newTransfer")} icon="add-circle-outline" onPress={reset} variant="outline" style={{ marginTop: spacing.md }} />
         </View>
       ) : (
         <>
@@ -192,7 +192,7 @@ export default function P2P() {
               <>
                 <PhoneFieldSplit
                   testID="p2p-recipient"
-                  label="Numéro de téléphone du destinataire"
+                  label={t("p2pFlow.phoneLabel")}
                   value={recipient.startsWith("+") ? recipient : ""}
                   onChange={setRecipient}
                 />
@@ -216,7 +216,7 @@ export default function P2P() {
             {tagStatus === "checking" ? (
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
                 <ActivityIndicator size={12} color={colors.primary.base} />
-                <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>Vérification du destinataire…</TText>
+                <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>{t("p2pFlow.verifying")}</TText>
               </View>
             ) : tagStatus === "found" ? (
               <View style={{ flexDirection: "row", alignItems: "center", marginTop: 6 }}>
@@ -239,7 +239,7 @@ export default function P2P() {
           <View style={styles.sectionCard}>
             <View style={styles.sectionHead}>
               <Ionicons name="cash" size={16} color={colors.primary.base} />
-              <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>MONTANT À ENVOYER</TText>
+              <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>{t("p2pFlow.amountHeader")}</TText>
             </View>
             <Input
               testID="p2p-amount"
@@ -258,11 +258,11 @@ export default function P2P() {
             ) : null}
             <Input
               testID="p2p-note"
-              label="Note ou message (optionnel)"
+              label={t("p2pFlow.noteLabel")}
               value={note}
               onChangeText={setNote}
               icon="create-outline"
-              placeholder="Ex : Remboursement dîner"
+              placeholder={t("p2pFlow.notePh")}
             />
           </View>
 
@@ -270,18 +270,18 @@ export default function P2P() {
           {sendAmt > 0 ? (
             <View style={styles.recapCard}>
               <View style={styles.recapRow}>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>Montant envoyé</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{t("p2pFlow.amountSentRow")}</TText>
                 <TText weight="extraBold">{fmt(sendAmt)} {dispCcy}</TText>
               </View>
               <View style={styles.recapRow}>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>Frais</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{t("p2pFlow.feesRow")}</TText>
                 <View style={styles.freeChip}>
                   <Ionicons name="gift" size={10} color={colors.status.success} />
                   <TText variant="label" weight="extraBold" color={colors.status.success} style={{ marginLeft: 3 }}>{t("walletOps.free")}</TText>
                 </View>
               </View>
               <View style={[styles.recapRow, { borderTopWidth: 1, borderTopColor: colors.neutrals.border, paddingTop: 10, marginTop: 6 }]}>
-                <TText weight="extraBold">Total à débiter</TText>
+                <TText weight="extraBold">{t("p2pFlow.totalRow")}</TText>
                 <TText weight="extraBold" color={colors.primary.base}>{fmt(sendAmt)} {dispCcy}</TText>
               </View>
             </View>
@@ -297,8 +297,8 @@ export default function P2P() {
 
       <PinGate
         visible={pinModal}
-        title="Confirmer le virement"
-        subtitle={`Envoyer ${fmt(sendAmt)} ${dispCcy} à ${recipientName || recipient}`}
+        title={t("p2pFlow.pinTitle")}
+        subtitle={t("p2pFlow.pinSub", { amount: fmt(sendAmt), ccy: dispCcy, name: recipientName || recipient })}
         onSuccess={() => {}}
         returnPinToCaller={submit}
         submitError={err}

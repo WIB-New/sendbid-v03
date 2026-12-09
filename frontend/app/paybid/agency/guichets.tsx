@@ -7,6 +7,7 @@
  * - Monitoring temps réel des opérations de tous les guichets
  */
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../../src/i18n";
 import {
   View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity,
   TextInput, KeyboardAvoidingView, Platform,
@@ -39,6 +40,7 @@ const MOVEMENT_LABELS: Record<string, string> = {
 };
 
 export default function AgencyGuichets() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -83,15 +85,15 @@ export default function AgencyGuichets() {
 
   const createGuichet = async () => {
     if (!form.label.trim() || !form.full_name.trim() || !form.email.trim() || !form.password) {
-      showToast("Libellé, nom du collaborateur, email et mot de passe sont obligatoires.", "error");
+      showToast(t("pbOps.guichetRequired"), "error");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
-      showToast("Adresse email invalide — vérifiez le format.", "error");
+      showToast(t("pbOps.invalidEmailFormat"), "error");
       return;
     }
     if (form.password.length < 8) {
-      showToast("Mot de passe trop court — 8 caractères minimum pour un compte financier.", "error");
+      showToast(t("pbOps.pwdTooShortFin"), "error");
       return;
     }
     setSubmitting(true);
@@ -103,7 +105,7 @@ export default function AgencyGuichets() {
         phone: form.phone.trim(),
         password: form.password,
       });
-      showToast(`Compte collaborateur « ${form.label} » créé — connexion possible avec ${form.email.trim()}.`, "success");
+      showToast(t("pbOps.collabCreated", { label: form.label, email: form.email.trim() }), "success");
       setForm({ label: "", full_name: "", email: "", phone: "", password: "" });
       setShowForm(false);
       await load();
@@ -156,11 +158,11 @@ export default function AgencyGuichets() {
           {showForm && canCreate ? (
             <View style={styles.formCard}>
               <TText weight="extraBold" style={{ marginBottom: 10 }}>Nouveau compte collaborateur</TText>
-              <Field label="Libellé du compte" value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Caisse principale" />
-              <Field label="Nom du collaborateur" value={form.full_name} onChange={(v: string) => setForm({ ...form, full_name: v })} placeholder="Prénom Nom" />
+              <Field label={t("pbOps.accountLabel")} value={form.label} onChange={(v: string) => setForm({ ...form, label: v })} placeholder="Caisse principale" />
+              <Field label={t("pbOps.collabName")} value={form.full_name} onChange={(v: string) => setForm({ ...form, full_name: v })} placeholder={t("pbOps.firstLastName")} />
               <Field label="Email" value={form.email} onChange={(v: string) => setForm({ ...form, email: v })} placeholder="collaborateur@agence.com" keyboardType="email-address" autoCapitalize="none" />
-              <Field label="Téléphone (optionnel)" value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
-              <Field label="Mot de passe (min 8)" value={form.password} onChange={(v: string) => setForm({ ...form, password: v })} placeholder="••••••••" secureTextEntry />
+              <Field label={t("acct.phoneOptional")} value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
+              <Field label={t("pbOps.passwordMin8")} value={form.password} onChange={(v: string) => setForm({ ...form, password: v })} placeholder="••••••••" secureTextEntry />
               <TouchableOpacity testID="guichet-create-submit" onPress={createGuichet} disabled={submitting} style={[styles.submitBtn, submitting && { opacity: 0.6 }]}>
                 <TText weight="extraBold" color="white">{submitting ? "Création…" : "Créer le compte collaborateur"}</TText>
               </TouchableOpacity>
@@ -174,7 +176,7 @@ export default function AgencyGuichets() {
           {guichets.length > 0 ? (
             <View style={styles.heroCard}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <TText variant="label" color="rgba(255,255,255,0.65)">GUICHETS DE L&apos;AGENCE</TText>
+                <TText variant="label" color="rgba(255,255,255,0.65)">{t("clean.agencyCounters")}</TText>
                 <View style={{ flexDirection: "row" }}>
                   {guichets.slice(0, 3).map((g, i) => (
                     <View key={g.id} style={[styles.miniAvatar, i > 0 && { marginLeft: -10 }]}>
@@ -189,7 +191,7 @@ export default function AgencyGuichets() {
                 <TText serif weight="extraBold" color="white" style={{ fontSize: 30 }}>
                   {guichets.filter((g) => g.available).length}/{guichets.length}
                 </TText>
-                <TText variant="caption" weight="bold" color={paybidColors.primary.light} style={{ marginLeft: 8 }}>actifs sur le terrain</TText>
+                <TText variant="caption" weight="bold" color={paybidColors.primary.light} style={{ marginLeft: 8 }}>{t("pbOps.activeOnField")}</TText>
               </View>
               <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginTop: 6 }}>
                 Tous les agents partagent la caisse agence commune{guichets[0] ? ` (${formatMoney(guichets.reduce((s, g) => s + Number(g.balance || 0), 0), guichets[0].currency)})` : ""}.
@@ -258,7 +260,7 @@ export default function AgencyGuichets() {
           </TText>
           {operations.length === 0 ? (
             <View style={styles.empty}>
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Aucune opération de collaborateur pour l'instant</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.noCollabOps")}</TText>
             </View>
           ) : (
             operations.slice(0, 15).map((m: any) => {

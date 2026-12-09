@@ -13,6 +13,8 @@ import { api, apiError } from "../../src/api";
 import { modeLabel, fmtAmount } from "../../src/txLabels";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { localeTag } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 const STATUSES = [
   { k: "all", l: "Tous" },
   { k: "BIDDING", l: "Offre" },
@@ -23,6 +25,7 @@ const STATUSES = [
 ];
 
 export default function AdminTransfers() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const [items, setItems] = useState<any[]>([]);
@@ -51,7 +54,7 @@ export default function AdminTransfers() {
 
   const overrideStatus = async (newStatus: string) => {
     if (actBusy) return;
-    if (!overrideReason.trim()) { showToast("Saisissez un motif pour forcer le statut.", "error"); return; }
+    if (!overrideReason.trim()) { showToast(t("adminOps.reasonRequired"), "error"); return; }
     setActBusy(true);
     try {
       await api.post("/admin-ops/transfer/override-status", {
@@ -59,7 +62,7 @@ export default function AdminTransfers() {
         new_status: newStatus,
         reason: overrideReason.trim(),
       });
-      showToast(`Statut forcé : ${newStatus}`, "success");
+      showToast(t("adminOps.statusForced", { status: newStatus }), "success");
       setSelected(null);
       setOverrideReason("");
       load();
@@ -95,7 +98,7 @@ export default function AdminTransfers() {
         data={items}
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>Aucun transfert</TText></View>}
+        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>{t("clean.noTransfer")}</TText></View>}
         renderItem={({ item }) => (
           <TouchableOpacity onPress={() => setSelected(item)} style={styles.row}>
             <View style={styles.icon}><Ionicons name="swap-horizontal" size={18} color={colors.primary.base} /></View>
@@ -127,7 +130,7 @@ export default function AdminTransfers() {
                   <KV l="Livraison" v={modeLabel(selected.delivery_mode)} />
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />
-                  <KV l="Créé le" v={new Date(selected.created_at).toLocaleString("fr-FR")} />
+                  <KV l="Créé le" v={new Date(selected.created_at).toLocaleString(localeTag())} />
                   <KV l="Round enchère" v={String(selected.auction_round || "—")} />
                 </View>
                 {/* Enchères en direct — offres des agents triées par frais croissants */}
@@ -137,7 +140,7 @@ export default function AdminTransfers() {
                     <TText variant="label" weight="bold">Offres agents ({bids.length}){selected.status === "BIDDING" ? " — LIVE" : ""}</TText>
                   </View>
                   {bids.length === 0 ? (
-                    <TText variant="caption" color={colors.neutrals.textTertiary}>Aucune offre pour l'instant.</TText>
+                    <TText variant="caption" color={colors.neutrals.textTertiary}>{t("adminOps.noOffer")}</TText>
                   ) : bids.slice(0, 10).map((b, i) => (
                     <View key={b.id || i} style={[styles.bidRow, i === 0 && styles.bidBest]}>
                       <View style={{ flex: 1 }}>
@@ -158,7 +161,7 @@ export default function AdminTransfers() {
                     value={overrideReason}
                     onChangeText={setOverrideReason}
                     icon="create-outline"
-                    placeholder="ex : remise confirmée par téléphone"
+                    placeholder={t("adminOps.reasonPh")}
                   />
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     <Button

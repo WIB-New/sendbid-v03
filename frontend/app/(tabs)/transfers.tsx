@@ -9,7 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { colors, spacing, radii, shadows, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { formatMoney } from "../../src/utils/money";
@@ -193,7 +193,7 @@ export default function Transfers() {
             <View style={styles.empty}>
               <Ionicons name="diamond-outline" size={48} color={colors.neutrals.textTertiary} />
               <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: 10 }}>{t("transfers.none")}</TText>
-              <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>Commencez votre premier transfert en un clic</TText>
+              <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 4 }}>{t("home.startFirst")}</TText>
               <TouchableOpacity onPress={() => router.push("/transfer/new")} style={styles.emptyCta}>
                 <Ionicons name="add" size={18} color="white" />
                 <TText weight="bold" color="white" style={{ marginLeft: 6 }}>{t("transfers.new")}</TText>
@@ -207,7 +207,7 @@ export default function Transfers() {
               : (item.beneficiary?.full_name || "—");
             const initials = name.trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
             const d = new Date(item.created_at || Date.now());
-            const dateStr = `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
+            const dateStr = `${d.toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" })}, ${d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" })}`;
             const amt = Math.abs(item.is_received ? (item.receive_amount || item.send_amount || 0) : (item.send_amount || 0));
             const ccy = item.is_received ? (item.receive_currency || item.destination_currency || "XAF") : (item.send_currency || item.source_currency || "EUR");
             return (
@@ -247,11 +247,11 @@ export default function Transfers() {
       <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
         <TouchableOpacity style={styles.menuOverlay} activeOpacity={1} onPress={() => setShowMenu(false)}>
           <View style={styles.menu}>
-            <MenuItem icon="search-outline" label="Vérifier un transfert" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/verify-transfer" as any)); }} />
-            <MenuItem icon="document-text-outline" label="Mes reçus" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/receipts" as any)); }} />
-            <MenuItem icon="warning-outline" label="Déclarer un litige" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/disputes/new" as any)); }} />
+            <MenuItem icon="search-outline" label={t("home.verifyTransfer")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/verify-transfer" as any)); }} />
+            <MenuItem icon="document-text-outline" label={t("home.myReceipts")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/receipts" as any)); }} />
+            <MenuItem icon="warning-outline" label={t("home.declareDispute")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/disputes/new" as any)); }} />
             <MenuItem icon="speedometer-outline" label="Mes limites" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/limits" as any)); }} />
-            <MenuItem icon="people-outline" label="Mes bénéficiaires" onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries" as any)); }} />
+            <MenuItem icon="people-outline" label={t("home.myBeneficiaries")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/beneficiaries" as any)); }} />
             <MenuItem icon="card-outline" label={t("services.paymentMethods")} onPress={() => { setShowMenu(false); InteractionManager.runAfterInteractions(() => router.push("/payment-methods" as any)); }} />
           </View>
         </TouchableOpacity>

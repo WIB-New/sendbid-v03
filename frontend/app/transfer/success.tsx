@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
-import { useLocale } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Share, Platform, ScrollView, Animated, Easing, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -16,6 +16,7 @@ import { fmtAmount } from "../../src/txLabels";
 import { showToast } from "../../src/toastBus";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { ccy } from "../../src/utils/money";
 /**
  * Transfer Success v4.0 — matches the "22 Transfer Success" wireframe:
  * - Dark navy hero + big green checkmark
@@ -90,11 +91,11 @@ export default function TransferSuccess() {
   const copyCode = async () => {
     try {
       await Clipboard.setStringAsync(t.withdrawal_code || "");
-      showToast("Code copié dans le presse-papiers", "success");
+      showToast(t("txTrack.copiedClipboard"), "success");
     } catch {
       // Fallback web : navigator.clipboard
       if (Platform.OS === "web" && (navigator as any)?.clipboard) {
-        try { await (navigator as any).clipboard.writeText(t.withdrawal_code || ""); showToast("Code copié", "success"); } catch {}
+        try { await (navigator as any).clipboard.writeText(t.withdrawal_code || ""); showToast(t("txTrack.codeCopied"), "success"); } catch {}
       }
     }
   };
@@ -135,7 +136,7 @@ export default function TransferSuccess() {
             <TouchableOpacity onPress={() => router.replace("/(tabs)")}>
               <Ionicons name="close" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Transfert initié</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("txTrack.transferInitiated")}</TText>
             <View style={{ width: 22 }} />
           </View>
           <View style={[styles.heroBody, { marginTop: spacing.xl }]}>
@@ -182,9 +183,9 @@ export default function TransferSuccess() {
         <ScrollView contentContainerStyle={styles.cardInner} showsVerticalScrollIndicator={false}>
           <View style={styles.detailsBox}>
             <Row label="# Transaction" value={`#${(t.reference || t.id).slice(-10).toUpperCase()}`} mono />
-            <Row label="Montant envoyé" value={`${Number(t.send_amount).toFixed(2)} ${t.send_currency || t.source_currency || "EUR"}`} />
+            <Row label={t("txTrack.amountSent")} value={`${Number(t.send_amount).toFixed(2)} ${ccy(t.send_currency || t.source_currency || "EUR")}`} />
             <Row
-              label="Bénéficiaire"
+              label={t("txTrack.beneficiary")}
               value={t.beneficiary?.full_name || "—"}
               sub={countryName(t.destination_country)}
             />

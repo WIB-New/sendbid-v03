@@ -9,7 +9,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
 import { showToast } from "../../src/toastBus";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Animated, Easing } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -129,7 +129,7 @@ export default function LiveAuction() {
             // (l'event agent_assigned arrivera juste après pour finaliser).
           } else if (msg.event === "agent_assigned") {
             setStatus("ASSIGNED");
-            showToast("Un agent PAYBID a été assigné à votre transfert", "success");
+            showToast(t("auctionFlow.agentAssignedToast"), "success");
             api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => {
               setTransfer(r.data);
               setAssignedAgent(r.data?.assigned_agent || r.data?.agent || null);
@@ -167,15 +167,15 @@ export default function LiveAuction() {
     ).start();
   }, [status]);
 
-  if (!transfer) return <Screen title="Traitement de votre transfert" back>{loadErr
-    ? <><TText>Impossible de charger le transfert — vérifiez votre connexion.</TText><Button title="Réessayer" variant="outline" onPress={() => { setLoadErr(false); api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => setTransfer(r.data)).catch(() => setLoadErr(true)); }} style={{ marginTop: 12 }} /></>
+  if (!transfer) return <Screen title={t("auctionFlow.processingTitle")} back>{loadErr
+    ? <><TText>{t("auctionFlow.loadFail")}</TText><Button title={t("auctionFlow.retry")} variant="outline" onPress={() => { setLoadErr(false); api.get(`/transfers/${transfer_id}`, { __silent: true } as any).then(r => setTransfer(r.data)).catch(() => setLoadErr(true)); }} style={{ marginTop: 12 }} /></>
     : <TText>Chargement…</TText>}</Screen>;
 
   const pct = (secondsLeft / ROUND_DURATION) * 100;
   const isCash = transfer.delivery_mode === "cash";
 
   return (
-    <Screen title="Traitement de votre transfert" back scroll={false} contentStyle={{ padding: 0 }}>
+    <Screen title={t("auctionFlow.processingTitle")} back scroll={false} contentStyle={{ padding: 0 }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: 10, paddingTop: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* ======================= BANNIÈRE TRAITEMENT (mise en concurrence masquée — C6) ======================= */}
         {status === "BIDDING" ? (
@@ -226,9 +226,9 @@ export default function LiveAuction() {
             </View>
             <View style={styles.clientInfoGrid}>
               <View style={styles.clientInfoCell}>
-                <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>Montant envoyé</TText>
+                <TText variant="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 10 }}>{t("auctionFlow.amountSent")}</TText>
                 <TText variant="body" weight="extraBold" color="white" style={{ marginTop: 2 }}>
-                  {Number(transfer.send_amount || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {sendCcy}
+                  {Number(transfer.send_amount || 0).toLocaleString(localeTag(), { maximumFractionDigits: 2 })} {sendCcy}
                 </TText>
               </View>
               <View style={styles.clientInfoCell}>
@@ -266,15 +266,15 @@ export default function LiveAuction() {
                   try {
                     await api.post(`/transfers/${transfer.id}/next-round`, {}, { __silent: true } as any);
                     setRoundEndedNoOffer(false);
-                    showToast("Recherche étendue — d'autres agents à proximité sont contactés.", "success");
+                    showToast(t("auctionFlow.searchExtended"), "success");
                   } catch (e: any) {
-                    showToast("Impossible d'étendre la recherche — réessayez.", "error");
+                    showToast(t("clean.cannotExtend"), "error");
                   }
                 }}
                 style={styles.forceRoundBtn}
               >
                 <Ionicons name="megaphone" size={16} color="white" />
-                <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Contacter d&apos;autres agents à proximité</TText>
+                <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>{t("auctionFlow.contactNearby")}</TText>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -318,14 +318,14 @@ export default function LiveAuction() {
                   try {
                     setStatus("BIDDING");
                     await api.post(`/transfers/${transfer.id}/retry-auction`, {}, { __silent: true } as any);
-                    showToast("Enchère relancée — les agents sont à nouveau invités.", "success");
+                    showToast(t("auctionFlow.auctionRelaunched"), "success");
                   } catch (e: any) {
                     setStatus("EXPIRED");
                     showToast(e?.response?.data?.detail || "Relance impossible", "error");
                   }
                 }}
               >
-                <TText weight="extraBold" color="#3D1414">Relancer l'enchère</TText>
+                <TText weight="extraBold" color="#3D1414">{t("auctionFlow.relaunchAuction")}</TText>
               </TouchableOpacity>
             ) : null}
             {status === "EXPIRED" ? (
@@ -366,11 +366,11 @@ export default function LiveAuction() {
             onPress={() => router.push({ pathname: "/transfer/[id]" as any, params: { id: transfer.id } })} />
           <TouchableOpacity onPress={() => router.replace("/(tabs)")} style={styles.linkRow}>
             <Ionicons name="home-outline" size={16} color={colors.primary.base} />
-            <TText weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>Aller à l&apos;accueil</TText>
+            <TText weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>{t("auctionFlow.goHome")}</TText>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => router.push("/support" as any)} style={styles.linkRow}>
             <Ionicons name="warning-outline" size={16} color={colors.status.error} />
-            <TText weight="semiBold" color={colors.status.error} style={{ marginLeft: 6 }}>Contacter le support en urgence</TText>
+            <TText weight="semiBold" color={colors.status.error} style={{ marginLeft: 6 }}>{t("auctionFlow.urgentSupport")}</TText>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -386,7 +386,7 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
   const agentPhone = agent?.phone || transfer?.agent_phone;
   const callAgent = () => {
     if (!agentPhone) {
-      showToast("Cet agent n'a pas de numéro de téléphone public — utilisez le chat ou WhatsApp.", "error");
+      showToast(t("clean.noPublicPhone"), "error");
       return;
     }
     router.push({
@@ -402,18 +402,18 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
           <Ionicons name="checkmark-circle" size={24} color={colors.status.success} />
         </View>
         <View style={{ flex: 1, marginLeft: 10 }}>
-          <TText variant="label" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.3 }}>VOTRE TRANSFERT A ÉTÉ CONFIÉ À</TText>
+          <TText variant="label" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.3 }}>{t("clean.entrustedTo")}</TText>
           <TText variant="subtitle" weight="extraBold">@{agent?.profile_id || agent?.id?.slice(0, 8) || "agent"}</TText>
         </View>
       </View>
 
       <View style={{ marginTop: 14, gap: 8 }}>
-        <Row label="Frais à payer" value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${Number(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
+        <Row label={t("auctionFlow.feesToPay")} value={`${Number(transfer.fee_amount || 0).toFixed(2)} ${sendCcy} (${Number(transfer.fee_percent || 0).toFixed(2)}%)`} icon="cash-outline" />
         <Row label="Agence" value={agent?.agency_name || "—"} icon="business-outline" />
         <Row label="Adresse" value={agent?.agency_address || "—"} icon="location-outline" />
         <Row label="Ville" value={`${agent?.city || ""}${agent?.country_code ? ` · ${countryName(agent.country_code)}` : ""}`} icon="navigate-outline" />
         <Row label="Responsable" value={agent?.full_name || "—"} icon="person-outline" />
-        <Row label="Téléphone" value={agent?.phone || "—"} icon="call-outline" last />
+        <Row label={t("auctionFlow.phone")} value={agent?.phone || "—"} icon="call-outline" last />
       </View>
 
       <TouchableOpacity onPress={callAgent} style={[styles.callBtn, !agentPhone && { opacity: 0.55 }]}>
@@ -434,7 +434,7 @@ function AssignmentBlock({ transfer, agent, router, isCash }: any) {
           <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 0.5, marginBottom: 8 }}>
             RETRAIT EN AGENCE
           </TText>
-          <Row label="Montant à retirer" value={`${Number(transfer.receive_amount).toLocaleString("fr-FR")} ${transfer.destination_currency}`} icon="wallet-outline" />
+          <Row label={t("auctionFlow.amountToWithdraw")} value={`${Number(transfer.receive_amount).toLocaleString(localeTag())} ${transfer.destination_currency}`} icon="wallet-outline" />
           <Row label="Statut" value="Disponible · paiement confirmé" tint={colors.status.success} icon="checkmark-circle-outline" />
           <View style={styles.reminderBox}>
             <Ionicons name="notifications-outline" size={14} color={colors.status.info} />
@@ -524,13 +524,13 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
 
       {/* Grille détails : taux, montant reçu, frais agent (% + montant), délai, méthode, proximité */}
       <View style={styles.detailGrid}>
-        <DetailCell label="Taux de change" value={`1 ${sendCcy} = ${fxRate.toFixed(2)}`} icon="trending-up" />
-        <DetailCell label="Montant reçu" value={`${receiveAmount.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="cash" highlight />
-        <DetailCell label="Frais (montant)" value={`${(feeAmount * fxRate).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="card" />
-        <DetailCell label="Délai remise" value={etaMin > 0 ? `~${etaMin} min` : "—"} icon="time" />
+        <DetailCell label={t("auctionFlow.fxRate")} value={`1 ${sendCcy} = ${fxRate.toFixed(2)}`} icon="trending-up" />
+        <DetailCell label={t("auctionFlow.amountReceived")} value={`${receiveAmount.toLocaleString(localeTag(), { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="cash" highlight />
+        <DetailCell label="Frais (montant)" value={`${(feeAmount * fxRate).toLocaleString(localeTag(), { maximumFractionDigits: 0 })} ${transfer?.destination_currency || ""}`} icon="card" />
+        <DetailCell label={t("auctionFlow.deliveryTime")} value={etaMin > 0 ? `~${etaMin} min` : "—"} icon="time" />
         <DetailCell label="Mode" value={modeLabel[deliveryMode] || deliveryMode} icon="briefcase" />
         <DetailCell
-          label="Proximité"
+          label={t("auctionFlow.proximity")}
           value={distanceKm != null ? `${Number(distanceKm).toFixed(1)} km` : "—"}
           sublabel={etaMin > 0 ? `Itinéraire ${Math.round(etaMin / 2)} min` : undefined}
           icon="location"

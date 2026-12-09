@@ -81,8 +81,8 @@ export default function Notifications() {
     setList([]);
     try {
       await api.delete("/notifications");
-      showToast("Notifications effacées.", "success");
-    } catch { showToast("Impossible de tout effacer — réessayez.", "error"); }
+      showToast(t("acct.notifsCleared"), "success");
+    } catch { showToast(t("acct.clearFail"), "error"); }
   };
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -177,7 +177,7 @@ export default function Notifications() {
             <TText color={loadErr ? colors.status.error : colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>{loadErr || "Aucune notification"}</TText>
             {loadErr ? (
               <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
-                <TText weight="bold" color={colors.primary.base}>Réessayer</TText>
+                <TText weight="bold" color={colors.primary.base}>{t("acct.retry")}</TText>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -217,7 +217,7 @@ export default function Notifications() {
 
       <ConfirmModal
         visible={confirmClear}
-        title="Effacer les notifications"
+        title={t("acct.clearNotifs")}
         message="Toutes vos notifications seront supprimées définitivement. Continuer ?"
         confirmLabel="Tout effacer"
         icon="trash-outline"

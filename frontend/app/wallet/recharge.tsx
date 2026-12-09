@@ -25,7 +25,7 @@ import { useAuth } from "../../src/store";
 import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { currencyLabel } from "../../src/utils/money";
+import { currencyLabel, ccy } from "../../src/utils/money";
 type Method = "cash" | "card" | "momo" | "paypal";
 
 // Branding par opérateur (même source que withdraw/payment-methods) :
@@ -876,7 +876,7 @@ export default function Recharge() {
                         <View key={i.id} style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays?.infoSoft || "#EFF6FF", borderRadius: radii.lg, padding: spacing.md, marginBottom: 6 }}>
                           <Ionicons name="storefront" size={18} color={colors.primary.base} />
                           <View style={{ flex: 1, marginLeft: 8 }}>
-                            <TText variant="body" weight="bold">{i.amount} {i.currency}</TText>
+                            <TText variant="body" weight="bold">{i.amount} {ccy(i.currency)}</TText>
                             <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
                               {i.agent_name || t("rechargeFlow.agent")}{i.agency_name ? ` · ${i.agency_name}` : ""}{i.payment_source ? ` · ${i.payment_source}` : ""}
                             </TText>

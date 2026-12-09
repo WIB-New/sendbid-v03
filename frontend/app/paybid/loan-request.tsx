@@ -5,6 +5,7 @@
  * Affiche le montant demandé, la liste des demandes en cours et leur statut.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,6 +24,7 @@ import WebShell from "../../src/components/WebShell";
 import { OperatorGate } from "../../src/components/OperatorGate";
 
 export default function PaybidLoanRequest() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -50,7 +52,7 @@ export default function PaybidLoanRequest() {
     setBusy(true);
     try {
       await api.post("/agent/loan-request", { amount: n, reason: reason.trim() || undefined }, { __silent: true } as any);
-      showToast("Demande d'encours transmise — vous serez notifié dès sa validation.", "success");
+      showToast(t("clean.loanSent"), "success");
       setAmount(""); setReason(""); load();
     } catch (e: any) {
       showToast(apiError(e), "error");
@@ -86,11 +88,11 @@ export default function PaybidLoanRequest() {
         </View>
 
         <View style={styles.formCard}>
-          <Input label="Montant demandé" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
+          <Input label={t("misc2.amountRequested")} value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
           <View style={{ marginTop: 10 }}>
             <Input label="Motif (optionnel)" value={reason} onChangeText={setReason} icon="chatbubble" multiline placeholder="Pourquoi cet encours ?" />
           </View>
-          <Button title="Soumettre la demande" icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
+          <Button title={t("pbOps.submitRequest")} icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
         </View>
 
         <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Mes demandes</TText>

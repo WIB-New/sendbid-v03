@@ -2,7 +2,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { validatePhone, normalizePhone } from "../../src/phoneValidation";
-import { useLocale } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -154,7 +154,7 @@ export default function AddBeneficiary() {
         if (b.city) setCity(b.city);
         setEditLoaded(true);
       })
-      .catch(() => { showToast("Impossible de charger le bénéficiaire", "error"); setEditLoaded(true); });
+      .catch(() => { showToast(t("benFlow.loadFail"), "error"); setEditLoaded(true); });
   }, [editId, corridors, editLoaded]);
 
   // Vérification email → si un compte existe, proposition de confirmation.
@@ -221,32 +221,32 @@ export default function AddBeneficiary() {
 
   const submit = async () => {
     if (!firstName || !lastName || !country || !phone) {
-      showToast("Champs requis — Prénom, nom, pays et téléphone sont obligatoires.", "error");
+      showToast(t("benFlow.requiredFields"), "error");
       return;
     }
     if (!city) {
-      showToast("Ville requise — Sélectionnez la ville du bénéficiaire.", "error");
+      showToast(t("benFlow.cityRequired"), "error");
       return;
     }
     if (defaultMode === "bank" && (!iban || !bankName)) {
-      showToast("Coordonnées bancaires — IBAN et nom de la banque sont requis pour un virement bancaire.", "error");
+      showToast(t("benFlow.bankDetailsRequired"), "error");
       return;
     }
     if (defaultMode === "momo" && (!momoOperator || !momoPhone)) {
-      showToast("Mobile Money — Opérateur et numéro de téléphone sont requis.", "error");
+      showToast(t("benFlow.momoRequired"), "error");
       return;
     }
     // Validation stricte du numéro : format + longueur par pays de
     // destination — on ne fait pas confiance à la saisie libre.
     const phoneErr = validatePhone(phone, country.country_code);
     if (phoneErr) {
-      showToast(`Téléphone invalide — ${phoneErr}`, "error");
+      showToast(t("benFlow.invalidPhone", { err: phoneErr }), "error");
       return;
     }
     if (defaultMode === "momo") {
       const momoErr = validatePhone(momoPhone, country.country_code);
       if (momoErr) {
-        showToast(`Numéro mobile money invalide — ${momoErr}`, "error");
+        showToast(t("benFlow.invalidMomo", { err: momoErr }), "error");
         return;
       }
     }
@@ -317,33 +317,33 @@ export default function AddBeneficiary() {
 
       {/* Identité */}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Input testID="ben-first" label="Prénom *" value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Aminata" /></View>
+        <View style={{ flex: 1 }}><Input testID="ben-first" label={t("benFlow.firstName")} value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Aminata" /></View>
         <View style={{ flex: 1 }}><Input testID="ben-last" label="Nom *" value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Diallo" /></View>
       </View>
       <Input testID="ben-email" label="Email" value={email} onChangeText={(v) => { setEmail(v); setEmailMatchDismissed(false); }} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="aminata@exemple.com" />
       {emailChecking ? (
-        <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginBottom: 6 }}>Vérification du compte…</TText>
+        <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginBottom: 6 }}>{t("benFlow.checking")}</TText>
       ) : null}
       {emailMatch ? (
         <View style={{ backgroundColor: colors.overlays.successSoft, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.status.success + "66", padding: 12, marginBottom: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <Ionicons name="person-circle-outline" size={22} color={colors.status.success} />
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <TText variant="caption" weight="extraBold" color={colors.status.success}>Nous avons trouvé cette personne sur SENDBID</TText>
+              <TText variant="caption" weight="extraBold" color={colors.status.success}>{t("benFlow.foundOn")}</TText>
               <TText variant="body" weight="semiBold" style={{ marginTop: 2 }}>{emailMatch.full_name}</TText>
               <TText variant="label" color={colors.neutrals.textSecondary}>{emailMatch.phone}{emailMatch.city ? ` • ${emailMatch.city}` : ""}</TText>
             </View>
           </View>
           <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>Est-ce bien cette personne ?</TText>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8, justifyContent: "center" }}>
-            <Button testID="ben-emailmatch-yes" title="Oui, c'est elle" icon="checkmark" onPress={confirmEmailMatch} />
+            <Button testID="ben-emailmatch-yes" title={t("finalBits.yesItsHer")} icon="checkmark" onPress={confirmEmailMatch} />
             <Button testID="ben-emailmatch-no" title="Non" variant="outline" onPress={() => { setEmailMatch(null); setEmailMatchDismissed(true); }} />
           </View>
         </View>
       ) : null}
       <PhoneFieldSplit
         testID="ben-phone"
-        label="Numéro de téléphone *"
+        label={t("benFlow.phoneNumber")}
         value={phone}
         onChange={setPhone}
         countryHint={country?.country_code}
@@ -362,7 +362,7 @@ export default function AddBeneficiary() {
             <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>{country.country_name}</TText>
           </View>
         ) : (
-          <TText variant="body" color={colors.neutrals.textTertiary}>Sélectionner un pays</TText>
+          <TText variant="body" color={colors.neutrals.textTertiary}>{t("benFlow.selectCountry")}</TText>
         )}
         <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
       </TouchableOpacity>
@@ -385,7 +385,7 @@ export default function AddBeneficiary() {
       </View>
 
       {/* Mode de remise par défaut */}
-      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>Mode de remise par défaut</TText>
+      <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>{t("benFlow.defaultDelivery")}</TText>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {DELIVERY_MODES.map((m) => {
           const supported = !country || country.delivery_modes.includes(m.key);
@@ -416,8 +416,8 @@ export default function AddBeneficiary() {
               COORDONNÉES BANCAIRES
             </TText>
           </View>
-          <Input testID="ben-account-holder" label="Titulaire du compte" value={accountHolder} onChangeText={setAccountHolder} icon="person-outline" placeholder="Aminata Diallo" />
-          <Input testID="ben-bank-name" label="Nom de la banque *" value={bankName} onChangeText={setBankName} icon="business-outline" placeholder="Banque Atlantique Sénégal" />
+          <Input testID="ben-account-holder" label={t("benFlow.accountHolder")} value={accountHolder} onChangeText={setAccountHolder} icon="person-outline" placeholder="Aminata Diallo" />
+          <Input testID="ben-bank-name" label={t("benFlow.bankName")} value={bankName} onChangeText={setBankName} icon="business-outline" placeholder={t("benFlow.bankPh")} />
           <Input testID="ben-iban" label="IBAN / RIB *" value={iban} onChangeText={(v) => setIban(v.toUpperCase())} icon="card-outline" autoCapitalize="characters" placeholder="SN08 SN01 0152 0000 0012 3456 78" />
           <Input testID="ben-bic" label="BIC / SWIFT" value={bicSwift} onChangeText={(v) => setBicSwift(v.toUpperCase())} icon="key-outline" autoCapitalize="characters" placeholder="ABSNSNDX" />
         </View>
@@ -433,24 +433,24 @@ export default function AddBeneficiary() {
               PORTEFEUILLE MOBILE
             </TText>
           </View>
-          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Opérateur *</TText>
+          <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("benFlow.operator")}</TText>
           <TouchableOpacity testID="ben-momo-operator-pick" style={styles.selector} onPress={() => setShowOperator(true)}>
             <TText variant="body" weight="semiBold" color={momoOperator ? colors.neutrals.textPrimary : colors.neutrals.textTertiary}>
               {operatorLabel}
             </TText>
             <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
           </TouchableOpacity>
-          <Input testID="ben-momo-phone" label="Numéro Mobile Money *" value={momoPhone} onChangeText={setMomoPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
+          <Input testID="ben-momo-phone" label={t("benFlow.momoNumber")} value={momoPhone} onChangeText={setMomoPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
         </View>
       ) : null}
 
-      <Button testID="ben-add-submit" title="Enregistrer le bénéficiaire" icon="checkmark" onPress={submit} loading={busy} style={{ marginTop: spacing.lg }} />
+      <Button testID="ben-add-submit" title={t("benFlow.save")} icon="checkmark" onPress={submit} loading={busy} style={{ marginTop: spacing.lg }} />
 
       {/* Country picker */}
       <Modal visible={showCountry} transparent animationType="slide" onRequestClose={() => setShowCountry(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setShowCountry(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.modalSheetTall}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>Pays bénéficiaire</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 4 }}>{t("benFlow.benCountry")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
               {corridors.length} pays disponibles
             </TText>
@@ -489,14 +489,14 @@ export default function AddBeneficiary() {
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
               {country?.country_name} • {cityOptions.length} villes
             </TText>
-            <Input testID="ben-city-search" value={searchCity} onChangeText={setSearchCity} placeholder="Rechercher une ville…" icon="search-outline" />
+            <Input testID="ben-city-search" value={searchCity} onChangeText={setSearchCity} placeholder={t("finalBits.searchCityPh")} icon="search-outline" />
             <FlatList
               data={filteredCities}
               keyExtractor={(i) => i}
               keyboardShouldPersistTaps="handled"
               ListEmptyComponent={
                 <View style={{ padding: spacing.lg, alignItems: "center" }}>
-                  <TText color={colors.neutrals.textSecondary}>Aucune ville référencée</TText>
+                  <TText color={colors.neutrals.textSecondary}>{t("benFlow.noCity")}</TText>
                 </View>
               }
               renderItem={({ item }) => (
@@ -514,7 +514,7 @@ export default function AddBeneficiary() {
       <Modal visible={showOperator} transparent animationType="slide" onRequestClose={() => setShowOperator(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.modalOverlay} onPress={() => setShowOperator(false)}>
           <TouchableOpacity activeOpacity={1} style={styles.modalSheet}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Opérateur Mobile Money</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("benFlow.momoOperator")}</TText>
             <ScrollView>
               {MOMO_OPERATORS.map((op) => (
                 <TouchableOpacity

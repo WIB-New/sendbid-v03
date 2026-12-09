@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, Modal, Platform, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
 import { useRouter } from "expo-router";
@@ -21,6 +22,7 @@ type Session = {
 };
 
 export default function KycTier2() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const refreshMe = useAuth((s) => s.refreshMe);
@@ -52,7 +54,7 @@ export default function KycTier2() {
   const pollStatus = async (sid: string, attempts = 0) => {
     if (attempts > 30) {
       setPolling(false);
-      setError("Vérification non aboutie. Réessayez plus tard.");
+      setError(t("clean.verifyFailed"));
       return;
     }
     try {
@@ -60,7 +62,7 @@ export default function KycTier2() {
       if (data.approved && data.promoted !== undefined) {
         setPolling(false);
         await refreshMe();
-        showToast("KYC validé — niveau Gold débloqué !", "success");
+        showToast(t("kycFlow.goldUnlocked"), "success");
         goBack(router);
         return;
       }
@@ -84,7 +86,7 @@ export default function KycTier2() {
         await api.post("/kyc/tier2/complete", { session_id: session.session_id }, { __silent: true } as any);
         await refreshMe();
         setOpen(false);
-        showToast("KYC validé — niveau Gold débloqué !", "success");
+        showToast(t("kycFlow.goldUnlocked"), "success");
         goBack(router);
       } catch (e: any) {
         setError(apiError(e));

@@ -245,7 +245,7 @@ export default function Contacts() {
         data={filtered}
         keyExtractor={(i) => i.id}
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
-        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><Ionicons name="people-outline" size={36} color={colors.neutrals.textTertiary} /><TText color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun contact</TText></View>}
+        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><Ionicons name="people-outline" size={36} color={colors.neutrals.textTertiary} /><TText color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("clean.noContact")}</TText></View>}
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.row} onPress={() => setSelected(item)}>
             <View style={styles.avatar}><TText weight="extraBold" color="white">{(item.full_name || "?").charAt(0).toUpperCase()}</TText></View>
@@ -273,11 +273,11 @@ export default function Contacts() {
                     {selected.phone ? <TText variant="label" color={colors.neutrals.textTertiary}>{selected.phone}</TText> : null}
                   </View>
                 </View>
-                <Action testID="ct-act-send" icon="paper-plane" label="Envoyer de l'argent (P2P gratuit)" color="#10B981" onPress={sendP2P} />
+                <Action testID="ct-act-send" icon="paper-plane" label={t("acct.sendMoneyP2P")} color="#10B981" onPress={sendP2P} />
                 <Action testID="ct-act-bank" icon="business" label="Virer vers compte bancaire" color="#3B82F6" onPress={sendBank} />
                 <Action testID="ct-act-chat" icon="chatbubbles" label="Discuter avec un ami" color="#8B5CF6" onPress={openChat} />
-                <Action testID="ct-act-report" icon="warning" label="Dénoncer un contact indélicat" color="#F59E0B" onPress={reportContact} />
-                <Action testID="ct-act-delete" icon="trash-outline" label="Supprimer ce contact" color="#EF4444" onPress={deleteContact} />
+                <Action testID="ct-act-report" icon="warning" label={t("acct.reportContact")} color="#F59E0B" onPress={reportContact} />
+                <Action testID="ct-act-delete" icon="trash-outline" label={t("acct.deleteContact")} color="#EF4444" onPress={deleteContact} />
               </>
             ) : null}
           </TouchableOpacity>
@@ -302,12 +302,12 @@ export default function Contacts() {
             <Input label="Nom complet *" value={addName} onChangeText={setAddName} icon="person-outline" />
             <Input label="ID SENDBID (optionnel)" value={addProfileId} onChangeText={setAddProfileId} icon="finger-print-outline" autoCapitalize="characters" />
             <Input label="Email (optionnel)" value={addEmail} onChangeText={setAddEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" />
-            <Input label="Téléphone (optionnel)" value={addPhone} onChangeText={setAddPhone} icon="call-outline" keyboardType="phone-pad" />
-            <Button testID="ct-add-submit" title="Ajouter à mes contacts" icon="checkmark" onPress={submitAdd} loading={busy} style={{ marginTop: 8 }} />
+            <Input label={t("acct.phoneOptional")} value={addPhone} onChangeText={setAddPhone} icon="call-outline" keyboardType="phone-pad" />
+            <Button testID="ct-add-submit" title={t("acct.addToContacts")} icon="checkmark" onPress={submitAdd} loading={busy} style={{ marginTop: 8 }} />
             <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginVertical: 12 }} />
-            <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>OU INVITER UNE PERSONNE</TText>
-            <Action testID="ct-invite-email" icon="mail" label="Inviter par email" color="#3B82F6" onPress={inviteByEmail} />
-            <Action testID="ct-invite-sms" icon="call" label="Inviter par SMS" color="#F59E0B" onPress={inviteBySms} />
+            <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("clean.orInvite")}</TText>
+            <Action testID="ct-invite-email" icon="mail" label={t("acct.inviteEmail")} color="#3B82F6" onPress={inviteByEmail} />
+            <Action testID="ct-invite-sms" icon="call" label={t("acct.inviteSms")} color="#F59E0B" onPress={inviteBySms} />
             <Action testID="ct-invite-qr" icon="qr-code" label="Scanner un QR contact" color="#8B5CF6" onPress={scanQr} />
           </TouchableOpacity>
         </TouchableOpacity>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -15,6 +16,7 @@ import { useThemedColors } from "../../src/themeContext";
  * Back-office orienté : agents de la zone, transferts de la zone, commissions, règlements.
  */
 export default function PartnerPanel() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const user = useAuth((s) => s.user);
@@ -60,17 +62,17 @@ export default function PartnerPanel() {
             </View>
           ) : null}
 
-          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>APERÇU DE VOTRE ZONE</TText>
+          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>{t("clean.zoneOverview")}</TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             <Kpi label="Agents actifs" value={kpis?.agents?.active ?? "—"} icon="people-circle" tint="#10B981" />
-            <Kpi label="Agents en attente" value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" />
+            <Kpi label={t("ops.pendingAgents")} value={kpis?.agents?.pending ?? "—"} icon="hourglass" tint="#F59E0B" />
             <Kpi label="Transferts" value={kpis?.transfers?.total ?? "—"} icon="swap-horizontal" tint="#3B82F6" />
-            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString("fr-FR") ?? "—"} icon="trending-up" tint="#0EA5E9" />
-            <Kpi label="Commission estimée" value={kpis?.transfers?.volume_eur ? (kpis.transfers.volume_eur * 0.005).toFixed(2) : "—"} icon="wallet" tint="#8B5CF6" />
-            <Kpi label="Float déclaré" value={kpis?.float?.total_declared?.toLocaleString("fr-FR") ?? "—"} icon="cash" tint="#EF4444" />
+            <Kpi label="Volume EUR" value={kpis?.transfers?.volume_eur?.toLocaleString(localeTag()) ?? "—"} icon="trending-up" tint="#0EA5E9" />
+            <Kpi label={t("ops.estimatedCommission")} value={kpis?.transfers?.volume_eur ? (kpis.transfers.volume_eur * 0.005).toFixed(2) : "—"} icon="wallet" tint="#8B5CF6" />
+            <Kpi label={t("ops.declaredFloat")} value={kpis?.float?.total_declared?.toLocaleString(localeTag()) ?? "—"} icon="cash" tint="#EF4444" />
           </View>
 
-          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>MODULES DE GESTION</TText>
+          <TText variant="label" weight="extraBold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>{t("clean.mgmtModules")}</TText>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {CARDS.map((c) => (
               <TouchableOpacity key={c.key} testID={`partner-card-${c.key}`} onPress={() => router.push(c.route as any)} style={styles.moduleCard}>
@@ -85,7 +87,7 @@ export default function PartnerPanel() {
 
           <TouchableOpacity testID="partner-logout" style={styles.logoutBtn} onPress={async () => { await logout(); router.replace("/welcome"); }}>
             <Ionicons name="log-out-outline" size={20} color="white" />
-            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>Se déconnecter</TText>
+            <TText variant="body" weight="bold" color="white" style={{ marginLeft: 8 }}>{t("ops.logout")}</TText>
           </TouchableOpacity>
         </ScrollView>
       </Screen>

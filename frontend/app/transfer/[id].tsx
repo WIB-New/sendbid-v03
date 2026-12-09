@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
 import { confirmAction } from "../../src/confirm";
 import { showToast } from "../../src/toastBus";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Linking, Platform, ScrollView, Share, Modal, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -20,6 +20,8 @@ import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { fmtAmount, fmtRateStrongToWeak } from "../../src/txLabels";
 import { useThemedColors } from "../../src/themeContext";
+import { ccy } from "../../src/utils/money";
+import { RateAgent } from "../../src/components/RateAgent";
 /**
  * Détail Transfert v6.4 — Timelines conditionnelles selon delivery_mode
  *  - CASH (Espèces) : 1) Créé 2) Fonds payés 3) Agent sélectionné 4) Retiré — libellés par viewer (expéditeur/bénéficiaire)
@@ -39,12 +41,12 @@ function s(idx: number, cur: number, status: string): ProgressStep["state"] {
 }
 
 function fmt(iso?: string) {
-  return iso ? new Date(iso).toLocaleString("fr-FR") : undefined;
+  return iso ? new Date(iso).toLocaleString(localeTag()) : undefined;
 }
 
 /** Même helper que la vue agent PAYBID : ouvre tel / whatsapp vers un numéro. */
 const openExternal = async (kind: "phone" | "whatsapp", target?: string) => {
-  if (!target) { showToast("Numéro de l'agent indisponible", "error"); return; }
+  if (!target) { showToast(t("txTrack.agentPhoneUnavailable"), "error"); return; }
   let url = "";
   if (kind === "phone") url = `tel:${target}`;
   else {
@@ -218,7 +220,7 @@ export default function TransferDetail() {
           mode: tx?.delivery_mode || "",
         },
       });
-      showToast("Transfert annulé — remboursement crédité. Ajustez le montant et renvoyez.", "success");
+      showToast(t("txTrack.cancelledRefunded"), "success");
     } catch (e: any) {
       showToast(e?.response?.data?.detail || "Annulation impossible — réessayez.", "error");
     } finally { setRelaunching(false); }
@@ -232,7 +234,7 @@ export default function TransferDetail() {
     setRelaunching(true);
     try {
       await api.post(`/transfers/${id}/relaunch`, { fee_percent: fee }, { __silent: true } as any);
-      showToast(`Offre relancée à ${fee.toFixed(1)} % — recherche d'agents en cours`, "success");
+      showToast(t("txTrack.relaunchedAt", { fee: fee.toFixed(1) }), "success");
       setRelaunchOpen(false);
       load();
     } catch (e: any) {
@@ -248,7 +250,7 @@ export default function TransferDetail() {
         setCancelling(true);
         try {
           const r = await api.post(`/transfers/${id}/cancel`, {}, { __silent: true } as any);
-          showToast(`Transfert annulé — ${Number(r.data?.refunded || 0).toFixed(2)} remboursés`, "success");
+          showToast(t("txTrack.cancelledRefundAmt", { amount: Number(r.data?.refunded || 0).toFixed(2) }), "success");
           load();
         } catch (e: any) {
           showToast(e?.response?.data?.detail || "Annulation impossible pour le moment.", "error");
@@ -327,7 +329,7 @@ export default function TransferDetail() {
               </TText>
               <Button
                 testID="detail-retry"
-                title="Réessayer"
+                title={t("txTrack.retry")}
                 icon="refresh"
                 onPress={load}
                 style={{ marginTop: spacing.lg, minWidth: 200 }}
@@ -349,7 +351,7 @@ export default function TransferDetail() {
   const downloadReceipt = () => {
     const url = `${BASE}/api/transfers/${id}/receipt-pdf${token ? `?token=${encodeURIComponent(token)}` : ""}`;
     Linking.openURL(url).catch(() => {
-      showToast("Téléchargement — Impossible d'ouvrir le PDF. Le reçu sera bientôt disponible.", "error");
+      showToast(t("txTrack.pdfFail"), "error");
     });
   };
   const shareTransfer = async () => {
@@ -380,7 +382,7 @@ export default function TransferDetail() {
             <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
               <Ionicons name="chevron-back" size={22} color="white" />
             </TouchableOpacity>
-            <TText variant="body" weight="extraBold" color="white">Détail transfert</TText>
+            <TText variant="body" weight="extraBold" color="white">{t("txTrack.detailTitle")}</TText>
             <TouchableOpacity onPress={shareTransfer} style={styles.backBtn}>
               <Ionicons name="share-social-outline" size={18} color="white" />
             </TouchableOpacity>
@@ -397,7 +399,7 @@ export default function TransferDetail() {
             {fmtAmount(Number(tx.receive_amount), tx.destination_currency)} {tx.destination_currency}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.75)" align="center" style={{ marginTop: 2 }}>
-            ≈ {Number(tx.send_amount).toFixed(2)} {tx.send_currency || tx.source_currency || "EUR"} envoyé · {fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")}
+            ≈ {Number(tx.send_amount).toFixed(2)} {ccy(tx.send_currency || tx.source_currency || "EUR")} envoyé · {fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")}
           </TText>
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.reference || tx.id)} style={styles.refChip}>
             <Ionicons name="pricetag-outline" size={12} color="rgba(255,255,255,0.85)" />
@@ -412,14 +414,14 @@ export default function TransferDetail() {
         {/* Actors: Cash → Expéditeur/Bénéficiaire/Payeur, Bank/MoMo → seulement Expéditeur/Bénéficiaire */}
         <View style={styles.actorsBox}>
           <ActorRow
-            label="EXPÉDITEUR"
+            label={t("clean.senderCaps")}
             name={tx.sender_snapshot?.full_name || "Vous"}
             sub={countryName(tx.sender_snapshot?.country) || "—"}
             color={colors.status.info}
           />
           <Separator />
           <ActorRow
-            label="BÉNÉFICIAIRE"
+            label={t("clean.beneficiaryCaps")}
             name={tx.beneficiary?.full_name || "—"}
             sub={`${tx.beneficiary?.city ? tx.beneficiary.city + " · " : ""}${countryName(tx.destination_country)} · ${mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"}`}
             color={colors.status.success}
@@ -461,16 +463,20 @@ export default function TransferDetail() {
           </View>
         ) : null}
 
+        {/* Notation de l'agent — visible uniquement quand le transfert est
+            COMPLETED avec agent assigné (le composant s'auto-masque sinon). */}
+        {mode === "cash" ? <RateAgent transfer={tx} /> : null}
+
         {/* Financial details */}
         <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionTitle}>
           FINANCIER
         </TText>
         <View style={styles.finBox}>
-          <FinRow label="Montant envoyé" value={`${Number(tx.send_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
+          <FinRow label={t("txTrack.amountSent")} value={`${Number(tx.send_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} />
           <FinRow label="Taux" value={fmtRateStrongToWeak(Number(tx.fx_rate || 0), tx.send_currency || tx.source_currency || "EUR", tx.destination_currency || "")} />
-          <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} />
-          <FinRow label="Total débité" value={`${Number(tx.total_amount).toFixed(2)} ${tx.send_currency || tx.source_currency || "EUR"}`} bold />
-          <FinRow label="Bénéficiaire reçoit" value={`${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${tx.destination_currency}`} tint={colors.status.success} bold last />
+          <FinRow label={t("transferFlow.fees")} value={`${Number(tx.fee_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} />
+          <FinRow label={t("txTrack.totalDebited")} value={`${Number(tx.total_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")}`} bold />
+          <FinRow label={t("txTrack.benReceives")} value={`${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${tx.destination_currency}`} tint={colors.status.success} bold last />
         </View>
 
         {/* Dates */}
@@ -478,9 +484,9 @@ export default function TransferDetail() {
           DATES
         </TText>
         <View style={styles.finBox}>
-          <FinRow label="Envoyé le" value={new Date(tx.created_at).toLocaleString("fr-FR")} />
-          {mode === "cash" && tx.assigned_at ? <FinRow label="Agent assigné" value={new Date(tx.assigned_at).toLocaleString("fr-FR")} /> : null}
-          {tx.completed_at ? <FinRow label="Livré le" value={new Date(tx.completed_at).toLocaleString("fr-FR")} tint={colors.status.success} /> : null}
+          <FinRow label={t("txTrack.sentOn")} value={new Date(tx.created_at).toLocaleString(localeTag())} />
+          {mode === "cash" && tx.assigned_at ? <FinRow label={t("txTrack.agentAssigned")} value={new Date(tx.assigned_at).toLocaleString(localeTag())} /> : null}
+          {tx.completed_at ? <FinRow label={t("txTrack.deliveredOn")} value={new Date(tx.completed_at).toLocaleString(localeTag())} tint={colors.status.success} /> : null}
           <FinRow label="Mode" value={mode === "cash" ? "ESPÈCES" : mode === "bank" ? "VIREMENT BANCAIRE" : "PORTEFEUILLE MOBILE"} last />
         </View>
 
@@ -500,13 +506,13 @@ export default function TransferDetail() {
               style={{ marginTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 11, borderRadius: radii.lg, gap: 6 }}
             >
               <Ionicons name="refresh" size={16} color="white" />
-              <TText weight="extraBold" color="white">Relancer le transfert</TText>
+              <TText weight="extraBold" color="white">{t("txTrack.relaunchTransfer")}</TText>
             </TouchableOpacity>
           </View>
         ) : null}
         {tx.status === "ABSORBED" ? (
           <View style={{ backgroundColor: colors.overlays.successSoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.status.success }}>
-            <TText variant="body" weight="extraBold" color={colors.status.success}>Pris en charge par la plateforme</TText>
+            <TText variant="body" weight="extraBold" color={colors.status.success}>{t("txTrack.platformHandled")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
               SENDBID traite votre transfert directement — délai de remise étendu.
             </TText>
@@ -522,7 +528,7 @@ export default function TransferDetail() {
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 12, borderRadius: radii.lg, gap: 8, marginBottom: spacing.md }}
           >
             <Ionicons name="radio" size={17} color="white" />
-            <TText weight="extraBold" color="white">Voir les offres en direct</TText>
+            <TText weight="extraBold" color="white">{t("txTrack.viewLiveOffers")}</TText>
           </TouchableOpacity>
         ) : null}
 
@@ -539,7 +545,7 @@ export default function TransferDetail() {
           <TouchableOpacity onPress={() => Clipboard.setStringAsync(tx.withdrawal_code)} style={styles.codeStrip}>
             <Ionicons name="key" size={16} color={colors.status.success} />
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <TText variant="label" color={colors.status.success}>Code de retrait</TText>
+              <TText variant="label" color={colors.status.success}>{t("txTrack.withdrawalCode")}</TText>
               <TText weight="extraBold" style={styles.codeStripValue}>{tx.withdrawal_code}</TText>
             </View>
             <Ionicons name="copy-outline" size={16} color={colors.status.success} />
@@ -568,7 +574,7 @@ export default function TransferDetail() {
             style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: colors.primary.base, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 10, gap: 4 }}
           >
             <Ionicons name="document-text-outline" size={13} color="white" />
-            <TText variant="label" weight="bold" color="white" numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>Reçu</TText>
+            <TText variant="label" weight="bold" color="white" numberOfLines={1} style={{ fontSize: 11, flexShrink: 1 }}>{t("txTrack.receipt")}</TText>
           </TouchableOpacity>
           <TouchableOpacity
             testID="detail-pdf"
@@ -594,13 +600,13 @@ export default function TransferDetail() {
         ) : null}
         {tx.status === "AWAITING_ADJUSTMENT" ? (
           <View style={{ marginTop: 12, backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.pending }}>
-            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Aucun agent disponible</TText>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("clean.noAgentAvail")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
               Vos fonds restent réservés. Augmentez vos frais pour relancer la recherche, ou annulez pour être remboursé.
             </TText>
             <Button
               testID="detail-relaunch"
-              title="Relancer l'offre en ajustant les frais"
+              title={t("txTrack.relaunchOfferFees")}
               icon="refresh-outline"
               loading={relaunching}
               onPress={relaunchTx}
@@ -610,7 +616,7 @@ export default function TransferDetail() {
         ) : null}
         {tx.status === "PROCESSING" && mode !== "cash" ? (
           <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
-            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Règlement en cours</TText>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("txTrack.settlementInProgress")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
               {mode === "momo"
                 ? "Le dépôt mobile money vers le bénéficiaire est en cours de traitement. Vous serez notifié dès qu'il est crédité."
@@ -621,7 +627,7 @@ export default function TransferDetail() {
         {CANCELLABLE.includes(tx.status) ? (
           <Button
             testID="detail-cancel"
-            title="Annuler le transfert"
+            title={t("txTrack.cancelTransfer")}
             icon="close-circle-outline"
             variant="outline"
             loading={cancelling}
@@ -636,11 +642,11 @@ export default function TransferDetail() {
       <Modal visible={relaunchOpen} transparent animationType="fade" onRequestClose={() => setRelaunchOpen(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: spacing.lg }}>
           <View style={{ width: "100%", maxWidth: 380, backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl }}>
-            <TText variant="title" weight="extraBold">Relancer votre offre</TText>
+            <TText variant="title" weight="extraBold">{t("txTrack.relaunchYourOffer")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 18 }}>
               Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — vos fonds restent réservés, aucun débit supplémentaire.
             </TText>
-            <TText variant="label" weight="bold" style={{ marginTop: spacing.lg }}>Frais proposés (%)</TText>
+            <TText variant="label" weight="bold" style={{ marginTop: spacing.lg }}>{t("txTrack.proposedFees")}</TText>
             <TextInput
               value={relaunchFee}
               onChangeText={setRelaunchFee}
@@ -651,7 +657,7 @@ export default function TransferDetail() {
             <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>Entre 0,5 % et 15 %</TText>
             <Button title="Relancer l'offre" onPress={submitRelaunch} loading={relaunching} style={{ marginTop: spacing.lg }} />
             <TouchableOpacity onPress={editAmount} style={{ alignSelf: "center", marginTop: 12, padding: 6 }}>
-              <TText variant="caption" weight="bold" color={colors.primary.base}>Modifier le montant — annule et recommence</TText>
+              <TText variant="caption" weight="bold" color={colors.primary.base}>{t("txTrack.editAmountRestart")}</TText>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setRelaunchOpen(false)} style={{ alignSelf: "center", marginTop: 8, padding: 6 }}>
               <TText variant="body" weight="semiBold" color={colors.neutrals.textSecondary}>Retour</TText>

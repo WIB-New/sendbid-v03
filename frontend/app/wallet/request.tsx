@@ -8,6 +8,7 @@
  * Le statut est pollé toutes les 5 s : PAID → succès, EXPIRED → relance.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, ActivityIndicator, Share, Platform } from "react-native";
 import { useRouter } from "expo-router";
@@ -29,6 +30,7 @@ import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
 export default function RequestMoney() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
@@ -96,7 +98,7 @@ export default function RequestMoney() {
     try {
       const { data } = await api.post(`/wallet/payment-requests/${req.id}/share`, { recipient_identifier: identifier }, { __silent: true } as any);
       setSharedTo((p) => [...p, data.shared_with || label || identifier]);
-      showToast(`Demande envoyée à ${data.shared_with}`, "success");
+      showToast(t("payReq.sentTo", { to: data.shared_with }), "success");
     } catch (e: any) { showToast(apiError(e), "error"); }
   };
 
@@ -115,7 +117,7 @@ export default function RequestMoney() {
       try {
         await api.post(`/wallet/payment-requests/${req.id}/cancel`, {}, { __silent: true } as any);
         setReq((r: any) => ({ ...r, status: "CANCELLED" }));
-        showToast("Demande annulée.", "success");
+        showToast(t("payReq.cancelled"), "success");
       } catch (e: any) { showToast(apiError(e), "error"); }
     }, "Annuler la demande");
   };
@@ -125,7 +127,7 @@ export default function RequestMoney() {
     try {
       if (Platform.OS === "web") {
         await Clipboard.setStringAsync(msg);
-        showToast("Lien de la demande copié", "success");
+        showToast(t("payReq.linkCopied"), "success");
       } else {
         await Share.share({ message: msg });
       }
@@ -135,16 +137,16 @@ export default function RequestMoney() {
   /* ---------- États terminaux ---------- */
   if (req && req.status === "PAID") {
     return (
-      <Screen title="Demande de paiement" back hero scroll={false}>
+      <Screen title={t("payReq.title")} back hero scroll={false}>
         <View style={styles.endCard}>
           <View style={[styles.endIcon, { backgroundColor: "#10B981" }]}>
             <Ionicons name="checkmark" size={40} color="white" />
           </View>
-          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>Paiement reçu !</TText>
+          <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 14 }}>{t("payReq.received")}</TText>
           <TText variant="body" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
             {req.payer_name || "Le payeur"} a payé votre demande de {formatMoney(req.amount, req.currency)}
           </TText>
-          <Button title="Retour au wallet" icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
+          <Button title={t("payReq.backToWallet")} icon="wallet" onPress={() => goBack(router)} style={{ marginTop: spacing.lg }} />
         </View>
       </Screen>
     );
@@ -152,7 +154,7 @@ export default function RequestMoney() {
 
   if (req && (req.status === "EXPIRED" || req.status === "CANCELLED")) {
     return (
-      <Screen title="Demande de paiement" back hero scroll={false}>
+      <Screen title={t("payReq.title")} back hero scroll={false}>
         <View style={styles.endCard}>
           <View style={[styles.endIcon, { backgroundColor: "#EF4444" }]}>
             <Ionicons name="time" size={40} color="white" />
@@ -172,13 +174,13 @@ export default function RequestMoney() {
   /* ---------- Demande active : QR + partage ---------- */
   if (req) {
     return (
-      <Screen title="Demande de paiement" back hero scroll>
+      <Screen title={t("payReq.title")} back hero scroll>
         <View style={styles.heroCard}>
           <Ionicons name="qr-code" size={26} color="white" />
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 1 }}>DEMANDE EN ATTENTE • 15 MIN</TText>
             <TText variant="title" weight="extraBold" color="white" style={{ marginTop: 2 }}>{formatMoney(req.amount, req.currency)}</TText>
-            <TText variant="label" color="rgba(255,255,255,0.85)">Faites scanner le QR ou partagez la demande</TText>
+            <TText variant="label" color="rgba(255,255,255,0.85)">{t("payReq.scanOrShare")}</TText>
           </View>
         </View>
 
@@ -193,12 +195,12 @@ export default function RequestMoney() {
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
             <Ionicons name="share-social" size={16} color={colors.primary.base} />
-            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>PARTAGER LA DEMANDE</TText>
+            <TText variant="caption" weight="extraBold" color={colors.primary.base} style={{ marginLeft: 6, letterSpacing: 0.5 }}>{t("clean.shareRequest")}</TText>
           </View>
           <Button testID="req-share-contact" title="Choisir un contact SENDBID" icon="people" onPress={openContacts} variant="outline" />
           <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
             <View style={{ flex: 1 }}>
-              <Input testID="req-share-manual" placeholder="SBTag, email ou téléphone" value={manualId} onChangeText={setManualId} icon="at-outline" autoCapitalize="none" />
+              <Input testID="req-share-manual" placeholder={t("payReq.manualPh")} value={manualId} onChangeText={setManualId} icon="at-outline" autoCapitalize="none" />
             </View>
             <TouchableOpacity
               testID="req-share-send"
@@ -227,7 +229,7 @@ export default function RequestMoney() {
         </View>
 
         <TouchableOpacity testID="req-cancel" onPress={cancel} style={{ alignSelf: "center", paddingVertical: 14 }}>
-          <TText variant="caption" weight="semiBold" color={colors.status.error}>Annuler la demande</TText>
+          <TText variant="caption" weight="semiBold" color={colors.status.error}>{t("payReq.cancel")}</TText>
         </TouchableOpacity>
 
         {/* Modale contacts */}
@@ -235,7 +237,7 @@ export default function RequestMoney() {
           <View style={styles.backdrop}>
             <View style={[styles.sheet, { backgroundColor: colors.neutrals.surface, paddingBottom: spacing.lg + insets.bottom }]}>
               <View style={styles.sheetHead}>
-                <TText variant="subtitle" weight="extraBold">Envoyer à un contact</TText>
+                <TText variant="subtitle" weight="extraBold">{t("payReq.sendToContact")}</TText>
                 <TouchableOpacity onPress={() => setContactsOpen(false)}><Ionicons name="close" size={22} color={colors.neutrals.textSecondary} /></TouchableOpacity>
               </View>
               {contactsLoading ? <ActivityIndicator color={colors.primary.base} style={{ marginVertical: 20 }} /> : (
@@ -243,7 +245,7 @@ export default function RequestMoney() {
                   data={contacts}
                   keyExtractor={(c) => c.id}
                   style={{ maxHeight: 360 }}
-                  ListEmptyComponent={<TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginVertical: 16 }}>Aucun contact — saisissez un numéro de compte.</TText>}
+                  ListEmptyComponent={<TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginVertical: 16 }}>{t("payReq.noContact")}</TText>}
                   renderItem={({ item }) => (
                     <TouchableOpacity
                       testID={`req-contact-${item.id}`}
@@ -273,7 +275,7 @@ export default function RequestMoney() {
       <View style={styles.heroCard}>
         <Ionicons name="cash" size={26} color="white" />
         <View style={{ flex: 1, marginLeft: 14 }}>
-          <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 1 }}>DEMANDE DE PAIEMENT • GRATUIT</TText>
+          <TText variant="caption" weight="extraBold" color="rgba(255,255,255,0.85)" style={{ letterSpacing: 1 }}>{t("clean.payReqFree")}</TText>
           <TText variant="label" color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
             Générez un QR ou envoyez une demande — le payeur confirme avec son PIN.
           </TText>
@@ -296,7 +298,7 @@ export default function RequestMoney() {
               <View style={{ flex: 1 }}>
                 <TText weight="bold">{formatMoney(r.amount, r.currency)}</TText>
                 <TText variant="label" color={colors.neutrals.textSecondary}>
-                  {r.note || "Demande de paiement"} — expire à {new Date(r.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {r.note || "Demande de paiement"} — expire à {new Date(r.expires_at).toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" })}
                 </TText>
               </View>
               <Ionicons name="qr-code" size={20} color={colors.primary.base} />

@@ -354,7 +354,7 @@ export default function VerifyOtp() {
               ) : (
                 <PhoneInput
                   field={phoneField}
-                  label="Nouveau numéro de téléphone"
+                  label={t("auth3.newPhoneLabel")}
                   testID="verify-edit-contact-input"
                   onDialPress={() => setShowCountry(true)}
                 />
@@ -434,13 +434,13 @@ export default function VerifyOtp() {
           <View style={{ marginTop: spacing.xl }}>
             <Input
               testID={isEmail ? "verify-email-code" : "verify-phone-code"}
-              label="Code de vérification"
+              label={t("auth3.otpLabel")}
               labelColor="#000000"
               value={code}
               onChangeText={(v: string) => setCode(v.replace(/\D/g, "").slice(0, 6))}
               icon="keypad-outline"
               keyboardType="number-pad"
-              placeholder="Entrer le code"
+              placeholder={t("auth3.enterCodePh")}
               placeholderTextColor="#6B7280"
               boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
               style={{ color: "#0F172A", letterSpacing: 4, fontWeight: "700" }}

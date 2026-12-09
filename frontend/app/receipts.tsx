@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { showToast } from "../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, Share, Platform } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -10,11 +11,13 @@ import { api } from "../src/api";
 import { fmtAmount } from "../src/txLabels";
 import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { ccy } from "../src/utils/money";
 /**
  * Reçus — Tous les transferts (correspond exactement à toute la liste).
- * Aperçu compact + bouton "Reçu PDF" / "Partager".
+ * Aperçu compact + bouton t("acct.receiptPdf") / "Partager".
  */
 export default function Receipts() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [list, setList] = useState<any[]>([]);
@@ -30,20 +33,26 @@ export default function Receipts() {
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const shareReceipt = async (t: any) => {
-    const ref = `#${(t.reference || t.id).slice(-10).toUpperCase()}`;
-    const msg = `Reçu SENDBID\nRéférence : ${ref}\nMontant : ${fmtAmount(Number(t.send_amount || 0), t.send_currency || t.source_currency)} ${t.send_currency || t.source_currency || "EUR"} → ${fmtAmount(Number(t.receive_amount || 0), t.destination_currency)} ${t.destination_currency}\nBénéficiaire : ${t.beneficiary?.full_name || "—"}\nDate : ${new Date(t.created_at).toLocaleDateString("fr-FR")}\nStatut : ${t.status}`;
+  const shareReceipt = async (tx: any) => {
+    const ref = `#${(tx.reference || tx.id).slice(-10).toUpperCase()}`;
+    const msg = t("receipts.shareMsg", {
+      ref,
+      amount: `${fmtAmount(Number(tx.send_amount || 0), tx.send_currency || tx.source_currency)} ${ccy(tx.send_currency || tx.source_currency || "EUR")} → ${fmtAmount(Number(tx.receive_amount || 0), tx.destination_currency)} ${ccy(tx.destination_currency)}`,
+      beneficiary: tx.beneficiary?.full_name || "—",
+      date: new Date(tx.created_at).toLocaleDateString(localeTag()),
+      status: tx.status,
+    });
     if (Platform.OS === "web") {
-      try { (await import("expo-clipboard")).setStringAsync(msg); showToast("Reçu copié — Le reçu a été copié dans le presse-papiers.", "success"); } catch {}
+      try { (await import("expo-clipboard")).setStringAsync(msg); showToast(t("acct.receiptCopied"), "success"); } catch {}
       return;
     }
-    try { await Share.share({ message: msg, title: `Reçu ${ref}` }); } catch {}
+    try { await Share.share({ message: msg, title: t("receipts.shareTitle", { ref }) }); } catch {}
   };
 
   return (
-    <Screen title="Mes reçus" back hero>
+    <Screen title={t("acct.myReceipts")} back hero>
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
-        {list.length} transfert{list.length > 1 ? "s" : ""} au total — Reçu PDF disponible pour chaque opération
+        {t("receipts.countLine", { count: list.length })}
       </TText>
 
       <FlatList
@@ -55,7 +64,7 @@ export default function Receipts() {
           <View style={styles.empty}>
             <Ionicons name="receipt-outline" size={40} color={colors.neutrals.textTertiary} />
             <TText variant="body" color={colors.neutrals.textSecondary} style={{ marginTop: 8 }}>
-              Aucun transfert à afficher
+              {t("receipts.empty")}
             </TText>
           </View>
         }
@@ -77,12 +86,12 @@ export default function Receipts() {
                     {item.beneficiary?.full_name || "—"}
                   </TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                    {ref} • {new Date(item.created_at).toLocaleDateString("fr-FR")}
+                    {ref} • {new Date(item.created_at).toLocaleDateString(localeTag())}
                   </TText>
                   <View style={{ marginTop: 4 }}><StatusChip status={item.status} /></View>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} {item.send_currency || item.source_currency || "EUR"}</TText>
+                  <TText weight="bold">{Number(item.send_amount || 0).toFixed(2)} {ccy(item.send_currency || item.source_currency || "EUR")}</TText>
                   <TText variant="caption" color={colors.neutrals.textTertiary}>
                     {fmtAmount(Number(item.receive_amount || 0), item.destination_currency)} {item.destination_currency || ""}
                   </TText>
@@ -95,7 +104,7 @@ export default function Receipts() {
                   style={styles.actionBtn}
                 >
                   <Ionicons name="share-outline" size={16} color={colors.primary.base} />
-                  <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 4 }}>Partager</TText>
+                  <TText variant="label" weight="bold" color={colors.primary.base} style={{ marginLeft: 4 }}>{t("receipts.share")}</TText>
                 </TouchableOpacity>
                 <TouchableOpacity
                   testID={`receipt-pdf-${item.id}`}
@@ -103,7 +112,7 @@ export default function Receipts() {
                   style={[styles.actionBtn, { backgroundColor: colors.primary.base }]}
                 >
                   <Ionicons name="download-outline" size={16} color="white" />
-                  <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Reçu PDF</TText>
+                  <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{t("finalBits.pdfReceipt")}</TText>
                 </TouchableOpacity>
               </View>
             </View>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform } from "react-native";
 import { showToast } from "../../src/toastBus";
@@ -20,6 +21,7 @@ import { amountDecimals } from "../../src/txLabels";
 import { scanFeedback, paymentFeedback } from "../../src/scanFeedback";
 import WebShell from "../../src/components/WebShell";
 import { OperatorGate } from "../../src/components/OperatorGate";
+import { ccy } from "../../src/utils/money";
 
 /**
  * PAYBID Scanner — agent-side QR/code validator + complete payout.
@@ -29,6 +31,7 @@ import { OperatorGate } from "../../src/components/OperatorGate";
  *    POST /api/agent/transfers/{id}/complete and credits commission.
  */
 export default function PaybidScan() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -86,8 +89,8 @@ export default function PaybidScan() {
         paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
-            ? `Retrait remis — ${Number(result.amount).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"} débités du wallet client`
-            : `Dépôt encaissé — +${Number(result.amount).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"} crédités au client`,
+            ? `Retrait remis — ${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")} débités du wallet client`
+            : `Dépôt encaissé — +${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")} crédités au client`,
           "success",
         );
       } else {
@@ -95,7 +98,7 @@ export default function PaybidScan() {
         paymentFeedback(); // bip + vibration : remise confirmée
         // earned = gain en devise wallet (earned_eur étiqueté avec la devise
         // d'envoi mélangeait les unités — ex. "+8,24 XOF" pour 5 400 XOF)
-        showToast(`Remise confirmée — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(amountDecimals(data?.currency))} ${data?.currency || "EUR"} gagnés`, "success");
+        showToast(t("pbOps.remiseConfirmedTpl", { amount: Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(amountDecimals(data?.currency)), ccy: ccy(data?.currency || "EUR") }), "success");
       }
       reset();
       router.replace("/paybid/(tabs)" as any);
@@ -162,7 +165,7 @@ export default function PaybidScan() {
         </TText>
         {isNative && camPermission && !camPermission.granted ? (
           <TouchableOpacity onPress={requestCamPermission} style={{ alignSelf: "center", marginTop: 6 }}>
-            <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>Autoriser la caméra</TText>
+            <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>{t("misc2.allowCamera")}</TText>
           </TouchableOpacity>
         ) : null}
 
@@ -183,12 +186,12 @@ export default function PaybidScan() {
 
         {/* Saisie manuelle — carte claire en bas (maquette) */}
         <View style={styles.manualCard}>
-          <TText variant="caption" weight="bold" color={paybidColors.accent.base}>Pas de QR ?</TText>
+          <TText variant="caption" weight="bold" color={paybidColors.accent.base}>{t("pbOps.noQr")}</TText>
           <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>
             Saisissez le code à 10 chiffres fourni par le client
           </TText>
           <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.sm }}>
-            <Button testID="paybid-scan-manual" title="Saisir le code" icon="keypad-outline" style={{ flex: 1, backgroundColor: paybidColors.accent.base }} onPress={() => setManualOpen(true)} />
+            <Button testID="paybid-scan-manual" title={t("ops.enterCode")} icon="keypad-outline" style={{ flex: 1, backgroundColor: paybidColors.accent.base }} onPress={() => setManualOpen(true)} />
             <Button
               testID="paybid-scan-flash"
               title={torch ? "Lampe ON" : "Lampe"}
@@ -196,7 +199,7 @@ export default function PaybidScan() {
               variant="ghost"
               onPress={() => {
                 if (isNative && camPermission?.granted) setTorch((t) => !t);
-                else showToast("Autorisez la caméra pour utiliser la lampe", "info");
+                else showToast(t("pbOps.camTorch"), "info");
               }}
             />
           </View>
@@ -227,13 +230,13 @@ export default function PaybidScan() {
                   <Row
                     label={result.kind === "withdraw" ? "Montant à remettre (espèces)" : "Montant à encaisser"}
                     value={result.kind === "withdraw" && result.cash_amount != null
-                      ? `${Number(result.cash_amount).toFixed(amountDecimals(result.cash_currency || result.currency))} ${result.cash_currency || result.currency || "EUR"}`
-                      : `${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"}`} bold
+                      ? `${Number(result.cash_amount).toFixed(amountDecimals(result.cash_currency || result.currency))} ${ccy(result.cash_currency || result.currency || "EUR")}`
+                      : `${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")}`} bold
                   />
                   {result.kind === "withdraw" && result.cash_currency && result.cash_currency !== result.currency ? (
-                    <Row label="Débité du wallet client" value={`${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"}`} />
+                    <Row label={t("pbOps.debitedClientWallet")} value={`${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")}`} />
                   ) : null}
-                  <Row label="Opération" value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
+                  <Row label={t("pbOps.operation")} value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
                   {result.kind === "withdraw" && result.caisse_sufficient === false ? (
                     <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error }}>
                       <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -248,9 +251,9 @@ export default function PaybidScan() {
                 </View>
               ) : (
                 <View style={{ width: "100%", marginTop: spacing.md }}>
-                  <Row label="Bénéficiaire" value={result.beneficiary?.full_name || "—"} />
+                  <Row label={t("ops.beneficiary")} value={result.beneficiary?.full_name || "—"} />
                   <Row label="Pays" value={countryName(result.destination_country) || "—"} />
-                  <Row label="Montant à remettre" value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(result.destination_currency), maximumFractionDigits: amountDecimals(result.destination_currency) })} ${result.destination_currency || ""}`} bold />
+                  <Row label={t("paybidApp.amountToHand")} value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(result.destination_currency), maximumFractionDigits: amountDecimals(result.destination_currency) })} ${result.destination_currency || ""}`} bold />
                   <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}`} />
                   <Row label="Statut" value={({ AGENT_ASSIGNED: "À démarrer", PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />
                 </View>
@@ -280,7 +283,7 @@ export default function PaybidScan() {
 
       {/* Manual input — centrée */}
       <CenteredModal visible={manualOpen} onClose={() => setManualOpen(false)} colors={paybidColors}>
-        <TText variant="subtitle" weight="bold">Saisir le code de retrait</TText>
+        <TText variant="subtitle" weight="bold">{t("ops.enterWithdrawalCode")}</TText>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: spacing.md }}>
           Code à 10 chiffres fourni par le client
         </TText>
@@ -289,7 +292,7 @@ export default function PaybidScan() {
           keyboardType={Platform.OS === "web" ? "default" : "number-pad"}
           maxLength={10} placeholder="XXXXXXXXXX" style={styles.codeInput}
         />
-        <Button testID="paybid-scan-submit" title="Vérifier" onPress={() => submit(code)} loading={busy} disabled={busy || code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
+        <Button testID="paybid-scan-submit" title={t("ops.verify")} onPress={() => submit(code)} loading={busy} disabled={busy || code.trim().length < 6} style={{ backgroundColor: paybidColors.primary.base }} />
         <TouchableOpacity onPress={() => setManualOpen(false)} style={{ alignSelf: "center", marginTop: 8 }}>
           <TText color={paybidColors.neutrals.textSecondary}>Annuler</TText>
         </TouchableOpacity>
@@ -310,8 +313,8 @@ export default function PaybidScan() {
 
       <PinGate
         visible={pinConfirm}
-        title="Confirmer la remise"
-        subtitle="Vous remettez des espèces au bénéficiaire — confirmez avec votre empreinte ou votre code PIN"
+        title={t("ops.confirmHandover")}
+        subtitle={t("ops.handoverSubtitle")}
         onSuccess={() => {}}
         returnPinToCaller={(pin, token) => { setPinConfirm(false); completePayout(pin, token); }}
         onCancel={() => setPinConfirm(false)}

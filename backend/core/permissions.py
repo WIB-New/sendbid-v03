@@ -26,6 +26,17 @@ PAYBID_ROLES = {
     "holding", "agent_commerce", "guichetier",
 }
 
+# Famille de rôles autorisés à utiliser l'APP agents PayBid (gate unique).
+# Union : rôles canoniques PAYBID_ROLES + alias historiques présents en base
+# (mobile_agent, cashier, guichet, responsible, controller…). Sans cette liste
+# complète, les comptes de supervision (HQ, holding, agent_admin, super_agent)
+# se connectaient puis prenaient 403 sur TOUS les endpoints /agent/* et le
+# WebSocket /ws/agent. Le frontend (_layout isAgent) accepte la même liste.
+AGENT_APP_ROLES = PAYBID_ROLES | {
+    "mobile_agent", "cashier", "guichet", "responsible",
+    "controller", "agent_controller",
+}
+
 SCOPE_OWN, SCOPE_GUICHET, SCOPE_AGENCE, SCOPE_ZONE, SCOPE_RESEAU, SCOPE_GLOBAL = range(6)
 SCOPE_LABELS = {
     SCOPE_OWN: "own", SCOPE_GUICHET: "guichet", SCOPE_AGENCE: "agence",

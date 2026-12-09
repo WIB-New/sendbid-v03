@@ -137,12 +137,12 @@ def public_transfer_for_agent(t: dict) -> dict:
     return {k: v for k, v in t.items() if k not in AGENT_HIDDEN_FIELDS}
 
 
-# Famille de rôles applicatifs PAYBID — la gate frontend (_layout isAgent)
-# accepte la même liste. Sans ça, les comptes super_agent / agent_admin
-# (responsables d'agence créés via POST /agent/agencies ou les panels)
-# se connectaient puis prenaient 403 sur TOUT l'écran.
-AGENT_APP_ROLES = {"agent", "super_agent", "agent_admin", "mobile_agent",
-                   "cashier", "guichet", "responsible", "controller"}
+# Famille de rôles applicatifs PAYBID — centralisée dans core.permissions
+# (inclut holding, partner_admin, agent_commerce, guichetier + alias
+# historiques). La gate frontend (_layout isAgent) accepte la même liste.
+# Sans ça, les comptes super_agent / agent_admin / holding se connectaient
+# puis prenaient 403 sur TOUT l'écran.
+from core.permissions import AGENT_APP_ROLES  # noqa: E402
 
 
 async def _require_agent(user: dict) -> dict:

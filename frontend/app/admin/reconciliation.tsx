@@ -7,6 +7,8 @@ import { TText } from "../../src/components/TText";
 import { api, apiError } from "../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { localeTag } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 const TYPE_LABEL: Record<string, string> = {
   declare: "Déclarations float",
   cashin: "Encaissements",
@@ -23,6 +25,7 @@ const TYPE_COLOR: Record<string, string> = {
 };
 
 export default function AdminReco() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const [items, setItems] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,19 +64,19 @@ export default function AdminReco() {
           <View style={styles.kpiBox}>
             <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 1 }}>VUE D&apos;ENSEMBLE</TText>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
-              <KpiCard icon="cash" tint="#10B981" label="Volume transferts" value={`${Number(kpis?.transfers?.volume_eur || 0).toLocaleString("fr-FR")} \u20ac`} />
-              <KpiCard icon="wallet" tint="#3B82F6" label="Float déclaré" value={`${Number(kpis?.float?.total_declared || 0).toLocaleString("fr-FR")} \u20ac`} />
+              <KpiCard icon="cash" tint="#10B981" label="Volume transferts" value={`${Number(kpis?.transfers?.volume_eur || 0).toLocaleString(localeTag())} \u20ac`} />
+              <KpiCard icon="wallet" tint="#3B82F6" label={t("adminOps.declaredFloat")} value={`${Number(kpis?.float?.total_declared || 0).toLocaleString(localeTag())} \u20ac`} />
               <KpiCard icon="swap-horizontal" tint="#8B5CF6" label="Transferts totaux" value={String(kpis?.transfers?.total || 0)} />
-              <KpiCard icon="checkmark-done" tint="#059669" label="Complétés" value={String(kpis?.transfers?.completed || 0)} />
+              <KpiCard icon="checkmark-done" tint="#059669" label={t("adminOps.completed")} value={String(kpis?.transfers?.completed || 0)} />
             </View>
           </View>
         ) : null}
 
         {/* Par type */}
-        <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>PAR TYPE DE MOUVEMENT</TText>
+        <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.xl, marginBottom: 8 }}>{t("clean.byMovementType")}</TText>
         <View style={styles.list}>
           {Object.keys(byType).length === 0 ? (
-            <View style={{ padding: spacing.lg, alignItems: "center" }}><TText color={colors.neutrals.textSecondary}>Aucun mouvement</TText></View>
+            <View style={{ padding: spacing.lg, alignItems: "center" }}><TText color={colors.neutrals.textSecondary}>{t("clean.noMovement")}</TText></View>
           ) : (
             Object.entries(byType).map(([t, v], idx, arr) => (
               <View key={t} style={[styles.listItem, idx < arr.length - 1 && styles.listDivider]}>
@@ -85,7 +88,7 @@ export default function AdminReco() {
                   <TText variant="caption" color={colors.neutrals.textSecondary}>{v.count} mouvement(s)</TText>
                 </View>
                 <TText weight="extraBold" color={v.total >= 0 ? colors.status.success : colors.status.error}>
-                  {v.total >= 0 ? "+" : ""}{Number(v.total).toLocaleString("fr-FR")}
+                  {v.total >= 0 ? "+" : ""}{Number(v.total).toLocaleString(localeTag())}
                 </TText>
               </View>
             ))
@@ -105,7 +108,7 @@ export default function AdminReco() {
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <TText weight="semiBold">{c}</TText>
                   </View>
-                  <TText weight="extraBold">{Number(total).toLocaleString("fr-FR")}</TText>
+                  <TText weight="extraBold">{Number(total).toLocaleString(localeTag())}</TText>
                 </View>
               ))}
             </View>

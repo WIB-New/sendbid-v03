@@ -57,7 +57,7 @@ export default function Contact() {
     setBusy(true);
     try {
       await api.post("/support/contact", { subject: subject.trim(), message: message.trim() });
-      showToast("Message envoyé — Nous vous répondrons sous 24h par email.", "success");
+      showToast(t("acct.messageSent"), "success");
       setSubject(""); setMessage("");
     } catch (e: any) {
       showToast(apiError(e), "error");
@@ -112,7 +112,7 @@ export default function Contact() {
           FORMULAIRE DE CONTACT
         </TText>
         <View style={styles.formBox}>
-          <Input label="Sujet" value={subject} onChangeText={setSubject} placeholder="Résumez votre demande" icon="pricetag-outline" />
+          <Input label="Sujet" value={subject} onChangeText={setSubject} placeholder={t("acct.subjectPh")} icon="pricetag-outline" />
           <TText variant="label" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: 8, marginBottom: 6 }}>Message</TText>
           <View style={styles.textareaWrap}>
             <Ionicons name="chatbox-outline" size={18} color={colors.neutrals.textTertiary} style={{ marginTop: 4 }} />
@@ -120,7 +120,7 @@ export default function Contact() {
               <TextInputArea value={message} onChangeText={setMessage} />
             </View>
           </View>
-          <Button testID="contact-send" title="Envoyer le message" icon="paper-plane" loading={busy} disabled={!subject.trim() || !message.trim()} onPress={send} style={{ marginTop: spacing.md, backgroundColor: "#10B981" }} />
+          <Button testID="contact-send" title={t("acct.sendMessage")} icon="paper-plane" loading={busy} disabled={!subject.trim() || !message.trim()} onPress={send} style={{ marginTop: spacing.md, backgroundColor: "#10B981" }} />
         </View>
       </ScrollView>
         </TouchableWithoutFeedback>
@@ -136,7 +136,7 @@ function TextInputArea({ value, onChangeText }: { value: string; onChangeText: (
       onChangeText={onChangeText}
       multiline
       numberOfLines={5}
-      placeholder="Votre message détaillé…"
+      placeholder={t("acct.detailedMsgPh")}
       placeholderTextColor={colors.neutrals.textTertiary}
       style={{ color: colors.neutrals.textPrimary, minHeight: 100, textAlignVertical: "top", fontSize: 14, ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}) } as any}
     />

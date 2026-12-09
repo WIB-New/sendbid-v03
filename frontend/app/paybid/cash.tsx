@@ -11,6 +11,7 @@
  *   - CTA principal : déclarer une nouvelle entrée d'espèces
  */
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Platform } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,7 +25,7 @@ import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { paybidColors } from "../../src/paybidTheme";
 import { spacing, radii } from "../../src/theme";
-import { currencyLabel, formatMoney } from "../../src/utils/money";
+import { currencyLabel, formatMoney, ccy } from "../../src/utils/money";
 import { txLabel, amountDecimals } from "../../src/txLabels";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import CenteredModal from "../../src/components/CenteredModal";
@@ -48,6 +49,7 @@ function isCashMovement(t: { type?: string }): boolean {
 type FloatTx = { id: string; type: string; amount: number; currency: string; created_at: string; note?: string; counterparty?: string };
 
 export default function DeclareCashScreen() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -118,7 +120,7 @@ export default function DeclareCashScreen() {
       setPinModal(false);
       setAmount(""); setNote(""); setShowDeclareForm(false);
       await load();
-      showToast(`${v.toFixed(2)} ${data.currency} ajoutés à votre caisse.`, "success");
+      showToast(t("pbOps.cashAdded", { amount: v.toFixed(2), ccy: ccy(data.currency) }), "success");
     } catch (e: any) {
       showToast(apiError(e), "error");
     } finally { setBusy(false); }
@@ -133,8 +135,8 @@ export default function DeclareCashScreen() {
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
         <View>
-          <TText variant="title" weight="extraBold">Déclarer les espèces</TText>
-          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Gestion de la caisse agence</TText>
+          <TText variant="title" weight="extraBold">{t("pbOps.declareCash")}</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.cashMgmt")}</TText>
         </View>
       </View>
 
@@ -157,39 +159,39 @@ export default function DeclareCashScreen() {
           <TText serif weight="extraBold" color="white" style={{ fontSize: 34, marginTop: 10 }} adjustsFontSizeToFit numberOfLines={1}>
             {formatMoney(data.balance || 0, data.currency || "EUR")}
           </TText>
-          <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 2 }}>Espèces disponibles — solde partagé par tous les guichets</TText>
+          <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 2 }}>{t("pbOps.cashAvailable")}</TText>
         </View>
 
         {/* CTA principal — action n°1 de l'écran, juste sous le solde */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
           <View style={[styles.declareCta, { backgroundColor: paybidColors.accent.base }]}>
             <Ionicons name="add-circle" size={26} color="white" />
-            <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
+            <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>{t("pbOps.declareNewEntry")}</TText>
           </View>
         </TouchableOpacity>
 
         {/* Section analyse — titre + KPIs groupés proprement */}
-        <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8 }}>ANALYSE DU JOUR</TText>
+        <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8 }}>{t("clean.dayAnalysis")}</TText>
         <View style={styles.kpiGrid}>
-          <KpiBox icon="arrow-down-circle" color={paybidColors.status.success} label="Entrées (jour)" value={formatMoney(entriesToday, data.currency, { withCurrency: false })} />
+          <KpiBox icon="arrow-down-circle" color={paybidColors.status.success} label={t("pbOps.entriesDay")} value={formatMoney(entriesToday, data.currency, { withCurrency: false })} />
           <KpiBox icon="arrow-up-circle" color={paybidColors.status.error} label="Sorties (jour)" value={formatMoney(exitsToday, data.currency, { withCurrency: false })} />
-          <KpiBox icon="trending-up" color={netToday >= 0 ? paybidColors.status.success : paybidColors.status.error} label="Net du jour" value={`${netToday >= 0 ? "+" : "-"}${formatMoney(Math.abs(netToday), data.currency, { withCurrency: false })}`} />
+          <KpiBox icon="trending-up" color={netToday >= 0 ? paybidColors.status.success : paybidColors.status.error} label={t("pbOps.netDay")} value={`${netToday >= 0 ? "+" : "-"}${formatMoney(Math.abs(netToday), data.currency, { withCurrency: false })}`} />
           <KpiBox icon="card" color={paybidColors.accent.base} label="Encours" value={formatMoney(totalEncours, data.currency, { withCurrency: false })} />
         </View>
 
         {/* Crédit total */}
         <View style={styles.summaryRow}>
-          <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary}>Crédit total reçu</TText>
+          <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary}>{t("pbOps.totalCreditReceived")}</TText>
           <TText weight="extraBold">{formatMoney(totalCredits, data.currency)}</TText>
         </View>
 
         {/* Historique */}
         <View style={{ marginTop: spacing.lg }}>
-          <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginBottom: 8 }}>HISTORIQUE DES MOUVEMENTS</TText>
+          <TText variant="caption" weight="bold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginBottom: 8 }}>{t("clean.movementHistory")}</TText>
           {hist.length === 0 ? (
             <View style={styles.empty}>
               <Ionicons name="document-outline" size={48} color={paybidColors.neutrals.textTertiary} />
-              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>Aucun mouvement enregistré</TText>
+              <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 8 }}>{t("pbOps.noMovement")}</TText>
             </View>
           ) : hist.map((t) => (
             <TouchableOpacity key={t.id} onPress={() => setDetail(t)} style={styles.histRow} activeOpacity={0.7}>
@@ -217,7 +219,7 @@ export default function DeclareCashScreen() {
       <CenteredModal visible={!!detail} onClose={() => setDetail(null)} colors={paybidColors}>
         {detail ? (
           <View style={{ alignItems: "center" }}>
-            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>Détail du mouvement</TText>
+            <TText variant="body" weight="extraBold" style={{ marginBottom: 12 }}>{t("paybidApp.movementDetail")}</TText>
             <View style={[styles.detailIcon, { backgroundColor: detail.amount >= 0 ? paybidColors.overlays.successSoft : paybidColors.overlays.errorSoft }]}>
               <Ionicons name={detail.amount >= 0 ? "arrow-down" : "arrow-up"} size={28} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
@@ -227,7 +229,7 @@ export default function DeclareCashScreen() {
             <View style={{ marginTop: 14, width: "100%" }}>
               <DetailLine label="Type" value={(detail.type || "—").replace(/_/g, " ")} />
               <DetailLine label="Date" value={new Date(detail.created_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })} />
-              <DetailLine label="Devise" value={detail.currency || "—"} />
+              <DetailLine label="Devise" value={ccy(detail.currency) || "—"} />
               {detail.note ? <DetailLine label="Note" value={detail.note} /> : null}
               <DetailLine label="ID" value={detail.id} mono />
             </View>
@@ -237,11 +239,11 @@ export default function DeclareCashScreen() {
 
       {/* Formulaire déclaration — modale centrée pro (plus de carte inline) */}
       <CenteredModal visible={showDeclareForm} onClose={() => { setShowDeclareForm(false); setAmount(""); setNote(""); }} colors={paybidColors}>
-        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>Nouvelle déclaration</TText>
+        <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 6 }}>{t("pbOps.newDeclaration")}</TText>
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
           Montant reçu en espèces — crédité sur la caisse commune.
         </TText>
-        <Input testID="cash-amount" label={`Montant déclaré (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="100 000" />
+        <Input testID="cash-amount" label={`Montant déclaré (${ccy(data.currency || "XOF")})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="100 000" />
         {/* Montants rapides (maquette : chips 50k/100k/250k/500k) */}
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
           {[50_000, 100_000, 250_000, 500_000].map((v) => {
@@ -253,13 +255,13 @@ export default function DeclareCashScreen() {
             );
           })}
         </View>
-        <Input testID="cash-note" label="Note / Motif (optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" placeholder="Fond de caisse matinée, retrait banque…" />
+        <Input testID="cash-note" label="Note / Motif (optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" placeholder={t("pbOps.cashPh")} />
         {/* Aperçu nouveau solde (maquette) */}
         {isFinite(parseFloat((amount || "").replace(",", "."))) && parseFloat((amount || "").replace(",", ".")) > 0 ? (
           <View style={styles.estimRow}>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Nouveau solde estimé</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{t("pbOps.newEstimatedBalance")}</TText>
             <TText weight="extraBold">
-              {(Number(data.balance || 0) + parseFloat((amount || "").replace(",", "."))).toLocaleString("fr-FR")} {data.currency || "XOF"}
+              {(Number(data.balance || 0) + parseFloat((amount || "").replace(",", "."))).toLocaleString("fr-FR")} {ccy(data.currency || "XOF")}
             </TText>
           </View>
         ) : null}
@@ -267,8 +269,8 @@ export default function DeclareCashScreen() {
       </CenteredModal>
       <PinGate
         visible={pinModal}
-        title="Déclarer la caisse"
-        subtitle="Confirmez la déclaration avec votre empreinte ou votre code PIN"
+        title={t("pbOps.declareCashBtn")}
+        subtitle={t("pbOps.confirmDeclPin")}
         returnPinToCaller={(pin: string, transactionToken?: string) => doDeclare(pin, transactionToken)}
         onSuccess={() => {}}
         onCancel={() => setPinModal(false)}

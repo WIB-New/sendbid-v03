@@ -64,8 +64,13 @@ export default function Login() {
     const r = u?.role;
     if (r === "admin" || r === "super_admin") return "/admin";
     if (r === "partner_admin") return "/partner";
-    if (r === "agent_admin") return "/agent";
-    if (r === "agent") return "/paybid/(tabs)";
+    // Toute la famille PAYBID (agent, superviseur HQ, agence, guichetier…)
+    // atterrit dans l'app agents — avant, agent_admin allait vers "/agent"
+    // (écran scan SENDBID) et super_agent/holding tombaient dans le flux client.
+    const PAYBID_ROLES = ["agent", "agent_admin", "super_agent", "mobile_agent", "cashier",
+      "guichet", "responsible", "controller", "agent_controller", "holding",
+      "agent_commerce", "guichetier"];
+    if (PAYBID_ROLES.includes(r) || u?.agent_type) return "/paybid/(tabs)";
     // Client : PIN obligatoire — si pas encore créé, redirection forcée
     if (!u?.has_pin && !u?.pin_hash) return { pathname: "/(auth)/create-pin", params: { user_id: u?.id, skip_otp: "1" } };
     return "/(tabs)";
@@ -156,7 +161,7 @@ export default function Login() {
 
   const biometricLogin = async () => {
     if (!bioToken) {
-      showToast("Biométrie non configurée — Connectez-vous une fois avec votre mot de passe puis activez la biométrie dans Paramètres.", "info");
+      showToast(t("auth3.biometryNotSetup"), "info");
       return;
     }
     try {
@@ -218,7 +223,7 @@ export default function Login() {
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
-            placeholder="votre@email.com"
+            placeholder={t("finalBits.emailPh")}
             boxStyle={{ backgroundColor: "#FFFFFF", borderColor: "#D1D5DB" }}
             style={{ color: "#0F172A" }}
             placeholderTextColor="#6B7280"
@@ -291,8 +296,8 @@ export default function Login() {
       {/* PIN-gate obligatoire post mot-de-passe (à chaque connexion) */}
       <PinGate
         visible={pinGateOpen}
-        title="Confirmer votre identité"
-        subtitle="Entrez votre code PIN à 6 chiffres pour accéder à votre compte"
+        title={t("auth3.confirmIdentity")}
+        subtitle={t("auth3.pinSubtitle")}
         onSuccess={onPinGateSuccess}
         onCancel={onPinGateCancel}
         allowBiometric

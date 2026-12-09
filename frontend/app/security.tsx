@@ -62,11 +62,11 @@ export default function SecurityScreen() {
         await secureSet(BIO_TOKEN_KEY, bioToken);
         await AsyncStorage.setItem("biometric_enabled", "true");
         setBioEnabled(true);
-        if (!isWeb) showToast("Activée — Connexion biométrique activée. Vous pourrez vous connecter d'un simple toucher.", "success");
+        if (!isWeb) showToast(t("acct.bioEnabled"), "success");
       } else {
         // Désactivation : on supprime le token local + serveur
         try { await api.post("/auth/biometric-disable"); } catch {
-          showToast("Désactivation distante échouée — la biométrie est coupée localement mais le token serveur reste actif.", "error");
+          showToast(t("acct.bioDisableFail"), "error");
         }
         await secureDel(BIO_TOKEN_KEY);
         await AsyncStorage.setItem("biometric_enabled", "false");
@@ -79,7 +79,7 @@ export default function SecurityScreen() {
   };
 
   return (
-    <Screen title="Sécurité" back hero>
+    <Screen title={t("acct.securityTitle")} back hero>
       <View style={styles.card}>
         {/* Connexion biométrique — toggle inline */}
         <View style={[styles.row, styles.rowBorder]}>
@@ -87,7 +87,7 @@ export default function SecurityScreen() {
             <Ionicons name="finger-print" size={22} color="#8B5CF6" />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Connexion biométrique</TText>
+            <TText variant="body" weight="semiBold">{t("acct.biometricLogin")}</TText>
             <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
               {bioSupported ? "Face ID / Empreinte digitale" : "Indisponible sur cet appareil"}
             </TText>
@@ -108,8 +108,8 @@ export default function SecurityScreen() {
             <Ionicons name="keypad-outline" size={22} color="#F59E0B" />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Changer le code PIN</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>PIN à 6 chiffres</TText>
+            <TText variant="body" weight="semiBold">{t("acct.changePin")}</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("acct.pin6")}</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>
@@ -120,8 +120,8 @@ export default function SecurityScreen() {
             <Ionicons name="lock-closed-outline" size={22} color="#EF4444" />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Changer le mot de passe</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>Mot de passe de connexion</TText>
+            <TText variant="body" weight="semiBold">{t("acct.changePwd")}</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("acct.loginPwd")}</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>
@@ -133,7 +133,7 @@ export default function SecurityScreen() {
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
             <TText variant="body" weight="semiBold">Sessions actives</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>Appareils connectés à votre compte</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>{t("acct.connectedDevices")}</TText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
         </TouchableOpacity>

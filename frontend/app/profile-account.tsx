@@ -44,6 +44,9 @@ export default function ProfileAccount() {
       ? { icon: "business-outline", label: "Vérification KYC Entreprise", description: "Statuts, registre, bénéficiaires effectifs", route: "/kyc/corporate", tint: "#8B5CF6" }
       : { icon: "shield-checkmark-outline", label: "Vérification KYC", description: "Identité, justificatifs, niveaux KYC", route: "/kyc", tint: "#10B981" },
     { icon: "notifications-outline", label: "Notifications reçues", description: "Historique de vos notifications", route: "/notifications", tint: "#F59E0B" },
+    // Données personnelles / RGPD — l'écran existait mais était orphelin :
+    // aucune entrée ne menait à /profile-rgpd (export + suppression).
+    { icon: "document-lock-outline", label: "Confidentialité & données (RGPD)", description: "Exporter vos données, droit à l'oubli", route: "/profile-rgpd", tint: "#6366F1" },
     { icon: "trash-outline", label: "Supprimer mon compte", description: "Action irréversible — conformément au RGPD", onPress: confirmDelete, tint: "#EF4444", danger: true },
   ];
 

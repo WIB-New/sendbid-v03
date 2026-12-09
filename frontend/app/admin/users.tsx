@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, RefreshControl, FlatList, TextInput } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +10,7 @@ import { api, apiError } from "../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function AdminUsers() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [items, setItems] = useState<any[]>([]);
@@ -35,7 +37,7 @@ export default function AdminUsers() {
           value={search}
           onChangeText={setSearch}
           onSubmitEditing={load}
-          placeholder="Rechercher par email, nom, téléphone…"
+          placeholder={t("adminOps.searchUsersPh")}
           placeholderTextColor={colors.neutrals.textTertiary}
           style={styles.searchInput}
           returnKeyType="search"
@@ -47,7 +49,7 @@ export default function AdminUsers() {
         data={items}
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>Aucun utilisateur</TText></View>}
+        ListEmptyComponent={<View style={{ alignItems: "center", padding: spacing.xxxl }}><TText color={colors.neutrals.textSecondary}>{t("clean.noUser")}</TText></View>}
         renderItem={({ item }) => (
           <TouchableOpacity onPress={() => router.push(`/admin/user/${item.id}` as any)} style={styles.row}>
             <View style={styles.avatar}><Ionicons name="person" size={18} color="white" /></View>

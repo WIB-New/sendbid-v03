@@ -16,6 +16,7 @@ import { usePhoneField } from "../../src/hooks/usePhoneField";
 import { PhoneInput } from "../../src/components/PhoneInput";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { dialCodeForCountry } from "../../src/utils/phone";
+import { ccy } from "../../src/utils/money";
 
 type Country = { country_code: string; country_name: string; flag?: string; currency?: string; cities?: string[]; capital?: string };
 
@@ -130,7 +131,7 @@ export default function SignUp() {
     setErr(null);
     setErrLogin(false);
     if (!firstName.trim() || !lastName.trim()) {
-      setErr("Prénom et nom obligatoires");
+      setErr(t("auth3.namesRequired"));
       return;
     }
     if (!isValidEmail(email)) {
@@ -142,15 +143,15 @@ export default function SignUp() {
       return;
     }
     if (password.length < 8) {
-      setErr("Mot de passe : 8 caractères minimum");
+      setErr(t("auth3.pwdMin"));
       return;
     }
     if (password !== confirmPwd) {
-      setErr("Les mots de passe ne correspondent pas");
+      setErr(t("clean.pwdMismatch"));
       return;
     }
     if (!terms) {
-      setErr("Vous devez accepter les CGU et la politique de confidentialité");
+      setErr(t("auth3.acceptTerms"));
       return;
     }
     setLoading(true);
@@ -227,8 +228,8 @@ export default function SignUp() {
           d'entrée au même choix) === */}
       <PhoneInput field={phoneField} testID="signup-phone" onDialPress={() => setShowCountry(true)} />
 
-      <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
-      <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Confirmez le mot de passe" />
+      <Input testID="signup-password" label={t("auth2.password")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder={t("auth3.pwdPh")} />
+      <Input testID="signup-password-confirm" label={t("auth2.passwordConfirm")} value={confirmPwd} onChangeText={setConfirmPwd} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder={t("auth3.pwdConfirmPh")} />
       <TText variant="caption" color={colors.neutrals.textTertiary} style={{ marginBottom: spacing.md }}>
         {t("auth2.passwordHint")}
       </TText>
@@ -372,7 +373,7 @@ export default function SignUp() {
                       }}
                       style={{ marginTop: 16, paddingVertical: 10, paddingHorizontal: 20, borderRadius: radii.full, backgroundColor: colors.primary.base }}
                     >
-                      <TText variant="label" weight="bold" color="white">Réessayer</TText>
+                      <TText variant="label" weight="bold" color="white">{t("auth3.retry")}</TText>
                     </TouchableOpacity>
                   </>
                 ) : (
@@ -397,7 +398,7 @@ export default function SignUp() {
                 <CountryFlag code={item.country_code} size={22} />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>{dialCodeForCountry(item.country_code)} • {item.currency || ""}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{dialCodeForCountry(item.country_code)} • {ccy(item.currency)}</TText>
                 </View>
               </TouchableOpacity>
             )}
@@ -427,7 +428,7 @@ export default function SignUp() {
               <TextInput
                 value={citySearch}
                 onChangeText={setCitySearch}
-                placeholder="Rechercher une ville..."
+                placeholder={t("auth3.searchCity")}
                 placeholderTextColor={colors.neutrals.textTertiary}
                 style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
                 autoCorrect={false}

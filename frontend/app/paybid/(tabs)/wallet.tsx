@@ -20,7 +20,7 @@ import { CountryFlag } from "../../../src/components/CountryFlag";
 import { spacing, radii } from "../../../src/theme";
 import { paybidColors } from "../../../src/paybidTheme";
 import { useThemedPaybidColors } from "../../../src/themeContext";
-import { currencyLabel, formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../../src/utils/money";
+import { ccy, currencyLabel, formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../../src/utils/money";
 import WebShell from "../../../src/components/WebShell";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
@@ -74,6 +74,9 @@ export default function PaybidWalletTab() {
   const [hideBal, setHideBal] = useState(false);
   useEffect(() => { if (wallet?.currency) setSelCcy(wallet.currency); }, [wallet?.currency]);
   const selWallet = wallets.find((w) => w.currency === selCcy) || wallets[0] || wallet;
+  // >1 portefeuille franc CFA → drapeau pays sur chaque ligne (XOF/XAF
+  // s'affichent tous deux « FCFA » — jamais de code ISO dans l'UI).
+  const multiCfa = wallets.filter((w) => ["XOF", "XAF"].includes(String(w.currency || "").toUpperCase())).length > 1;
   const [addCurModal, setAddCurModal] = useState(false);
   const [convModal, setConvModal] = useState(false);
   const [convFrom, setConvFrom] = useState("");
@@ -315,7 +318,7 @@ export default function PaybidWalletTab() {
 
         {/* Mes opérations — titre + filtre « Toutes ▾ » (maquette) */}
         <View style={styles.secHead}>
-          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>Mes opérations</TText>
+          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>{t("paybidApp.myOps")}</TText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <TouchableOpacity onPress={() => setShowFilterDD((v) => !v)} testID="wtype-dd" style={styles.toutesChip} activeOpacity={0.8}>
               <TText variant="label" weight="bold" color={colors.neutrals.textPrimary}>{typeFilter === "all" ? "Toutes" : TYPE_LABELS[typeFilter]}</TText>
@@ -381,9 +384,12 @@ export default function PaybidWalletTab() {
                 </TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText variant="body" weight="bold" color={amt >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
-                  {amt >= 0 ? "+" : "−"}{formatMoney(Math.abs(amt), tx.currency || wallet?.currency || "EUR", { withCurrency: false })} {tx.currency || wallet?.currency || "EUR"}
-                </TText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  {multiCfa ? <CountryFlag currency={tx.currency || wallet?.currency} size={13} /> : null}
+                  <TText variant="body" weight="bold" color={amt >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                    {amt >= 0 ? "+" : "−"}{formatMoney(Math.abs(amt), tx.currency || wallet?.currency || "EUR", { symbol: true })}
+                  </TText>
+                </View>
                 {tx.status && tx.status !== "COMPLETED" ? <View style={{ marginTop: 4 }}><StatusChip status={tx.status} /></View> : null}
               </View>
             </TouchableOpacity>
@@ -459,7 +465,7 @@ export default function PaybidWalletTab() {
                 onPress={() => { setShowFromPicker((v) => !v); setShowToPicker(false); }}>
                 <CountryFlag currency={convFrom} size={26} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <TText variant="label" weight="bold">{convFrom}</TText>
+                  <TText variant="label" weight="bold">{ccy(convFrom)}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>
                     Solde : {formatMoney(srcWallet?.balance || 0, convFrom)}
                   </TText>
@@ -514,7 +520,7 @@ export default function PaybidWalletTab() {
                   <TText variant="label" weight="bold" color={convTo ? colors.neutrals.textPrimary : colors.neutrals.textSecondary}>
                     {convTo || "Choisir la devise"}
                   </TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>Devise de réception</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.receiveCcy")}</TText>
                 </View>
                 <Ionicons name={showToPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.neutrals.textSecondary} />
               </TouchableOpacity>

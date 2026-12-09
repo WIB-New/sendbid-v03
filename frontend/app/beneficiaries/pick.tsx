@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, FlatList, TextInput } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,6 +35,7 @@ function timeAgo(isoDate?: string | null): string {
 }
 
 export default function PickBeneficiary() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const styles = makeStyles(colors);
   const router = useRouter();
@@ -76,7 +78,7 @@ export default function PickBeneficiary() {
   };
 
   return (
-    <Screen title="Choisir un bénéficiaire" back scroll={false} bottomInset={false}
+    <Screen title={t("benFlow.choose")} back scroll={false} bottomInset={false}
       right={
         <TouchableOpacity testID="ben-pick-add-btn" onPress={() => router.push("/beneficiaries/add" as any)}
           style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" }}
@@ -91,7 +93,7 @@ export default function PickBeneficiary() {
           testID="ben-pick-search"
           value={query}
           onChangeText={setQuery}
-          placeholder="Rechercher un bénéficiaire"
+          placeholder={t("benFlow.searchPhShort")}
           placeholderTextColor={colors.neutrals.textTertiary}
           style={{ flex: 1, marginLeft: 8, color: colors.neutrals.textPrimary, fontSize: 15, paddingVertical: 10 }}
         />
@@ -111,7 +113,7 @@ export default function PickBeneficiary() {
           </TText>
           <Button
             testID="ben-pick-add"
-            title="Ajouter un bénéficiaire"
+            title={t("benFlow.add")}
             icon="person-add-outline"
             variant="outline"
             style={{ marginTop: spacing.xl }}

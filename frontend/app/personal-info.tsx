@@ -15,6 +15,7 @@ import { CountryFlag } from "../src/components/CountryFlag";
 import { useAuth } from "../src/store";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { ccy } from "../src/utils/money";
 
 type Country = { country_code: string; country_name: string; flag?: string; currency?: string; cities?: string[]; capital?: string };
 // PROFIL.2 v6.4 — Email & téléphone modifiables avec procédure de vérification dédiée :
@@ -113,7 +114,7 @@ export default function PersonalInfo() {
 
   const confirmSave = async () => {
     if (!otp || otp.length < 4) {
-      showToast("Code requis — Saisissez le code reçu par email/SMS.", "error");
+      showToast(t("personalInfo.codeRequired"), "error");
       return;
     }
     setBusy(true);
@@ -143,7 +144,7 @@ export default function PersonalInfo() {
   const submitEmailStep1 = async () => {
     const trimmed = (newEmail || "").trim();
     if (!trimmed || trimmed === email) {
-      showToast("Saisissez une nouvelle adresse email différente de l'actuelle.", "info");
+      showToast(t("personalInfo.newEmailDiff"), "info");
       return;
     }
     try {
@@ -159,7 +160,7 @@ export default function PersonalInfo() {
   };
   const submitEmailStep2 = async () => {
     if (!otp || otp.length < 4) {
-      showToast("Code requis — Saisissez le code OTP reçu par email.", "error");
+      showToast(t("personalInfo.otpEmailRequired"), "error");
       return;
     }
     try {
@@ -178,7 +179,7 @@ export default function PersonalInfo() {
   const submitPhoneStep1 = async () => {
     const trimmed = (newPhone || "").trim();
     if (!trimmed || trimmed === phone) {
-      showToast("Téléphone invalide — Saisissez un nouveau numéro différent de l'actuel.", "error");
+      showToast(t("personalInfo.invalidPhone"), "error");
       return;
     }
     try {
@@ -193,7 +194,7 @@ export default function PersonalInfo() {
   };
   const submitPhoneStep2 = async () => {
     if (!otp || otp.length < 4) {
-      showToast("Code requis — Saisissez le code OTP reçu par SMS.", "error");
+      showToast(t("personalInfo.otpSmsRequired"), "error");
       return;
     }
     try {
@@ -216,7 +217,7 @@ export default function PersonalInfo() {
         </TText>
       </View>
 
-      <Input testID="pi-firstname" label="Prénom" value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Franck" />
+      <Input testID="pi-firstname" label={t("personalInfo.firstName")} value={firstName} onChangeText={setFirstName} icon="person-outline" placeholder="Franck" />
       <Input testID="pi-lastname" label="Nom" value={lastName} onChangeText={setLastName} icon="person-outline" placeholder="Titus" />
 
       {/* Email — non modifiable directement, icône "Modifier" déclenche le flow */}
@@ -233,7 +234,7 @@ export default function PersonalInfo() {
       {/* Téléphone — non modifiable directement, icône "Modifier" déclenche le flow */}
       <View style={styles.fieldRow}>
         <View style={{ flex: 1 }}>
-          <Input testID="pi-phone" label="Numéro de téléphone" value={phone} editable={false} icon="call-outline" placeholder="77 123 45 67" />
+          <Input testID="pi-phone" label={t("personalInfo.phoneNumber")} value={phone} editable={false} icon="call-outline" placeholder="77 123 45 67" />
         </View>
         <TouchableOpacity testID="pi-phone-edit" onPress={startPhoneChange} style={styles.editIconBtn} activeOpacity={0.7}>
           <Ionicons name="create-outline" size={16} color={colors.primary.base} />
@@ -302,26 +303,26 @@ export default function PersonalInfo() {
         {step === 1 ? (
           <>
             <Input testID="pi-new-email" label="Nouvelle adresse email" value={newEmail} onChangeText={setNewEmail} icon="mail-outline" keyboardType="email-address" autoCapitalize="none" placeholder="nouvelle@exemple.com" />
-            <Button testID="pi-email-step1" title="Envoyer le code" icon="paper-plane-outline" onPress={submitEmailStep1} style={{ marginTop: 12 }} />
+            <Button testID="pi-email-step1" title={t("personalInfo.sendCode")} icon="paper-plane-outline" onPress={submitEmailStep1} style={{ marginTop: 12 }} />
           </>
         ) : (
           <>
             <Input testID="pi-otp-email" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" placeholder="123456" />
-            <Button testID="pi-email-step2" title="Confirmer la modification" icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
+            <Button testID="pi-email-step2" title={t("personalInfo.confirmChange")} icon="checkmark" onPress={submitEmailStep2} style={{ marginTop: 12 }} />
           </>
         )}
       </CenteredModal>
 
       {/* Modal OTP profil — vérification avant enregistrement */}
       <CenteredModal visible={showProfileOtp} onClose={() => setShowProfileOtp(false)}>
-        <TText variant="subtitle" weight="extraBold">Vérification de sécurité</TText>
+        <TText variant="subtitle" weight="extraBold">{t("personalInfo.securityCheck")}</TText>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
           Saisissez le code à 6 chiffres envoyé à votre email et votre téléphone pour confirmer la modification de votre profil.
         </TText>
-        <Input testID="pi-otp-profile" label="Code de vérification" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" maxLength={6} placeholder="123456" />
-        <Button testID="pi-otp-confirm" title="Confirmer la modification" icon="shield-checkmark" onPress={confirmSave} loading={busy} style={{ marginTop: 12 }} />
+        <Input testID="pi-otp-profile" label={t("personalInfo.verificationCode")} value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" maxLength={6} placeholder="123456" />
+        <Button testID="pi-otp-confirm" title={t("personalInfo.confirmChange")} icon="shield-checkmark" onPress={confirmSave} loading={busy} style={{ marginTop: 12 }} />
         <TouchableOpacity onPress={save} disabled={busy} style={{ marginTop: 14, alignSelf: "center" }}>
-          <TText variant="caption" weight="bold" color={colors.primary.base}>Renvoyer le code</TText>
+          <TText variant="caption" weight="bold" color={colors.primary.base}>{t("personalInfo.resendCode")}</TText>
         </TouchableOpacity>
       </CenteredModal>
 
@@ -333,13 +334,13 @@ export default function PersonalInfo() {
         </TText>
         {step === 1 ? (
           <>
-            <Input testID="pi-new-phone" label="Nouveau numéro" value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
-            <Button testID="pi-phone-step1" title="Envoyer le code SMS" icon="paper-plane-outline" onPress={submitPhoneStep1} style={{ marginTop: 12 }} />
+            <Input testID="pi-new-phone" label={t("personalInfo.newNumber")} value={newPhone} onChangeText={setNewPhone} icon="call-outline" keyboardType="phone-pad" placeholder="77 123 45 67" />
+            <Button testID="pi-phone-step1" title={t("personalInfo.sendSmsCode")} icon="paper-plane-outline" onPress={submitPhoneStep1} style={{ marginTop: 12 }} />
           </>
         ) : (
           <>
             <Input testID="pi-otp-phone" label="Code OTP" value={otp} onChangeText={setOtp} icon="keypad-outline" keyboardType="number-pad" placeholder="123456" />
-            <Button testID="pi-phone-step2" title="Confirmer la modification" icon="checkmark" onPress={submitPhoneStep2} style={{ marginTop: 12 }} />
+            <Button testID="pi-phone-step2" title={t("personalInfo.confirmChange")} icon="checkmark" onPress={submitPhoneStep2} style={{ marginTop: 12 }} />
           </>
         )}
       </CenteredModal>
@@ -358,7 +359,7 @@ export default function PersonalInfo() {
             <TouchableOpacity testID="pi-country-close" onPress={() => setShowCountry(false)} style={{ padding: 6 }}>
               <Ionicons name="close" size={26} />
             </TouchableOpacity>
-            <TText weight="extraBold" style={{ marginLeft: 8 }}>Sélectionner un pays</TText>
+            <TText weight="extraBold" style={{ marginLeft: 8 }}>{t("personalInfo.selectCountry")}</TText>
           </View>
           <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.neutrals.border, borderRadius: radii.lg, paddingHorizontal: 12 }}>
@@ -384,7 +385,7 @@ export default function PersonalInfo() {
             ListEmptyComponent={
               <View style={{ alignItems: "center" }}>
                 <Ionicons name="search-outline" size={48} color={colors.neutrals.textTertiary} />
-                <TText variant="body" weight="bold" align="center" style={{ marginTop: 12 }}>Aucun pays trouvé</TText>
+                <TText variant="body" weight="bold" align="center" style={{ marginTop: 12 }}>{t("personalInfo.noCountryFound")}</TText>
               </View>
             }
             renderItem={({ item }) => (
@@ -404,7 +405,7 @@ export default function PersonalInfo() {
                 <CountryFlag code={item.country_code} size={22} />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                   <TText weight="bold">{item.country_name}</TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>{item.currency || ""}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{ccy(item.currency)}</TText>
                 </View>
                 {item.country_code === country ? <Ionicons name="checkmark-circle" size={20} color={colors.primary.base} /> : null}
               </TouchableOpacity>
@@ -435,7 +436,7 @@ export default function PersonalInfo() {
               <TextInput
                 value={citySearch}
                 onChangeText={setCitySearch}
-                placeholder="Rechercher une ville..."
+                placeholder={t("personalInfo.searchCity")}
                 placeholderTextColor={colors.neutrals.textTertiary}
                 style={{ flex: 1, paddingVertical: 12, marginLeft: 8, color: colors.neutrals.textPrimary }}
                 autoCorrect={false}

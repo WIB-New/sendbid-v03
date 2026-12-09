@@ -7,6 +7,7 @@
  * secours sont en anglais neutre (lingua franca) plutôt qu'en français.
  */
 import { t } from "./i18n";
+import { ccy } from "./utils/money";
 
 const LABELS: Record<string, string> = {
   recharge: "Wallet top-up",
@@ -80,8 +81,8 @@ export function fmtRate(r: number): string {
 export function fmtRateStrongToWeak(rate: number, fromCcy: string, toCcy: string): string {
   if (!rate || !Number.isFinite(rate) || rate <= 0) return "—";
   return rate >= 1
-    ? `1 ${fromCcy} = ${fmtRate(rate)} ${toCcy}`
-    : `1 ${toCcy} = ${fmtRate(1 / rate)} ${fromCcy}`;
+    ? `1 ${ccy(fromCcy)} = ${fmtRate(rate)} ${ccy(toCcy)}`
+    : `1 ${ccy(toCcy)} = ${fmtRate(1 / rate)} ${ccy(fromCcy)}`;
 }
 
 /** Modes de remise — libellés localisés (clés delivery.* du dictionnaire). */

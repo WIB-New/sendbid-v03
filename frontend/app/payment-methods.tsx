@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { confirmAction } from "../src/confirm";
 import { showToast } from "../src/toastBus";
 import { validatePhone } from "../src/phoneValidation";
-import { t, useLocale } from "../src/i18n";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, Modal, KeyboardAvoidingView } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { goBack } from "../src/utils/goBack";
@@ -70,6 +70,8 @@ export default function PaymentMethods() {
   const [pplModalOpen, setPplModalOpen] = useState(false);
   const [pplBusy, setPplBusy] = useState(false);
   const [pplEmail, setPplEmail] = useState("");
+  const [pplPinModal, setPplPinModal] = useState(false);
+  const [pplPinErr, setPplPinErr] = useState<string | null>(null);
   const [pickedProvider, setPickedProvider] = useState<any>(null);
   const [momoName, setMomoName] = useState("");
   const [momoPhone, setMomoPhone] = useState("");
@@ -154,18 +156,30 @@ export default function PaymentMethods() {
 
   const addPaypal = () => { setPplEmail(""); setPplModalOpen(true); };
 
-  const submitPaypal = async () => {
+  const submitPaypal = () => {
     const email = pplEmail.trim();
     if (!/\S+@\S+\.\S+/.test(email)) { showAlert("Email invalide", "Saisissez une adresse PayPal valide."); return; }
+    // Comme MoMo/RIB : ajout d'une destination de retrait → PIN requis.
+    // Fermer le modal AVANT PinGate (overlay derrière une Modal native).
+    setPplPinErr(null);
+    setPplModalOpen(false);
+    setPplPinModal(true);
+  };
+
+  const confirmPaypalWithPin = async (pin: string, transactionToken?: string) => {
+    const email = pplEmail.trim();
     if (pplBusy) return;
-    setPplBusy(true);
+    setPplBusy(true); setPplPinErr(null);
     try {
+      await api.post("/auth/verify-pin", { pin: pin || undefined, transaction_token: transactionToken });
       await api.post("/payment-methods", { type: "paypal", label: "PayPal", email });
-      setPplModalOpen(false);
-      showToast("Compte PayPal ajouté.", "success");
+      setPplPinModal(false);
+      setPplEmail("");
+      showToast(t("payMethods.paypalAdded"), "success");
       load();
-    } catch (e: any) { showAlert("Erreur", e?.response?.data?.detail || "Impossible d'ajouter PayPal."); }
-    finally { setPplBusy(false); }
+    } catch (e: any) {
+      setPplPinErr(e?.response?.data?.detail || "PIN incorrect ou erreur serveur.");
+    } finally { setPplBusy(false); }
   };
 
   const submitBank = () => {
@@ -197,7 +211,7 @@ export default function PaymentMethods() {
       });
       setBankPinModal(false);
       setBankName(""); setBankHolder(""); setBankIban(""); setBankBic("");
-      showToast("Compte bancaire ajouté.", "success");
+      showToast(t("payMethods.bankAdded"), "success");
       load();
     } catch (e: any) {
       setBankPinErr(e?.response?.data?.detail || "PIN incorrect ou erreur serveur.");
@@ -209,9 +223,9 @@ export default function PaymentMethods() {
     if (!ok) return;
     try {
       await api.delete(`/payment-methods/${m.id}`);
-      showToast("Moyen de paiement supprimé.", "success");
+      showToast(t("payMethods.deleted"), "success");
       load();
-    } catch { showToast("Suppression impossible — réessayez.", "error"); }
+    } catch { showToast(t("payMethods.deleteFail"), "error"); }
   };
 
   // « Max d'infos » (boss) : tap sur un élément → tous ses champs dépliés.
@@ -229,7 +243,7 @@ export default function PaymentMethods() {
       { k: "Carte", v: m.last4 ? `•••• ${m.last4}` : null },
       { k: "Expiration", v: m.exp_month ? `${m.exp_month}/${m.exp_year || "—"}` : null },
       { k: "Opérateur", v: MOBILE_PROVIDERS.find((p) => p.id === m.provider)?.name },
-      { k: "Ajouté le", v: m.created_at ? new Date(m.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : null },
+      { k: "Ajouté le", v: m.created_at ? new Date(m.created_at).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }) : null },
     ].filter((r) => r.v);
     return (
       <View style={[styles.detailsBox, { backgroundColor: themed.neutrals.background, borderColor: themed.neutrals.border }]}>
@@ -417,7 +431,7 @@ export default function PaymentMethods() {
           <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
             <Ionicons name="chevron-back" size={22} color={themed.neutrals.textPrimary} />
           </TouchableOpacity>
-          <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>Moyens de paiement</TText>
+          <TText variant="body" weight="extraBold" color={themed.neutrals.textPrimary}>{t("payMethods.title")}</TText>
           <View style={{ width: 36 }} />
         </View>
         <View style={[styles.heroSummary, { backgroundColor: themed.neutrals.surface }]}>
@@ -534,23 +548,23 @@ export default function PaymentMethods() {
             {pickedProvider ? (
               <View style={{ marginTop: spacing.md }}>
                 <Input
-                  label="Votre nom et prénom enregistrés à votre compte"
+                  label={t("payMethods.holderHint")}
                   value={momoName}
                   onChangeText={setMomoName}
-                  placeholder="Entrez votre nom et prénom"
+                  placeholder={t("payMethods.holderPh")}
                   icon="person-outline"
                   testID="momo-fullname"
                 />
                 <Input
-                  label="Votre numéro de portefeuille mobile"
+                  label={t("payMethods.walletNumHint")}
                   value={momoPhone}
                   onChangeText={setMomoPhone}
                   keyboardType="phone-pad"
                   icon="call-outline"
-                  placeholder="Entrez votre numéro de téléphone"
+                  placeholder={t("payMethods.walletNumPh")}
                   testID="momo-phone"
                 />
-                <Button testID="momo-confirm" title="Confirmez l'ajout de votre compte" icon="checkmark-circle" onPress={submitMomo} disabled={!momoPhone.trim() || !momoName.trim()} />
+                <Button testID="momo-confirm" title={t("payMethods.confirmAdd")} icon="checkmark-circle" onPress={submitMomo} disabled={!momoPhone.trim() || !momoName.trim()} />
               </View>
             ) : (
               <View style={{ marginTop: spacing.md, alignItems: "center" }}>
@@ -624,15 +638,15 @@ export default function PaymentMethods() {
               label="Banque"
               value={bankName}
               onChangeText={setBankName}
-              placeholder="Ex. Société Générale"
+              placeholder={t("payMethods.bankPh")}
               icon="business-outline"
             />
             <Input
               testID="bank-holder"
-              label="Titulaire du compte"
+              label={t("payMethods.holderLabel")}
               value={bankHolder}
               onChangeText={setBankHolder}
-              placeholder="Nom complet du titulaire"
+              placeholder={t("payMethods.holderFullPh")}
               icon="person-outline"
             />
             <Input
@@ -672,7 +686,7 @@ export default function PaymentMethods() {
       {/* Popup PIN — ajout RIB */}
       <PinGate
         visible={bankPinModal}
-        title="Ajouter le compte bancaire"
+        title={t("payMethods.addBank")}
         subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${bankName.trim() || "ce compte"}`}
         onSuccess={() => {}}
         returnPinToCaller={confirmBankWithPin}
@@ -684,12 +698,24 @@ export default function PaymentMethods() {
       {/* Popup PIN — ajout MoMo */}
       <PinGate
         visible={momoPinModal}
-        title="Ajouter le portefeuille mobile"
+        title={t("payMethods.addWallet")}
         subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pickedProvider?.name || "ce portefeuille"}`}
         onSuccess={() => {}}
         returnPinToCaller={confirmMomoWithPin}
         submitError={momoPinErr}
         onCancel={() => setMomoPinModal(false)}
+        allowBiometric
+      />
+
+      {/* Popup PIN — ajout PayPal */}
+      <PinGate
+        visible={pplPinModal}
+        title="Ajouter PayPal"
+        subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pplEmail.trim() || "ce compte"}`}
+        onSuccess={() => {}}
+        returnPinToCaller={confirmPaypalWithPin}
+        submitError={pplPinErr}
+        onCancel={() => { setPplPinModal(false); setPplModalOpen(true); }}
         allowBiometric
       />
     </View>

@@ -8,6 +8,7 @@
  * automatiquement dans la file « Agent » avec escalade manager (backend).
  */
 import React, { useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -61,6 +62,7 @@ const QUICK_SUBJECTS = [
 ];
 
 export default function PaybidHelp() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -129,7 +131,7 @@ export default function PaybidHelp() {
 
           <TouchableOpacity style={styles.chatCta} onPress={() => openChat("Autre demande")}>
             <Ionicons name="chatbubbles" size={20} color="white" />
-            <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Discuter avec le support agent</TText>
+            <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>{t("adminOps.chatAgentSupport")}</TText>
           </TouchableOpacity>
         </ScrollView>
       </WebShell>

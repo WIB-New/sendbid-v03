@@ -12,14 +12,14 @@ import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { useAuth } from "../../src/store";
 import { txLabel } from "../../src/txLabels";
 import { StatusChip } from "../../src/components/StatusChip";
 import { CountryFlag } from "../../src/components/CountryFlag";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
-import { currencyLabel, formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES } from "../../src/utils/money";
+import { currencyLabel, formatMoney, CURRENCY_SYMBOLS, SUPPORTED_CURRENCIES, ccy } from "../../src/utils/money";
 
 // Devises ouvrables par l'utilisateur (cohérent avec preferences.tsx)
 const CURRENCIES = SUPPORTED_CURRENCIES;
@@ -74,6 +74,10 @@ export default function WalletTab() {
   const [hideBal, setHideBal] = useState(false);
   useEffect(() => { if (wallet?.currency) setSelCcy(wallet.currency); }, [wallet?.currency]);
   const selWallet = wallets.find((w) => w.currency === selCcy) || wallets[0] || wallet;
+  // >1 portefeuille franc CFA (XOF + XAF affichent tous deux « FCFA ») →
+  // on pose le drapeau du pays sur chaque ligne d'opération pour les
+  // distinguer (règle : jamais de code ISO dans l'interface).
+  const multiCfa = wallets.filter((w) => ["XOF", "XAF"].includes(String(w.currency || "").toUpperCase())).length > 1;
   const [addCurModal, setAddCurModal] = useState(false);
   const [convModal, setConvModal] = useState(false);
   const [convFrom, setConvFrom] = useState("");
@@ -314,7 +318,7 @@ export default function WalletTab() {
 
         {/* Mes opérations — titre + filtre « Toutes ▾ » (maquette) */}
         <View style={styles.secHead}>
-          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>Mes opérations</TText>
+          <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textPrimary}>{t("home.myOps")}</TText>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <TouchableOpacity onPress={() => setShowFilterDD((v) => !v)} testID="wtype-dd" style={styles.toutesChip} activeOpacity={0.8}>
               <TText variant="label" weight="bold" color={colors.neutrals.textPrimary}>{typeFilter === "all" ? "Toutes" : TYPE_LABELS[typeFilter]}</TText>
@@ -345,7 +349,7 @@ export default function WalletTab() {
                 <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6, textAlign: "center" }}>
                   Impossible de charger vos opérations — vérifiez votre connexion.
                 </TText>
-                <TText variant="caption" weight="bold" color="#F59E0B" style={{ marginTop: 6 }}>Réessayer</TText>
+                <TText variant="caption" weight="bold" color="#F59E0B" style={{ marginTop: 6 }}>{t("home.retry")}</TText>
               </TouchableOpacity>
             ) : (
             <View style={{ padding: spacing.xl, alignItems: "center" }}>
@@ -363,8 +367,8 @@ export default function WalletTab() {
             const dayLabel = date.toDateString() === today.toDateString() ? "Aujourd’hui"
               : date.toDateString() === yesterday.toDateString() ? "Hier"
               : date.getFullYear() === today.getFullYear()
-                ? date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
-                : date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+                ? date.toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long" })
+                : date.toLocaleDateString(localeTag(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
             // Avatar initiales : contrepartie si connue, sinon le libellé de l'opération
             const label = formatLabel(tx);
             const initials = String(tx.counterparty || label || "?").trim().split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -386,13 +390,16 @@ export default function WalletTab() {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <TText variant="body" weight="semiBold" numberOfLines={1}>{tx.counterparty || label}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary} numberOfLines={1}>
-                  {date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                  {date.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" })}
                 </TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText variant="body" weight="bold" color={amt >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
-                  {amt >= 0 ? "+" : "−"}{formatMoney(Math.abs(amt), tx.currency || wallet?.currency || "EUR", { withCurrency: false })} {tx.currency || wallet?.currency || "EUR"}
-                </TText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  {multiCfa ? <CountryFlag currency={tx.currency || wallet?.currency} size={13} /> : null}
+                  <TText variant="body" weight="bold" color={amt >= 0 ? colors.status.success : colors.neutrals.textPrimary}>
+                    {amt >= 0 ? "+" : "−"}{formatMoney(Math.abs(amt), tx.currency || wallet?.currency || "EUR", { symbol: true })}
+                  </TText>
+                </View>
                 {tx.status && tx.status !== "COMPLETED" ? <View style={{ marginTop: 4 }}><StatusChip status={tx.status} /></View> : null}
               </View>
             </TouchableOpacity>
@@ -468,7 +475,7 @@ export default function WalletTab() {
                 onPress={() => { setShowFromPicker((v) => !v); setShowToPicker(false); }}>
                 <CountryFlag currency={convFrom} size={26} />
                 <View style={{ flex: 1, marginLeft: 10 }}>
-                  <TText variant="label" weight="bold">{convFrom}</TText>
+                  <TText variant="label" weight="bold">{ccy(convFrom)}</TText>
                   <TText variant="caption" color={colors.neutrals.textSecondary}>
                     Solde : {formatMoney(srcWallet?.balance || 0, convFrom)}
                   </TText>
@@ -523,7 +530,7 @@ export default function WalletTab() {
                   <TText variant="label" weight="bold" color={convTo ? colors.neutrals.textPrimary : colors.neutrals.textSecondary}>
                     {convTo || "Choisir la devise"}
                   </TText>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>Devise de réception</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{t("home.receiveCcy")}</TText>
                 </View>
                 <Ionicons name={showToPicker ? "chevron-up" : "chevron-down"} size={16} color={colors.neutrals.textSecondary} />
               </TouchableOpacity>
@@ -550,7 +557,7 @@ export default function WalletTab() {
                   </TText>
                 )}
                 <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textSecondary}>
-                  {convTo ? (CURRENCY_SYMBOLS[convTo] || convTo) : ""}
+                  {convTo ? ccy(convTo) : ""}
                 </TText>
               </View>
             </View>

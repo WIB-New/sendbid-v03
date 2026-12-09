@@ -5,6 +5,7 @@
  * agence) → validation par PIN → l'agent est notifié et FINALISE l'opération.
  */
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -26,6 +27,7 @@ import { formatMoney } from "../../src/utils/money";
 type Resolved = { intent_id: string; amount: number; currency: string; agent_name?: string; agency_name?: string; guichet_label?: string };
 
 export default function CashinAgentScreen() {
+  useLocale((st) => st.locale);
   const colors = useThemedColors();
   const router = useRouter();
   const [perm, requestPerm] = useCameraPermissions();
@@ -69,7 +71,7 @@ export default function CashinAgentScreen() {
       await api.post("/wallet/cashin/confirm", { token, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
       setPinModal(false);
       setSent(true);
-      showToast("Validé — l'agent finalise l'encaissement.", "success");
+      showToast(t("misc2.validated"), "success");
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
     } finally { setBusy(false); }
@@ -89,7 +91,7 @@ export default function CashinAgentScreen() {
         <ResultModal
           visible
           type="success"
-          title="Validation envoyée"
+          title={t("misc2.validationSent")}
           message="L'agent reçoit une notification pour finaliser — votre wallet sera crédité dès sa confirmation."
           details={resolved ? [
             { label: "Montant", value: `${formatMoney(resolved.amount)} ${resolved.currency}` },
@@ -102,14 +104,14 @@ export default function CashinAgentScreen() {
       ) : resolved ? (
         <View style={[styles.centerBox, { justifyContent: "flex-start", paddingTop: 24 }]}>
           <View style={styles.recapCard}>
-            <TText variant="caption" color={colors.neutrals.textSecondary}>Montant à créditer</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary}>{t("misc2.amountToCredit")}</TText>
             <TText variant="title" weight="extraBold" style={{ marginTop: 4 }}>{formatMoney(resolved.amount)} {resolved.currency}</TText>
             <View style={styles.sep} />
             <View style={styles.row}><Ionicons name="person" size={16} color={colors.neutrals.textSecondary} /><TText style={{ marginLeft: 8 }}>{resolved.agent_name || "Agent"}</TText></View>
             {resolved.agency_name ? <View style={styles.row}><Ionicons name="business" size={16} color={colors.neutrals.textSecondary} /><TText style={{ marginLeft: 8 }}>{resolved.agency_name}</TText></View> : null}
             {resolved.guichet_label ? <View style={styles.row}><Ionicons name="desktop" size={16} color={colors.neutrals.textSecondary} /><TText style={{ marginLeft: 8 }}>{resolved.guichet_label}</TText></View> : null}
           </View>
-          <Button title="Valider et recevoir" icon="checkmark-circle" loading={busy} onPress={() => setPinModal(true)} style={{ marginTop: 20 }} />
+          <Button title={t("misc2.validateReceive")} icon="checkmark-circle" loading={busy} onPress={() => setPinModal(true)} style={{ marginTop: 20 }} />
           <Button title="Annuler" variant="ghost" onPress={() => { setResolved(null); setToken(null); setScanned(false); }} style={{ marginTop: 8 }} />
         </View>
       ) : Platform.OS !== "web" && perm?.granted && !manualMode ? (
@@ -121,7 +123,7 @@ export default function CashinAgentScreen() {
               Scannez le QR affiché par l'agent
             </TText>
             <TouchableOpacity onPress={() => setManualMode(true)} style={{ marginTop: 20, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.45)" }}>
-              <TText variant="caption" weight="semiBold" color="white">QR illisible ? Saisir le code manuellement</TText>
+              <TText variant="caption" weight="semiBold" color="white">{t("misc2.qrUnreadable")}</TText>
             </TouchableOpacity>
           </View>
         </View>
@@ -134,18 +136,18 @@ export default function CashinAgentScreen() {
               : "Saisissez le code que l'agent affiche sous son QR (lettres et chiffres)."}
           </TText>
           {Platform.OS !== "web" && perm && !perm.granted && perm.canAskAgain ? (
-            <Button title="Autoriser la caméra" icon="camera" onPress={requestPerm} style={{ marginTop: 16 }} />
+            <Button title={t("misc2.allowCamera")} icon="camera" onPress={requestPerm} style={{ marginTop: 16 }} />
           ) : null}
           <View style={{ width: "100%", maxWidth: 320, marginTop: 16 }}>
-            <Input label="Code affiché par l'agent" value={manual} onChangeText={setManual} autoCapitalize="none" icon="keypad" placeholder="Ex : SB-8KQ2-M4" />
-            <Button title="Vérifier le code" icon="checkmark" loading={busy} disabled={manual.trim().length < 4} onPress={() => resolve(manual.trim())} style={{ marginTop: 10 }} />
+            <Input label={t("misc2.agentCode")} value={manual} onChangeText={setManual} autoCapitalize="none" icon="keypad" placeholder="Ex : SB-8KQ2-M4" />
+            <Button title={t("misc2.verifyCode")} icon="checkmark" loading={busy} disabled={manual.trim().length < 4} onPress={() => resolve(manual.trim())} style={{ marginTop: 10 }} />
           </View>
         </View>
       )}
 
       <PinGate
         visible={pinModal}
-        title="Valider le dépôt"
+        title={t("misc2.validateDeposit")}
         subtitle={resolved ? `${formatMoney(resolved.amount)} ${resolved.currency} chez ${resolved.agent_name || "l'agent"}` : ""}
         onSuccess={() => {}}
         returnPinToCaller={confirm}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
 import { t } from "../../src/i18n";
-import { View, StyleSheet, TouchableOpacity, InteractionManager, Modal, ActivityIndicator, Platform } from "react-native";
+import { View, StyleSheet, TouchableOpacity, InteractionManager, Modal, ActivityIndicator, Platform, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
 import * as WebBrowser from "expo-web-browser";
@@ -13,12 +13,24 @@ import { StepIndicator } from "../../src/components/StepIndicator";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
+import { showToast } from "../../src/toastBus";
 import { useAuth, useDraft } from "../../src/store";
 import { amountDecimals, fmtAmount, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
+
+const PURPOSE_KEYS: Record<string, string> = {
+  "Aide familiale": "purposeFamily", "Épargne": "purposeSavings", "Éducation": "purposeEducation",
+  "Investissement": "purposeInvestment", "Autres": "purposeOther",
+};
+const SOURCE_KEYS: Record<string, string> = {
+  "Salaire": "sourceSalary", "Autres revenus": "sourceOtherIncome", "Économies": "sourceSavings",
+  "Investissements": "sourceInvestments", "Emprunts et découverts bancaires": "sourceLoans", "Autre": "sourceOther",
+};
 import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
+import { useLocale } from "../../src/i18n";
 export default function TransferStep3() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
@@ -44,6 +56,12 @@ export default function TransferStep3() {
   useEffect(() => () => { if (cardPollRef.current) clearTimeout(cardPollRef.current); }, []);
   // Hook placé AVANT le return conditionnel pour respecter rules-of-hooks
   const [knowBen, setKnowBen] = useState<null | boolean>(null);
+  // ── Virement programmé : date + heure + récurrence → POST /scheduled-transfers
+  const [schedModal, setSchedModal] = useState(false);
+  const [schedDate, setSchedDate] = useState("");
+  const [schedTime, setSchedTime] = useState("09:00");
+  const [schedFreq, setSchedFreq] = useState<"once" | "weekly" | "monthly">("once");
+  const [schedBusy, setSchedBusy] = useState(false);
 
   // Sentinel: redirect ONLY on truly cold mount (deep-link / refresh) without a draft.
   const hadDraftRef = useRef(false);
@@ -164,7 +182,7 @@ export default function TransferStep3() {
   };
 
   const pollCardSession = (sessionId: string, draftId: string, attempts = 0) => {
-    if (attempts > 60) { setCardPay(null); setErr("Vérification du paiement expirée — si votre carte a été débitée, le transfert sera finalisé automatiquement."); return; }
+    if (attempts > 60) { setCardPay(null); setErr(t("transferFlow.errVerifyExpired")); return; }
     (async () => {
       try {
         const { data } = await api.get(`/payments/checkout/status/${sessionId}`, { __silent: true } as any);
@@ -192,7 +210,7 @@ export default function TransferStep3() {
             }
           } catch {}
         }
-        if (data.status === "expired") { setCardPay(null); setErr("Session de paiement expirée — réessayez."); return; }
+        if (data.status === "expired") { setCardPay(null); setErr(t("transferFlow.errPaySessionExpired")); return; }
       } catch {}
       cardPollRef.current = setTimeout(() => pollCardSession(sessionId, draftId, attempts + 1), 2000);
     })();
@@ -225,7 +243,37 @@ export default function TransferStep3() {
   const cancelCardPay = () => {
     if (cardPollRef.current) clearTimeout(cardPollRef.current);
     setCardPay(null);
-    setErr("Paiement par carte interrompu — si votre carte a été débitée, le transfert se finalisera automatiquement.");
+    setErr(t("transferFlow.errCardInterrupted"));
+  };
+
+  // ── Virement programmé : envoie le draft au scheduler backend au lieu de
+  // le confirmer tout de suite. Le serveur créera un brouillon frais (taux du
+  // jour) à l'échéance et notifiera l'utilisateur pour confirmation PIN.
+  const schedule = async () => {
+    if (schedBusy) return;
+    const when = new Date(`${schedDate}T${schedTime || "09:00"}:00`);
+    if (!schedDate || Number.isNaN(when.getTime())) {
+      showToast(t("finalBits.dateInvalid"), "error"); return;
+    }
+    if (when.getTime() <= Date.now()) {
+      showToast(t("finalBits.dateFuture"), "error"); return;
+    }
+    setSchedBusy(true);
+    try {
+      await api.post("/scheduled-transfers", {
+        draft: buildDraftPayload(),
+        schedule_at: when.toISOString(),
+        recurrence: schedFreq,
+      });
+      useDraft.getState().clear();
+      setSchedModal(false);
+      showToast(t("finalBits.scheduled"), "success");
+      router.replace("/scheduled-transfers" as any);
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setSchedBusy(false);
+    }
   };
 
   // Fallback inline : si la navigation vers /transfer/success n'a pas pu se
@@ -237,26 +285,26 @@ export default function TransferStep3() {
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.status.success, alignItems: "center", justifyContent: "center" }}>
             <Ionicons name="checkmark" size={40} color="white" />
           </View>
-          <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md }}>Transfert créé !</TText>
+          <TText variant="title" weight="extraBold" style={{ marginTop: spacing.md }}>{t("transferFlow.created")}</TText>
           <TText variant="body" weight="bold" color={colors.primary.base} style={{ marginTop: 6 }}>
             {fmtAmount(confirmedTx.receive_amount, confirmedTx.destination_currency)} {confirmedTx.destination_currency}
           </TText>
           {confirmedTx.withdrawal_code ? (
             <>
               <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.lg }}>
-                Code de retrait du bénéficiaire
+                {t("transferFlow.withdrawalCode")}
               </TText>
               <TText variant="title" weight="extraBold" style={{ letterSpacing: 3, marginTop: 4 }}>{confirmedTx.withdrawal_code}</TText>
             </>
           ) : null}
           {confirmedTx.status === "BIDDING" ? (
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
-              Les agents PAYBID font leurs offres — vous serez notifié de la meilleure.
+              {t("transferFlow.biddingNote")}
             </TText>
           ) : null}
         </View>
-        <Button title="Suivre le transfert" icon="arrow-forward" onPress={() => router.replace(`/transfer/${confirmedTx.id}` as any)} />
-        <Button title="Retour à l'accueil" icon="home-outline" variant="outline" onPress={() => router.replace("/(tabs)" as any)} style={{ marginTop: 8 }} />
+        <Button title={t("transferFlow.follow")} icon="arrow-forward" onPress={() => router.replace(`/transfer/${confirmedTx.id}` as any)} />
+        <Button title={t("transferFlow.backHome")} icon="home-outline" variant="outline" onPress={() => router.replace("/(tabs)" as any)} style={{ marginTop: 8 }} />
       </Screen>
     );
   }
@@ -264,18 +312,26 @@ export default function TransferStep3() {
   return (
     <Screen title={t("transferFlow.recap")} back hero footer={
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <Button testID="transfer-edit" title="Modifier" icon="create-outline" variant="outline" onPress={() => goBack(router)} style={{ flex: 1, minWidth: 0 }} />
-        <Button testID="transfer-confirm" title="Confirmer" icon="lock-closed" onPress={() => setPinModal(true)} disabled={insufficient || knowBen !== true} style={{ flex: 1, minWidth: 0 }} />
+        <Button testID="transfer-edit" title={t("common.edit")} icon="create-outline" variant="outline" onPress={() => goBack(router)} style={{ flex: 1, minWidth: 0 }} />
+        <TouchableOpacity
+          testID="transfer-schedule"
+          accessibilityLabel="Programmer"
+          onPress={() => setSchedModal(true)}
+          style={{ width: 50, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.primary.base, alignItems: "center", justifyContent: "center", backgroundColor: colors.neutrals.surface }}
+        >
+          <Ionicons name="calendar-outline" size={22} color={colors.primary.base} />
+        </TouchableOpacity>
+        <Button testID="transfer-confirm" title={t("common.confirm")} icon="lock-closed" onPress={() => setPinModal(true)} disabled={insufficient || knowBen !== true} style={{ flex: 1, minWidth: 0 }} />
       </View>
     }>
       <StepIndicator step={2} total={2} />
       <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: spacing.lg }}>
-        Étape 2/2 — Résumé et paiement
+        {t("transferFlow.step2Caption")}
       </TText>
 
       <View style={styles.heroBox}>
         <TText variant="caption" color={colors.neutrals.textSecondary}>
-          Le bénéficiaire reçoit
+          {t("transferFlow.theyReceive")}
         </TText>
         <TText variant="display" weight="extraBold" color={colors.primary.base}>
           {fmtAmount(draft.receive_amount, draft.destination_currency)} {draft.destination_currency}
@@ -286,55 +342,55 @@ export default function TransferStep3() {
         {/* Spec v6.4 : pour les remises en espèces, afficher la ville du bénéficiaire */}
         {draft.delivery_mode === "cash" && (draft.beneficiary?.city) ? (
           <TText variant="label" weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginTop: 4 }}>
-            <Ionicons name="location" size={12} color={colors.primary.base} /> Retrait à {draft.beneficiary.city}
+            <Ionicons name="location" size={12} color={colors.primary.base} /> {t("transferFlow.receiveIn", { city: draft.beneficiary.city })}
           </TText>
         ) : null}
       </View>
 
       <View style={[styles.box, { backgroundColor: colors.neutrals.surface }]}>
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, letterSpacing: 0.5 }}>
-          DÉTAIL DU TRANSFERT
+          {t("transferFlow.detailHeader")}
         </TText>
-        <Row label="Montant envoyé" value={`${draft.send_amount.toFixed(2)} ${sendCcy}`} />
+        <Row label={t("transferFlow.amountSent")} value={`${draft.send_amount.toFixed(2)} ${sendCcy}`} />
         {/* Détail des frais toujours visible — pas de volet déroulant, le
             client doit voir la décomposition sans action supplémentaire. */}
-        <Row label={`Frais du transfert (${draft.fee_percent ?? 0} %)`} value={`${fmtAmount(fee, sendCcy)} ${sendCcy}`} />
-        <Row label="Autres frais" value={`${fmtAmount(otherFees, sendCcy)} ${sendCcy}`} />
+        <Row label={t("transferFlow.feesPct", { pct: draft.fee_percent ?? 0 })} value={`${fmtAmount(fee, sendCcy)} ${sendCcy}`} />
+        <Row label={t("transferFlow.otherFeesRow")} value={`${fmtAmount(otherFees, sendCcy)} ${sendCcy}`} />
         <View style={styles.divider} />
-        <Row label="Total à débiter" value={`${total.toFixed(2)} ${sendCcy}`} bold />
+        <Row label={t("transferFlow.totalDebit")} value={`${total.toFixed(2)} ${sendCcy}`} bold />
       </View>
 
       <View style={[styles.box, { backgroundColor: colors.neutrals.surface }]}>
         <TText variant="caption" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6, letterSpacing: 0.5 }}>
-          INFORMATIONS COMPLÉMENTAIRES
+          {t("transferFlow.infoHeader")}
         </TText>
-        <Row label="Taux de change" value={fmtRateStrongToWeak(draft.fx_rate, sendCcy, draft.destination_currency)} />
-        <Row label="Mode de remise" value={modeLabel(draft.delivery_mode)} />
-        <Row label="Motif" value={draft.purpose} />
+        <Row label={t("transferFlow.fxRateRow")} value={fmtRateStrongToWeak(draft.fx_rate, sendCcy, draft.destination_currency)} />
+        <Row label={t("transferFlow.deliveryModeRow")} value={modeLabel(draft.delivery_mode)} />
+        <Row label={t("transferFlow.purposeRowLbl")} value={t("transferFlow." + (PURPOSE_KEYS[draft.purpose] ?? "purposeOther"))} />
       </View>
 
       <View style={[styles.box, { backgroundColor: colors.overlays.successSoft, borderColor: colors.status.success + "33" }]}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="wallet-outline" size={20} color={colors.status.success} />
           <TText variant="body" weight="semiBold" style={{ marginLeft: 8 }}>
-            Solde principal : {wallet?.balance.toFixed(2)} {sendCcy}
+            {t("transferFlow.mainBalance", { balance: wallet?.balance.toFixed(2), ccy: sendCcy })}
           </TText>
         </View>
         {wallet && wallet.balance < total ? (
           <View style={{ marginTop: 6 }}>
             <TText variant="caption" color={colors.status.error} style={{ marginBottom: 6 }}>
-              Solde insuffisant — il vous manque {(total - wallet.balance).toFixed(2)} {sendCcy}.
+              {t("transferFlow.insufficientMsg", { amount: (total - wallet.balance).toFixed(2), ccy: sendCcy })}
             </TText>
             <Button
               testID="recap-pay-card"
-              title="Payer par carte et continuer"
+              title={t("transferFlow.payCardContinue")}
               icon="card-outline"
               onPress={payByCard}
               loading={loading}
             />
             <Button
               testID="recap-recharge"
-              title="Recharger mon portefeuille"
+              title={t("transferFlow.rechargeWallet")}
               icon="add-circle-outline"
               variant="outline"
               onPress={() => router.push("/wallet/recharge" as any)}
@@ -344,26 +400,26 @@ export default function TransferStep3() {
         ) : null}
       </View>
 
-      {/* Disclaimer "Connaissez-vous bien cette personne ?" */}
+      {/* Disclaimer connaissance du bénéficiaire */}
       <View style={[styles.box, { backgroundColor: colors.neutrals.surface, borderColor: colors.neutrals.border }]}>
         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 4 }}>
           <Ionicons name="alert-circle" size={16} color={colors.status.pending} />
-          <TText weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, fontSize: 13 }}>Connaissez-vous bien cette personne ?</TText>
+          <TText weight="extraBold" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, fontSize: 13 }}>{t("transferFlow.knowBenTitle")}</TText>
         </View>
         <TText style={{ fontSize: 11, lineHeight: 15 }} color={colors.neutrals.textSecondary}>
-          N&apos;envoyez jamais d&apos;argent sans vérifier. Une fois confirmé, le transfert ne peut plus être annulé.
+          {t("transferFlow.knowBenWarning")}
         </TText>
         <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
           <TouchableOpacity testID="know-ben-yes" onPress={() => setKnowBen(true)} style={[{ flex: 2, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === true ? { backgroundColor: colors.status.success, borderColor: colors.status.success } : { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
-            <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === true ? "white" : colors.neutrals.textPrimary}>Oui, je la connais</TText>
+            <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === true ? "white" : colors.neutrals.textPrimary}>{t("transferFlow.knowBenYes")}</TText>
           </TouchableOpacity>
           <TouchableOpacity testID="know-ben-no" onPress={() => setKnowBen(false)} style={[{ flex: 1, paddingVertical: 7, borderRadius: 999, alignItems: "center", borderWidth: 1.5 }, knowBen === false ? { backgroundColor: colors.status.error, borderColor: colors.status.error } : { borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface }]}>
-            <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === false ? "white" : colors.neutrals.textPrimary}>Non</TText>
+            <TText weight="extraBold" style={{ fontSize: 12 }} color={knowBen === false ? "white" : colors.neutrals.textPrimary}>{t("transferFlow.knowBenNo")}</TText>
           </TouchableOpacity>
         </View>
         {knowBen === false ? (
           <TText variant="caption" color={colors.status.error} style={{ marginTop: 6, fontSize: 11 }}>
-            Pour votre sécurité, le transfert ne peut être validé. Veuillez vérifier le bénéficiaire ou annuler.
+            {t("transferFlow.knowBenBlocked")}
           </TText>
         ) : null}
       </View>
@@ -373,7 +429,7 @@ export default function TransferStep3() {
       {err && err.toLowerCase().includes("insuffisant") ? (
         <Button
           testID="recap-recharge-after-fail"
-          title="Recharger mon portefeuille pour continuer"
+          title={t("transferFlow.rechargeToContinue")}
           icon="add-circle-outline"
           variant="outline"
           onPress={() => router.push("/wallet/recharge" as any)}
@@ -383,8 +439,8 @@ export default function TransferStep3() {
 
       <PinGate
         visible={pinModal}
-        title="Confirmer le paiement"
-        subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
+        title={t("transferFlow.pinTitle")}
+        subtitle={t("transferFlow.pinSub")}
         onSuccess={() => {}}
         returnPinToCaller={confirm}
         submitError={err}
@@ -392,35 +448,85 @@ export default function TransferStep3() {
         allowBiometric
       />
 
+      {/* Programmation : date + heure + récurrence → le backend déclenchera
+          le transfert à l'échéance (notification + confirmation PIN). */}
+      <Modal visible={schedModal} transparent animationType="fade" onRequestClose={() => setSchedModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.cardPaySheet, { marginBottom: insets.bottom }]}>
+            <TText variant="title" weight="extraBold" align="center">Programmer ce virement</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
+              Le transfert sera préparé à la date choisie — vous le confirmerez alors avec votre PIN.
+            </TText>
+            <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.lg }}>DATE (AAAA-MM-JJ)</TText>
+            <TextInput
+              testID="sched-date"
+              value={schedDate}
+              onChangeText={setSchedDate}
+              placeholder={new Date(Date.now() + 86400000).toISOString().slice(0, 10)}
+              placeholderTextColor={colors.neutrals.textTertiary}
+              keyboardType="numbers-and-punctuation"
+              style={[styles.schedInput, { borderColor: colors.neutrals.border, color: colors.neutrals.textPrimary }]}
+            />
+            <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.md }}>HEURE</TText>
+            <TextInput
+              testID="sched-time"
+              value={schedTime}
+              onChangeText={setSchedTime}
+              placeholder="09:00"
+              placeholderTextColor={colors.neutrals.textTertiary}
+              keyboardType="numbers-and-punctuation"
+              style={[styles.schedInput, { borderColor: colors.neutrals.border, color: colors.neutrals.textPrimary }]}
+            />
+            <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.md }}>{t("clean.recurrenceCaps")}</TText>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
+              {([["once", "Une fois"], ["weekly", "Hebdo"], ["monthly", "Mensuel"]] as const).map(([k, lbl]) => (
+                <TouchableOpacity
+                  key={k}
+                  testID={`sched-freq-${k}`}
+                  onPress={() => setSchedFreq(k)}
+                  style={{ flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: "center", borderWidth: 1.5,
+                    borderColor: schedFreq === k ? colors.primary.base : colors.neutrals.border,
+                    backgroundColor: schedFreq === k ? colors.overlays.primarySoft : colors.neutrals.surface }}
+                >
+                  <TText weight="extraBold" style={{ fontSize: 12 }} color={schedFreq === k ? colors.primary.base : colors.neutrals.textSecondary}>{lbl}</TText>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Button testID="sched-submit" title="Programmer" icon="calendar" onPress={schedule} loading={schedBusy} style={{ marginTop: spacing.lg }} />
+            <Button title={t("common.cancel")} variant="ghost" onPress={() => setSchedModal(false)} style={{ marginTop: 4 }} />
+          </View>
+        </View>
+      </Modal>
+
       {/* Progression du paiement carte : débit carte → crédit wallet →
           finalisation automatique du transfert */}
       <Modal visible={!!cardPay} transparent animationType="fade" onRequestClose={cancelCardPay}>
         <View style={styles.modalOverlay}>
           <View style={[styles.cardPaySheet, { marginBottom: insets.bottom }]}>
-            <TText variant="title" weight="extraBold" align="center">Paiement en cours</TText>
+            <TText variant="title" weight="extraBold" align="center">{t("transferFlow.paymentInProgress")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4, marginBottom: spacing.lg }}>
-              Votre transfert reprendra automatiquement une fois le portefeuille rechargé.
+              {t("transferFlow.paymentAutoResume")}
             </TText>
             <PayStep
               done={!!cardPay && ["credit", "transfer", "done"].includes(cardPay.stage)}
               active={cardPay?.stage === "card"}
-              label="Débit de votre carte bancaire"
+              label={t("transferFlow.cardDebit")}
             />
             <PayStep
               done={!!cardPay && ["transfer", "done"].includes(cardPay.stage)}
               active={cardPay?.stage === "credit"}
               label={cardPay?.creditedAmount
-                ? `Portefeuille crédité : +${Number(cardPay.creditedAmount).toFixed(2)} ${cardPay.creditedCurrency || sendCcy}`
-                : "Crédit de votre portefeuille"}
+                ? t("transferFlow.walletCredited", { amount: Number(cardPay.creditedAmount).toFixed(2), ccy: cardPay.creditedCurrency || sendCcy })
+                : t("transferFlow.walletCredit")}
             />
             <PayStep
               done={cardPay?.stage === "done"}
               active={cardPay?.stage === "transfer"}
-              label="Finalisation du transfert"
+              label={t("transferFlow.finalizing")}
             />
             {cardPay?.stage !== "done" ? (
               <TouchableOpacity onPress={cancelCardPay} style={{ marginTop: spacing.lg, alignSelf: "center" }}>
-                <TText variant="caption" color={colors.neutrals.textSecondary}>Masquer — le paiement continue en arrière-plan</TText>
+                <TText variant="caption" color={colors.neutrals.textSecondary}>{t("transferFlow.hidePayment")}</TText>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -486,5 +592,9 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     padding: spacing.xl,
     marginHorizontal: spacing.lg,
     borderWidth: 1, borderColor: c.neutrals.border,
+  },
+  schedInput: {
+    borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 12,
+    paddingVertical: 10, marginTop: 6, fontSize: 15,
   },
 });

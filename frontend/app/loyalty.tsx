@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { t, useLocale } from "../src/i18n";
+import { t, useLocale, localeTag } from "../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { goBack } from "../src/utils/goBack";
@@ -103,7 +103,7 @@ export default function Loyalty() {
           {history.length === 0 ? (
             <View style={{ padding: spacing.lg, alignItems: "center" }}>
               <Ionicons name="sparkles-outline" size={24} color={colors.neutrals.textTertiary} />
-              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>Aucun point gagné pour le moment</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 6 }}>{t("finalBits.noPoints")}</TText>
             </View>
           ) : history.slice(0, 10).map((h: any, i: number) => (
             <View key={i} style={[styles.hRow, i < history.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border }]}>
@@ -111,7 +111,7 @@ export default function Loyalty() {
               <View style={{ flex: 1, marginLeft: 10 }}>
                 <TText variant="caption" weight="semiBold">{h.label || "Transfert validé"}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary}>
-                  {h.created_at ? new Date(h.created_at).toLocaleDateString("fr-FR") : "—"}
+                  {h.created_at ? new Date(h.created_at).toLocaleDateString(localeTag()) : "—"}
                 </TText>
               </View>
               <TText variant="caption" weight="extraBold" color={colors.accent.base}>+{h.points || 10}</TText>

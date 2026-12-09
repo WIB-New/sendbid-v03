@@ -7,6 +7,7 @@ import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
+import { localeTag } from "../src/i18n";
 
 const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   info: "information-circle-outline",
@@ -78,7 +79,7 @@ export default function NotificationDetail() {
           <View style={{ flex: 1, marginLeft: 12 }}>
             <TText variant="subtitle" weight="extraBold">{item.title}</TText>
             <TText variant="label" color={colors.neutrals.textTertiary} style={{ marginTop: 2 }}>
-              {item.created_at ? new Date(item.created_at).toLocaleString("fr-FR") : ""}
+              {item.created_at ? new Date(item.created_at).toLocaleString(localeTag()) : ""}
             </TText>
           </View>
         </View>

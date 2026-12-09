@@ -11,6 +11,7 @@
  * Les demandes récentes sont listées sous le formulaire.
  */
 import React, { useCallback, useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,6 +30,7 @@ import WebShell from "../../src/components/WebShell";
 import { OperatorGate } from "../../src/components/OperatorGate";
 
 export default function PaybidCashRecharge() {
+  useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
@@ -103,15 +105,15 @@ export default function PaybidCashRecharge() {
         </View>
 
         <View style={styles.formCard}>
-          <Input label="Montant (en devise locale)" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
+          <Input label={t("pbOps.amountLocalCcy")} value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
           <View style={{ marginTop: 12 }}>
-            <Input label="Note (optionnel)" value={note} onChangeText={setNote} icon="document-text" multiline placeholder="Préciser pour quelle raison" />
+            <Input label="Note (optionnel)" value={note} onChangeText={setNote} icon="document-text" multiline placeholder={t("pbOps.reasonLabel")} />
           </View>
-          <Button title="Envoyer au partenaire de zone" icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
+          <Button title={t("pbOps.sendToZonePartner")} icon="send" loading={busy} disabled={!amount} onPress={submit} style={{ marginTop: 14, backgroundColor: paybidColors.primary.base }} />
         </View>
 
         {/* Suivi des demandes — statuts : envoyée / en cours / livrée / vérifiée */}
-        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>Suivi des demandes</TText>
+        <TText variant="body" weight="extraBold" style={{ marginTop: spacing.lg, marginBottom: 8 }}>{t("pbOps.requestsTracking")}</TText>
         {mine.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name={loadError ? "alert-circle-outline" : "receipt-outline"} size={26} color={loadError ? paybidColors.status.error : paybidColors.neutrals.textTertiary} />

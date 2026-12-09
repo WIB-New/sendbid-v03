@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, ScrollView, Platform, Modal, FlatList } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -38,6 +39,7 @@ const AGENT_TYPES: { value: AgentType; label: string; desc: string; icon: string
 ];
 
 export default function PaybidSignup() {
+  useLocale((st) => st.locale);
   const kbVisible = useKeyboardVisible();
   const kbPadding = useKeyboardPadding();
   const paybidColors = useThemedPaybidColors();
@@ -86,12 +88,12 @@ export default function PaybidSignup() {
 
   const submit = async () => {
     setErr(null);
-    if (!isValidEmail(email)) { setErr("Saisissez une adresse email valide (ex. nom@domaine.com)."); return; }
-    if (password.length < 8) { setErr("Mot de passe trop court — 8 caractères minimum."); return; }
-    if (password !== password2) { setErr("Les deux mots de passe ne correspondent pas."); return; }
-    if (!fullName.trim() || !phone.trim() || !city.trim()) { setErr("Nom, téléphone et ville sont obligatoires."); return; }
-    if (needsCompany && !legalName.trim()) { setErr("Le nom de la société est requis."); return; }
-    if (needsParent && !parentAgentId) { setErr("Veuillez sélectionner votre Super-Agent parent."); return; }
+    if (!isValidEmail(email)) { setErr(t("pbOps.invalidEmail")); return; }
+    if (password.length < 8) { setErr(t("pbOps.pwdTooShort")); return; }
+    if (password !== password2) { setErr(t("clean.pwdMismatchDot")); return; }
+    if (!fullName.trim() || !phone.trim() || !city.trim()) { setErr(t("pbOps.namePhoneCityRequired")); return; }
+    if (needsCompany && !legalName.trim()) { setErr(t("pbOps.companyRequired")); return; }
+    if (needsParent && !parentAgentId) { setErr(t("pbOps.selectParentAgent")); return; }
     setLoading(true);
     try {
       await api.post("/agent/signup", {
@@ -217,11 +219,11 @@ export default function PaybidSignup() {
             onChange={setPhone}
             countryHint={country}
             onCountryAutoFilled={(iso) => setCountry(iso)}
-            label="Numéro de téléphone"
+            label={t("benFlow.phoneLbl")}
             testID="paybid-signup-phone"
           />
 
-          <Input label="Ville d'activité" value={city} onChangeText={setCity} icon="location-outline" placeholder="Ex : Douala" />
+          <Input label={t("pbOps.activityCity")} value={city} onChangeText={setCity} icon="location-outline" placeholder="Ex : Douala" />
           <CountryPickerInput
             label="Pays"
             value={country}
@@ -236,14 +238,14 @@ export default function PaybidSignup() {
                 SOCIÉTÉ
               </TText>
               <Input
-                label="Nom de la société"
+                label={t("pbOps.companyName")}
                 value={legalName}
                 onChangeText={setLegalName}
                 icon="business-outline"
                 placeholder="Ex: PAYBID Cameroun SARL"
               />
               <Input
-                label="Numéro d'enregistrement (RCS/SIRET) — optionnel"
+                label={t("pbOps.regNumOptional")}
                 value={registrationNumber}
                 onChangeText={setRegistrationNumber}
                 icon="document-text-outline"
@@ -286,8 +288,8 @@ export default function PaybidSignup() {
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={styles.sectionTitle}>
             SÉCURITÉ
           </TText>
-          <Input label="Mot de passe (8+ caractères)" value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
-          <Input label="Confirmer le mot de passe" value={password2} onChangeText={setPassword2} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Répétez le mot de passe" />
+          <Input label={t("pbOps.password8")} value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder={t("pbOps.yourPassword")} />
+          <Input label={t("pbOps.confirmPassword")} value={password2} onChangeText={setPassword2} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder={t("pbOps.repeatPassword")} />
           {/* Barre de force — maquette : 4 segments */}
           {password ? (
             <View style={{ flexDirection: "row", gap: 6, marginTop: -4, marginBottom: 8 }}>
@@ -304,7 +306,7 @@ export default function PaybidSignup() {
 
           <Button
             testID="paybid-signup-submit"
-            title="Créer mon compte agent"
+            title={t("pbOps.createAgentAccount")}
             icon="arrow-forward"
             onPress={submit}
             loading={loading}
