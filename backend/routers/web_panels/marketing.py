@@ -66,6 +66,16 @@ async def marketing_about(request: Request):
     return templates.TemplateResponse("marketing/about.html", _marketing_ctx(request, "about"))
 
 
+@router.get("/web/privacy", response_class=HTMLResponse)
+async def marketing_privacy(request: Request):
+    return templates.TemplateResponse("marketing/privacy.html", _marketing_ctx(request, "privacy"))
+
+
+@router.get("/web/terms", response_class=HTMLResponse)
+async def marketing_terms(request: Request):
+    return templates.TemplateResponse("marketing/terms.html", _marketing_ctx(request, "terms"))
+
+
 def _apk_links() -> dict:
     """Lit backend/apk_links.json (rempli par le workflow GitHub EAS)."""
     try:

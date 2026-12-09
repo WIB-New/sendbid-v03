@@ -34,7 +34,7 @@ PANEL_ROOTS = {
     "admin", "superadmin", "agency", "partner",
     "mobile-agent",   # alias for /web/agent
     "sendbid", "paybid",
-    "features", "pricing", "about", "faq", "download",
+    "features", "pricing", "about", "faq", "download", "privacy", "terms",
     "superagent", "agent",
     # L6 — console interne
     "compliance", "finance", "sav", "manager", "guichetier",

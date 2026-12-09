@@ -1,0 +1,103 @@
+{% extends 'partials/base.html' %}
+{% block title %}Politique de confidentialité — SENDBID{% endblock %}
+{% block extra_css %}
+  .page-hero { padding: 80px 24px 40px; background: radial-gradient(ellipse at top, rgba(4,212,111,0.15), transparent 60%), var(--bg); text-align: center; }
+  .legal h2 { font-size: 24px; margin: 40px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .legal h3 { font-size: 18px; margin: 28px 0 10px; color: var(--emerald); }
+  .legal p, .legal li { color: var(--text-muted); line-height: 1.8; margin-bottom: 12px; }
+  .legal ul { padding-left: 24px; }
+  .legal .updated { color: var(--text-dim); font-size: 14px; margin-top: 12px; }
+{% endblock %}
+{% block body %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Légal</span>
+    <h1 class="serif">Politique de confidentialité</h1>
+    <p class="lead updated" style="margin-top:16px">Dernière mise à jour : décembre 2025</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container legal" style="max-width:820px">
+
+    <h2 class="serif">1. Responsable du traitement</h2>
+    <p>SENDBID / PAYBID (« nous », « la Plateforme ») est une plateforme fintech de transferts internationaux par enchère inverse et de paiements mobiles. Pour toute question relative à vos données personnelles : <strong>privacy@sendbid.app</strong>.</p>
+
+    <h2 class="serif">2. Données collectées</h2>
+    <h3>2.1 Données d'identification et de contact</h3>
+    <ul>
+      <li>Nom, prénom, date de naissance</li>
+      <li>Adresse email et numéro de téléphone</li>
+      <li>Pays de résidence et nationalité</li>
+    </ul>
+    <h3>2.2 Données de vérification d'identité (KYC)</h3>
+    <ul>
+      <li>Copies de pièces d'identité officielles (passeport, CNI, permis)</li>
+      <li>Photo selfie / vidéo de vérification (via notre prestataire Didit)</li>
+      <li>Justificatifs de domicile le cas échéant</li>
+    </ul>
+    <h3>2.3 Données financières et transactionnelles</h3>
+    <ul>
+      <li>Historique des transferts, recharges, retraits et soldes</li>
+      <li>Bénéficiaires enregistrés (nom, coordonnées)</li>
+      <li>Moyens de paiement — tokenisés chez nos prestataires (Stripe, opérateurs Mobile Money). <strong>Nous ne stockons jamais vos numéros de carte complets.</strong></li>
+    </ul>
+    <h3>2.4 Données techniques</h3>
+    <ul>
+      <li>Adresse IP, type d'appareil, système d'exploitation</li>
+      <li>Jetons de notification push (FCM/APNs)</li>
+      <li>Journaux de connexion et de sécurité (horodatage, sessions)</li>
+    </ul>
+
+    <h2 class="serif">3. Finalités du traitement</h2>
+    <ul>
+      <li>Exécution des transferts et opérations de paiement demandés</li>
+      <li>Vérification d'identité et conformité réglementaire (KYC, LCB-FT/AML)</li>
+      <li>Sécurité des comptes (PIN, biométrie, détection de fraude)</li>
+      <li>Notifications de transactions et alertes de sécurité</li>
+      <li>Support client et gestion des litiges</li>
+      <li>Amélioration du service (statistiques agrégées et anonymisées)</li>
+    </ul>
+
+    <h2 class="serif">4. Base légale</h2>
+    <p>Les traitements reposent sur : l'exécution du contrat (transferts), le respect d'obligations légales (LCB-FT, lutte contre la fraude), votre consentement (notifications marketing, contacts) et notre intérêt légitime (sécurité, amélioration du service).</p>
+
+    <h2 class="serif">5. Partage des données</h2>
+    <ul>
+      <li><strong>Prestataires de paiement</strong> : Stripe (cartes), opérateurs Mobile Money (MTN, Orange, Wave, Moov)</li>
+      <li><strong>Vérification d'identité</strong> : Didit (KYC biométrique)</li>
+      <li><strong>Agents partenaires</strong> : uniquement les informations strictement nécessaires à l'exécution de votre transfert</li>
+      <li><strong>Autorités</strong> : sur réquisition légale ou obligation réglementaire</li>
+    </ul>
+    <p>Nous ne vendons jamais vos données personnelles.</p>
+
+    <h2 class="serif">6. Sécurité</h2>
+    <ul>
+      <li>Chiffrement en transit (TLS 1.3) et au repos (AES-256)</li>
+      <li>Authentification par PIN et biométrie — aucune donnée biométrique ne quitte votre appareil</li>
+      <li>Débit atomique et idempotence des transactions anti double-débit</li>
+      <li>Accès restreint et journalisé aux données (audit trail)</li>
+    </ul>
+
+    <h2 class="serif">7. Conservation</h2>
+    <p>Données de compte : durée de la relation contractuelle. Données KYC et transactionnelles : 5 ans après la fin de la relation (obligation LCB-FT). Les données marketing : 3 ans ou jusqu'au retrait du consentement.</p>
+
+    <h2 class="serif">8. Vos droits</h2>
+    <ul>
+      <li><strong>Accès</strong> : obtenir une copie de vos données</li>
+      <li><strong>Rectification</strong> : corriger vos informations depuis l'app ou en nous contactant</li>
+      <li><strong>Effacement</strong> : sous réserve des obligations légales de conservation</li>
+      <li><strong>Opposition et retrait du consentement</strong> : notifications marketing désactivables dans les paramètres</li>
+      <li><strong>Portabilité</strong> : export de vos données sur demande</li>
+    </ul>
+    <p>Pour exercer vos droits : <strong>privacy@sendbid.app</strong>. Vous pouvez également saisir l'autorité de contrôle de votre pays (CNIL en France).</p>
+
+    <h2 class="serif">9. Transferts internationaux</h2>
+    <p>Le service impliquant par nature des transferts d'argent internationaux, certaines données transitent vers les pays de destination de vos transferts, encadrées par des clauses contractuelles types et nos accords avec les partenaires locaux.</p>
+
+    <h2 class="serif">10. Contact</h2>
+    <p>Délégué à la protection des données : <strong>privacy@sendbid.app</strong><br>
+    Support général : <strong>support@sendbid.app</strong></p>
+  </div>
+</section>
+{% endblock %}
