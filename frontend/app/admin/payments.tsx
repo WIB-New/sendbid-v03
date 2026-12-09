@@ -16,6 +16,7 @@ import { t, useLocale } from "../../src/i18n";
 type Channel = "card" | "momo";
 type Form = {
   provider: string;
+  enabled: boolean;
   api_key: string;
   secret: string;
   webhook_secret: string;
@@ -29,7 +30,7 @@ type Form = {
 };
 
 const EMPTY: Form = {
-  provider: "", api_key: "", secret: "", webhook_secret: "",
+  provider: "", enabled: true, api_key: "", secret: "", webhook_secret: "",
   provider_url: "", callback_url: "", charge_currency: "",
   country: "", network: "", collect_enabled: false, payouts_enabled: false,
 };
@@ -62,6 +63,17 @@ function ChannelSection({
           </TText>
         </View>
         {cfg?.configured ? <Ionicons name="checkmark-circle" size={20} color="#10B981" /> : <Ionicons name="alert-circle" size={20} color="#F59E0B" />}
+      </View>
+
+      {/* Interrupteur principal — activer/désactiver le canal */}
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.md, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radii.lg, backgroundColor: form.enabled ? "#10B98118" : "#EF444418", borderWidth: 1, borderColor: form.enabled ? "#10B98155" : "#EF444455" }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+          <Ionicons name={form.enabled ? "power" : "power-outline"} size={16} color={form.enabled ? "#10B981" : "#EF4444"} />
+          <TText variant="body" weight="bold" color={form.enabled ? "#047857" : "#B91C1C"} style={{ marginLeft: 8 }}>
+            {form.enabled ? "Activé" : "Désactivé"} — {form.enabled ? "les clients peuvent payer" : "les clients ne peuvent plus payer"}
+          </TText>
+        </View>
+        <Switch value={form.enabled} onValueChange={(v) => set("enabled", v)} testID={`pay-${kind}-enabled`} />
       </View>
 
       {/* Sélecteur provider */}
@@ -145,10 +157,11 @@ export default function AdminPayments() {
   const load = () => {
     api.get("/admin/payments/config").then((r) => {
       setCfg(r.data);
-      setCardForm((f) => ({ ...f, provider: r.data?.card?.provider || f.provider }));
+      setCardForm((f) => ({ ...f, provider: r.data?.card?.provider || f.provider, enabled: r.data?.card?.enabled !== false }));
       setMomoForm((f) => ({
         ...f,
         provider: r.data?.momo?.provider || f.provider,
+        enabled: r.data?.momo?.enabled !== false,
         collect_enabled: !!r.data?.momo?.collect_enabled,
         payouts_enabled: !!r.data?.momo?.payouts_enabled,
         charge_currency: r.data?.momo?.charge_currency || "",
@@ -164,7 +177,7 @@ export default function AdminPayments() {
     try {
       const body: any = {};
       for (const [k, v] of Object.entries(form)) {
-        if (typeof v === "boolean") { if (kind === "momo") body[k] = v; continue; }
+        if (typeof v === "boolean") { if (k === "enabled" || kind === "momo") body[k] = v; continue; }
         if (v && String(v).trim()) body[k] = String(v).trim();
       }
       await api.put("/admin/payments/config", { [kind]: body });

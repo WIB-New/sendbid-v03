@@ -100,6 +100,8 @@ async def save(kind: str, values: Dict[str, Any]) -> Dict[str, Any]:
             cur[f] = v
     if provider:
         cur["provider"] = provider
+    if "enabled" in values and values["enabled"] is not None:
+        cur["enabled"] = bool(values["enabled"])
     if kind == "momo":
         for flag in ("collect_enabled", "payouts_enabled"):
             if flag in values and values[flag] is not None:
@@ -129,7 +131,8 @@ def card() -> Dict[str, Any]:
         if _env("STRIPE_API_KEY"):
             return {"provider": "stripe", "api_key": _env("STRIPE_API_KEY"),
                     "webhook_secret": _env("STRIPE_WEBHOOK_SECRET"),
-                    "configured": True, "source": "env"}
+                    "enabled": bool(c.get("enabled", True)),
+                    "configured": bool(c.get("enabled", True)), "source": "env"}
         return {"provider": "", "configured": False, "source": "none"}
 
     # Compléter les credentials manquants depuis l'env (migration douce)
@@ -149,7 +152,7 @@ def card() -> Dict[str, Any]:
         if not c.get("secret"):
             c["secret"] = _env("CINETPAY_SITE_ID") or _env("MOMO_AGGREGATOR_SECRET")
 
-    c["configured"] = bool(c.get("api_key"))
+    c["configured"] = bool(c.get("api_key")) and bool(c.get("enabled", True))
     c["source"] = "db"
     return c
 
@@ -179,7 +182,8 @@ def momo() -> Dict[str, Any]:
             "country": "", "network": "",
             "collect_enabled": _truthy(_env("MOMO_COLLECT_ENABLED")),
             "payouts_enabled": _truthy(_env("MOMO_PAYOUTS_ENABLED")),
-            "configured": bool(_env("MOMO_AGGREGATOR_KEY")),
+            "enabled": bool(c.get("enabled", True)),
+            "configured": bool(_env("MOMO_AGGREGATOR_KEY")) and bool(c.get("enabled", True)),
             "source": "env",
         }
 
@@ -205,7 +209,7 @@ def momo() -> Dict[str, Any]:
     if not c.get("target_env"):
         c["target_env"] = _env("MOMO_TARGET_ENV", "production")
 
-    c["configured"] = bool(c.get("api_key"))
+    c["configured"] = bool(c.get("api_key")) and bool(c.get("enabled", True))
     c["source"] = "db"
     return c
 
@@ -233,9 +237,13 @@ def masked() -> Dict[str, Any]:
                 out[f] = cfg.get(f) or ""
         return out
     return {
-        "card": _view(c, CARD_FIELDS, ("api_key", "secret", "webhook_secret")),
+        "card": {
+            **_view(c, CARD_FIELDS, ("api_key", "secret", "webhook_secret")),
+            "enabled": bool(c.get("enabled", True)),
+        },
         "momo": {
             **_view(m, MOMO_FIELDS, ("api_key", "secret", "webhook_secret")),
+            "enabled": bool(m.get("enabled", True)),
             "collect_enabled": bool(m.get("collect_enabled")),
             "payouts_enabled": bool(m.get("payouts_enabled")),
         },

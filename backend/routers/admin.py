@@ -699,6 +699,7 @@ from services import payconfig
 class PaymentsChannelIn(BaseModel):
     """Champs éditables — les secrets laissés vides conservent leur valeur."""
     provider: Optional[str] = None
+    enabled: Optional[bool] = None
     api_key: Optional[str] = None
     secret: Optional[str] = None
     webhook_secret: Optional[str] = None
