@@ -159,8 +159,20 @@ async def moderate_agent(payload: AgentModerationIn, user: dict = Depends(get_cu
     # L'agent doit être informé — in-app + push (activation, refus, suspension).
     # Sans cela la modération est silencieuse : l'agent découvre son statut
     # uniquement en tombant sur un 403.
-    agent = await db.agents.find_one({"id": payload.agent_id}, {"_id": 0, "user_id": 1})
+    agent = await db.agents.find_one({"id": payload.agent_id}, {"_id": 0, "user_id": 1, "agent_type": 1})
     if agent and agent.get("user_id"):
+        # Le signup agent crée toujours users.role="agent" — les panels web
+        # filtrent sur ce champ (ALLOWED_ROLES_BY_PANEL), pas sur agent_type.
+        # On promeut donc le rôle à l'approbation (et pas avant, sinon un
+        # compte non validé aurait accès aux consoles de supervision).
+        if new_status == "approved":
+            role_for_type = {
+                "super_agent": "super_agent",
+                "agency": "super_agent",   # manager d'agence — même rôle que /agent/agencies
+                "partner": "partner_admin",
+            }.get(agent.get("agent_type"))
+            if role_for_type:
+                await db.users.update_one({"id": agent["user_id"]}, {"$set": {"role": role_for_type}})
         from routers.notifications import create_notification
         titles = {
             "approved": "Compte agent approuvé",
