@@ -27,14 +27,14 @@ import WebShell from "../../../src/components/WebShell";
 const CURRENCIES = SUPPORTED_CURRENCIES;
 
 // Portefeuille PAYBID — clone du Portefeuille SendBid (spec item 5) avec la
-// palette PAYBID (#54280f marron, accent orange). Mêmes fonctionnalités :
+// palette PAYBID (#4E1E00 marron, accent orange). Mêmes fonctionnalités :
 // cartes multi-devises, œil masque-solde, convertisseur, actions rapides
 // par devise, historique filtré.
 const QUICK = [
-  { key: "recharge", icon: "add" as const, label: "Recharger", color: "#FFA500", route: "/paybid/cash-recharge?kind=wallet" },
-  { key: "withdraw", icon: "arrow-down" as const, label: "Retirer", color: "#54280f", route: "/wallet/withdraw" },
-  { key: "send", icon: "paper-plane" as const, label: "Envoyer", color: "#F59E0B", route: "/wallet/p2p" },
-  { key: "bank", icon: "business" as const, label: "Virer", color: "#7A4A2E", route: "/wallet/bank-transfer" },
+  { key: "recharge", icon: "add" as const, label: "Recharger", color: "#4E1E00", route: "/paybid/cash-recharge?kind=wallet" },
+  { key: "withdraw", icon: "arrow-down" as const, label: "Retirer", color: "#E5A443", route: "/wallet/withdraw" },
+  { key: "send", icon: "paper-plane" as const, label: "Envoyer", color: "#4E1E00", route: "/wallet/p2p" },
+  { key: "bank", icon: "business" as const, label: "Virer", color: "#7A6352", route: "/wallet/bank-transfer" },
 ];
 
 const TYPE_LABELS: Record<string, string> = {
@@ -254,13 +254,13 @@ export default function PaybidWalletTab() {
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
                   <View style={styles.ccyCardLeft}>
-                    <CountryFlag currency={currencyLabel(w.currency)} size={22} />
+                    <CountryFlag currency={w.currency} size={22} />
                     <TText variant="label" weight="semiBold" color="white" style={{ fontSize: 13 }}>
                       {CURRENCY_SYMBOLS[w.currency] || w.currency}
                     </TText>
                   </View>
                   {on && (
-                    <TouchableOpacity testID={`ccy-eye-${currencyLabel(w.currency)}`} hitSlop={8}
+                    <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
                       onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
                       <View style={styles.ccyEyeCircle}>
                         <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={15} color="rgba(255,255,255,0.9)" />
@@ -472,7 +472,7 @@ export default function PaybidWalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
                       onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); setShowFromPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
+                      <CountryFlag currency={w.currency} size={16} />
                       <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
                         {currencyLabel(w.currency)} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                       </TText>
@@ -526,7 +526,7 @@ export default function PaybidWalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-to-${w.currency}`}
                       onPress={() => { setConvTo(w.currency); setConvQuote(null); setShowToPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
+                      <CountryFlag currency={w.currency} size={16} />
                       <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{currencyLabel(w.currency)}</TText>
                     </TouchableOpacity>
                   ))}
@@ -600,7 +600,7 @@ const walletMenuStyles = StyleSheet.create({
 });
 
 const makeStyles = (colors: typeof paybidColors) => StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "#54280f" },
+  bg: { flex: 1, backgroundColor: "#4E1E00" },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },

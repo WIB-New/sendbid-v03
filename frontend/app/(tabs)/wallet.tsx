@@ -44,6 +44,11 @@ function getAmount(tx: any): number {
 const formatLabel = txLabel;
 
 export default function WalletTab() {
+  // Palette thémée par render — l'import statique `colors` figeait la palette
+  // active au premier chargement du module (fond beige PayBid sur l'écran
+  // SendBid si on venait d'une route /paybid/*).
+  const colors = useThemedColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ convert?: string; from?: string }>();
@@ -249,13 +254,13 @@ export default function WalletTab() {
                 activeOpacity={0.85} style={[styles.ccyCard, on && styles.ccyCardActive]}>
                 <View style={styles.ccyCardTop}>
                   <View style={styles.ccyCardLeft}>
-                    <CountryFlag currency={currencyLabel(w.currency)} size={22} />
+                    <CountryFlag currency={w.currency} size={22} />
                     <TText variant="label" weight="semiBold" color="white" style={{ fontSize: 13 }}>
                       {CURRENCY_SYMBOLS[w.currency] || w.currency}
                     </TText>
                   </View>
                   {on && (
-                    <TouchableOpacity testID={`ccy-eye-${currencyLabel(w.currency)}`} hitSlop={8}
+                    <TouchableOpacity testID={`ccy-eye-${w.currency}`} hitSlop={8}
                       onPress={(e) => { e.stopPropagation?.(); setHideBal((v) => !v); }}>
                       <View style={styles.ccyEyeCircle}>
                         <Ionicons name={hideBal ? "eye-off-outline" : "eye-outline"} size={15} color="rgba(255,255,255,0.9)" />
@@ -476,7 +481,7 @@ export default function WalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-from-${w.currency}`}
                       onPress={() => { setConvFrom(w.currency); if (convTo === w.currency) setConvTo(""); setConvQuote(null); setShowFromPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
+                      <CountryFlag currency={w.currency} size={16} />
                       <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>
                         {currencyLabel(w.currency)} · {formatMoney(w.balance || 0, w.currency, { withCurrency: false })}
                       </TText>
@@ -530,7 +535,7 @@ export default function WalletTab() {
                     <TouchableOpacity key={w.currency} testID={`conv-to-${w.currency}`}
                       onPress={() => { setConvTo(w.currency); setConvQuote(null); setShowToPicker(false); }}
                       style={styles.convPick}>
-                      <CountryFlag currency={currencyLabel(w.currency)} size={16} />
+                      <CountryFlag currency={w.currency} size={16} />
                       <TText variant="label" weight="bold" style={{ marginLeft: 6 }}>{currencyLabel(w.currency)}</TText>
                     </TouchableOpacity>
                   ))}
@@ -602,7 +607,10 @@ const walletMenuStyles = StyleSheet.create({
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
 });
 
-const styles = StyleSheet.create({
+// Le param `colors` shadow l'import statique à l'intérieur de la factory —
+  // les tokens sont ainsi résolus à chaque render (dark mode, changement
+  // d'univers), plus figés au chargement du module.
+const makeStyles = (colors: any) => StyleSheet.create({
   bg: { flex: 1, backgroundColor: "#022a6b" },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },

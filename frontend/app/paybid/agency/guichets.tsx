@@ -53,6 +53,7 @@ export default function AgencyGuichets() {
   const [form, setForm] = useState({ label: "", full_name: "", email: "", phone: "", password: "" });
 
   const [agentType, setAgentType] = useState((user as any)?.agent_type || "");
+  const [agencyName, setAgencyName] = useState<string>("");
   const canCreate = ["super_agent", "agency"].includes(agentType);
 
   const load = useCallback(async () => {
@@ -65,6 +66,8 @@ export default function AgencyGuichets() {
         api.get("/agent/me", { __silent: true } as any),
       ]);
       setAgentType(me.data?.agent?.agent_type || "");
+      const ag = me.data?.agent;
+      setAgencyName([ag?.agency_name, ag?.city].filter(Boolean).join(" · "));
       setForbidden(false);
       setGuichets(g.data?.items || []);
       setOperations(m.data?.operations || []);
@@ -131,12 +134,10 @@ export default function AgencyGuichets() {
           <TouchableOpacity onPress={() => goBack(router)} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={20} color={paybidColors.neutrals.textPrimary} />
           </TouchableOpacity>
-          <TText variant="subtitle" weight="extraBold" style={{ flex: 1, marginLeft: 10 }}>Comptes collaborateurs</TText>
-          {canCreate ? (
-            <TouchableOpacity onPress={() => setShowForm((v) => !v)} style={styles.addBtn}>
-              <Ionicons name={showForm ? "close" : "add"} size={18} color="white" />
-            </TouchableOpacity>
-          ) : null}
+          <View style={{ flex: 1, marginLeft: 10 }}>
+            <TText variant="subtitle" weight="extraBold">Collaborateurs</TText>
+            {agencyName ? <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{agencyName}</TText> : null}
+          </View>
         </View>
 
         <ScrollView
@@ -169,6 +170,33 @@ export default function AgencyGuichets() {
             </View>
           ) : null}
 
+          {/* ── Carte récap marron (maquette : guichets de l'agence) ── */}
+          {guichets.length > 0 ? (
+            <View style={styles.heroCard}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <TText variant="label" color="rgba(255,255,255,0.65)">GUICHETS DE L&apos;AGENCE</TText>
+                <View style={{ flexDirection: "row" }}>
+                  {guichets.slice(0, 3).map((g, i) => (
+                    <View key={g.id} style={[styles.miniAvatar, i > 0 && { marginLeft: -10 }]}>
+                      <TText variant="label" weight="extraBold" color={paybidColors.accent.dark}>
+                        {(g.full_name || g.label || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                      </TText>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 8 }}>
+                <TText serif weight="extraBold" color="white" style={{ fontSize: 30 }}>
+                  {guichets.filter((g) => g.available).length}/{guichets.length}
+                </TText>
+                <TText variant="caption" weight="bold" color={paybidColors.primary.light} style={{ marginLeft: 8 }}>actifs sur le terrain</TText>
+              </View>
+              <TText variant="label" color="rgba(255,255,255,0.7)" style={{ marginTop: 6 }}>
+                Tous les agents partagent la caisse agence commune{guichets[0] ? ` (${formatMoney(guichets.reduce((s, g) => s + Number(g.balance || 0), 0), guichets[0].currency)})` : ""}.
+              </TText>
+            </View>
+          ) : null}
+
           {/* ── Liste des guichets ── */}
           {guichets.length === 0 ? (
             <View style={styles.empty}>
@@ -181,34 +209,48 @@ export default function AgencyGuichets() {
             guichets.map((g) => (
               <View key={g.id} style={styles.guichetCard}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <View style={[styles.guichetIcon, { backgroundColor: g.available ? "rgba(16,185,129,0.15)" : "rgba(156,163,175,0.15)" }]}>
-                    <Ionicons name="storefront" size={18} color={g.available ? paybidColors.status.success : paybidColors.neutrals.textTertiary} />
+                  {/* Avatar initiales (maquette) */}
+                  <View style={[styles.guichetIcon, { backgroundColor: g.available ? paybidColors.overlays.primarySoft : paybidColors.neutrals.border }]}>
+                    <TText weight="extraBold" color={g.available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary}>
+                      {(g.full_name || g.label || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                    </TText>
                   </View>
                   <View style={{ flex: 1, marginLeft: 10 }}>
-                    <TText weight="extraBold" style={{ fontSize: 14 }}>{g.label}</TText>
-                    <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
-                      {g.full_name || "—"}{g.profile_id ? ` · @${g.profile_id}` : ""}
+                    <TText weight="extraBold" style={{ fontSize: 14 }}>{g.full_name || g.label}</TText>
+                    <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
+                      {g.label}{g.profile_id ? ` · @${g.profile_id}` : ""}
                     </TText>
                   </View>
                   <View style={{ alignItems: "flex-end" }}>
-                    <TText weight="extraBold" color={paybidColors.primary.base} style={{ fontSize: 15 }}>
+                    <TText weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 15 }}>
                       {formatMoney(g.balance, g.currency)}
                     </TText>
                     <TText variant="label" color={paybidColors.neutrals.textTertiary}>caisse</TText>
                   </View>
                 </View>
                 <View style={styles.guichetStats}>
-                  <Chip icon="arrow-down" color={paybidColors.status.success} label={`Encaissé ${formatMoney(g.today_in, g.currency)}`} />
-                  <Chip icon="arrow-up" color={paybidColors.status.error} label={`Décaissé ${formatMoney(g.today_out, g.currency)}`} />
-                  <View style={[styles.stateChip, { backgroundColor: g.active === false ? "rgba(139,69,37,0.12)" : "rgba(16,185,129,0.12)" }]}>
-                    <TText variant="label" weight="extraBold" color={g.active === false ? paybidColors.status.error : paybidColors.status.success}>
-                      {g.active === false ? "INACTIF" : g.available ? "EN LIGNE" : "HORS LIGNE"}
+                  <View style={[styles.stateChip, { backgroundColor: g.active === false ? paybidColors.overlays.errorSoft : paybidColors.overlays.primarySoft }]}>
+                    <TText variant="label" weight="extraBold" color={g.active === false ? paybidColors.status.error : paybidColors.accent.base}>
+                      {g.active === false ? "En pause" : g.available ? "En service" : "Hors ligne"}
                     </TText>
                   </View>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginLeft: "auto" }}>
+                    {`Encaissé ${formatMoney(g.today_in, g.currency)} · Décaissé ${formatMoney(g.today_out, g.currency)}`}
+                  </TText>
                 </View>
               </View>
             ))
           )}
+
+          {/* ── CTA inviter (maquette : pilule marron en bas) ── */}
+          {canCreate ? (
+            <TouchableOpacity style={styles.inviteBtn} onPress={() => setShowForm((v) => !v)} activeOpacity={0.85}>
+              <Ionicons name="person-add-outline" size={18} color="white" />
+              <TText variant="body" weight="extraBold" color="white" style={{ marginLeft: 8 }}>
+                {showForm ? "Fermer le formulaire" : "Inviter un agent"}
+              </TText>
+            </TouchableOpacity>
+          ) : null}
 
           {/* ── Monitoring temps réel ── */}
           <TText variant="body" weight="extraBold" style={{ marginTop: spacing.xl, marginBottom: 8 }}>
@@ -281,7 +323,10 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   backBtn: { marginTop: 16, paddingVertical: 10, paddingHorizontal: 24, borderRadius: 999, backgroundColor: c.primary.base },
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: spacing.md },
   iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
-  addBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center" },
+  addBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: c.accent.base, alignItems: "center", justifyContent: "center" },
+  heroCard: { backgroundColor: c.accent.base, borderRadius: radii.xxl, padding: spacing.lg, marginBottom: 14 },
+  miniAvatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: c.primary.base, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.accent.base },
+  inviteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "center", backgroundColor: c.accent.base, borderRadius: radii.full, paddingHorizontal: 26, paddingVertical: 13, marginTop: 6 },
   errorBox: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.errorSoft, borderRadius: radii.md, padding: 10, marginBottom: 12 },
   formCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 14, marginBottom: 14 },
   input: { backgroundColor: c.neutrals.background, borderRadius: radii.md, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: c.neutrals.textPrimary },

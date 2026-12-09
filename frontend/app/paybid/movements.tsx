@@ -84,18 +84,39 @@ export default function PaybidMovements() {
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Mes mouvements</TText>
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          <TText variant="title" weight="extraBold">Historique caisse</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{filtered.length} mouvements</TText>
+        </View>
       </View>
 
       <View style={styles.filterRow}>
         {(["all", "in", "out"] as const).map((k) => (
-          <TouchableOpacity key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && { backgroundColor: paybidColors.primary.base, borderColor: paybidColors.primary.base }]}>
+          <TouchableOpacity key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && { backgroundColor: paybidColors.accent.base, borderColor: paybidColors.accent.base }]}>
             <TText variant="caption" weight="extraBold" color={filter === k ? "white" : paybidColors.neutrals.textPrimary}>
-              {k === "all" ? "Tous" : k === "in" ? "Entrées" : "Sorties"}
+              {k === "all" ? "Tous" : k === "in" ? "Entrées ↓" : "Sorties ↑"}
             </TText>
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* Totaux période (maquette : deux cartes) */}
+      {items.length > 0 ? (
+        <View style={styles.totalsRow}>
+          <View style={styles.totalCard}>
+            <TText variant="label" color={paybidColors.neutrals.textSecondary}>Total entrées</TText>
+            <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
+              +{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) >= 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString("fr-FR")}
+            </TText>
+          </View>
+          <View style={styles.totalCard}>
+            <TText variant="label" color={paybidColors.neutrals.textSecondary}>Total sorties</TText>
+            <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
+              −{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) < 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString("fr-FR")}
+            </TText>
+          </View>
+        </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}>
         {error ? (
@@ -173,6 +194,8 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   filterRow: { flexDirection: "row", paddingHorizontal: spacing.lg, marginTop: 10, gap: 8 },
+  totalsRow: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg, marginTop: 12 },
+  totalCard: { flex: 1, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, padding: 14 },
   chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: c.neutrals.border },
   iconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },

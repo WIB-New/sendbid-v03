@@ -23,7 +23,7 @@ import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { confirmAction } from "../../src/confirm";
 import { useAuth } from "../../src/store";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { currencyLabel, formatMoney } from "../../src/utils/money";
 import { spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
@@ -82,7 +82,7 @@ export default function RequestMoney() {
   }, [req?.id, req?.status]);
 
   const create = async () => {
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
     if (amt <= 0) { setErr("Saisissez un montant valide."); return; }
     setBusy(true); setErr(null);
     try {

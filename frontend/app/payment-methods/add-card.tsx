@@ -9,7 +9,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 function luhnOK(num: string) {
   const s = num.replace(/\s+/g, "");
@@ -147,8 +147,8 @@ export default function AddCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   cardPreview: { borderRadius: radii.xxl, padding: spacing.lg, marginBottom: spacing.lg, minHeight: 180 },
   saveRow: { flexDirection: "row", alignItems: "center", padding: 14, backgroundColor: colors.overlays.primarySoft, borderRadius: radii.lg, marginTop: spacing.sm },
   secNote: { flexDirection: "row", alignItems: "flex-start", padding: 12, backgroundColor: "rgba(16,185,129,0.10)", borderRadius: radii.lg, marginTop: spacing.md, borderWidth: 1, borderColor: "rgba(16,185,129,0.25)" },
-});
+})));

@@ -11,7 +11,7 @@ import { Button } from "../../src/components/Button";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api, apiError } from "../../src/api";
 import { modeLabel, fmtAmount } from "../../src/txLabels";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const STATUSES = [
   { k: "all", l: "Tous" },
@@ -203,7 +203,7 @@ function KV({ l, v }: { l: string; v: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: spacing.md },
   chip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border },
   chipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
@@ -213,4 +213,4 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: "white", borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, maxHeight: "90%" },
   bidRow: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 8, borderRadius: radii.md, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 4 },
   bidBest: { borderColor: colors.status.success, backgroundColor: colors.overlays?.primarySoft || "#F0F9F4" },
-});
+})));

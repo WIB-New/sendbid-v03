@@ -6,7 +6,7 @@
  * l'agent finalise SANS PIN. Le numéro SendBid du client n'est jamais saisi.
  */
 import React, { useState, useEffect, useRef } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -126,7 +126,10 @@ export default function PaybidAgencyCashin() {
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Encaisser</TText>
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          <TText variant="title" weight="extraBold">Encaisser</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Recharger le wallet SendBid d&apos;un client</TText>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {err ? (
@@ -135,13 +138,6 @@ export default function PaybidAgencyCashin() {
             <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{err}</TText>
           </View>
         ) : null}
-        <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
-          <Ionicons name="arrow-down-circle" size={36} color="white" />
-          <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Recharger un compte client</TText>
-          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-            Le client donne des espèces et valide par son PIN — zéro erreur de saisie.
-          </TText>
-        </View>
 
         {done ? (
           <ResultModal
@@ -150,7 +146,7 @@ export default function PaybidAgencyCashin() {
             title="Encaissement confirmé"
             message={`Validé par ${done} — espèces ajoutées à votre caisse.`}
             details={[
-              { label: "Montant", value: `${formatMoney(intent?.amount || 0)} ${intent?.currency}` },
+              { label: "Montant", value: formatMoney(intent?.amount || 0, intent?.currency || "XOF") },
               { label: "Client", value: done },
             ]}
             primaryAction={{ label: "Nouvel encaissement", onPress: reset }}
@@ -160,14 +156,26 @@ export default function PaybidAgencyCashin() {
           />
         ) : intent && validatedBy ? (
           <View style={styles.formCard}>
-            <View style={{ alignItems: "center", marginBottom: 12 }}>
-              <Ionicons name="person-circle" size={44} color={paybidColors.primary.base} />
-              <TText variant="subtitle" weight="extraBold" style={{ marginTop: 6 }}>Récapitulatif</TText>
+            {/* Carte client vérifiée (maquette : avatar + nom + @id + badge) */}
+            <View style={styles.clientCard}>
+              <View style={styles.avatar}>
+                <TText weight="extraBold" color="white">{(validatedBy || "C").slice(0, 1)}</TText>
+              </View>
+              <View style={{ flex: 1, marginLeft: 10 }}>
+                <TText variant="body" weight="extraBold">{validatedBy}</TText>
+                <TText variant="label" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
+                  {clientProfileId ? `@${clientProfileId}` : "—"} · QR validé par PIN
+                </TText>
+              </View>
+              <View style={styles.verifiedPill}>
+                <Ionicons name="checkmark-circle" size={12} color={paybidColors.accent.base} />
+                <TText variant="label" weight="extraBold" color={paybidColors.accent.base} style={{ marginLeft: 4 }}>Vérifié</TText>
+              </View>
             </View>
             {/* Récap complet : montant, client + compte, moyen de paiement —
                 puis PIN agent pour signer la finalisation. */}
             {[
-              { l: "Montant à créditer", v: `${formatMoney(intent.amount)} ${intent.currency}` },
+              { l: "Montant à créditer", v: formatMoney(intent.amount, intent.currency || "XOF") },
               { l: "Client", v: validatedBy },
               { l: "Compte client", v: clientProfileId || "—" },
               { l: "Moyen de paiement", v: source || "Espèces" },
@@ -177,17 +185,17 @@ export default function PaybidAgencyCashin() {
                 <TText variant="body" weight="bold" color={paybidColors.neutrals.textPrimary}>{r.v}</TText>
               </View>
             ))}
-            <Button title="Finaliser la transaction" icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.status.success }} />
+            <Button title="Finaliser la transaction" icon="lock-closed" loading={busy} onPress={() => setFinPinModal(true)} style={{ marginTop: 16, backgroundColor: paybidColors.accent.base }} />
             <Button title="Annuler l'opération" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 8 }} />
           </View>
         ) : intent ? (
           <View style={[styles.formCard, { alignItems: "center" }]}>
-            <TText variant="subtitle" weight="extraBold">{formatMoney(intent.amount)} {intent.currency}</TText>
+            <TText variant="subtitle" weight="extraBold">{formatMoney(intent.amount, intent.currency || "XOF")}</TText>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
               Présentez ce QR au client — il le scanne et valide par son PIN.
             </TText>
             <View style={styles.qrBox}>
-              <QRCode value={intent.qr_token} size={140} color="#54280f" />
+              <QRCode value={intent.qr_token} size={140} color="#4E1E00" />
             </View>
             <View style={styles.waitRow}>
               <Ionicons name="time-outline" size={16} color={paybidColors.primary.base} />
@@ -198,21 +206,65 @@ export default function PaybidAgencyCashin() {
             <Button title="Annuler" variant="ghost" onPress={() => setConfirmCancel(true)} style={{ marginTop: 10 }} />
           </View>
         ) : (
-          <View style={styles.formCard}>
-            <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 10 }}>
-              Saisissez le montant reçu — le client s'identifie en scannant votre QR. Son numéro n'est jamais demandé.
+          <>
+            {/* Montant — grande saisie dans carte ambrée (maquette) */}
+            <TText variant="caption" weight="bold" style={{ marginBottom: 8 }}>Montant reçu en espèces</TText>
+            <View style={styles.amountCard}>
+              <TextInput
+                testID="cashin-amount"
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                placeholderTextColor={paybidColors.neutrals.textTertiary}
+                style={{ flex: 1, minWidth: 0, fontSize: 26, fontWeight: "800", color: paybidColors.neutrals.textPrimary, paddingVertical: 0 }}
+              />
+              {/* flexShrink: 0 — sans minWidth:0 sur l'input, le flex web
+                  poussait le suffixe hors du bord droit de la carte. */}
+              <TText weight="extraBold" color={paybidColors.accent.base} style={{ flexShrink: 0 }}>FCFA</TText>
+            </View>
+            {/* Montants rapides (maquette : chips 5k/10k/25k/50k) */}
+            <View style={styles.quickRow}>
+              {["5 000", "10 000", "25 000", "50 000"].map((v) => {
+                const active = amount === v.replace(/\s/g, "");
+                return (
+                  <TouchableOpacity key={v} style={[styles.quickChip, active && styles.quickChipActive]} onPress={() => setAmount(v.replace(/\s/g, ""))}>
+                    <TText variant="caption" weight="bold" color={active ? "white" : paybidColors.neutrals.textPrimary}>{v}</TText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <View style={styles.sourceRow}>
+              <TText variant="label" color={paybidColors.neutrals.textSecondary}>Source</TText>
+              <TextInput
+                testID="cashin-source"
+                value={source}
+                onChangeText={setSource}
+                placeholder="Espèces"
+                placeholderTextColor={paybidColors.neutrals.textTertiary}
+                style={{ flex: 1, minWidth: 0, marginLeft: 10, textAlign: "right", fontWeight: "700", color: paybidColors.neutrals.textPrimary, paddingVertical: 0 }}
+              />
+            </View>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.lg }}>
+              Le client confirme la recharge sur son téléphone
             </TText>
-            <Input label="Montant reçu en espèces" value={amount} onChangeText={setAmount} icon="cash" keyboardType="decimal-pad" placeholder="0,00" />
-            <Input label="Source de paiement" value={source} onChangeText={setSource} icon="receipt-outline" placeholder="Espèces" />
-            <Button title="Générer le QR de recharge" icon="qr-code" loading={busy} disabled={!amount} onPress={genQr} style={{ marginTop: 14, backgroundColor: paybidColors.status.success }} />
-          </View>
+            <Button
+              testID="cashin-recharge"
+              title="Recharger"
+              icon="arrow-forward"
+              loading={busy}
+              disabled={!amount}
+              onPress={genQr}
+              style={{ marginTop: spacing.sm, backgroundColor: paybidColors.accent.base }}
+            />
+          </>
         )}
       </ScrollView>
       {/* PIN agent — signature de la finalisation (double validation) */}
       <PinGate
         visible={finPinModal}
         title="Finaliser l'encaissement"
-        subtitle={`${formatMoney(intent?.amount || 0)} ${intent?.currency || ""} → ${validatedBy || "client"}`}
+        subtitle={`${formatMoney(intent?.amount || 0, intent?.currency || "XOF")} → ${validatedBy || "client"}`}
         onSuccess={() => {}}
         returnPinToCaller={(pin, token) => { setFinPinModal(false); finalize(pin, token); }}
         submitError={err}
@@ -238,9 +290,16 @@ export default function PaybidAgencyCashin() {
 
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
-  backBtn: { padding: 6 },
-  brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
+  backBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
+  clientCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.background, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, padding: 12, marginBottom: 10 },
+  avatar: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.accent.base, alignItems: "center", justifyContent: "center" },
+  verifiedPill: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.accentSoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 },
+  amountCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: c.primary.base, paddingHorizontal: 14, paddingVertical: 10, paddingRight: 18 },
+  quickRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  quickChip: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border },
+  quickChipActive: { backgroundColor: c.accent.base, borderColor: c.accent.base },
+  sourceRow: { flexDirection: "row", alignItems: "center", marginTop: 14, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, padding: 12 },
   qrBox: { backgroundColor: "white", padding: 16, borderRadius: radii.lg, marginTop: 14, alignSelf: "center" },
   waitRow: { flexDirection: "row", alignItems: "center", marginTop: 14 },
   recapRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },

@@ -124,7 +124,11 @@ async def list_super_agents_public(country: Optional[str] = None):
 # (plafond de l'enchère descendante). S'ils fuyaient dans la réponse API,
 # n'importe quel agent lisant le réseau enchérirait juste en dessous du
 # plafond au lieu de proposer son vrai meilleur taux.
-AGENT_HIDDEN_FIELDS = {"fee_percent", "fee_amount", "total_amount", "auction_invited_agent_ids"}
+AGENT_HIDDEN_FIELDS = {"fee_percent", "fee_amount", "total_amount", "auction_invited_agent_ids",
+    # Code de retrait / QR du client : s'ils fuyaient dans la réponse agent,
+    # l'agent pourrait lire le code secret au lieu que le bénéficiaire le
+    # présente — toute l'étape verify-code serait inutile.
+    "withdrawal_code", "qr_token"}
 
 
 def public_transfer_for_agent(t: dict) -> dict:
@@ -133,8 +137,16 @@ def public_transfer_for_agent(t: dict) -> dict:
     return {k: v for k, v in t.items() if k not in AGENT_HIDDEN_FIELDS}
 
 
+# Famille de rôles applicatifs PAYBID — la gate frontend (_layout isAgent)
+# accepte la même liste. Sans ça, les comptes super_agent / agent_admin
+# (responsables d'agence créés via POST /agent/agencies ou les panels)
+# se connectaient puis prenaient 403 sur TOUT l'écran.
+AGENT_APP_ROLES = {"agent", "super_agent", "agent_admin", "mobile_agent",
+                   "cashier", "guichet", "responsible", "controller"}
+
+
 async def _require_agent(user: dict) -> dict:
-    if user.get("role") != "agent":
+    if user.get("role") not in AGENT_APP_ROLES and not user.get("agent_type"):
         raise HTTPException(status_code=403, detail="Réservé aux agents PAYBID")
     agent_id = user.get("agent_id")
     if not agent_id:

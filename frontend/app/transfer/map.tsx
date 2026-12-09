@@ -8,7 +8,7 @@ import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const MODES: { key: string; labelKey: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: "drive", labelKey: "transferMap.modes.drive", icon: "car-outline" },
@@ -159,7 +159,7 @@ export default function MapScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   mapBox: {
     backgroundColor: colors.overlays.primarySoft,
     height: 300,
@@ -199,4 +199,4 @@ const styles = StyleSheet.create({
     borderColor: colors.neutrals.border,
     borderRadius: radii.full,
   },
-});
+})));

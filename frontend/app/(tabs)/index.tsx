@@ -321,7 +321,7 @@ export default function Home() {
                 {/* flexShrink:0 — le champ ne doit pas pousser le drapeau
                     hors de la carte (min-width intrinsèque de <input> sur web) */}
                 <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 0, marginLeft: 6 }}>
-                  <CountryFlag currency={currencyLabel(walletCcy)} size={22} />
+                  <CountryFlag currency={walletCcy} size={22} />
                 </View>
               </View>
             </View>

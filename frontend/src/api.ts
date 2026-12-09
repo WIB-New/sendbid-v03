@@ -35,6 +35,30 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// 401 « session morte » — callback enregistré par le store : purge + retour
+// login. On ne peut PAS trancher sur le 401 seul : "PIN incorrect" (PinGate)
+// et "Autorisation biométrique invalide" renvoient aussi 401 sans que la
+// session soit morte. On re-sonde /auth/me — un 2e 401 confirme la mort.
+let sessionDeadHandler: (() => void) | null = null;
+export function setSessionDeadHandler(fn: (() => void) | null) {
+  sessionDeadHandler = fn;
+}
+
+let probingSession = false;
+async function confirmDeadSession() {
+  if (probingSession) return; // une seule sonde à la fois (401 en rafale)
+  probingSession = true;
+  try {
+    await api.get("/auth/me", { __silent: true, __authProbe: true } as any);
+  } catch (probeErr: any) {
+    if (Number(probeErr?.response?.status || 0) === 401) {
+      try { sessionDeadHandler?.(); } catch {}
+    }
+  } finally {
+    probingSession = false;
+  }
+}
+
 // Aucune erreur silencieuse : chaque échec API affiche le message serveur en toast,
 // sauf si l'appel passe `__silent: true` (polling, checks en arrière-plan).
 api.interceptors.response.use(
@@ -44,6 +68,9 @@ api.interceptors.response.use(
     const status = Number(e?.response?.status || 0);
     const token = status === 401 ? await AsyncStorage.getItem("sb_token") : null;
     const logoutInProgress = status === 401 && !token;
+    if (status === 401 && token && !cfg.__authProbe) {
+      void confirmDeadSession();
+    }
     if (!cfg.__silent && !logoutInProgress) {
       try {
         const msg = e?.response ? apiError(e) : "Impossible de joindre le serveur. Vérifiez votre connexion.";

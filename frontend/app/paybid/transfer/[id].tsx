@@ -191,7 +191,9 @@ export default function PaybidTransferDetail() {
       setPinModal(false);
       paymentFeedback(); // bip + vibration : remise confirmée
       showToast(
-        `Transfert terminé — +${Number(data?.earned_eur ?? 0).toFixed(2)} ${data.currency || "EUR"} gagnés`,
+        // earned = montant en devise wallet (earned_eur est la référence EUR,
+        // l'afficher avec le code devise du wallet mélangeait les unités)
+        `Transfert terminé — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(2)} ${data?.currency || "EUR"} gagnés`,
         "success"
       );
       goBack(router);
@@ -607,11 +609,9 @@ export default function PaybidTransferDetail() {
                 : "—"}
               tint={paybidColors.primary.base}
             />
-            <Row
-              label="Code retrait"
-              value={t.withdrawal_code || "—"}
-              mono
-            />
+            {/* Code retrait : JAMAIS affiché à l'agent (champ masqué côté
+                serveur) — le bénéficiaire le présente, l'agent le saisit.
+                L'afficher ici rendait toute l'étape verify-code inutile. */}
             {t.beneficiary?.bank_account ? (
               <Row
                 label="Compte bancaire"

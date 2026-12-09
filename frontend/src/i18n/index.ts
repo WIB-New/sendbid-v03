@@ -116,3 +116,12 @@ export async function setLocale(code: LocaleCode) {
 
 /** Shortcut translator */
 export const t = (key: string, options?: object): string => i18n.t(key, options);
+
+/** Tag BCP-47 de la locale active — pour toLocaleString/toLocaleDateString. */
+export const LOCALE_TAGS: Record<LocaleCode, string> = {
+  fr: "fr-FR", en: "en-GB", es: "es-ES", ar: "ar-MA",
+  de: "de-DE", it: "it-IT", pt: "pt-PT",
+};
+export function localeTag(): string {
+  return LOCALE_TAGS[(i18n.locale?.split("-")[0] || "fr") as LocaleCode] || "fr-FR";
+}

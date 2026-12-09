@@ -104,7 +104,7 @@ async def cash_recharge_request(payload: Dict[str, Any], user=Depends(get_curren
         "created_at": iso(now_utc()),
     }
     await db.cash_recharge_requests.insert_one(doc)
-    return {"ok": True, "id": doc["id"], "status": "pending"}
+    return {"ok": True, "id": doc["id"], "status": "pending", "currency": doc["currency"]}
 
 
 @router.get("/cash-recharge")

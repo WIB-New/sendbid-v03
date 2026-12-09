@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { TText } from "../src/components/TText";
 import { SendBidLogo } from "../src/components/Logo";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { t, useLocale } from "../src/i18n";
 /**
@@ -158,7 +158,7 @@ export default function Landing() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   nav: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   navBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.1)" },
   navBtnPrimary: { backgroundColor: colors.primary.base },
@@ -178,4 +178,4 @@ const styles = StyleSheet.create({
   ctaCard: { marginHorizontal: spacing.lg, marginTop: spacing.xxl, padding: spacing.xl, borderRadius: radii.xxl, alignItems: "center" },
   ctaFinalBtn: { backgroundColor: "white", paddingHorizontal: 28, paddingVertical: 14, borderRadius: radii.full, marginTop: spacing.md },
   footer: { paddingHorizontal: spacing.lg, marginTop: spacing.xxl, paddingVertical: spacing.lg, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
-});
+})));

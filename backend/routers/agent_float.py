@@ -30,8 +30,13 @@ from services.safe import best_effort
 router = APIRouter(prefix="/agent/float", tags=["agent-float"])
 
 
+from routers.agent.core import AGENT_APP_ROLES
+
+
 async def _require_agent(user: dict) -> dict:
-    if user.get("role") != "agent":
+    # Même famille de rôles que agent.core._require_agent — un rôle "agent"
+    # strict excluait les responsables d'agence (super_agent) de leur caisse.
+    if user.get("role") not in AGENT_APP_ROLES and not user.get("agent_type"):
         raise HTTPException(status_code=403, detail="Réservé aux agents PAYBID")
     agent_id = user.get("agent_id")
     if not agent_id:

@@ -37,6 +37,8 @@ type Props = {
   title?: string;
   subtitle?: string;
   back?: boolean;
+  /** Remplace le comportement du bouton retour (ex : étape précédente d'un tunnel). */
+  onBack?: () => void;
   right?: React.ReactNode;
   scroll?: boolean;
   bg?: string;
@@ -67,6 +69,7 @@ export function Screen({
   title,
   subtitle,
   back,
+  onBack,
   right,
   scroll = true,
   bg,
@@ -101,7 +104,7 @@ export function Screen({
         {back && (
           <TouchableOpacity
             testID="header-back"
-            onPress={() => goBack(router)}
+            onPress={() => (onBack ? onBack() : goBack(router))}
             hitSlop={10}
             style={[styles.backBtn, hero && styles.backBtnHero]}
           >

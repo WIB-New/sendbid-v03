@@ -9,7 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { api } from "../src/api";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Litiges v4.0 — "34 Litiges" : 3 counters (Ouverts / En cours / Résolus) + accordion liste
 const STATUS_COLOR: any = {
@@ -139,7 +139,7 @@ function Counter({ label, value, color }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
@@ -154,4 +154,4 @@ const styles = StyleSheet.create({
   statusChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
   dot: { width: 6, height: 6, borderRadius: 3, marginRight: 4 },
   linkRow: { flexDirection: "row", alignItems: "center", marginTop: 10 },
-});
+})));

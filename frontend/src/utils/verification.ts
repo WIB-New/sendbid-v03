@@ -4,8 +4,12 @@
  * (le backend revalide via require_verified_user — cf. deps.py).
  */
 
-export const FINANCIAL_OPS_BLOCKED_MSG =
-  "Il est nécessaire de vérifier votre email et votre numéro de téléphone pour effectuer un transfert ou toute autre opération";
+import { t } from "../i18n";
+
+/** Message traduit — fonction (pas const) pour suivre la locale active. */
+export function financialOpsBlockedMsg(): string {
+  return t("verification.financialOpsBlocked");
+}
 
 export function isFullyVerified(user: { email_verified?: boolean; phone_verified?: boolean } | null | undefined): boolean {
   return !!user && !!user.email_verified && !!user.phone_verified;

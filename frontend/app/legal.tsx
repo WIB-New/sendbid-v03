@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 const DOCS: Record<string, { title: string; body: string[] }> = {
   cgu: {
@@ -209,7 +209,7 @@ export default function Legal() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   row: {
     backgroundColor: colors.neutrals.surface,
     borderRadius: radii.lg,
@@ -219,4 +219,4 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: "row", alignItems: "center", padding: 14 },
   icon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   rowBody: { paddingHorizontal: 14, paddingBottom: 14, maxHeight: 240 },
-});
+})));

@@ -9,7 +9,7 @@ import { TText } from "../src/components/TText";
 import { Card } from "../src/components/Card";
 import { api, apiError } from "../src/api";
 import { useAuth } from "../src/store";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { i18n, setLocale, SUPPORTED_LOCALES, t } from "../src/i18n";
 
@@ -234,10 +234,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   modalSheet: { backgroundColor: colors.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg, paddingBottom: spacing.xl },
   langRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 12, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 8 },
   langRowActive: { backgroundColor: colors.overlays.primarySoft, borderColor: colors.primary.base },
-});
+})));

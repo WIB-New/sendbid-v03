@@ -15,7 +15,7 @@ import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth, useDraft } from "../../src/store";
 import { amountDecimals, fmtAmount, fmtRate, fmtRateStrongToWeak, modeLabel } from "../../src/txLabels";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function TransferStep3() {
@@ -94,7 +94,7 @@ export default function TransferStep3() {
   const confirm = async (pin: string, transactionToken?: string) => {
     if (loading) return; // anti double-soumission (double-tap sur Valider)
     if (!isFullyVerified(user)) {
-      setErr(FINANCIAL_OPS_BLOCKED_MSG);
+      setErr(financialOpsBlockedMsg());
       return;
     }
     setLoading(true);
@@ -200,7 +200,7 @@ export default function TransferStep3() {
 
   const payByCard = async () => {
     if (loading) return;
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
     setLoading(true);
     setErr(null);
     try {

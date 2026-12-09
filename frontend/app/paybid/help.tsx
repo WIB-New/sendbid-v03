@@ -79,7 +79,7 @@ export default function PaybidHelp() {
           <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Centre d'aide</TText>
         </View>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxxl }}>
-          <View style={[styles.heroCard, { backgroundColor: "#54280f" }]}>
+          <View style={[styles.heroCard, { backgroundColor: "#4E1E00" }]}>
             <Ionicons name="help-buoy" size={34} color="white" />
             <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Aide agent PAYBID</TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>

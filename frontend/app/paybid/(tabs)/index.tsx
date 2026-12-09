@@ -2,7 +2,6 @@ import React, { useCallback, useState, useEffect } from "react";
 import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing } from "react-native";
 import { showToast } from "../../../src/toastBus";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
@@ -179,13 +178,14 @@ export default function PaybidDashboard() {
           </View>
         ) : null}
 
-        {/* ===== Caisse Card (v8 — fond MARRON UNI #54280f selon demande utilisateur) ===== */}
-        <View style={[styles.heroCard, shadows.lg, { backgroundColor: "#54280f" }]}>
+        {/* ===== Hero agence (maquette Figma) — carte marron avec deux
+            panneaux internes : CAISSE (sombre) + PORTEFEUILLE (ambre) ===== */}
+        <View style={[styles.heroCard, shadows.lg, { backgroundColor: paybidColors.accent.base }]}>
           <View style={styles.heroTopRow}>
             <View style={styles.logoChip}><Ionicons name="business" size={20} color="white" /></View>
             <View style={{ marginLeft: spacing.sm, flex: 1 }}>
-              <TText weight="extraBold" color="white" style={styles.heroTitle}>CAISSE</TText>
-              <TText variant="label" color="rgba(255,255,255,0.85)" numberOfLines={1}>
+              <TText variant="label" color="rgba(255,255,255,0.7)">Mon agence</TText>
+              <TText weight="extraBold" color="white" numberOfLines={1}>
                 {agent.agency_name || (agent.agent_type === "own" ? "Commerce indépendant" : `Agence ${agent.city || ""}`)}
               </TText>
             </View>
@@ -195,86 +195,97 @@ export default function PaybidDashboard() {
               <Ionicons name={showBalance ? "eye" : "eye-off"} size={14} color="white" />
             </TouchableOpacity>
             {/* Toggle dispo */}
-            <TouchableOpacity onPress={toggleAvail} style={[styles.statusPill, { backgroundColor: available ? "rgba(255,165,0,0.32)" : "rgba(255,255,255,0.18)" }]}>
+            <TouchableOpacity onPress={toggleAvail} style={[styles.statusPill, { backgroundColor: available ? "rgba(229,164,67,0.32)" : "rgba(255,255,255,0.18)" }]}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary, marginRight: 6 }} />
               <TText variant="label" weight="extraBold" color="white">{available ? "EN LIGNE" : "HORS LIGNE"}</TText>
             </TouchableOpacity>
           </View>
 
           {/* Boss : les deux types de comptes côte à côte — CAISSE à gauche
-              (espèces, compte commun de l'agence), PORTEFEUILLE à droite. */}
-          <View style={{ flexDirection: "row", alignItems: "flex-start", marginTop: 4 }}>
-            <View style={{ flex: 1 }}>
-              <TText variant="label" color="rgba(255,255,255,0.8)">Espèces — compte commun</TText>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 2 }}>
-                <TText weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
+              (espèces, compte commun de l'agence), PORTEFEUILLE à droite
+              (carte ambre, texte marron — signature visuelle Figma). */}
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 14 }}>
+            <View style={styles.heroPanelDark}>
+              <TText variant="label" color="rgba(255,255,255,0.6)">CAISSE</TText>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 4 }}>
+                <TText serif weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
                   {showBalance ? (float ? Number(float.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
                 </TText>
-                <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 4, marginBottom: 2 }}>
+                <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.75)" style={{ marginLeft: 4, marginBottom: 3 }}>
                   {float?.currency || "XOF"}
                 </TText>
               </View>
+              <TText variant="label" color="rgba(255,255,255,0.55)" style={{ marginTop: 4 }}>Espèces · compte commun</TText>
             </View>
-            <View style={{ width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.2)", marginHorizontal: 12 }} />
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons name="wallet-outline" size={12} color="rgba(255,255,255,0.8)" />
-                <TText variant="label" color="rgba(255,255,255,0.8)" style={{ marginLeft: 5 }}>Portefeuille</TText>
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 2 }}>
-                <TText weight="extraBold" color="white" style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>
-                  {showBalance ? (walletBal ? Number(walletBal.balance || 0).toLocaleString("fr-FR") : "—") : "••••••"}
-                </TText>
-                <TText variant="label" weight="semiBold" color="rgba(255,255,255,0.85)" style={{ marginLeft: 4, marginBottom: 2 }}>
-                  {walletBal?.currency || ""}
-                </TText>
-              </View>
+            <View style={styles.heroPanelAmber}>
+              <TText variant="label" color="rgba(36,18,5,0.65)">PORTEFEUILLE{walletBal?.currency ? ` ${walletBal.currency}` : ""}</TText>
+              <TText serif weight="extraBold" color={paybidColors.accent.dark} style={{ fontSize: 22, marginTop: 4 }} numberOfLines={1} adjustsFontSizeToFit>
+                {showBalance ? (walletBal ? Number(walletBal.balance || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—") : "••••••"}
+              </TText>
+              <TText variant="label" color="rgba(36,18,5,0.6)" style={{ marginTop: 4 }}>Wallet agent</TText>
             </View>
           </View>
 
-          {/* Stats row dans la carte */}
-          <View style={styles.kpiRow}>
-            <View style={styles.kpiCol}>
-              <TText variant="caption" color="rgba(255,255,255,0.75)">Gains 7j</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{Number(stats.week_earnings_eur || 0).toFixed(2)} €</TText>
+          {/* Collaborateurs — maquette : avatars empilés + compteur + « Gérer » */}
+          {collabs !== null && collabs.length > 0 ? (
+            <View style={styles.heroCollabRow}>
+              <View style={{ flexDirection: "row", marginRight: 10 }}>
+                {collabs.slice(0, 3).map((g: any, i: number) => (
+                  <View key={g.id || i} style={[styles.heroCollabAvatar, { marginLeft: i === 0 ? 0 : -8, backgroundColor: i % 2 ? "rgba(255,255,255,0.85)" : paybidColors.primary.base }]}>
+                    <TText variant="label" weight="extraBold" color={i % 2 ? paybidColors.accent.base : "white"}>
+                      {(g.full_name || g.label || "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}
+                    </TText>
+                  </View>
+                ))}
+              </View>
+              <TText variant="label" color="rgba(255,255,255,0.85)" style={{ flex: 1 }}>
+                Collaborateurs : {collabs.filter((g: any) => g.available && g.active !== false).length} en activité
+              </TText>
+              <TouchableOpacity onPress={() => router.push("/paybid/agency/guichets" as any)}>
+                <TText variant="label" weight="extraBold" color={paybidColors.primary.base}>Gérer</TText>
+              </TouchableOpacity>
             </View>
-            <View style={styles.kpiSep} />
-            <View style={styles.kpiCol}>
-              <TText variant="caption" color="rgba(255,255,255,0.75)">Terminés 7j</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.week_completed || 0}</TText>
+          ) : (
+            /* Stats row dans la carte — repli quand pas d'équipe visible */
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiCol}>
+                <TText variant="caption" color="rgba(255,255,255,0.75)">Gains 7j</TText>
+                <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{Number(stats.week_earnings_eur || 0).toFixed(2)} €</TText>
+              </View>
+              <View style={styles.kpiSep} />
+              <View style={styles.kpiCol}>
+                <TText variant="caption" color="rgba(255,255,255,0.75)">Terminés 7j</TText>
+                <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.week_completed || 0}</TText>
+              </View>
+              <View style={styles.kpiSep} />
+              <View style={styles.kpiCol}>
+                <TText variant="caption" color="rgba(255,255,255,0.75)">Note</TText>
+                <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.rating || "—"}/5</TText>
+              </View>
             </View>
-            <View style={styles.kpiSep} />
-            <View style={styles.kpiCol}>
-              <TText variant="caption" color="rgba(255,255,255,0.75)">Note</TText>
-              <TText weight="extraBold" color="white" style={{ fontSize: 14 }}>{stats.rating || "—"}/5</TText>
-            </View>
-          </View>
+          )}
         </View>
 
-        {/* ===== CTA "Offres en temps réel" — pas de titre de section :
-            il est lui-même le titre (hiérarchie propre : carte → action → listes) ===== */}
+        {/* ===== Bannière offres (maquette Figma) — carte ambre douce :
+            icône flash sur carré marron + compteur + chevron ===== */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions?filter=city" as any)} style={{ marginTop: spacing.lg }}>
-          <LinearGradient
-            colors={hasLiveBids ? [paybidColors.primary.base, paybidColors.status.pending] : [paybidColors.primary.base, paybidColors.primary.dark]}
-            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            style={styles.liveCta}
-          >
-            <View style={[styles.liveIconWrap, { backgroundColor: "#54280f" }]}>
-              <Ionicons name="flash" size={26} color="white" />
+          <View style={styles.liveCta}>
+            <View style={styles.liveIconWrap}>
+              <Ionicons name="flash" size={22} color={paybidColors.primary.base} />
               {hasLiveBids ? (
                 <Animated.View style={[styles.liveBlinker, { opacity: pulse }]} />
               ) : null}
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <TText weight="extraBold" color="white">Offres en temps réel</TText>
-              <TText variant="caption" color="rgba(255,255,255,0.92)">
-                {hasLiveBids ? `${auctions_preview.length} offre${auctions_preview.length > 1 ? "s" : ""} ouverte${auctions_preview.length > 1 ? "s" : ""} — répondez maintenant` : "Aucune offre ouverte — soyez prêt"}
+              <TText weight="extraBold" color={paybidColors.accent.dark}>
+                {hasLiveBids ? `${auctions_preview.length} offre${auctions_preview.length > 1 ? "s" : ""} ouverte${auctions_preview.length > 1 ? "s" : ""}` : "Offres en temps réel"}
+              </TText>
+              <TText variant="caption" color={paybidColors.accent.light}>
+                {hasLiveBids ? "Enchérissez avant la fin du chrono" : "Aucune offre ouverte — soyez prêt"}
               </TText>
             </View>
-            <View style={styles.liveBadge}>
-              <TText variant="label" weight="extraBold" color="white">LIVE</TText>
-            </View>
-          </LinearGradient>
+            <Ionicons name="chevron-forward" size={20} color={paybidColors.accent.light} />
+          </View>
         </TouchableOpacity>
 
         {/* ===== Transferts assignés — à payer (missions) ===== */}
@@ -307,8 +318,8 @@ export default function PaybidDashboard() {
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <TText weight="bold" color={paybidColors.primary.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })} {t.destination_currency}</TText>
-                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Gain selon votre offre</TText>
+                  <TText serif weight="bold" color={paybidColors.accent.base}>{Number(t.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(t.destination_currency), maximumFractionDigits: amountDecimals(t.destination_currency) })} {t.destination_currency}</TText>
+                  <TText variant="label" weight="bold" color={paybidColors.primary.base} style={{ marginTop: 2 }}>Payer ›</TText>
                 </View>
               </TouchableOpacity>
             ))
@@ -361,27 +372,19 @@ export default function PaybidDashboard() {
         <View style={styles.section}>
           <TText variant="caption" weight="bold" style={styles.sectionTitle}>{agent.agent_type === "own" ? "Opérations caisse" : "Opérations au guichet"}</TText>
           <View style={styles.guichetOpsRow}>
-            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashin" as any)}>
-              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.success }]}>
-                <Ionicons name="arrow-down-circle" size={20} color="white" />
-              </View>
-              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={1}>Encaissement</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Recharger un compte client</TText>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/cashout" as any)}>
-              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.status.error }]}>
-                <Ionicons name="arrow-up-circle" size={20} color="white" />
-              </View>
-              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={2}>Payer un transfert</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Retrait ou transfert cash au client</TText>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push("/paybid/agency/transfer" as any)}>
-              <View style={[styles.guichetOpIcon, { backgroundColor: paybidColors.accent.light }]}>
-                <Ionicons name="send" size={20} color="white" />
-              </View>
-              <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={2}>Faire un transfert</TText>
-              <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>Client au comptoir sans compte</TText>
-            </TouchableOpacity>
+            {([
+              { label: "Encaisser", sub: "Recharger un compte client", icon: "download-outline" as const, route: "/paybid/agency/cashin" },
+              { label: "Payer un transfert", sub: "Retrait ou transfert cash au client", icon: "push-outline" as const, route: "/paybid/agency/cashout" },
+              { label: "Faire un transfert", sub: "Client au comptoir sans compte", icon: "paper-plane-outline" as const, route: "/paybid/agency/transfer" },
+            ]).map((op) => (
+              <TouchableOpacity key={op.route} style={styles.guichetOpBtn} activeOpacity={0.75} onPress={() => router.push(op.route as any)}>
+                <View style={styles.guichetOpIcon}>
+                  <Ionicons name={op.icon} size={22} color={paybidColors.accent.base} />
+                </View>
+                <TText weight="extraBold" align="center" style={styles.guichetOpTitle} numberOfLines={2}>{op.label}</TText>
+                <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={styles.guichetOpSub} numberOfLines={2}>{op.sub}</TText>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
         ) : null}
@@ -428,6 +431,10 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
 
   // Hero CAISSE card
   heroCard: { borderRadius: radii.xxl, paddingHorizontal: spacing.md, paddingVertical: spacing.md, overflow: "hidden" },
+  heroPanelDark: { flex: 1, backgroundColor: "rgba(255,255,255,0.10)", borderRadius: radii.lg, padding: 12 },
+  heroPanelAmber: { flex: 1, backgroundColor: paybidColors.primary.base, borderRadius: radii.lg, padding: 12 },
+  heroCollabRow: { flexDirection: "row", alignItems: "center", marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.15)" },
+  heroCollabAvatar: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: paybidColors.accent.base },
   heroTopRow: { flexDirection: "row", alignItems: "center" },
   heroTitle: { fontSize: 18, letterSpacing: 0.3 },
   logoChip: { width: 40, height: 40, borderRadius: radii.md, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
@@ -449,7 +456,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   // Opérations au guichet — hauteur égale, textes alignés
   guichetOpsRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
   guichetOpBtn: { flex: 1, alignItems: "center", paddingVertical: 14, paddingHorizontal: 8, minHeight: 116, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border },
-  guichetOpIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  guichetOpIcon: { width: 44, height: 44, borderRadius: radii.md, backgroundColor: c.overlays.accentSoft, alignItems: "center", justifyContent: "center" },
   guichetOpTitle: { fontSize: 12.5, marginTop: 6, minHeight: 30, textAlignVertical: "center" },
   guichetOpSub: { marginTop: 2, minHeight: 28 },
 
@@ -457,11 +464,10 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   // quickRow/quickBtn/quickIcon supprimés — la rangée d'actions dupliquait
   // les raccourcis SERVICES et les opérations guichet (item ergonomie).
 
-  // Live CTA
-  liveCta: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.xl, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  liveIconWrap: { width: 44, height: 44, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
+  // Bannière offres — carte ambre douce (maquette Figma)
+  liveCta: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.xl, backgroundColor: c.overlays.successSoft },
+  liveIconWrap: { width: 44, height: 44, borderRadius: radii.md, backgroundColor: paybidColors.accent.base, alignItems: "center", justifyContent: "center" },
   liveBlinker: { position: "absolute", width: 14, height: 14, borderRadius: 7, backgroundColor: paybidColors.status.error, top: -2, right: -2, borderWidth: 2, borderColor: c.neutrals.surface },
-  liveBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.25)", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
 
   // Mes missions
   row: { flexDirection: "row", alignItems: "center", padding: 10, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },

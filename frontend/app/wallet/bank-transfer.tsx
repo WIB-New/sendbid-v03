@@ -13,7 +13,7 @@ import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function BankTransfer() {
@@ -79,7 +79,7 @@ export default function BankTransfer() {
   // Le tap sur t("walletOps.submit") → ouvre le PIN-gate au lieu d'exécuter directement
   const onPressSubmit = () => {
     setErr(null);
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
     const v = parseFloat(amount.replace(",", "."));
     if (!v || v <= 0) { setErr("Montant invalide"); return; }
     if (!iban || !holder) { setErr("IBAN et titulaire requis"); return; }

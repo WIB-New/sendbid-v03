@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { api } from "../../src/api";
-import { colors, spacing, radii, fontFamily } from "../../src/theme";
+import { colors, spacing, radii, fontFamily, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const ROLE_LABELS: Record<string, { name: string; color: string }> = {
   sender: { name: "Vous", color: colors.primary.base },
@@ -116,7 +116,7 @@ export default function Chat() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   banner: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: colors.overlays.primarySoft, padding: 10,
@@ -141,4 +141,4 @@ const styles = StyleSheet.create({
     width: 48, height: 48, borderRadius: 24,
     backgroundColor: colors.accent.base, alignItems: "center", justifyContent: "center",
   },
-});
+})));

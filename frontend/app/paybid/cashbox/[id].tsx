@@ -75,7 +75,7 @@ export default function CashboxDetail() {
         ) : (
           <>
             {/* Identité du guichet — compte commun, solde affiché dans Gestion */}
-            <View style={[styles.balanceCard, { backgroundColor: "#54280f" }]}>
+            <View style={[styles.balanceCard, { backgroundColor: "#4E1E00" }]}>
               <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>{t("paybidCashbox.counterUpper")}</TText>
               <TText weight="extraBold" color="white" style={{ fontSize: 20, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
                 {cb.full_name || "—"}

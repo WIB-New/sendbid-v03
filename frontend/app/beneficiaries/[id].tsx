@@ -12,7 +12,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function BeneficiaryDetail() {
   useLocale((st) => st.locale);
@@ -199,10 +199,10 @@ function DetailRow({ icon, label, value, last }: { icon: any; label: string; val
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   heroCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: "white", borderRadius: radii.xl, padding: spacing.md, borderWidth: 1, borderColor: colors.neutrals.border },
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: "#F1F5F9" },
-});
+})));

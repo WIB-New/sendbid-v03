@@ -9,7 +9,7 @@ import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const REASONS = [
   { key: "not_received", label: "Fonds non reçus" },
@@ -92,9 +92,9 @@ export default function NewDispute() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   tRow: { flexDirection: "row", alignItems: "center", padding: 10, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 6, backgroundColor: colors.neutrals.surface },
   tRowActive: { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.full, backgroundColor: colors.neutrals.surface, borderWidth: 1, borderColor: colors.neutrals.border },
   chipActive: { backgroundColor: colors.primary.base, borderColor: colors.primary.base },
-});
+})));

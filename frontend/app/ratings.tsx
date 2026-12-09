@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../src/components/Screen";
 import { TText } from "../src/components/TText";
 import { api } from "../src/api";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 /**
  * Évaluations — liste des agents ayant servi le client + notes/commentaires.
@@ -75,8 +75,8 @@ export default function Ratings() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   card: { backgroundColor: colors.neutrals.surface, padding: spacing.md, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 10 },
   row: { flexDirection: "row", alignItems: "center" },
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
-});
+})));

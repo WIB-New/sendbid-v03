@@ -58,20 +58,33 @@ export default function PaybidAgencyCashout() {
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Payer un transfert</TText>
+        <View style={{ flex: 1, marginLeft: 6 }}>
+          <TText variant="title" weight="extraBold">Payer un transfert</TText>
+          <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Saisissez le code de retrait fourni par le client</TText>
+        </View>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
-          <Ionicons name="arrow-up-circle" size={36} color="white" />
-          <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>Payer un retrait ou transfert</TText>
-          <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-            Saisissez le code de retrait fourni par le client.
-          </TText>
-        </View>
         <View style={styles.formCard}>
-          <Input label="Code de retrait" value={code} onChangeText={setCode} icon="key" autoCapitalize="characters" maxLength={12} placeholder="Ex : AB12CD34" />
-          <Button title="Valider et payer" icon="cash" loading={busy} disabled={!code.trim() || code.trim().length < 6} onPress={() => { setErr(null); setPinModal(true); }} style={{ marginTop: 14, backgroundColor: paybidColors.status.error }} />
-          <TouchableOpacity onPress={() => router.push("/paybid/scan" as any)} style={{ marginTop: 12, alignItems: "center" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary}>Code de retrait</TText>
+            <TText variant="label" color={paybidColors.neutrals.textTertiary}>{code.length}/10 caractères</TText>
+          </View>
+          <Input value={code} onChangeText={(t) => setCode(t.toUpperCase())} icon="key" autoCapitalize="characters" maxLength={10} placeholder="EX : SB7K29QX94" />
+          <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 6 }}>
+            10 caractères fournis par SMS
+          </TText>
+          <View style={{ alignItems: "center", marginTop: 16 }}>
+            <Button
+              testID="cashout-validate"
+              title="Valider et payer"
+              icon="card-outline"
+              loading={busy}
+              disabled={!code.trim() || code.trim().length < 10}
+              onPress={() => { setErr(null); setPinModal(true); }}
+              style={{ alignSelf: "center", paddingHorizontal: 28, borderRadius: radii.full, backgroundColor: paybidColors.accent.base }}
+            />
+          </View>
+          <TouchableOpacity onPress={() => router.push("/paybid/scan" as any)} style={{ marginTop: 14, alignItems: "center" }}>
             <TText variant="caption" weight="extraBold" color={paybidColors.primary.base}>
               <Ionicons name="qr-code" size={14} />  Ou scanner le QR du client
             </TText>
@@ -96,7 +109,6 @@ export default function PaybidAgencyCashout() {
 
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
-  backBtn: { padding: 6 },
-  brownCard: { padding: spacing.lg, borderRadius: radii.xxl, marginBottom: spacing.md, alignItems: "flex-start" },
+  backBtn: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border, alignItems: "center", justifyContent: "center" },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
 });

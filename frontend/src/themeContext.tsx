@@ -140,9 +140,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Bascule la palette ACTIVE — tous les `import { colors }` existants
   // lisent alors les tokens du thème courant (clair/sombre) automatiquement.
-  useEffect(() => {
-    __setActivePalette(tokens);
-  }, [tokens]);
+  // Synchrone (pendant le render, pas en useEffect) : un module de route lazy
+  // qui s'évalue avant le flush de l'effect capturerait encore l'ancienne
+  // palette dans ses StyleSheet.create au niveau module. Idempotent.
+  __setActivePalette(tokens);
 
   const setMode = async (m: ThemeMode) => {
     setModeState(m);

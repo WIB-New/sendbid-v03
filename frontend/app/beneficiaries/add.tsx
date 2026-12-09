@@ -14,7 +14,7 @@ import { Button } from "../../src/components/Button";
 import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
 import { CountryFlag } from "../../src/components/CountryFlag";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useToast } from "../../src/components/Toast";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -535,7 +535,7 @@ export default function AddBeneficiary() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   sbtagBanner: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#022a6b12", borderWidth: 1.5, borderColor: "#022a6b33",
@@ -574,4 +574,4 @@ const styles = StyleSheet.create({
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     padding: 14, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border,
   },
-});
+})));

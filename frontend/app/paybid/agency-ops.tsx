@@ -75,7 +75,11 @@ export default function PaybidAgencyOps() {
               <TText weight="semiBold">{op.agent_name || "—"}</TText>
               <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{MOVEMENT_LABELS[String(op.type || "").toLowerCase()] || String(op.type || "—").replace(/_/g, " ")} · {op.created_at?.slice(0, 16).replace("T", " ")}</TText>
             </View>
-            <TText weight="extraBold">{formatMoney(op.amount || 0, op.currency || "EUR")}</TText>
+            {/* Les mouvements float portent amount_signed (pas amount) — afficher
+                le signe + la vraie devise (XOF le plus souvent, pas EUR). */}
+            <TText weight="extraBold" color={Number(op.amount_signed ?? op.amount ?? 0) >= 0 ? paybidColors.status.success : paybidColors.status.error}>
+              {Number(op.amount_signed ?? op.amount ?? 0) >= 0 ? "+" : ""}{formatMoney(Math.abs(Number(op.amount_signed ?? op.amount ?? 0)), op.currency || "XOF")}
+            </TText>
           </View>
         ))}
       </ScrollView>

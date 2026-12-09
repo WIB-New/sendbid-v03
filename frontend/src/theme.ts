@@ -49,12 +49,41 @@ export const lightPaletteRef = lightPalette;
  * sans réécriture des usages inline.
  */
 let _activePalette: typeof lightPalette = lightPalette;
+// Incrémenté à chaque bascule de palette — invalide les caches themedStyles.
+let _stylesVersion = 0;
 export function __setActivePalette(p: typeof lightPalette) {
-  _activePalette = p;
+  if (_activePalette !== p) {
+    _activePalette = p;
+    _stylesVersion++;
+  }
 }
 export const colors: typeof lightPalette = new Proxy(lightPalette, {
   get: (_target, prop: string) => (_activePalette as any)[prop],
 });
+
+/**
+ * `StyleSheet.create` appelé au niveau module fige les couleurs lues à cet
+ * instant (un écran évalué pendant que la palette PayBid est active garde le
+ * beige `#FBF8F3` pour toujours). `themedStyles` re-génère les styles dès que
+ * la palette active change :
+ *
+ *   const styles = themedStyles(() => StyleSheet.create({ ... }));
+ *
+ * L'accès `styles.x` reste identique — la factory n'est relancée qu'au besoin.
+ */
+export function themedStyles<T extends object>(factory: () => T): T {
+  let cache: T | null = null;
+  let seen = -1;
+  return new Proxy({} as T, {
+    get: (_t, prop: string) => {
+      if (!cache || seen !== _stylesVersion) {
+        cache = factory();
+        seen = _stylesVersion;
+      }
+      return (cache as any)[prop];
+    },
+  });
+}
 
 export const spacing = { xs: 3, sm: 5, md: 8, lg: 12, xl: 17, xxl: 24, xxxl: 34 };
 export const radii = { sm: 4, md: 8, lg: 12, xl: 16, xxl: 22, full: 9999 };

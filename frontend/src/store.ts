@@ -2,7 +2,7 @@ import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { api, apiError } from "./api";
+import { api, apiError, setSessionDeadHandler } from "./api";
 import { unregisterPushToken } from "./push";
 import { i18n, setLocale, SUPPORTED_LOCALES } from "./i18n";
 
@@ -139,6 +139,16 @@ export const useAuth = create<AuthState>((set, get) => ({
     await secureDel("sb_biometric_token");
   },
 }));
+
+// 401 confirmé (sonde /auth/me morte aussi) → purge de la session locale.
+// Le _layout réagit à user=null et redirige seul vers /welcome (sendbid)
+// ou /paybid/onboarding (paybid) — aucune navigation forcée ici.
+// Guard sur `token` : après logout, les 401 suivants (unregisterPushToken,
+// appels en vol) ne rebouclent pas.
+setSessionDeadHandler(() => {
+  const { token, logout } = useAuth.getState();
+  if (token) void logout();
+});
 
 // Transfer flow draft (client side)
 type DraftState = {

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { countryName } from "../../../src/utils/countryNames";
-import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert } from "react-native";
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert, TextInput } from "react-native";
 import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
-import { Input } from "../../../src/components/Input";
 import { paymentFeedback } from "../../../src/scanFeedback";
 import { showToast } from "../../../src/toastBus";
 import { Button } from "../../../src/components/Button";
@@ -232,7 +231,10 @@ export default function PaybidAuctions() {
     const live = list.find((x) => x.id === bidOpen.id);
     if (live && live !== bidOpen) {
       setBidOpen(live); // best_bid_fee à jour en direct
-    } else if (!live && list.length >= 0) {
+    } else if (!live && list.length > 0) {
+      // list.length > 0 (pas >= 0) : une réponse transitoirement vide (reload
+      // filtré, race WS) ne doit PAS fermer la modale — l'offre réapparaîtra
+      // au prochain fetch et se re-synchronisera via `live` ci-dessus.
       setBidOpen(null);
       showToast("Cette offre vient d'être prise par un autre agent ou a expiré.", "error");
     }
@@ -296,7 +298,14 @@ export default function PaybidAuctions() {
             <TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>{wsAlive ? "LIVE" : "Synchro…"}</TText>
           </View>
         </View>
-        <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Posez votre offre dans la fenêtre de 60s · Synchro temps réel</TText>
+        <TText variant="caption" color={paybidColors.neutrals.textSecondary}>
+          {list.length} offre{list.length > 1 ? "s" : ""} disponible{list.length > 1 ? "s" : ""} · non encore acceptée{list.length > 1 ? "s" : ""}
+        </TText>
+        {/* Note maquette — mécanique de l'enchère rappelée sous le titre */}
+        <View style={styles.infoBanner}>
+          <Ionicons name="trending-down" size={14} color={paybidColors.accent.base} />
+          <TText variant="label" color={paybidColors.accent.light} style={{ marginLeft: 6 }}>Enchère descendante · la plus basse remporte</TText>
+        </View>
       </View>
       <View style={styles.tabsRow}>
         {[{k:"city",l:"Ma ville"},{k:"all",l:"Toutes"}].map((t) => (
@@ -339,25 +348,42 @@ export default function PaybidAuctions() {
             <View style={styles.cardTop}>
               <View style={styles.flag}><TText weight="bold">{item.beneficiary?.full_name?.[0] || "?"}</TText></View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText weight="extraBold">{item.beneficiary?.full_name || "—"}</TText>
-                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{countryName(item.destination_country)} · {modeLabel(item.delivery_mode)}</TText>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <TText weight="extraBold" style={{ flexShrink: 1 }} numberOfLines={1}>{item.beneficiary?.full_name || "—"}</TText>
+                  {item.invited_for_current_round ? (
+                    <View style={styles.cityBadge}><Ionicons name="flash" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>Invité</TText></View>
+                  ) : item.same_city ? (
+                    <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.base }]}><Ionicons name="location" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>Ma ville</TText></View>
+                  ) : agentCountry && String(item.destination_country || "").toUpperCase() !== agentCountry ? (
+                    <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.light }]}><Ionicons name="earth" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>Couverture</TText></View>
+                  ) : secsLeft(item) != null && secsLeft(item)! <= 20 && secsLeft(item)! > 0 ? (
+                    <View style={styles.soonBadge}><TText variant="label" weight="bold" color={paybidColors.accent.base}>Fin proche</TText></View>
+                  ) : null}
+                </View>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
+                  {countryName(item.destination_country)} · {modeLabel(item.delivery_mode)} · Round {Math.min(item.auction_round || 1, 5)}/5
+                </TText>
               </View>
-              {item.invited_for_current_round ? (
-                <View style={styles.cityBadge}><Ionicons name="flash" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Invité</TText></View>
-              ) : item.same_city ? (
-                <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.base }]}><Ionicons name="location" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Ma ville</TText></View>
-              ) : agentCountry && String(item.destination_country || "").toUpperCase() !== agentCountry ? (
-                <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.light }]}><Ionicons name="earth" size={12} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 4 }}>Couverture</TText></View>
-              ) : null}
+              {/* Chrono circulaire — signature maquette */}
+              <View style={[styles.timerRing, secsLeft(item) != null && secsLeft(item)! <= 20 && secsLeft(item)! > 0 ? { borderColor: paybidColors.status.error } : null]}>
+                <TText variant="label" weight="extraBold" color={paybidColors.accent.base}>
+                  {secsLeft(item) != null ? `${Math.floor(secsLeft(item)! / 60)}:${String(secsLeft(item)! % 60).padStart(2, "0")}` : "—"}
+                </TText>
+              </View>
             </View>
-            <View style={styles.cardBody}>
-              <View>
-                <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le client envoie</TText>
-                <TText variant="title" weight="extraBold" color={paybidColors.primary.base}>{fmtAmount(Number(item.send_amount), item.send_currency)} {item.send_currency || "EUR"}</TText>
+            {/* Panneau interne beige — montant à remettre / taux */}
+            <View style={styles.innerPanel}>
+              <View style={{ flex: 1 }}>
+                <TText variant="label" color={paybidColors.neutrals.textTertiary}>Montant à remettre</TText>
+                <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 16 }}>{fmtRecv(item.receive_amount, item.destination_currency)}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <TText variant="label" color={paybidColors.neutrals.textTertiary}>Le bénéficiaire reçoit</TText>
-                <TText variant="title" weight="extraBold">{fmtRecv(item.receive_amount, item.destination_currency)}</TText>
+                <TText variant="label" color={paybidColors.neutrals.textTertiary}>Taux</TText>
+                {item.best_bid_fee != null ? (
+                  <TText weight="bold" color={paybidColors.status.error}>Meilleure : {Number(item.best_bid_fee).toFixed(2)}%</TText>
+                ) : (
+                  <TText weight="bold" color={paybidColors.accent.light}>À proposer</TText>
+                )}
               </View>
             </View>
             <View style={styles.cardFoot}>
@@ -367,17 +393,14 @@ export default function PaybidAuctions() {
                     ? "Recherche élargie — nouvelle fenêtre imminente"
                     : (item.auction_round || 1) > 5
                       ? "Contre-enchère"
-                      : `Round ${Math.min(item.auction_round || 1, 5)}/5 · Enchère descendante`}
-                  {!item.searching && secsLeft(item) != null ? ` · ${secsLeft(item)}s` : ""}
+                      : `${modeLabel(item.delivery_mode)} · Round ${Math.min(item.auction_round || 1, 5)}/5`}
                 </TText>
-                {item.best_bid_fee != null ? (
-                  <TText variant="label" weight="bold" color={paybidColors.status.error} style={{ marginTop: 2 }}>
-                    Meilleure offre : {Number(item.best_bid_fee).toFixed(2)}%
-                  </TText>
-                ) : null}
+                <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 2 }}>
+                  Le client envoie {fmtAmount(Number(item.send_amount), item.send_currency)} {item.send_currency || "EUR"}
+                </TText>
               </View>
-              <View style={[styles.bidCta, { backgroundColor: eligible && !(secsLeft(item) === 0 && !item.searching) ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]}>
-                <Ionicons name={secsLeft(item) === 0 && !item.searching ? "time-outline" : "flash"} size={13} color="white" />
+              <View style={[styles.bidCta, { backgroundColor: eligible && !(secsLeft(item) === 0 && !item.searching) ? paybidColors.accent.base : paybidColors.neutrals.textTertiary }]}>
+                <Ionicons name={secsLeft(item) === 0 && !item.searching ? "time-outline" : "flash"} size={13} color={paybidColors.primary.base} />
                 <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>{secsLeft(item) === 0 && !item.searching ? "Expirée" : "Enchérir"}</TText>
               </View>
             </View>
@@ -494,11 +517,17 @@ export default function PaybidAuctions() {
               </View>
             ) : null}
             {eligible ? (<>
-            {/* Champs compacts côte à côte — pro */}
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Input
-                  label="Votre taux (%)"
+            {/* Taux de commission — stepper −/+ façon maquette */}
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Votre taux de commission</TText>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.md }}>
+              <TouchableOpacity
+                style={styles.stepBtn}
+                onPress={() => setFeePct((v) => Math.max(0.1, (parseFloat(v) || 1.5) - 0.1).toFixed(1))}
+              >
+                <Ionicons name="remove" size={18} color={paybidColors.accent.base} />
+              </TouchableOpacity>
+              <View style={styles.stepInput}>
+                <TextInput
                   value={feePct}
                   onChangeText={(v) => {
                     // Pas d'auto-clamp vers le plafond client — ça révélait sa
@@ -506,13 +535,38 @@ export default function PaybidAuctions() {
                     setFeePct(v.replace(",", ".").replace(/[^0-9.]/g, ""));
                   }}
                   keyboardType="decimal-pad"
-                  icon="trending-down-outline"
+                  style={{ flex: 1, textAlign: "center", fontSize: 20, fontWeight: "800", color: paybidColors.neutrals.textPrimary, paddingVertical: 0 }}
                 />
+                <TText weight="extraBold" color={paybidColors.neutrals.textSecondary}>%</TText>
               </View>
-              <View style={{ flex: 1 }}>
-                <Input label="ETA (min)" value={eta} onChangeText={setEta} keyboardType="number-pad" icon="time-outline" />
-              </View>
+              <TouchableOpacity
+                style={[styles.stepBtn, { backgroundColor: paybidColors.accent.base }]}
+                onPress={() => setFeePct((v) => ((parseFloat(v) || 1.5) + 0.1).toFixed(1))}
+              >
+                <Ionicons name="add" size={18} color="white" />
+              </TouchableOpacity>
             </View>
+            {/* Délai de remise — chips (maquette : 15/30/45/60 min) */}
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 6 }}>Délai de remise</TText>
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: spacing.md }}>
+              {[15, 30, 45, 60].map((m) => {
+                const on = eta === String(m);
+                return (
+                  <TouchableOpacity key={m} onPress={() => setEta(String(m))} style={[styles.etaChip, on && styles.etaChipOn]}>
+                    <TText variant="label" weight="bold" color={on ? "white" : paybidColors.neutrals.textPrimary}>{m} min</TText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {/* Gain estimé (maquette : ligne en bas, serif) */}
+            {bidOpen?.receive_amount ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm }}>
+                <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Votre gain estimé</TText>
+                <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 18 }}>
+                  {((parseFloat(feePct) || 0) / 100 * Number(bidOpen.receive_amount)).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} {bidOpen.destination_currency}
+                </TText>
+              </View>
+            ) : null}
             {err ? <TText color={paybidColors.status.error} style={{ marginBottom: 6 }}>{err}</TText> : null}
             {/* 3 actions : enchérir / accepter direct / décliner */}
             <View style={{ gap: spacing.md, marginTop: spacing.md }}>
@@ -587,10 +641,18 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   cardTop: { flexDirection: "row", alignItems: "center" },
   flag: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   cityBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.primary.base, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
+  soonBadge: { backgroundColor: c.overlays.successSoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
+  infoBanner: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", backgroundColor: c.overlays.successSoft, borderRadius: radii.full, paddingHorizontal: 12, paddingVertical: 6, marginTop: 8 },
+  timerRing: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: c.primary.base, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  innerPanel: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.accentSoft, borderRadius: radii.lg, padding: 12, marginTop: 10 },
   cardBody: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   cardFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   bidCta: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full },
   empty: { alignItems: "center", padding: 40 },
+  stepBtn: { width: 36, height: 36, borderRadius: radii.md, backgroundColor: c.overlays.accentSoft, alignItems: "center", justifyContent: "center" },
+  stepInput: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: c.neutrals.border, borderRadius: radii.md, paddingVertical: 10 },
+  etaChip: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface },
+  etaChipOn: { backgroundColor: c.accent.base, borderColor: c.accent.base },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   sheet: { backgroundColor: c.neutrals.surface, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, padding: spacing.lg },
 });

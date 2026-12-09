@@ -49,6 +49,7 @@ export default function PaybidSignup() {
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -65,7 +66,7 @@ export default function PaybidSignup() {
   // montés, sans ça le formulaire conserve les valeurs de la visite précédente.
   useFocusEffect(React.useCallback(() => {
     setFullName(""); setEmail(""); setPhone(""); setCity(""); setCountry("");
-    setPassword(""); setErr(null); setAgentType("own"); setLegalName("");
+    setPassword(""); setPassword2(""); setErr(null); setAgentType("own"); setLegalName("");
     setRegistrationNumber(""); setParentAgentId(null); setParentAgentLabel("");
   }, []));
 
@@ -87,6 +88,7 @@ export default function PaybidSignup() {
     setErr(null);
     if (!isValidEmail(email)) { setErr("Saisissez une adresse email valide (ex. nom@domaine.com)."); return; }
     if (password.length < 8) { setErr("Mot de passe trop court — 8 caractères minimum."); return; }
+    if (password !== password2) { setErr("Les deux mots de passe ne correspondent pas."); return; }
     if (!fullName.trim() || !phone.trim() || !city.trim()) { setErr("Nom, téléphone et ville sont obligatoires."); return; }
     if (needsCompany && !legalName.trim()) { setErr("Le nom de la société est requis."); return; }
     if (needsParent && !parentAgentId) { setErr("Veuillez sélectionner votre Super-Agent parent."); return; }
@@ -194,7 +196,9 @@ export default function PaybidSignup() {
                     <TText weight="extraBold" color={paybidColors.neutrals.textPrimary}>{opt.label}</TText>
                     <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>{opt.desc}</TText>
                   </View>
-                  {active ? <Ionicons name="checkmark-circle" size={22} color={paybidColors.primary.base} /> : null}
+                  <View style={[styles.radio, { borderColor: active ? paybidColors.primary.base : paybidColors.neutrals.border }]}>
+                    {active ? <View style={[styles.radioDot, { backgroundColor: paybidColors.primary.base }]} /> : null}
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -283,6 +287,18 @@ export default function PaybidSignup() {
             SÉCURITÉ
           </TText>
           <Input label="Mot de passe (8+ caractères)" value={password} onChangeText={setPassword} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Votre mot de passe" />
+          <Input label="Confirmer le mot de passe" value={password2} onChangeText={setPassword2} icon="lock-closed-outline" passwordToggle secureTextEntry placeholder="Répétez le mot de passe" />
+          {/* Barre de force — maquette : 4 segments */}
+          {password ? (
+            <View style={{ flexDirection: "row", gap: 6, marginTop: -4, marginBottom: 8 }}>
+              {[password.length >= 8, /[A-Z]/.test(password), /[0-9]/.test(password) || /[^A-Za-z0-9]/.test(password), password2.length > 0 && password === password2].map((ok, i) => (
+                <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: ok ? (i < 2 ? paybidColors.accent.base : paybidColors.primary.base) : paybidColors.neutrals.border }} />
+              ))}
+            </View>
+          ) : null}
+          <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginBottom: 4 }}>
+            8+ caractères, majuscule, chiffre ou symbole recommandés.
+          </TText>
 
           {err ? <TText variant="caption" color={paybidColors.status.error} style={{ marginVertical: 8 }}>{err}</TText> : null}
 
@@ -372,6 +388,8 @@ const styles = StyleSheet.create({
   cardInner: { padding: spacing.lg, paddingBottom: spacing.xxxl },
   sectionTitle: { letterSpacing: 1, marginTop: spacing.md, marginBottom: 8 },
   typeCard: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: radii.xl, borderWidth: 1.5 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center", marginLeft: 8 },
+  radioDot: { width: 11, height: 11, borderRadius: 6 },
   typeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   parentPicker: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.lg, borderWidth: 1, marginBottom: 4 },
   loginRow: { flexDirection: "row", justifyContent: "center", marginTop: spacing.lg },

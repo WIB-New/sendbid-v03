@@ -30,7 +30,7 @@ const APP_NAME = IS_PAYBID ? "PAYBID" : "SENDBID";
 const TAG_LABEL = IS_PAYBID ? "Mon PBTag" : "Mon SBTag";
 const TAG_SHORT = IS_PAYBID ? "PBTag" : "SBTag";
 // Boss PayBid : QR et actions en MARRON (pas orange) — trois couleurs seulement.
-const ACTION_COLOR = IS_PAYBID ? "#54280f" : null;
+const ACTION_COLOR = IS_PAYBID ? "#4E1E00" : null;
 
 export default function SBTagPage() {
   const colors = useThemedColors();
@@ -117,7 +117,7 @@ export default function SBTagPage() {
   const onScan = () => router.push("/qrscan" as any);
 
   // Couleur d'accent secondaire pour le pill/avatar (vert pour Sendbid, ocre pour Paybid)
-  const ACCENT = IS_PAYBID ? "#EAB308" : "#04d46f";
+  const ACCENT = IS_PAYBID ? "#E5A443" : "#04d46f";
   const ACCENT_DARK = IS_PAYBID ? "#B45309" : "#04ba28";
 
   return (
@@ -164,7 +164,7 @@ export default function SBTagPage() {
             <QRCode
               value={payLink}
               size={IS_PAYBID ? 168 : 200}
-              color={IS_PAYBID ? "#54280f" : colors.primary.base}
+              color={IS_PAYBID ? "#4E1E00" : colors.primary.base}
               backgroundColor="white"
               getRef={(c) => { qrRef.current = c; }}
             />

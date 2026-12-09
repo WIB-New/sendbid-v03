@@ -8,7 +8,7 @@ import { TText } from "../src/components/TText";
 import { StatusChip } from "../src/components/StatusChip";
 import { api } from "../src/api";
 import { fmtAmount } from "../src/txLabels";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 /**
  * Reçus — Tous les transferts (correspond exactement à toute la liste).
@@ -114,7 +114,7 @@ export default function Receipts() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   row: {
     backgroundColor: colors.neutrals.surface,
     borderRadius: radii.lg,
@@ -139,4 +139,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlays.primarySoft,
   },
   empty: { alignItems: "center", paddingVertical: spacing.xxxl },
-});
+})));

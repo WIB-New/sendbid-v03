@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Animated, Modal, ScrollView, TextInput } from "react-native";
+import { t, useLocale, localeTag } from "../../src/i18n";
+import { View, StyleSheet, Platform, TouchableOpacity, ActivityIndicator, Animated, Modal, ScrollView, TextInput,
+  BackHandler,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -14,11 +16,13 @@ import { Input } from "../../src/components/Input";
 import { paymentFeedback } from "../../src/scanFeedback";
 import { Button } from "../../src/components/Button";
 import { PinGate } from "../../src/components/PinGate";
+import { ResultScreen } from "../../src/components/ResultScreen";
+import { FadeSlideIn } from "../../src/components/FadeSlideIn";
 import { api, apiError } from "../../src/api";
 import { goBack } from "../../src/utils/goBack";
 import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { currencyLabel } from "../../src/utils/money";
@@ -57,36 +61,14 @@ const MOMO_OPERATORS: { key: string; label: string }[] = [
   { key: "airtel", label: "Airtel Money" },
 ];
 const normOp = (s: string) => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
-// Canaux de recharge : l'espèces via agent/agence est le canal PRINCIPAL
-// (modèle SENDBID — encaissement réciproque QR avec PAYBID), complété par
-// les canaux digitaux quand ils sont configurés.
-const METHODS: { key: Method; label: string; icon: any; desc: string; available: boolean }[] = [
-  { key: "cash", label: "Espèces", icon: "storefront-outline", desc: "Déposez des espèces chez un agent ou une agence — présentez votre QR ou scannez le sien.", available: true },
-  { key: "card", label: "Carte", icon: "card-outline", desc: "Visa / Mastercard / 3DS via Stripe", available: true },
-  { key: "momo", label: "Mobile", icon: "phone-portrait-outline", desc: "Orange Money, MTN MoMo, Wave — disponible si le canal est configuré.", available: false },
-  { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: "Recharge sécurisée via PayPal", available: true },
-];
+// Canaux de recharge — construits dans le composant pour suivre la locale
+// (les labels sont traduits via t(), cf. rechargeFlow.*).
 
 // Plafonds mensuels par tier KYC (cf. /app/frontend/app/kyc/index.tsx)
 // Affichage du montant maximum admissible pour une carte selon le KYC client.
 const KYC_MAX_BY_TIER: Record<number, number> = { 0: 200, 1: 2000, 2: 10000, 3: 50000 };
 
 const ORIGIN = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/$/, "");
-
-// Apparition animée (fondu + glissement léger) — utilisée pour les alertes
-// qui surgissent pendant la saisie et pour les cartes qui entrent en scène
-// en cascade. L'animation ne se joue qu'au montage du composant.
-function FadeSlideIn({ children, delay = 0, style }: { children: React.ReactNode; delay?: number; style?: any }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(v, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start();
-  }, [v, delay]);
-  return (
-    <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
-      {children}
-    </Animated.View>
-  );
-}
 
 export default function Recharge() {
   useLocale((st) => st.locale);
@@ -101,6 +83,17 @@ export default function Recharge() {
   // (?currency=XXX) — sinon le portefeuille principal.
   const params = useLocalSearchParams<{ currency?: string }>();
   const walletCcy = (params.currency as string) || wallet?.currency || "EUR";
+  // Nombres/dates formatés dans la locale active (fr-FR, en-GB…).
+  const loc = localeTag();
+  // Canaux de recharge : l'espèces via agent/agence est le canal PRINCIPAL
+  // (modèle SENDBID — encaissement réciproque QR avec PAYBID), complété par
+  // les canaux digitaux quand ils sont configurés.
+  const METHODS: { key: Method; label: string; icon: any; desc: string }[] = [
+    { key: "cash", label: t("rechargeFlow.mCash"), icon: "storefront-outline", desc: t("rechargeFlow.mCashDesc") },
+    { key: "card", label: t("rechargeFlow.mCard"), icon: "card-outline", desc: t("rechargeFlow.mCardDesc") },
+    { key: "momo", label: t("rechargeFlow.mMomo"), icon: "phone-portrait-outline", desc: t("rechargeFlow.mMomoDesc") },
+    { key: "paypal", label: "PayPal", icon: "logo-paypal", desc: t("rechargeFlow.mPaypalDesc") },
+  ];
   const kycTier: number = Number((user as any)?.kyc_tier ?? 0);
   const [cardLimits, setCardLimits] = useState<{ min: number; max: number }>({ min: 5, max: 500 });
   // Stripe désactivé côté serveur (clé absente) → on masque l'option Carte
@@ -129,7 +122,7 @@ export default function Recharge() {
     }).catch(() => {
       // Échec non bloquant mais jamais silencieux : l'utilisateur sait que
       // ses comptes enregistrés ne se sont pas chargés.
-      showToast("Vos comptes enregistrés n'ont pas pu être chargés — saisie manuelle disponible.", "info");
+      showToast(t("rechargeFlow.toastMethodsFail"), "info");
     });
   }, []);
   const cardMax: number = Math.min(KYC_MAX_BY_TIER[kycTier] ?? cardLimits.max, cardLimits.max); // cap admin-configurable (platform_settings)
@@ -146,6 +139,18 @@ export default function Recharge() {
   // Étape 2 : mode de recharge — filtré selon montant/statut/pays/dispo
   // Étape 3 : paiement — récapitulatif + validation finale
   const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Bouton retour physique Android : à l'intérieur du tunnel, il revient à
+  // l'étape précédente au lieu de quitter la page.
+  useEffect(() => {
+    if (step === 1) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setErr(null);
+      setStep((step - 1) as 1 | 2 | 3);
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
   // ── Transitions animées entre étapes (style moderne) ──
   // Glissement directionnel : avancer → la page entre par la droite ;
   // reculer → elle revient par la gauche. Fade + slide courts (320 ms).
@@ -170,6 +175,14 @@ export default function Recharge() {
   const [method, setMethod] = useState<Method | null>(null);
   const [amount, setAmount] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  // Règle produit : toute erreur (serveur ou validation) s'affiche en TOAST —
+  // jamais de bandeau d'alerte permanent dans le parcours.
+  useEffect(() => {
+    if (!err) return;
+    showToast(err, "error");
+    // NB : on ne vide PAS err — il alimente aussi submitError des modales PIN
+    // (affichage contextuel dans la modale). Aucun affichage inline dans le tunnel.
+  }, [err]);
   const [loading, setLoading] = useState(false);
   // Montant saisi en devise du WALLET — pour les canaux débités en EUR
   // (carte, PayPal) on convertit via le taux FX affiché.
@@ -179,7 +192,7 @@ export default function Recharge() {
   // raisonne dans la devise de SON portefeuille — on convertit l'affichage.
   const capLabel = (eur: number) => {
     if (walletCcy === "EUR" || !fxRate) return `${eur} €`;
-    return `≈ ${Math.round(eur * fxRate).toLocaleString("fr-FR")} ${currencyLabel(walletCcy)}`;
+    return `≈ ${Math.round(eur * fxRate).toLocaleString(loc)} ${currencyLabel(walletCcy)}`;
   };
   // Card / Stripe
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
@@ -187,6 +200,9 @@ export default function Recharge() {
   const [polling, setPolling] = useState(false);
   const [paid, setPaid] = useState<{ amount: number; currency?: string } | null>(null);
   const pollTimer = useRef<any>(null);
+  // Timer dédié au poll espèces — séparé du poll carte : un même ref
+  // partagé laissait un clearTimeout tuer le mauvais poll.
+  const cashPollTimer = useRef<any>(null);
   // Canal momo — récupéré du backend : le bouton ne s'active que si
   // la collecte est réellement configurée (provider + clés).
   const [momoEnabled, setMomoEnabled] = useState(false);
@@ -221,19 +237,19 @@ export default function Recharge() {
           setPaid({ amount: parseFloat(amount.replace(",", ".")), currency: walletCcy });
         } else if (data?.status === "FAILED") {
           stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
-          setErr("La collecte mobile money a échoué — réessayez ou changez de moyen de paiement.");
+          setErr(t("rechargeFlow.errMomoFailed"));
         }
       } catch {}
       attempts += 1;
       if (!stopped && attempts >= 100) {
         stopped = true; setMomoPendingTx(null); setMomoCheckoutUrl(null);
-        setErr("La confirmation prend plus de temps que prévu — si vous avez validé le paiement sur votre téléphone, il apparaîtra dans vos opérations. Sinon réessayez.");
+        setErr(t("rechargeFlow.errMomoTimeout"));
         return;
       }
       if (!stopped) setTimeout(tick, 3000);
     };
-    const t = setTimeout(tick, 3000);
-    return () => { stopped = true; clearTimeout(t); };
+    const timer = setTimeout(tick, 3000);
+    return () => { stopped = true; clearTimeout(timer); };
   }, [momoPendingTx]);
   // Momo — momoOp/momoNumber suivent le compte sélectionné (selectedMomo) ;
   // le default "Wave" affichait un mauvais opérateur dans le récap/bouton
@@ -261,7 +277,7 @@ export default function Recharge() {
   useEffect(() => {
     api.get("/wallet/cashin/pending", { __silent: true } as any).then((r) => setPendingCashins(r.data?.items || [])).catch(() => {
       // Un dépôt préparé par un agent pourrait passer inaperçu — on prévient.
-      showToast("Impossible de vérifier vos dépôts en attente — rechargez la page.", "info");
+      showToast(t("rechargeFlow.toastPendingFail"), "info");
     });
   }, [paid]);
   const confirmPendingCashin = async (pin?: string, transactionToken?: string) => {
@@ -273,7 +289,7 @@ export default function Recharge() {
       }, { __silent: true } as any);
       setPendingPinFor(null);
       setPendingCashins((l) => l.filter((i) => i.id !== pendingPinFor));
-      showToast("Dépôt validé — l'agent finalise la remise.", "success");
+      showToast(t("rechargeFlow.toastDepositOk"), "success");
     } catch (e: any) { setErr(apiError(e)); } finally { setLoading(false); }
   };
 
@@ -283,12 +299,12 @@ export default function Recharge() {
 
   const startCard = async () => {
     setErr(null); setPaid(null);
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
-    if (cardEnabled === false) { setErr("Le paiement par carte n'est pas encore activé sur ce compte. Veuillez utiliser une autre méthode disponible ou réessayer plus tard."); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
+    if (cardEnabled === false) { setErr(t("rechargeFlow.errCardOff")); return; }
     // La carte est débitée en EUR — conversion depuis la devise du wallet.
     const v = eurAmount;
-    if (!v || v <= 0) { setErr("Saisissez un montant valide"); return; }
-    if (v < cardLimits.min || v > cardMax) { setErr(`Montant compris entre ${cardLimits.min} € et ${cardMax} €`); return; }
+    if (!v || v <= 0) { setErr(t("rechargeFlow.errInvalid")); return; }
+    if (v < cardLimits.min || v > cardMax) { setErr(t("rechargeFlow.errRange", { min: cardLimits.min, max: cardMax })); return; }
     setLoading(true);
     try {
       const { data } = await api.post("/payments/checkout/session", { origin_url: ORIGIN, amount: v }, { __silent: true } as any);
@@ -299,11 +315,11 @@ export default function Recharge() {
   const pollStatus = async (sid: string, attempts = 0) => {
     // ~5 min : un 3DS lent dépasse les anciens 60 s et affichait un faux
     // échec alors que le webhook créditait plus tard.
-    if (attempts > 150) { setPolling(false); setErr("Vérification en cours — votre crédit arrivera automatiquement, vérifiez votre solde dans quelques minutes."); return; }
+    if (attempts > 150) { setPolling(false); setErr(t("rechargeFlow.errVerifyPending")); return; }
     try {
       const { data } = await api.get(`/payments/checkout/status/${sid}`, { __silent: true } as any);
       if (data.payment_status === "paid") { setPolling(false); setPaid({ amount: data.amount, currency: data.currency || walletCcy }); paymentFeedback(); await refreshMe(); return; }
-      if (data.status === "expired") { setPolling(false); setErr("Session expirée"); return; }
+      if (data.status === "expired") { setPolling(false); setErr(t("rechargeFlow.errSessionExpired")); return; }
     } catch {}
     pollTimer.current = setTimeout(() => pollStatus(sid, attempts + 1), 2000);
   };
@@ -311,13 +327,13 @@ export default function Recharge() {
   const onWebViewNavChange = (event: { url: string }) => {
     if (!sessionId) return;
     const u = event.url || "";
-    if (u.includes("cancelled=1") || u.includes("/payments/cancel")) { setCheckoutUrl(null); setErr("Paiement annulé."); return; }
+    if (u.includes("cancelled=1") || u.includes("/payments/cancel")) { setCheckoutUrl(null); setErr(t("rechargeFlow.errCancelled")); return; }
     if (u.includes("session_id=")) { setCheckoutUrl(null); setPolling(true); pollStatus(sessionId); }
   };
 
   const submitMomo = async (pin?: string, transactionToken?: string) => {
     setErr(null);
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
     setLoading(true);
     try {
       // VRAIE collecte via l'agrégateur — /momo/recharge initie le paiement
@@ -326,12 +342,13 @@ export default function Recharge() {
         amount: parseFloat(amount.replace(",", ".")), phone: momoNumber, operator: momoOp,
         pin: pin || undefined, transaction_token: transactionToken,
       }, { __silent: true } as any);
+      if (!data.tx_id) { setErr(t("rechargeFlow.errMomoFailed")); return; }
       if (data.checkout_url) {
         // Le provider héberge la page de paiement — l'app l'ouvre puis poll le statut.
         setMomoCheckoutUrl(data.checkout_url);
       } else {
         // USSD push (MTN requesttopay…) — on attend la confirmation webhook.
-        showToast("Confirmez le paiement sur votre téléphone.", "success");
+        showToast(t("rechargeFlow.toastConfirmPhone"), "success");
       }
       setMomoPendingTx(data.tx_id);
       setMomoPinModal(false);
@@ -344,12 +361,12 @@ export default function Recharge() {
 
   const submitPaypal = async () => {
     setErr(null);
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
     setLoading(true);
     try {
       // PayPal débite en EUR — conversion depuis la devise du wallet.
       const a = eurAmount;
-      if (!a || a <= 0) throw new Error("Montant invalide");
+      if (!a || a <= 0) { setErr(t("rechargeFlow.errInvalid")); setLoading(false); return; }
       const { data } = await api.post("/paypal/order", { amount: a }, { __silent: true } as any);
       setPplOrderId(data.order_id);
       setPplApproveUrl(data.approve_url);
@@ -375,13 +392,13 @@ export default function Recharge() {
     const ok = await verifyPplApproved();
     if (ok) { setPplApproveUrl(null); setPplPinModal(true); return; }
     setPplApproveUrl(pplApproveLink.current);
-    showToast("Paiement non encore approuvé — cliquez « Confirmer » dans PayPal.", "info");
+    showToast(t("rechargeFlow.errNotApproved"), "info");
   };
 
   const onPaypalWebViewNav = (event: { url: string }) => {
     const u = event.url || "";
     if (u.includes("/paypal/cancel")) {
-      setPplApproveUrl(null); setPplOrderId(null); pplApproveLink.current = null; setErr("Paiement PayPal annulé");
+      setPplApproveUrl(null); setPplOrderId(null); pplApproveLink.current = null; setErr(t("rechargeFlow.errPaypalCancelled"));
       return;
     }
     if (u.includes("/paypal/return")) {
@@ -429,20 +446,21 @@ export default function Recharge() {
           setCashDepositId(null);
           await refreshMe();
           setPaid({ amount: Number(data.amount), currency: data.currency || walletCcy });
-          showToast(`+${Number(data.amount).toFixed(2)} ${data.currency || walletCcy} crédités par l'agent`, "success");
+          showToast(t("rechargeFlow.toastCredited", { amount: Number(data.amount).toFixed(2), ccy: data.currency || walletCcy }), "success");
           return;
         }
-        if (data?.status === "EXPIRED") { stopped = true; setCashQrToken(null); setErr("QR expiré — générez-en un nouveau."); return; }
+        if (data?.status === "EXPIRED") { stopped = true; setCashQrToken(null); setErr(t("rechargeFlow.errQrExpired")); return; }
       } catch {}
-      if (!stopped) pollTimer.current = setTimeout(tick, 3000);
+      if (!stopped) cashPollTimer.current = setTimeout(tick, 3000);
     };
-    const t = setTimeout(tick, 3000);
-    return () => { stopped = true; clearTimeout(t); if (pollTimer.current) clearTimeout(pollTimer.current); };
+    const timer = setTimeout(tick, 3000);
+    return () => { stopped = true; clearTimeout(timer); if (cashPollTimer.current) clearTimeout(cashPollTimer.current); };
   }, [cashDepositId, paid]);
 
   const startCashQr = async () => {
     setErr(null);
-    if (!isFullyVerified(user)) { setErr(FINANCIAL_OPS_BLOCKED_MSG); return; }
+    if (!isFullyVerified(user)) { setErr(financialOpsBlockedMsg()); return; }
+    if (!(amountNum > 0)) { setErr(t("rechargeFlow.errInvalid")); return; }
     setCashPinModal(true);
   };
 
@@ -450,7 +468,7 @@ export default function Recharge() {
     setErr(null); setLoading(true);
     try {
       const a = parseFloat(amount.replace(",", "."));
-      if (!a || a <= 0) throw new Error("Montant invalide");
+      if (!a || a <= 0) { setErr(t("rechargeFlow.errInvalid")); setLoading(false); return; }
       const { data } = await api.post("/wallet/recharge-qr", {
         amount: a,
         currency: walletCcy,
@@ -465,56 +483,60 @@ export default function Recharge() {
   };
 
   // ── Évaluation des méthodes pour l'étape 2 ──
-  // Filtrage boss : le client ne voit activées que les méthodes réellement
-  // utilisables pour SON montant, SON statut, SON pays — les autres
-  // affichent la raison précise (jamais de fausse promesse).
+  // Filtrage boss STRICT : seules les méthodes réellement utilisables sont
+  // affichées — pour SON pays, SON montant, SON statut, les services actifs.
+  // Un mode indisponible n'apparaît pas du tout (jamais de fausse promesse) —
+  // les raisons sont déjà expliquées à l'étape 1 en contexte.
   type MethodEval = { key: Method; eligible: boolean; reason?: string; detail?: string };
   const METHOD_EVALS: MethodEval[] = METHODS.map((m) => {
     if (m.key === "cash") {
       return { key: m.key, eligible: true, detail: m.desc };
     }
     if (m.key === "card") {
-      if (cardEnabled === false) return { key: m.key, eligible: false, reason: "Paiement par carte temporairement indisponible — réessayez plus tard ou choisissez un autre mode." };
-      if (walletCcy !== "EUR" && !fxRate) return { key: m.key, eligible: false, reason: "Taux de change indisponible — impossible de vérifier les limites carte pour l'instant." };
-      if (eurAmount < cardLimits.min) return { key: m.key, eligible: false, reason: `Minimum ${capLabel(cardLimits.min)} par carte — augmentez le montant ou choisissez un autre mode.` };
-      if (eurAmount > cardMax) return { key: m.key, eligible: false, reason: `Maximum ${capLabel(cardMax)} par carte à votre niveau de vérification (Tier ${kycTier}).` };
-      return { key: m.key, eligible: true, detail: walletCcy === "EUR" ? m.desc : `Visa / Mastercard / 3DS — débit ≈ ${eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €` };
+      if (cardEnabled === false) return { key: m.key, eligible: false, reason: t("rechargeFlow.mCardDown") };
+      if (walletCcy !== "EUR" && !fxRate) return { key: m.key, eligible: false, reason: t("rechargeFlow.mFxDown") };
+      if (eurAmount < cardLimits.min) return { key: m.key, eligible: false, reason: t("rechargeFlow.mBelowMin", { cap: capLabel(cardLimits.min) }) };
+      if (eurAmount > cardMax) return { key: m.key, eligible: false, reason: t("rechargeFlow.mAboveMax", { cap: capLabel(cardMax), tier: kycTier }) };
+      return { key: m.key, eligible: true, detail: walletCcy === "EUR" ? m.desc : t("rechargeFlow.mCardDebit", { amount: eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 }) }) };
     }
     if (m.key === "momo") {
-      if (avail.momo === false) return { key: m.key, eligible: false, reason: "Mobile money non disponible dans votre pays de résidence." };
-      if (!momoEnabled) return { key: m.key, eligible: false, reason: "Canal en cours d'activation — bientôt disponible." };
+      if (avail.momo === false) return { key: m.key, eligible: false, reason: "__hidden__" };
+      if (!momoEnabled) return { key: m.key, eligible: false, reason: t("rechargeFlow.mMomoSoon") };
       return { key: m.key, eligible: true };
     }
-    if (avail.paypal === false) return { key: m.key, eligible: false, reason: "PayPal non disponible dans votre pays de résidence." };
-    if (!paypalEnabled) return { key: m.key, eligible: false, reason: "PayPal temporairement indisponible." };
-    if (walletCcy !== "EUR" && !fxRate) return { key: m.key, eligible: false, reason: "Taux de change indisponible — réessayez dans un instant." };
-    return { key: m.key, eligible: true, detail: walletCcy === "EUR" ? m.desc : `Recharge sécurisée — débit ≈ ${eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €` };
-  });
+    if (avail.paypal === false) return { key: m.key, eligible: false, reason: "__hidden__" };
+    if (!paypalEnabled) return { key: m.key, eligible: false, reason: t("rechargeFlow.mPaypalDown") };
+    if (walletCcy !== "EUR" && !fxRate) return { key: m.key, eligible: false, reason: t("rechargeFlow.mFxRetry") };
+    return { key: m.key, eligible: true, detail: walletCcy === "EUR" ? m.desc : t("rechargeFlow.mPaypalDebit", { amount: eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 }) }) };
+  }).filter((ev) => ev.eligible); // seules les méthodes UTILISABLES sont affichées — pays, service actif, montant, KYC
   return (
-    <Screen title="Ajouter de l'argent" back hero scroll={false}>
+    <Screen title={t("rechargeFlow.title")} back onBack={paid || step === 1 ? undefined : () => { setErr(null); setStep((step - 1) as 1 | 2 | 3); }} hero scroll={false}>
       <View style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.xxxl + insets.bottom }}>
           {paid ? null : <StepIndicator testID="recharge-steps" step={step} total={3} />}
 
           <Animated.View style={{ opacity: stepFade, transform: [{ translateX: stepSlide }] }}>
           {paid ? (
-            <View style={styles.successBox}>
-              <Ionicons name="checkmark-circle" size={36} color={colors.status.success} />
-              <TText variant="title" weight="extraBold" align="center" style={{ marginTop: 8 }}>Recharge confirmée</TText>
-              <TText variant="body" color={colors.neutrals.textSecondary} align="center">+{paid.amount.toFixed(2)} {paid.currency || walletCcy} crédités</TText>
-              <Button title="Retour au portefeuille" icon="wallet-outline" onPress={() => goBack(router)} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
-            </View>
+            <ResultScreen
+              testID="recharge-success"
+              kind="success"
+              title={t("rechargeFlow.successTitle")}
+              message={t("rechargeFlow.successMsg", { amount: paid.amount.toFixed(2), ccy: currencyLabel(paid.currency || walletCcy) })}
+              actionLabel={t("rechargeFlow.backToWallet")}
+              actionIcon="wallet-outline"
+              onAction={() => goBack(router)}
+            />
           ) : animStep === 1 ? (
             <>
               {/* ══ ÉTAPE 1 — MONTANT ══
                   Validation EN DIRECT à la saisie : statut du compte, niveau
                   KYC, plafonds. Le client sait immédiatement ce qui est
                   possible — aucune mauvaise surprise à la fin. */}
-              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginBottom: 4 }}>
-                Quel montant voulez-vous ajouter ?
+              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginBottom: 6, marginTop: spacing.lg }}>
+                {t("rechargeFlow.amountTitle")}
               </TText>
-              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.md }}>
-                Montant crédité sur votre portefeuille en {currencyLabel(walletCcy)}.
+              <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginBottom: spacing.xxl }}>
+                {t("rechargeFlow.amountSub", { ccy: currencyLabel(walletCcy) })}
               </TText>
 
               {!isFullyVerified(user) ? (
@@ -522,13 +544,13 @@ export default function Recharge() {
                   <Ionicons name="shield-half-outline" size={18} color={colors.status.error} />
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <TText variant="caption" weight="bold" color={colors.status.error}>
-                      Compte non vérifié
+                      {t("rechargeFlow.notVerified")}
                     </TText>
                     <TText variant="label" color={colors.neutrals.textPrimary} style={{ marginTop: 2 }}>
-                      {FINANCIAL_OPS_BLOCKED_MSG}
+                      {financialOpsBlockedMsg()}
                     </TText>
                     <TouchableOpacity onPress={() => router.push("/personal-info" as any)} style={{ marginTop: 6 }}>
-                      <TText variant="label" weight="extraBold" color={colors.primary.base}>Vérifier mon compte →</TText>
+                      <TText variant="label" weight="extraBold" color={colors.primary.base}>{t("rechargeFlow.verifyCta")}</TText>
                     </TouchableOpacity>
                   </View>
                 </FadeSlideIn>
@@ -537,6 +559,7 @@ export default function Recharge() {
               {/* Hero montant — grande saisie centrée style fintech :
                   le montant est la star de l'écran, la devise en suffixe,
                   l'équivalent EUR en direct en dessous. */}
+              <View style={styles.amountCard}>
               <View style={styles.heroAmountWrap}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
                   <TextInput
@@ -549,7 +572,7 @@ export default function Recharge() {
                     autoFocus={Platform.OS !== "web"}
                     style={[styles.heroAmountInput, {
                       color: amountNum > 0 ? colors.primary.base : colors.neutrals.textTertiary,
-                      width: Math.max(64, Math.max(amount.length, 1) * 26),
+                      width: Math.max(46, amount.length * 27 + 8),
                     }]}
                   />
                   <TText variant="title" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginLeft: 6 }}>
@@ -558,13 +581,13 @@ export default function Recharge() {
                 </View>
                 {walletCcy !== "EUR" && amountNum > 0 && fxRate ? (
                   <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 2 }}>
-                    ≈ {eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €
+                    ≈ {eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 })} €
                   </TText>
                 ) : null}
               </View>
 
               {/* Montants rapides — accélère la saisie des montants courants */}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: spacing.md }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10, marginBottom: spacing.xxl }}>
                 {(walletCcy === "EUR" ? [10, 20, 50, 100] : [5000, 10000, 25000, 50000]).map((v) => (
                   <TouchableOpacity
                     key={v}
@@ -573,10 +596,11 @@ export default function Recharge() {
                     style={[styles.quickChip, amountNum === v && { borderColor: colors.primary.base, backgroundColor: colors.overlays.primarySoft }]}
                   >
                     <TText variant="caption" weight="bold" color={amountNum === v ? colors.primary.base : colors.neutrals.textPrimary}>
-                      {v.toLocaleString("fr-FR")}
+                      {v.toLocaleString(loc)}
                     </TText>
                   </TouchableOpacity>
                 ))}
+              </View>
               </View>
 
               {/* Messages de validation EN DIRECT — erreurs bloquantes,
@@ -585,16 +609,7 @@ export default function Recharge() {
                 <FadeSlideIn style={[styles.alertBox, { backgroundColor: colors.overlays.errorSoft }]}>
                   <Ionicons name="alert-circle-outline" size={18} color={colors.status.error} />
                   <TText variant="caption" color={colors.status.error} style={{ flex: 1, marginLeft: 8 }}>
-                    Saisissez un montant valide supérieur à zéro.
-                  </TText>
-                </FadeSlideIn>
-              ) : null}
-
-              {amountNum > 0 && walletCcy !== "EUR" && !fxRate ? (
-                <FadeSlideIn style={[styles.alertBox, { backgroundColor: colors.overlays.infoSoft }]}>
-                  <Ionicons name="time-outline" size={18} color={colors.status.info} />
-                  <TText variant="caption" color={colors.status.info} style={{ flex: 1, marginLeft: 8 }}>
-                    Chargement du taux de change — les équivalents EUR seront affichés à l'étape suivante.
+                    {t("rechargeFlow.invalidAmount")}
                   </TText>
                 </FadeSlideIn>
               ) : null}
@@ -604,10 +619,10 @@ export default function Recharge() {
                   <Ionicons name="warning-outline" size={18} color={colors.status.pending} />
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <TText variant="caption" color={colors.neutrals.textPrimary}>
-                      Au-delà de {capLabel(cardMax)}, la carte bancaire ne sera pas proposée (plafond de votre niveau de vérification). Les espèces et le mobile money restent disponibles.
+                      {t("rechargeFlow.aboveCardCap", { cap: capLabel(cardMax) })}
                     </TText>
                     <TouchableOpacity testID="recharge-limits-link" onPress={() => router.push("/limits" as any)} style={{ marginTop: 6, alignSelf: "flex-start" }}>
-                      <TText variant="caption" weight="bold" color={colors.primary.base}>Augmenter mes plafonds →</TText>
+                      <TText variant="caption" weight="bold" color={colors.primary.base}>{t("rechargeFlow.raiseLimits")}</TText>
                     </TouchableOpacity>
                   </View>
                 </FadeSlideIn>
@@ -617,7 +632,7 @@ export default function Recharge() {
                 <FadeSlideIn style={[styles.alertBox, { backgroundColor: colors.overlays.infoSoft }]}>
                   <Ionicons name="information-circle-outline" size={18} color={colors.status.info} />
                   <TText variant="caption" color={colors.status.info} style={{ flex: 1, marginLeft: 8 }}>
-                    En dessous de {capLabel(cardLimits.min)}, la carte ne sera pas proposée — espèces et mobile money restent disponibles.
+                    {t("rechargeFlow.belowCardMin", { cap: capLabel(cardLimits.min) })}
                   </TText>
                 </FadeSlideIn>
               ) : null}
@@ -627,11 +642,11 @@ export default function Recharge() {
                   <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary.base} />
                   <View style={{ flex: 1, marginLeft: 8 }}>
                     <TText variant="caption" color={colors.neutrals.textPrimary}>
-                      Niveau de vérification : Tier {kycTier} — plafond carte {capLabel(cardMax)}/mois.
+                      {t("rechargeFlow.tierInfo", { tier: kycTier, cap: capLabel(cardMax) })}
                     </TText>
                     {kycTier < 3 ? (
                       <TouchableOpacity testID="recharge-tier-link" onPress={() => router.push("/limits" as any)} style={{ marginTop: 6, alignSelf: "flex-start" }}>
-                        <TText variant="caption" weight="bold" color={colors.primary.base}>Passer au niveau supérieur →</TText>
+                        <TText variant="caption" weight="bold" color={colors.primary.base}>{t("rechargeFlow.tierUpgrade")}</TText>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -640,11 +655,11 @@ export default function Recharge() {
 
               <Button
                 testID="recharge-step1-next"
-                title="Continuer"
+                title={t("common.continue")}
                 icon="arrow-forward"
                 onPress={() => { setErr(null); setStep(2); }}
                 disabled={!isFullyVerified(user) || !(amountNum > 0)}
-                style={{ marginTop: spacing.sm }}
+                style={{ marginTop: spacing.xl }}
               />
             </>
           ) : animStep === 2 ? (
@@ -653,15 +668,15 @@ export default function Recharge() {
                   Seules les méthodes RÉELLEMENT utilisables par ce client
                   (montant saisi, statut, KYC, pays, disponibilité serveur)
                   sont activées — les autres affichent la raison exacte. */}
-              <TouchableOpacity testID="recharge-back-1" onPress={() => setStep(1)} style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.sm }}>
+              <TouchableOpacity testID="recharge-back-1" onPress={() => setStep(1)} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: spacing.sm }}>
                 <Ionicons name="chevron-back" size={18} color={colors.primary.base} />
                 <TText variant="caption" weight="semiBold" color={colors.primary.base}>
-                  {amountNum.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {currencyLabel(walletCcy)} — modifier
+                  {t("rechargeFlow.modify", { amount: amountNum.toLocaleString(loc, { maximumFractionDigits: 2 }), ccy: currencyLabel(walletCcy) })}
                 </TText>
               </TouchableOpacity>
 
-              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginBottom: spacing.lg }}>
-                Choisissez votre mode de recharge
+              <TText variant="subtitle" weight="extraBold" align="center" style={{ marginBottom: spacing.xl, marginTop: spacing.md }}>
+                {t("rechargeFlow.methodTitle")}
               </TText>
 
               {METHOD_EVALS.map((ev, idx) => {
@@ -707,17 +722,17 @@ export default function Recharge() {
               <View style={styles.info}>
                 <Ionicons name="information-circle-outline" size={18} color={colors.primary.base} />
                 <TText variant="caption" color={colors.primary.base} style={{ marginLeft: 6, flex: 1 }}>
-                  Les modes affichés dépendent de votre montant, de votre niveau de vérification et de votre pays de résidence.
+                  {t("rechargeFlow.methodsNote")}
                 </TText>
               </View>
             </>
           ) : (
             <>
               {/* ══ ÉTAPE 3 — PAIEMENT / VALIDATION ══ */}
-              <TouchableOpacity testID="recharge-back-2" onPress={() => { setStep(2); setErr(null); }} style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.sm }}>
+              <TouchableOpacity testID="recharge-back-2" onPress={() => { setStep(2); setErr(null); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: spacing.lg }}>
                 <Ionicons name="chevron-back" size={18} color={colors.primary.base} />
                 <TText variant="caption" weight="semiBold" color={colors.primary.base}>
-                  {amountNum.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {currencyLabel(walletCcy)} · {METHODS.find((x) => x.key === method)?.label} — modifier
+                  {t("rechargeFlow.modify", { amount: amountNum.toLocaleString(loc, { maximumFractionDigits: 2 }), ccy: `${currencyLabel(walletCcy)} · ${METHODS.find((x) => x.key === method)?.label}` })}
                 </TText>
               </TouchableOpacity>
 
@@ -725,17 +740,17 @@ export default function Recharge() {
                   ce qui sera débité et crédité avant de confirmer. */}
               <FadeSlideIn style={styles.recapBox}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>Montant crédité</TText>
-                  <TText variant="caption" weight="extraBold">{amountNum.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {currencyLabel(walletCcy)}</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{t("rechargeFlow.recapCredited")}</TText>
+                  <TText variant="caption" weight="extraBold">{amountNum.toLocaleString(loc, { maximumFractionDigits: 2 })} {currencyLabel(walletCcy)}</TText>
                 </View>
                 {(method === "card" || method === "paypal") && eurAmount > 0 ? (
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
-                    <TText variant="caption" color={colors.neutrals.textSecondary}>Débité en EUR</TText>
-                    <TText variant="caption" weight="bold">≈ {eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €</TText>
+                    <TText variant="caption" color={colors.neutrals.textSecondary}>{t("rechargeFlow.recapDebited")}</TText>
+                    <TText variant="caption" weight="bold">≈ {eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 })} €</TText>
                   </View>
                 ) : null}
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <TText variant="caption" color={colors.neutrals.textSecondary}>Mode</TText>
+                  <TText variant="caption" color={colors.neutrals.textSecondary}>{t("rechargeFlow.recapMode")}</TText>
                   <TText variant="caption" weight="bold">{METHODS.find((x) => x.key === method)?.label}</TText>
                 </View>
               </FadeSlideIn>
@@ -749,11 +764,11 @@ export default function Recharge() {
                     <View style={[styles.info, { backgroundColor: colors.overlays.successSoft }]}>
                       <Ionicons name="swap-horizontal-outline" size={18} color={colors.status.success} />
                       <TText variant="caption" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, flex: 1 }}>
-                        Votre wallet est en {currencyLabel(walletCcy)} — le montant EUR débité sera converti automatiquement
+                        {t("rechargeFlow.fxNote", { ccy: currencyLabel(walletCcy) })}
                       </TText>
                     </View>
                   ) : null}
-                  <Button testID="recharge-pay-card" title={polling ? "Vérification…" : `Payer ${eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} € par carte`} onPress={startCard} loading={loading || polling} icon="card" />
+                  <Button testID="recharge-pay-card" title={polling ? t("rechargeFlow.verifying") : t("rechargeFlow.payCard", { amount: eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 }) })} onPress={startCard} loading={loading || polling} icon="card" />
                 </>
               ) : method === "momo" ? (
                 <>
@@ -784,7 +799,7 @@ export default function Recharge() {
                       appelé côté backend (sans compte enregistré on ne peut pas
                       le deviner du numéro). */}
                   <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-                    Opérateur
+                    {t("rechargeFlow.operator")}
                   </TText>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row", gap: 8, paddingBottom: 10 }}>
                     {MOMO_OPERATORS.map((op) => {
@@ -805,7 +820,7 @@ export default function Recharge() {
                       );
                     })}
                   </ScrollView>
-                  <Input label="Numéro mobile" value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
+                  <Input label={t("rechargeFlow.mobileNumber")} value={momoNumber} onChangeText={setMomoNumber} icon="call-outline" keyboardType="phone-pad" />
                   {/* État canal : collecte configurée → bouton actif ; sinon
                       bandeau honnête + bouton grisé (jamais de faux succès). */}
                   {momoEnabled ? (
@@ -813,7 +828,7 @@ export default function Recharge() {
                       <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
                         <Ionicons name="time-outline" size={16} color={colors.status.info} />
                         <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
-                          {momoCheckoutUrl ? "Paiement en cours — confirmez sur la page du provider." : "Confirmez le paiement sur votre téléphone (push USSD)."}
+                          {momoCheckoutUrl ? t("rechargeFlow.momoPendingUrl") : t("rechargeFlow.momoPendingUssd")}
                         </TText>
                       </View>
                     ) : null
@@ -821,14 +836,14 @@ export default function Recharge() {
                     <View style={{ backgroundColor: colors.overlays.infoSoft, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md, flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <Ionicons name="time-outline" size={16} color={colors.status.info} />
                       <TText variant="caption" color={colors.status.info} style={{ flex: 1 }}>
-                        La recharge mobile money sera activée prochainement — vos comptes sont prêts et seront utilisables dès l'activation.
+                        {t("rechargeFlow.momoActivating")}
                       </TText>
                     </View>
                   )}
                   {momoCheckoutUrl ? (
-                    <Button title="Ouvrir la page de paiement" icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => showToast("Impossible d'ouvrir la page de paiement — réessayez.", "error")); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
+                    <Button title={t("rechargeFlow.openPaymentPage")} icon="open-outline" onPress={() => { WebBrowser.openBrowserAsync(momoCheckoutUrl).catch(() => showToast(t("rechargeFlow.errOpenPage"), "error")); }} style={{ marginBottom: spacing.sm, backgroundColor: colors.primary.base }} />
                   ) : null}
-                  <Button title={`Recharger ${amountNum.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} ${currencyLabel(walletCcy)} via ${momoOp}`} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || !momoNumber || !!momoPendingTx} icon="phone-portrait-outline" />
+                  <Button title={t("rechargeFlow.rechargeVia", { amount: amountNum.toLocaleString(loc, { maximumFractionDigits: 2 }), ccy: currencyLabel(walletCcy), op: momoOp })} onPress={() => setMomoPinModal(true)} loading={loading} disabled={!momoEnabled || momoNumber.replace(/\D/g, "").length < 6 || !!momoPendingTx} icon="phone-portrait-outline" />
                 </>
               ) : method === "paypal" ? (
                 <>
@@ -839,14 +854,14 @@ export default function Recharge() {
                     <View style={[styles.info, { backgroundColor: colors.overlays.successSoft }]}>
                       <Ionicons name="swap-horizontal-outline" size={18} color={colors.status.success} />
                       <TText variant="caption" color={colors.neutrals.textPrimary} style={{ marginLeft: 6, flex: 1 }}>
-                        Votre wallet est en {currencyLabel(walletCcy)} — le montant EUR débité sera converti automatiquement
+                        {t("rechargeFlow.fxNote", { ccy: currencyLabel(walletCcy) })}
                       </TText>
                     </View>
                   ) : null}
                   <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginBottom: 8, marginTop: 4 }}>
-                    Frais plateforme : 0,5% — frais PayPal éventuels en sus
+                    {t("rechargeFlow.paypalFees")}
                   </TText>
-                  <Button testID="recharge-pay-paypal" title={`Payer ${eurAmount.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} € avec PayPal`} onPress={submitPaypal} loading={loading} icon="logo-paypal" />
+                  <Button testID="recharge-pay-paypal" title={t("rechargeFlow.payPaypal", { amount: eurAmount.toLocaleString(loc, { maximumFractionDigits: 2 }) })} onPress={submitPaypal} loading={loading} icon="logo-paypal" />
                 </>
               ) : method === "cash" ? (
                 <>
@@ -855,7 +870,7 @@ export default function Recharge() {
                   {pendingCashins.length > 0 ? (
                     <View style={{ marginBottom: 12 }}>
                       <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-                        Dépôts en attente de votre validation
+                        {t("rechargeFlow.pendingDeposits")}
                       </TText>
                       {pendingCashins.map((i: any) => (
                         <View key={i.id} style={{ flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays?.infoSoft || "#EFF6FF", borderRadius: radii.lg, padding: spacing.md, marginBottom: 6 }}>
@@ -863,10 +878,10 @@ export default function Recharge() {
                           <View style={{ flex: 1, marginLeft: 8 }}>
                             <TText variant="body" weight="bold">{i.amount} {i.currency}</TText>
                             <TText variant="label" color={colors.neutrals.textSecondary} numberOfLines={1}>
-                              {i.agent_name || "Agent"}{i.agency_name ? ` · ${i.agency_name}` : ""}{i.payment_source ? ` · ${i.payment_source}` : ""}
+                              {i.agent_name || t("rechargeFlow.agent")}{i.agency_name ? ` · ${i.agency_name}` : ""}{i.payment_source ? ` · ${i.payment_source}` : ""}
                             </TText>
                           </View>
-                          <Button title="Valider" onPress={() => setPendingPinFor(i.id)} style={{ paddingHorizontal: 14, paddingVertical: 6 }} />
+                          <Button title={t("rechargeFlow.validate")} onPress={() => setPendingPinFor(i.id)} style={{ paddingHorizontal: 14, paddingVertical: 6 }} />
                         </View>
                       ))}
                     </View>
@@ -875,17 +890,17 @@ export default function Recharge() {
                     <View style={styles.qrBox}>
                       <QRCode value={cashQrToken} size={200} color={colors.primary.base} backgroundColor="white" />
                       <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 12 }}>
-                        Présentez ce QR à un agent partenaire
+                        {t("rechargeFlow.presentQr")}
                       </TText>
                       <TText variant="caption" weight="bold" color={colors.status.success} align="center" style={{ marginTop: 4 }}>
-                        Montant : {amountNum.toFixed(2)} {currencyLabel(walletCcy)}
+                        {t("rechargeFlow.amountColon", { amount: amountNum.toFixed(2), ccy: currencyLabel(walletCcy) })}
                       </TText>
                       {cashQrExpiresAt ? (
                         <TText variant="label" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 2 }}>
-                          Expire : {new Date(cashQrExpiresAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                          {t("rechargeFlow.expiresAt", { time: new Date(cashQrExpiresAt).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) })}
                         </TText>
                       ) : null}
-                      <Button title="Générer un nouveau QR" icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); setCashDepositId(null); }} style={{ marginTop: 12 }} />
+                      <Button title={t("rechargeFlow.newQr")} icon="refresh" variant="outline" onPress={() => { setCashQrToken(null); setCashQrExpiresAt(null); setCashDepositId(null); }} style={{ marginTop: 12 }} />
                     </View>
                   ) : (
                     <View style={styles.cashCard}>
@@ -895,9 +910,9 @@ export default function Recharge() {
                           <Ionicons name="scan" size={20} color={colors.primary.base} />
                         </View>
                         <View style={{ flex: 1, marginLeft: spacing.md }}>
-                          <TText variant="body" weight="bold">Scanner le QR de l'agent</TText>
+                          <TText variant="body" weight="bold">{t("rechargeFlow.scanAgentQr")}</TText>
                           <TText variant="label" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
-                            L'agent affiche son code — scannez et déposez
+                            {t("rechargeFlow.scanAgentQrSub")}
                           </TText>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
@@ -905,17 +920,17 @@ export default function Recharge() {
 
                       <View style={styles.cashDivider}>
                         <View style={styles.cashDividerLine} />
-                        <TText variant="label" weight="bold" color={colors.neutrals.textTertiary} style={{ marginHorizontal: spacing.sm }}>OU</TText>
+                        <TText variant="label" weight="bold" color={colors.neutrals.textTertiary} style={{ marginHorizontal: spacing.sm }}>{t("rechargeFlow.or")}</TText>
                         <View style={styles.cashDividerLine} />
                       </View>
 
                       {/* Option 2 — le client présente SON QR à l'agent */}
                       <TText variant="label" weight="bold" color={colors.neutrals.textSecondary} style={{ marginBottom: 6 }}>
-                        Présentez votre QR à l'agent — montant : {amountNum.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} {currencyLabel(walletCcy)}
+                        {t("rechargeFlow.presentYourQr", { amount: amountNum.toLocaleString(loc, { maximumFractionDigits: 2 }), ccy: currencyLabel(walletCcy) })}
                       </TText>
                       <Button
                         testID="recharge-cash-qr"
-                        title="Générer mon QR"
+                        title={t("rechargeFlow.generateMyQr")}
                         icon="qr-code"
                         variant="outline"
                         onPress={startCashQr}
@@ -925,7 +940,6 @@ export default function Recharge() {
                 </>
               ) : null}
 
-              {err ? <TText variant="caption" color={colors.status.error} style={{ marginTop: 8 }}>{err}</TText> : null}
             </>
           )}
           </Animated.View>
@@ -936,18 +950,18 @@ export default function Recharge() {
         <View style={{ flex: 1, backgroundColor: colors.neutrals.surface, paddingBottom: insets.bottom }}>
           <View style={[styles.modalHeader, { paddingTop: insets.top + spacing.sm }]}>
             <TouchableOpacity onPress={() => setCheckoutUrl(null)} style={{ padding: 8 }}><Ionicons name="close" size={24} color={colors.neutrals.textPrimary} /></TouchableOpacity>
-            <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>Paiement sécurisé</TText>
+            <TText variant="subtitle" weight="bold" style={{ flex: 1, textAlign: "center" }}>{t("rechargeFlow.securePayment")}</TText>
             <View style={{ width: 40 }} />
           </View>
           {checkoutUrl ? (Platform.OS === "web" ? (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
               <Ionicons name="card" size={48} color={colors.primary.base} />
-              <TText variant="body" align="center" style={{ marginTop: 12 }}>Paiement Stripe sécurisé in-app</TText>
+              <TText variant="body" align="center" style={{ marginTop: 12 }}>{t("rechargeFlow.stripeInapp")}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-                La fenêtre se fermera automatiquement après le paiement.
+                {t("rechargeFlow.autoClose")}
               </TText>
               <Button
-                title="Continuer vers Stripe"
+                title={t("rechargeFlow.continueStripe")}
                 icon="lock-closed"
                 style={{ marginTop: 16 }}
                 onPress={async () => {
@@ -968,12 +982,12 @@ export default function Recharge() {
                           return;
                         }
                       } catch {}
-                      setErr("Paiement annulé ou incomplet — aucun montant débité.");
+                      setErr(t("rechargeFlow.cancelledOrIncomplete"));
                     }
                   } catch (e) {
                     // Toast : la modale est ouverte, une erreur inline serait
                     // masquée derrière elle.
-                    showToast("Impossible d'ouvrir la page de paiement Stripe — réessayez.", "error");
+                    showToast(t("rechargeFlow.stripeOpenFail"), "error");
                   }
                 }}
               />
@@ -997,12 +1011,12 @@ export default function Recharge() {
           {pplApproveUrl ? (Platform.OS === "web" ? (
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>
               <Ionicons name="logo-paypal" size={48} color="#003087" />
-              <TText variant="body" align="center" style={{ marginTop: 12 }}>Paiement PayPal sécurisé in-app</TText>
+              <TText variant="body" align="center" style={{ marginTop: 12 }}>{t("rechargeFlow.paypalInapp")}</TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 4 }}>
-                La fenêtre se fermera automatiquement après l&apos;approbation.
+                {t("rechargeFlow.autoCloseApproval")}
               </TText>
               <Button
-                title="Continuer vers PayPal"
+                title={t("rechargeFlow.continuePaypal")}
                 icon="lock-closed"
                 style={{ marginTop: 16 }}
                 onPress={async () => {
@@ -1020,15 +1034,15 @@ export default function Recharge() {
                       if (ok) { onPaypalReturn(); }
                       else {
                         setPplOrderId(null); pplApproveLink.current = null;
-                        setErr("Paiement PayPal annulé");
+                        setErr(t("rechargeFlow.errPaypalCancelled"));
                       }
                     }
                   } catch (e) {
-                    showToast("Impossible d'ouvrir la page PayPal — réessayez.", "error");
+                    showToast(t("rechargeFlow.paypalOpenFail"), "error");
                   }
                 }}
               />
-              <Button title="J'ai approuvé — Continuer" variant="outline" style={{ marginTop: 8 }} onPress={onPaypalReturn} />
+              <Button title={t("rechargeFlow.iApproved")} variant="outline" style={{ marginTop: 8 }} onPress={onPaypalReturn} />
             </View>
           ) : (
             <WebView source={{ uri: pplApproveUrl }} onNavigationStateChange={onPaypalWebViewNav} startInLoadingState
@@ -1040,8 +1054,8 @@ export default function Recharge() {
       {/* PIN modal for PayPal capture */}
       <PinGate
         visible={pplPinModal}
-        title="Confirmer la recharge PayPal"
-        subtitle="Confirmez avec votre empreinte digitale ou votre code PIN"
+        title={t("rechargeFlow.pinPaypalTitle")}
+        subtitle={t("rechargeFlow.pinPaypalSub")}
         onSuccess={() => {}}
         returnPinToCaller={capturePaypal}
         submitError={err}
@@ -1052,8 +1066,8 @@ export default function Recharge() {
       {/* PIN modal for Cash QR generation */}
       <PinGate
         visible={cashPinModal}
-        title="Confirmer le dépôt en espèces"
-        subtitle="Confirmez avec votre empreinte ou votre PIN pour générer le QR sécurisé"
+        title={t("rechargeFlow.pinCashTitle")}
+        subtitle={t("rechargeFlow.pinCashSub")}
         onSuccess={() => {}}
         returnPinToCaller={confirmCashQr}
         submitError={err}
@@ -1064,8 +1078,8 @@ export default function Recharge() {
       {/* PIN modal for agent-initiated direct cash-in */}
       <PinGate
         visible={!!pendingPinFor}
-        title="Confirmer le dépôt agent"
-        subtitle="Validez uniquement si vous avez remis les espèces à l'agent"
+        title={t("rechargeFlow.pinAgentTitle")}
+        subtitle={t("rechargeFlow.pinAgentSub")}
         onSuccess={() => {}}
         returnPinToCaller={confirmPendingCashin}
         submitError={err}
@@ -1076,8 +1090,8 @@ export default function Recharge() {
       {/* PIN modal for mobile money collection */}
       <PinGate
         visible={momoPinModal}
-        title="Confirmer la recharge mobile"
-        subtitle={`Confirmez la recharge de ${amount} ${currencyLabel(walletCcy)} vers ${momoOp} (${momoNumber})`}
+        title={t("rechargeFlow.pinMomoTitle")}
+        subtitle={t("rechargeFlow.pinMomoSub", { amount: amountNum.toLocaleString(loc, { maximumFractionDigits: 2 }), ccy: currencyLabel(walletCcy), op: momoOp, phone: momoNumber })}
         onSuccess={() => {}}
         returnPinToCaller={submitMomo}
         submitError={err}
@@ -1114,11 +1128,12 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   cashOptionIcon: { width: 44, height: 44, borderRadius: radii.lg, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   cashDivider: { flexDirection: "row", alignItems: "center", marginVertical: spacing.lg },
   cashDividerLine: { flex: 1, height: 1, backgroundColor: c.neutrals.border },
-  heroAmountWrap: { alignItems: "center", marginBottom: spacing.lg, paddingVertical: spacing.md },
+  amountCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl, marginBottom: spacing.xl, shadowColor: "#022a6b", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+    heroAmountWrap: { alignItems: "center", marginBottom: spacing.xl, paddingVertical: spacing.lg },
   heroAmountInput: { fontSize: 42, fontWeight: "800", textAlign: "center", padding: 0 },
-  alertBox: { flexDirection: "row", alignItems: "flex-start", padding: spacing.md, borderRadius: radii.lg, marginBottom: spacing.md },
+  alertBox: { flexDirection: "row", alignItems: "flex-start", padding: spacing.lg, borderRadius: radii.lg, marginBottom: spacing.lg },
   quickChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border },
-  methodCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: spacing.sm, shadowColor: "#022a6b", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  methodCard: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: spacing.md, marginBottom: spacing.lg, shadowColor: "#022a6b", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   methodIconWrap: { width: 44, height: 44, borderRadius: radii.lg, alignItems: "center", justifyContent: "center" },
   recapBox: { backgroundColor: c.overlays.primarySoft, borderRadius: radii.xl, padding: spacing.lg, marginBottom: spacing.lg },
 });

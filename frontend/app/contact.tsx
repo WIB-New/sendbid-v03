@@ -11,7 +11,7 @@ import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { Input } from "../src/components/Input";
 import { api, apiError } from "../src/api";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Nous contacter v4.0 — "41 Nous contacter" : grille 4 canaux + formulaire contact
 // Coordonnées dynamiques : configurées dans le dashboard admin (platform_settings),
@@ -143,7 +143,7 @@ function TextInputArea({ value, onChangeText }: { value: string; onChangeText: (
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -156,4 +156,4 @@ const styles = StyleSheet.create({
   secTitle: { letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8, marginLeft: 4 },
   formBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md },
   textareaWrap: { flexDirection: "row", alignItems: "flex-start", backgroundColor: colors.neutrals.background, borderRadius: radii.lg, padding: 10, borderWidth: 1, borderColor: colors.neutrals.border, minHeight: 110 },
-});
+})));

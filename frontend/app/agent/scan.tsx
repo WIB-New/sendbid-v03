@@ -11,7 +11,7 @@ import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { api } from "../../src/api";
 import { modeLabel } from "../../src/txLabels";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * AGENT QR SCAN — preview view (PAYBID wireframe).
@@ -188,7 +188,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   bannerRow: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: colors.primary.base, padding: spacing.md,
@@ -230,4 +230,4 @@ const styles = StyleSheet.create({
     fontSize: 22, letterSpacing: 6, textAlign: "center",
     fontFamily: "monospace",
   },
-});
+})));

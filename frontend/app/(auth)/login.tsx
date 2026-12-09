@@ -17,7 +17,7 @@ import { PinGate } from "../../src/components/PinGate";
 import { markFreshLogin } from "../../src/components/AppLockGate";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { useKeyboardVisible } from "../../src/useKeyboardVisible";
 import { useKeyboardPadding } from "../../src/useKeyboardPadding";
@@ -301,7 +301,7 @@ export default function Login() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   header: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   headerTop: { flexDirection: "row", alignItems: "center", paddingTop: spacing.sm },
   backBtn: {
@@ -339,4 +339,4 @@ const styles = StyleSheet.create({
     borderColor: colors.primary.base,
     backgroundColor: colors.overlays.primarySoft,
   },
-});
+})));

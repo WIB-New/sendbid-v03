@@ -11,7 +11,7 @@ import { Button } from "../../src/components/Button";
 import { Card } from "../../src/components/Card";
 import { api, apiError } from "../../src/api";
 import { useAuth } from "../../src/store";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 type Session = {
   session_id: string;
@@ -212,10 +212,10 @@ function Step({ n, t }: { n: number; t: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   iconBox: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   steps: { marginVertical: spacing.lg },
   step: { flexDirection: "row", alignItems: "center", marginVertical: 6 },
   stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
-});
+})));

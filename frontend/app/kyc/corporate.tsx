@@ -14,7 +14,7 @@ import { Input } from "../../src/components/Input";
 import { CountryPickerInput } from "../../src/components/CountryPickerInput";
 import { Button } from "../../src/components/Button";
 import { api, apiError } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 /**
  * KYC Personnes morales — Wizard 3 niveaux.
@@ -250,7 +250,7 @@ function DocRow({ label, doc, busy, onPress }: { label: string; doc: { url: stri
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   stepper: { flexDirection: "row", justifyContent: "space-around", paddingVertical: spacing.md, marginBottom: spacing.md, backgroundColor: colors.overlays.primarySoft, borderRadius: radii.lg },
   stepDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.neutrals.border, alignItems: "center", justifyContent: "center" },
   stepDotActive: { backgroundColor: colors.primary.base },
@@ -259,4 +259,4 @@ const styles = StyleSheet.create({
   docRow: { flexDirection: "row", alignItems: "center", padding: 14, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.neutrals.border, backgroundColor: colors.neutrals.surface, marginBottom: 10 },
   docRowDone: { borderColor: "#10B981", backgroundColor: "rgba(16,185,129,0.08)" },
   approvedBox: { alignItems: "center", padding: spacing.xl, borderRadius: radii.xl, marginTop: spacing.md },
-});
+})));

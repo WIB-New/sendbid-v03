@@ -14,6 +14,7 @@ const env = {
   APP_VARIANT: "paybid",
   EXPO_PUBLIC_APP_VARIANT: "paybid",
   EXPO_PUBLIC_BACKEND_URL: BACKEND_URL,
+  EXPO_OFFLINE: "1",
 };
 
 function log(msg) {
@@ -80,7 +81,7 @@ async function main() {
   killPort(PORT);
 
   log(`Démarrage du serveur Expo Web Paybid sur le port ${PORT}...`);
-  const expo = spawn("npx", ["expo", "start", "--web", "--port", String(PORT)], {
+  const expo = spawn("npx", ["expo", "start", "--web", "--port", String(PORT), "--offline"], {
     cwd: path.resolve(__dirname, ".."),
     env,
     stdio: "inherit",

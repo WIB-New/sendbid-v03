@@ -12,7 +12,7 @@ import { TText } from "../src/components/TText";
 import { Button } from "../src/components/Button";
 import { fmtAmount, modeLabel } from "../src/txLabels";
 import { api } from "../src/api";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Transferts programmés v4.0 — "33 Programmés" : header navy + liste calendaires + badge fréquence
 const FREQ_LABEL: any = { weekly: "Hebdomadaire", monthly: "Mensuel", biweekly: "Bi-mensuel", once: "Une fois" };
@@ -109,7 +109,7 @@ export default function Scheduled() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -121,4 +121,4 @@ const styles = StyleSheet.create({
   sAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   freqChip: { flexDirection: "row", alignItems: "center", backgroundColor: colors.overlays.primarySoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radii.full },
   sDivider: { height: 1, backgroundColor: colors.neutrals.border, marginVertical: spacing.md },
-});
+})));

@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { api, apiError } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 export default function AdminUsers() {
   const colors = useThemedColors();
@@ -69,11 +69,11 @@ export default function AdminUsers() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   searchRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.neutrals.surface, borderRadius: radii.full, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: spacing.md },
   searchInput: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: colors.neutrals.textPrimary },
   searchBtn: { backgroundColor: colors.primary.base, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radii.full },
   row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, marginBottom: 8 },
   avatar: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   roleChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
-});
+})));

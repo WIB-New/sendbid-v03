@@ -3,7 +3,6 @@ import { countryName } from "../../src/utils/countryNames";
 import { View, StyleSheet, TouchableOpacity, Animated, Easing, Modal, TextInput, Platform } from "react-native";
 import { showToast } from "../../src/toastBus";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -87,14 +86,16 @@ export default function PaybidScan() {
         paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
-            ? `Retrait remis — ${Number(result.amount).toFixed(2)} ${result.currency || "EUR"} débités du wallet client`
-            : `Dépôt encaissé — +${Number(result.amount).toFixed(2)} ${result.currency || "EUR"} crédités au client`,
+            ? `Retrait remis — ${Number(result.amount).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"} débités du wallet client`
+            : `Dépôt encaissé — +${Number(result.amount).toFixed(amountDecimals(result.currency))} ${result.currency || "EUR"} crédités au client`,
           "success",
         );
       } else {
         const { data } = await api.post(`/agent/transfers/${result.id}/complete`, { code: result.code, pin: pin || undefined, transaction_token: transactionToken }, { __silent: true } as any);
         paymentFeedback(); // bip + vibration : remise confirmée
-        showToast(`Remise confirmée — +${Number(data.earned_eur).toFixed(2)} ${result?.send_currency || "EUR"} gagnés`, "success");
+        // earned = gain en devise wallet (earned_eur étiqueté avec la devise
+        // d'envoi mélangeait les unités — ex. "+8,24 XOF" pour 5 400 XOF)
+        showToast(`Remise confirmée — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(amountDecimals(data?.currency))} ${data?.currency || "EUR"} gagnés`, "success");
       }
       reset();
       router.replace("/paybid/(tabs)" as any);
@@ -116,23 +117,19 @@ export default function PaybidScan() {
 
   return (
     <OperatorGate>
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
-      <WebShell background={paybidColors.neutrals.background}>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: "#1A0E06" }}>
+      <WebShell background="#1A0E06">
       <View style={styles.headerRow}>
         <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
+          <Ionicons name="chevron-back" size={24} color="white" />
         </TouchableOpacity>
-        <TText variant="title" weight="extraBold" style={{ flex: 1 }}>Scanner client</TText>
+        <TText variant="title" weight="extraBold" color="white" style={{ flex: 1 }}>Scanner un client</TText>
       </View>
 
       <View style={{ paddingHorizontal: spacing.lg }}>
-        <LinearGradient colors={paybidColors.gradients.main} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.bannerRow}>
-          <View style={styles.bannerIcon}><Ionicons name="qr-code" size={20} color="white" /></View>
-          <View style={{ flex: 1, marginLeft: spacing.md }}>
-            <TText weight="extraBold" color="white">PAYBID — Validation remise</TText>
-            <TText variant="caption" color="rgba(255,255,255,0.9)">Scannez le QR ou saisissez le code à 10 chiffres</TText>
-          </View>
-        </LinearGradient>
+        <TText variant="caption" color="rgba(255,255,255,0.75)">
+          Présentez le QR ou le code du client — remise espèces, retrait, dépôt ou encaissement wallet.
+        </TText>
 
         <View style={styles.scanFrame}>
           {isNative && camPermission?.granted ? (
@@ -156,7 +153,7 @@ export default function PaybidScan() {
           ) : null}
         </View>
 
-        <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: spacing.md }}>
+        <TText variant="caption" color="rgba(255,255,255,0.7)" align="center" style={{ marginTop: spacing.md }}>
           {isNative && camPermission?.granted
             ? "Tenez le QR client à l'intérieur du cadre"
             : isNative
@@ -169,19 +166,40 @@ export default function PaybidScan() {
           </TouchableOpacity>
         ) : null}
 
-        <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.lg }}>
-          <Button testID="paybid-scan-manual" title="Saisir le code" icon="keypad-outline" variant="outline" style={{ flex: 1, borderColor: paybidColors.primary.base }} textStyle={{ color: paybidColors.primary.base } as any} onPress={() => setManualOpen(true)} />
-          <Button
-            testID="paybid-scan-flash"
-            title={torch ? "Lampe ON" : "Lampe"}
-            icon={torch ? "flashlight" : "flashlight-outline"}
-            variant="ghost"
-            style={{ flex: 1 }}
-            onPress={() => {
-              if (isNative && camPermission?.granted) setTorch((t) => !t);
-              else showToast("Autorisez la caméra pour utiliser la lampe", "info");
-            }}
-          />
+        {/* Types d'opération acceptés (maquette : chips sous le cadre) */}
+        <View style={styles.chipsRow}>
+          {[
+            { icon: "cash-outline" as const, label: "Encaissement" },
+            { icon: "swap-horizontal-outline" as const, label: "Paiement transfert" },
+            { icon: "arrow-up-circle-outline" as const, label: "Retrait" },
+            { icon: "arrow-down-circle-outline" as const, label: "Dépôt" },
+          ].map((chip) => (
+            <View key={chip.label} style={styles.chip}>
+              <Ionicons name={chip.icon} size={13} color={paybidColors.primary.base} />
+              <TText variant="label" weight="bold" color={paybidColors.primary.light} style={{ marginLeft: 5 }}>{chip.label}</TText>
+            </View>
+          ))}
+        </View>
+
+        {/* Saisie manuelle — carte claire en bas (maquette) */}
+        <View style={styles.manualCard}>
+          <TText variant="caption" weight="bold" color={paybidColors.accent.base}>Pas de QR ?</TText>
+          <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+            Saisissez le code à 10 chiffres fourni par le client
+          </TText>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: spacing.sm }}>
+            <Button testID="paybid-scan-manual" title="Saisir le code" icon="keypad-outline" style={{ flex: 1, backgroundColor: paybidColors.accent.base }} onPress={() => setManualOpen(true)} />
+            <Button
+              testID="paybid-scan-flash"
+              title={torch ? "Lampe ON" : "Lampe"}
+              icon={torch ? "flashlight" : "flashlight-outline"}
+              variant="ghost"
+              onPress={() => {
+                if (isNative && camPermission?.granted) setTorch((t) => !t);
+                else showToast("Autorisez la caméra pour utiliser la lampe", "info");
+              }}
+            />
+          </View>
         </View>
       </View>
 
@@ -318,8 +336,6 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center", padding: spacing.lg },
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", marginRight: 4 },
-  bannerRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, borderRadius: radii.xl },
-  bannerIcon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
   scanFrame: { height: 280, marginTop: spacing.lg, borderRadius: radii.xxl, backgroundColor: "#1A0E06", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   frameCorner: { ...StyleSheet.absoluteFillObject, padding: 24 },
   corner: { position: "absolute", width: 32, height: 32, borderColor: c.primary.light },
@@ -327,7 +343,10 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   cornerTR: { top: 24, right: 24, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 12 },
   cornerBL: { bottom: 24, left: 24, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 12 },
   cornerBR: { bottom: 24, right: 24, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 12 },
-  scanLine: { position: "absolute", left: 32, right: 32, height: 2, backgroundColor: c.primary.light, top: 32, opacity: 0.85 },
+  scanLine: { position: "absolute", left: 32, right: 32, height: 2, backgroundColor: c.primary.base, top: 32, opacity: 0.85 },
+  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: spacing.lg, justifyContent: "center" },
+  chip: { flexDirection: "row", alignItems: "center", borderRadius: radii.full, borderWidth: 1, borderColor: "rgba(229,164,67,0.45)", paddingHorizontal: 12, paddingVertical: 7 },
+  manualCard: { marginTop: spacing.lg, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, padding: spacing.md },
   overlayRoot: { ...StyleSheet.absoluteFillObject, zIndex: 9999, elevation: 10 },
   modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", alignItems: "center", padding: spacing.lg },
   resultCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xxl, alignItems: "center", width: "100%", maxWidth: 360, borderWidth: 2, borderColor: c.status.success },

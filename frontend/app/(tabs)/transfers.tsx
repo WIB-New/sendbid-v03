@@ -10,7 +10,7 @@ import { TText } from "../../src/components/TText";
 import { StatusChip } from "../../src/components/StatusChip";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
-import { colors, spacing, radii, shadows } from "../../src/theme";
+import { colors, spacing, radii, shadows, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { formatMoney } from "../../src/utils/money";
 
@@ -294,7 +294,7 @@ function MenuItem({ icon, label, onPress }: { icon: any; label: string; onPress:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   hero: { paddingHorizontal: spacing.lg, paddingTop: 4, paddingBottom: spacing.xxl, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   heroTop: { flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
@@ -329,4 +329,4 @@ const styles = StyleSheet.create({
   menuOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-start", alignItems: "flex-end", paddingTop: 80, paddingRight: 12 },
   menu: { backgroundColor: "white", borderRadius: radii.xl, padding: 4, minWidth: 210, elevation: 6 },
   menuItem: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8 },
-});
+})));

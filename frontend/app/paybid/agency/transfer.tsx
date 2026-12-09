@@ -19,7 +19,7 @@ import { showToast } from "../../../src/toastBus";
 import { paybidColors } from "../../../src/paybidTheme";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { spacing, radii } from "../../../src/theme";
-import { formatMoney } from "../../../src/utils/money";
+import { currencyLabel, formatMoney } from "../../../src/utils/money";
 import { CountryFlag } from "../../../src/components/CountryFlag";
 import { useKeyboardPadding } from "../../../src/useKeyboardPadding";
 import WebShell from "../../../src/components/WebShell";
@@ -125,16 +125,12 @@ export default function PaybidCounterTransfer() {
           <TouchableOpacity onPress={() => goBack(router)} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={24} color={paybidColors.neutrals.textPrimary} />
           </TouchableOpacity>
-          <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>Faire un transfert</TText>
+          <View style={{ flex: 1, marginLeft: 6 }}>
+            <TText variant="title" weight="extraBold">Faire un transfert</TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Envoi pour un client sans compte</TText>
+          </View>
         </View>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: kbPadding + spacing.xxxl }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-          <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
-            <Ionicons name="send" size={30} color="white" />
-            <TText weight="extraBold" color="white" style={{ fontSize: 15, marginTop: 8 }}>Transfert au comptoir</TText>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>
-              Le client remet ses espèces — vous créez le transfert à sa place.
-            </TText>
-          </View>
 
           <View style={styles.formCard}>
             <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>EXPÉDITEUR (client au comptoir)</TText>
@@ -172,8 +168,19 @@ export default function PaybidCounterTransfer() {
           </View>
 
           <View style={styles.formCard}>
-            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>MONTANT ({floatCcy})</TText>
-            <Input label={`Montant remis par le client (${floatCcy})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
+            <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>MONTANT REMIS EN ESPÈCES ({currencyLabel(floatCcy)})</TText>
+            <Input label={`Montant remis par le client (${currencyLabel(floatCcy)})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
+            {/* Montants rapides (maquette : chips 10k/25k/50k/100k) */}
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
+              {[10_000, 25_000, 50_000, 100_000].map((v) => {
+                const on = amount === String(v);
+                return (
+                  <TouchableOpacity key={v} onPress={() => setAmount(String(v))} style={[styles.quickChip, on && styles.quickChipOn]}>
+                    <TText variant="label" weight="bold" color={on ? "white" : paybidColors.neutrals.textPrimary}>{v.toLocaleString("fr-FR")}</TText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
             <Input label={`Frais (${country ? `${country.fee_percent_min}–${country.fee_percent_max}` : "?"} %)`} value={feeInput} onChangeText={setFeeInput} icon="pricetag-outline" keyboardType="decimal-pad" />
             {receive != null ? (
               <View style={styles.quoteBox}>
@@ -182,7 +189,7 @@ export default function PaybidCounterTransfer() {
                 <Row label="Total à encaisser" value={formatMoney(total, floatCcy)} bold />
                 {rate && rate !== 1 ? (
                   <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginTop: 4 }}>
-                    1 {floatCcy} = {rate.toFixed(4)} {country?.currency}
+                    1 {currencyLabel(floatCcy)} = {rate.toFixed(4)} {country?.currency}
                   </TText>
                 ) : null}
               </View>
@@ -233,4 +240,6 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   countryList: { borderWidth: 1, borderColor: c.neutrals.border, borderRadius: radii.lg, marginTop: 6, maxHeight: 220 },
   countryRow: { flexDirection: "row", alignItems: "center", padding: 10, borderBottomWidth: 1, borderBottomColor: c.neutrals.border },
   quoteBox: { marginTop: 10, padding: 10, borderRadius: radii.lg, backgroundColor: c.neutrals.background },
+  quickChip: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border },
+  quickChipOn: { backgroundColor: c.accent.base, borderColor: c.accent.base },
 });

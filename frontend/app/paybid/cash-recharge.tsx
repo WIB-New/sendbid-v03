@@ -63,17 +63,18 @@ export default function PaybidCashRecharge() {
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true);
     try {
-      await api.post("/agent/cash-recharge", {
+      const { data: created } = await api.post("/agent/cash-recharge", {
         amount: n,
         method: "cash",
         kind: isWallet ? "wallet" : "cash",
         target: "zone_partner",
         note: note.trim() || undefined,
       });
+      const reqCcy = created?.currency || "XOF";
       showToast(
         isWallet
-          ? `Demande de recharge wallet de ${formatMoney(n)} transmise à votre partenaire de zone.`
-          : `Demande de ${formatMoney(n)} en espèces transmise — livraison sous une heure.`,
+          ? `Demande de recharge wallet de ${formatMoney(n, reqCcy)} transmise à votre partenaire de zone.`
+          : `Demande de ${formatMoney(n, reqCcy)} en espèces transmise — livraison sous une heure.`,
         "success"
       );
       setAmount(""); setNote(""); load();
@@ -95,7 +96,7 @@ export default function PaybidCashRecharge() {
         <TText variant="title" weight="extraBold" style={{ marginLeft: 6 }}>{title}</TText>
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <View style={[styles.brownCard, { backgroundColor: "#54280f" }]}>
+        <View style={[styles.brownCard, { backgroundColor: "#4E1E00" }]}>
           <Ionicons name={icon} size={36} color="white" />
           <TText weight="extraBold" color="white" style={{ fontSize: 16, marginTop: 8 }}>{title}</TText>
           <TText variant="caption" color="rgba(255,255,255,0.85)" style={{ marginTop: 4 }}>{heroText}</TText>

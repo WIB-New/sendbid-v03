@@ -373,8 +373,12 @@ export default function PaybidAccount() {
                 {op.status || "—"} · {op.created_at ? new Date(op.created_at).toLocaleDateString("fr-FR") : ""}
               </TText>
             </View>
+            {/* Commission calculée : agent_commission n'existe pas en base —
+                gain brut = send_amount × bid_fee_percent (en devise d'envoi). */}
             <TText weight="extraBold" color={paybidColors.primary.base} style={{ fontSize: 12 }}>
-              +{formatMoney(op.agent_commission || 0, wallet?.currency || "EUR")}
+              {op.selected_bid?.bid_fee_percent != null
+                ? `+${formatMoney(Number(op.send_amount || 0) * Number(op.selected_bid.bid_fee_percent) / 100, op.send_currency || wallet?.currency || "EUR")}`
+                : "—"}
             </TText>
             <Ionicons name="chevron-forward" size={14} color={paybidColors.neutrals.textTertiary} style={{ marginLeft: 4 }} />
           </TouchableOpacity>

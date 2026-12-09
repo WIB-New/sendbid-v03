@@ -4,4 +4,5 @@
   <color name="colorPrimary">#023c69</color>
   <color name="colorPrimaryDark">#022a6b</color>
   <color name="notification_icon_color">#022a6b</color>
+  <color name="statusbar_color">#022a6b</color>
 </resources>

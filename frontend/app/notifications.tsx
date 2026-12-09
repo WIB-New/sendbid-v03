@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { t, useLocale } from "../src/i18n";
-import { View, FlatList, StyleSheet, TouchableOpacity, RefreshControl } from "react-native";
+import { View, SectionList, StyleSheet, TouchableOpacity, RefreshControl } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
@@ -105,6 +105,24 @@ export default function Notifications() {
   };
 
   const unreadCount = list.filter((n) => !n.read).length;
+
+  // Groupement par jour façon maquette : AUJOURD'HUI / HIER / PLUS TÔT.
+  const sections = React.useMemo(() => {
+    const dayKey = (d: string) => {
+      const dt = new Date(d);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const that = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+      const diffDays = Math.round((today - that) / 86_400_000);
+      return diffDays <= 0 ? "AUJOURD'HUI" : diffDays === 1 ? "HIER" : "PLUS TÔT";
+    };
+    const groups: Record<string, any[]> = {};
+    for (const n of list) {
+      const k = dayKey(n.created_at || new Date().toISOString());
+      (groups[k] ||= []).push(n);
+    }
+    return ["AUJOURD'HUI", "HIER", "PLUS TÔT"].filter((k) => groups[k]?.length).map((k) => ({ title: k, data: groups[k] }));
+  }, [list]);
   const fmtDate = (d: string) => {
     const dt = new Date(d);
     const diff = Date.now() - dt.getTime();
@@ -140,12 +158,18 @@ export default function Notifications() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={list}
+      <SectionList
+        sections={sections}
         keyExtractor={(i) => i.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         style={styles.card}
         contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={styles.sectionHeader}>
+            {section.title}
+          </TText>
+        )}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.neutrals.border, marginLeft: 52 }} />}
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: spacing.xxxl }}>
@@ -221,6 +245,10 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
     borderRadius: radii.xxl,
     borderWidth: 1, borderColor: c.neutrals.border,
     paddingHorizontal: spacing.md,
+  },
+  sectionHeader: {
+    paddingTop: spacing.md, paddingBottom: 6, letterSpacing: 0.8,
+    backgroundColor: c.neutrals.surface,
   },
   dismissCircle: {
     width: 26, height: 26, borderRadius: 13,

@@ -9,7 +9,7 @@ import { TText } from "../src/components/TText";
 import { Card } from "../src/components/Card";
 import { useAuth } from "../src/store";
 import { api } from "../src/api";
-import { colors, spacing, radii } from "../src/theme";
+import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 import { currencyLabel } from "../src/utils/money";
 const TIERS = [
@@ -117,10 +117,10 @@ function LimitCard({ label, value, icon }: { label: string; value: number; icon:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   iconBox: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
   limitsRow: { flexDirection: "row", gap: 8 },
   limitCard: { flex: 1, backgroundColor: colors.neutrals.surface, padding: spacing.md, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, alignItems: "center" },
   upgradeCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.primary.base, borderRadius: radii.xxl, padding: spacing.lg, marginTop: spacing.xl },
   upgradeIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-});
+})));

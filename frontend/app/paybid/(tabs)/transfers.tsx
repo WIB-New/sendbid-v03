@@ -15,7 +15,7 @@ import WebShell from "../../../src/components/WebShell";
 
 const CATS = [
   { key: "all", label: "Tous" },
-  { key: "active", label: "Actifs" },
+  { key: "active", label: "À payer" },
   { key: "done", label: "Terminés" },
 ];
 
@@ -66,7 +66,7 @@ export default function PaybidTransfers() {
   const filtered = list.filter((t) => {
     if (cat === "all") return true;
     if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(t.status);
-    return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
+    return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "AWAITING_ADJUSTMENT"].includes(t.status);
   });
 
   return (
@@ -131,14 +131,14 @@ export default function PaybidTransfers() {
                     {item.destination_city ? `${item.destination_city}, ` : ""}{countryName(item.destination_country)} · {modeLabel(item.delivery_mode)}
                   </TText>
                 </View>
-                <View style={[styles.statusChip, { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
-                  <TText variant="label" weight="bold" color={tint}>{st.label}</TText>
+                <View style={[styles.statusChip, st.tint === "pending" ? { backgroundColor: paybidColors.primary.base } : { backgroundColor: tint + "1A", borderColor: tint + "55" }]}>
+                  <TText variant="label" weight="extraBold" color={st.tint === "pending" ? paybidColors.accent.dark : tint}>{st.label}</TText>
                 </View>
               </View>
               <View style={styles.cardBottom}>
                 <View>
-                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>À remettre</TText>
-                  <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base}>
+                  <TText variant="label" color={paybidColors.neutrals.textTertiary}>Montant à remettre</TText>
+                  <TText serif weight="extraBold" color={paybidColors.accent.base} style={{ fontSize: 19 }}>
                     {Number(item.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(item.destination_currency), maximumFractionDigits: amountDecimals(item.destination_currency) })} {item.destination_currency}
                   </TText>
                 </View>
@@ -164,7 +164,7 @@ export default function PaybidTransfers() {
 const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   tabsRow: { flexDirection: "row", gap: 8, paddingHorizontal: spacing.lg, marginBottom: 8 },
   tab: { flex: 1, paddingVertical: 10, borderRadius: radii.full, backgroundColor: c.neutrals.surface, borderWidth: 1.5, borderColor: c.neutrals.border, alignItems: "center" },
-  tabActive: { backgroundColor: c.primary.base, borderColor: c.primary.base },
+  tabActive: { backgroundColor: c.accent.base, borderColor: c.accent.base },
   row: { flexDirection: "row", alignItems: "center", padding: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: 8 },
   icon: { width: 40, height: 40, borderRadius: radii.full, backgroundColor: c.overlays.primarySoft, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, padding: 12, marginBottom: 10 },

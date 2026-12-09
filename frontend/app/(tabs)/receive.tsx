@@ -8,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../src/components/TText";
 import { api } from "../../src/api";
 import { t, useLocale } from "../../src/i18n";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { formatMoney } from "../../src/utils/money";
 
@@ -162,7 +162,7 @@ export default function Receive() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   bg: { flex: 1, backgroundColor: "#022a6b" },
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 20 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
@@ -178,4 +178,4 @@ const styles = StyleSheet.create({
   empty: { padding: spacing.xl, alignItems: "center" },
   reqRow: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   reqIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-});
+})));

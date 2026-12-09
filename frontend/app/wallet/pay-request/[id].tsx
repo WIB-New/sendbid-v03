@@ -20,7 +20,7 @@ import { PinGate } from "../../../src/components/PinGate";
 import { api, apiError } from "../../../src/api";
 import { showToast } from "../../../src/toastBus";
 import { useAuth } from "../../../src/store";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../../src/utils/verification";
 import { formatMoney } from "../../../src/utils/money";
 import { spacing, radii } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
@@ -226,7 +226,7 @@ export default function PayRequestScreen() {
       {!isFullyVerified(user) && (
         <View style={styles.warnCard}>
           <Ionicons name="warning" size={20} color="#B45309" />
-          <TText variant="caption" weight="bold" color="#92400E" style={{ flex: 1, marginLeft: 10 }}>{FINANCIAL_OPS_BLOCKED_MSG}</TText>
+          <TText variant="caption" weight="bold" color="#92400E" style={{ flex: 1, marginLeft: 10 }}>{financialOpsBlockedMsg()}</TText>
         </View>
       )}
 

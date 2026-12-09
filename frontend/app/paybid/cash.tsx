@@ -17,7 +17,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { TText } from "../../src/components/TText";
 import { Input } from "../../src/components/Input";
 import { Button } from "../../src/components/Button";
@@ -52,7 +51,9 @@ export default function DeclareCashScreen() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
-  const [data, setData] = useState<any>({ balance: 0, currency: "EUR", float_account: null });
+  // Devise par défaut XOF (floats d'agence) — un défaut EUR créait un float
+  // fantôme en EUR si la déclaration partait avant le chargement du solde.
+  const [data, setData] = useState<any>({ balance: 0, currency: "XOF", float_account: null });
   const [hist, setHist] = useState<FloatTx[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showDeclareForm, setShowDeclareForm] = useState(false);
@@ -144,27 +145,27 @@ export default function DeclareCashScreen() {
             <TText variant="caption" color={paybidColors.status.error} style={{ flex: 1, marginLeft: 8 }}>{loadError}</TText>
           </View>
         ) : null}
-        {/* Solde caisse — dégradé pro cohérent avec le hero PAYBID */}
-        <LinearGradient colors={[paybidColors.primary.dark, paybidColors.primary.base]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.balanceCard}>
+        {/* Solde caisse — carte marron signature (maquette) */}
+        <View style={[styles.balanceCard, { backgroundColor: paybidColors.accent.base }]}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <TText variant="caption" weight="bold" color="rgba(255,255,255,0.78)" style={{ letterSpacing: 1 }}>CAISSE AGENCE</TText>
-            <View style={{ backgroundColor: "rgba(255,255,255,0.15)", borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4, flexDirection: "row", alignItems: "center" }}>
-              <Ionicons name="people" size={11} color="rgba(255,255,255,0.9)" />
-              <TText variant="label" weight="bold" color="rgba(255,255,255,0.9)" style={{ marginLeft: 4, fontSize: 10 }}>COMPTE COMMUN</TText>
+            <View style={{ backgroundColor: paybidColors.primary.base, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4, flexDirection: "row", alignItems: "center" }}>
+              <Ionicons name="people" size={11} color={paybidColors.accent.dark} />
+              <TText variant="label" weight="extraBold" color={paybidColors.accent.dark} style={{ marginLeft: 4, fontSize: 10 }}>COMPTE COMMUN</TText>
             </View>
           </View>
-          <TText weight="extraBold" color="white" style={{ fontSize: 34, marginTop: 10 }} adjustsFontSizeToFit numberOfLines={1}>
+          <TText serif weight="extraBold" color="white" style={{ fontSize: 34, marginTop: 10 }} adjustsFontSizeToFit numberOfLines={1}>
             {formatMoney(data.balance || 0, data.currency || "EUR")}
           </TText>
           <TText variant="caption" color="rgba(255,255,255,0.78)" style={{ marginTop: 2 }}>Espèces disponibles — solde partagé par tous les guichets</TText>
-        </LinearGradient>
+        </View>
 
         {/* CTA principal — action n°1 de l'écran, juste sous le solde */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => setShowDeclareForm(true)}>
-          <LinearGradient colors={["#54280f", "#54280f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.declareCta}>
+          <View style={[styles.declareCta, { backgroundColor: paybidColors.accent.base }]}>
             <Ionicons name="add-circle" size={26} color="white" />
             <TText weight="extraBold" color="white" style={{ marginLeft: 10, fontSize: 13 }}>Déclarer une nouvelle entrée d&apos;espèces</TText>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
 
         {/* Section analyse — titre + KPIs groupés proprement */}
@@ -221,7 +222,7 @@ export default function DeclareCashScreen() {
               <Ionicons name={detail.amount >= 0 ? "arrow-down" : "arrow-up"} size={28} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error} />
             </View>
             <TText weight="extraBold" align="center" style={{ fontSize: 28, marginTop: 8 }} color={detail.amount >= 0 ? paybidColors.status.success : paybidColors.status.error}>
-              {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(amountDecimals(detail.currency))} {detail.currency}
+              {detail.amount >= 0 ? "+" : ""}{Number(detail.amount || 0).toFixed(amountDecimals(detail.currency))} {currencyLabel(detail.currency)}
             </TText>
             <View style={{ marginTop: 14, width: "100%" }}>
               <DetailLine label="Type" value={(detail.type || "—").replace(/_/g, " ")} />
@@ -240,9 +241,29 @@ export default function DeclareCashScreen() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
           Montant reçu en espèces — crédité sur la caisse commune.
         </TText>
-        <Input testID="cash-amount" label={`Montant (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="10 000" />
-        <Input testID="cash-note" label="Note (origine des fonds, optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" placeholder="Versement client, dépôt agence…" />
-        <Button testID="cash-submit" title="Valider la déclaration" icon="checkmark-circle" onPress={submitDeclaration} loading={busy} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
+        <Input testID="cash-amount" label={`Montant déclaré (${data.currency || "XOF"})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="100 000" />
+        {/* Montants rapides (maquette : chips 50k/100k/250k/500k) */}
+        <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
+          {[50_000, 100_000, 250_000, 500_000].map((v) => {
+            const on = amount === String(v);
+            return (
+              <TouchableOpacity key={v} onPress={() => setAmount(String(v))} style={[styles.quickChip, on && styles.quickChipOn]}>
+                <TText variant="label" weight="bold" color={on ? "white" : paybidColors.neutrals.textPrimary}>{v.toLocaleString("fr-FR")}</TText>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Input testID="cash-note" label="Note / Motif (optionnel)" value={note} onChangeText={setNote} icon="document-text-outline" placeholder="Fond de caisse matinée, retrait banque…" />
+        {/* Aperçu nouveau solde (maquette) */}
+        {isFinite(parseFloat((amount || "").replace(",", "."))) && parseFloat((amount || "").replace(",", ".")) > 0 ? (
+          <View style={styles.estimRow}>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Nouveau solde estimé</TText>
+            <TText weight="extraBold">
+              {(Number(data.balance || 0) + parseFloat((amount || "").replace(",", "."))).toLocaleString("fr-FR")} {data.currency || "XOF"}
+            </TText>
+          </View>
+        ) : null}
+        <Button testID="cash-submit" title="Valider" icon="arrow-forward" onPress={submitDeclaration} loading={busy} style={{ marginTop: spacing.md, backgroundColor: paybidColors.accent.base }} />
       </CenteredModal>
       <PinGate
         visible={pinModal}
@@ -291,6 +312,9 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   kpiIconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: c.neutrals.surface, padding: 14, borderRadius: radii.lg, marginBottom: spacing.md, borderWidth: 1, borderColor: c.neutrals.border },
   declareCta: { flexDirection: "row", alignItems: "center", padding: 16, borderRadius: radii.xl },
+  quickChip: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: radii.md, backgroundColor: c.neutrals.surface, borderWidth: 1, borderColor: c.neutrals.border },
+  quickChipOn: { backgroundColor: c.accent.base, borderColor: c.accent.base },
+  estimRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: c.neutrals.background, borderRadius: radii.lg, padding: 12, marginTop: 4 },
   formCard: { backgroundColor: c.neutrals.surface, padding: spacing.lg, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border, marginBottom: spacing.md },
   histRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, marginBottom: 8, borderWidth: 1, borderColor: c.neutrals.border },
   histIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },

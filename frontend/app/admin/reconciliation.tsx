@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Screen } from "../../src/components/Screen";
 import { TText } from "../../src/components/TText";
 import { api, apiError } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 const TYPE_LABEL: Record<string, string> = {
   declare: "Déclarations float",
@@ -126,7 +126,7 @@ function KpiCard({ icon, tint, label, value }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   kpiBox: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, padding: spacing.md, borderWidth: 1, borderColor: colors.neutrals.border },
   kpi: { width: "47%", backgroundColor: colors.neutrals.background, borderRadius: radii.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.neutrals.border },
   kpiIcon: { width: 30, height: 30, borderRadius: radii.full, alignItems: "center", justifyContent: "center", marginBottom: 6 },
@@ -134,4 +134,4 @@ const styles = StyleSheet.create({
   listItem: { flexDirection: "row", alignItems: "center", padding: 12 },
   listDivider: { borderBottomWidth: 1, borderBottomColor: colors.neutrals.border },
   itemIcon: { width: 34, height: 34, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
-});
+})));

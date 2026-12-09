@@ -9,7 +9,7 @@ import { TText } from "../../src/components/TText";
 import { Button } from "../../src/components/Button";
 import { useAuth } from "../../src/store";
 import { api } from "../../src/api";
-import { colors, spacing, radii } from "../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { currencyLabel } from "../../src/utils/money";
 // KYC Status v4.0 — "38 KYC Status" : hero gold + progress Tier 1→2→3 + checklist verified
@@ -133,7 +133,7 @@ export default function KycHome() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   hero: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: spacing.sm },
   iconBtn: { width: 36, height: 36, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
@@ -148,4 +148,4 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   checkIcon: { width: 36, height: 36, borderRadius: radii.full, alignItems: "center", justifyContent: "center" },
   maxBadge: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "#EDE9FE", padding: spacing.lg, borderRadius: radii.xl, marginTop: spacing.lg },
-});
+})));

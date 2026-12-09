@@ -9,7 +9,7 @@ import { TText } from "../../../src/components/TText";
 import { Input } from "../../../src/components/Input";
 import { Button } from "../../../src/components/Button";
 import { api, apiError } from "../../../src/api";
-import { colors, spacing, radii } from "../../../src/theme";
+import { colors, spacing, radii, themedStyles } from "../../../src/theme";
 import { useThemedColors } from "../../../src/themeContext";
 
 export default function AdminUserDetail() {
@@ -263,9 +263,9 @@ function KV({ l, v, colors }: { l: string; v: string; colors: any }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create(({
   card: { backgroundColor: colors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.neutrals.border, padding: spacing.md, marginBottom: spacing.md },
   avatar: { width: 52, height: 52, borderRadius: radii.full, backgroundColor: colors.primary.base, alignItems: "center", justifyContent: "center" },
   roleChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.full },
   tempPwdBox: { borderRadius: radii.lg, padding: spacing.md, borderWidth: 1, marginTop: spacing.md },
-});
+})));

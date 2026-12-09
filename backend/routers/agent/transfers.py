@@ -190,12 +190,12 @@ async def create_counter_transfer(payload: CounterTransferIn, user: dict = Depen
 
 
 @router.get("/transfers")
-async def list_my_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None):
+async def list_my_transfers(user: dict = Depends(get_current_user), status: Optional[str] = None, limit: int = 100):
     agent = await _require_agent(user)
     q: dict = {"agent_id": agent["id"]}
     if status:
         q["status"] = status
-    items = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(100)
+    items = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(min(max(int(limit), 1), 200))
     return [public_transfer_for_agent(t) for t in items]
 
 

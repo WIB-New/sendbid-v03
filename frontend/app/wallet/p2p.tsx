@@ -13,7 +13,7 @@ import { PhoneFieldSplit } from "../../src/components/PhoneFieldSplit";
 import { api, apiError } from "../../src/api";
 import { showToast } from "../../src/toastBus";
 import { useAuth } from "../../src/store";
-import { FINANCIAL_OPS_BLOCKED_MSG, isFullyVerified } from "../../src/utils/verification";
+import { financialOpsBlockedMsg, isFullyVerified } from "../../src/utils/verification";
 import { colors, spacing, radii } from "../../src/theme";
 import { currencyLabel, formatMoney } from "../../src/utils/money";
 import { useThemedColors } from "../../src/themeContext";
@@ -94,7 +94,7 @@ export default function P2P() {
     if (loading) return; // anti double-soumission
     setErr(null);
     if (!isFullyVerified(user)) {
-      setErr(FINANCIAL_OPS_BLOCKED_MSG);
+      setErr(financialOpsBlockedMsg());
       return;
     }
     setLoading(true);

@@ -230,25 +230,20 @@ export default function PaybidProfile() {
   ];
 
   return (
-    <LinearGradient
-      colors={paybidColors.gradients.hero}
-      style={{ flex: 1 }}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-    >
+    <View style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
       <WebShell background={paybidColors.neutrals.background}>
         {/* Header */}
         <View style={styles.header}>
-          <TText variant="title" weight="extraBold" color="white">
-            Profil
+          <TText variant="title" weight="extraBold">
+            Mon profil
           </TText>
           <TouchableOpacity
             testID="paybid-profile-scan"
             onPress={() => router.push("/paybid/scan" as any)}
-            style={styles.iconBtn}
+            style={[styles.iconBtn, { backgroundColor: paybidColors.neutrals.surface, borderWidth: 1, borderColor: paybidColors.neutrals.border }]}
           >
-            <Ionicons name="qr-code-outline" size={20} color="white" />
+            <Ionicons name="qr-code-outline" size={20} color={paybidColors.accent.base} />
           </TouchableOpacity>
         </View>
 
@@ -261,7 +256,7 @@ export default function PaybidProfile() {
           <View
             style={[
               styles.userHero,
-              { backgroundColor: paybidColors.primary.base },
+              { backgroundColor: paybidColors.accent.base },
             ]}
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -319,16 +314,16 @@ export default function PaybidProfile() {
                     agentId={agent?.id || user?.id}
                     autoDetect
                   />
-                  <View style={styles.kycChipDark}>
+                  <View style={[styles.kycChipDark, { backgroundColor: paybidColors.primary.base }]}>
                     <Ionicons
                       name="shield-checkmark"
                       size={11}
-                      color="white"
+                      color={paybidColors.accent.dark}
                     />
                     <TText
                       variant="label"
-                      weight="bold"
-                      style={{ marginLeft: 4, color: "white" }}
+                      weight="extraBold"
+                      style={{ marginLeft: 4, color: paybidColors.accent.dark }}
                     >
                       KYC {kyc.l}
                     </TText>
@@ -655,6 +650,7 @@ export default function PaybidProfile() {
         </ScrollView>
       </WebShell>
       </SafeAreaView>
+      {/* ═══ FIN du contenu scrollé — modals en dessous ═══ */}
 
       {/* ===== Confirmation déconnexion (action sensible) ===== */}
       <ConfirmModal
@@ -733,7 +729,7 @@ export default function PaybidProfile() {
           </TouchableOpacity>
         </View>
       </CenteredModal>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -756,12 +752,13 @@ function Stat({ icon, color, value, label }: any) {
 }
 
 function SectionTitle({ label }: { label: string }) {
+  const paybidColors = useThemedPaybidColors();
   return (
     <View style={{ paddingHorizontal: spacing.sm, marginTop: spacing.lg, marginBottom: 8 }}>
       <TText
-        variant="caption"
-        weight="extraBold"
-        color="rgba(255,255,255,0.7)"
+        variant="label"
+        weight="bold"
+        color={paybidColors.neutrals.textSecondary}
         style={{ letterSpacing: 0.8 }}
       >
         {label}
