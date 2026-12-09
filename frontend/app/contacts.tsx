@@ -109,7 +109,7 @@ export default function Contacts() {
       if (!hasIban) {
         showAlert(
           "Coordonnées bancaires manquantes",
-          `Aucun IBAN/RIB n'est enregistré pour ${target.full_name}. Vous pouvez compléter ses informations bancaires depuis l'écran de virement.`
+          t("tpl.noIbanFor", { name: target.full_name })
         );
       }
     }, 50);
@@ -127,7 +127,7 @@ export default function Contacts() {
       if (selected.profile_id) {
         router.push({ pathname: "/chat/[transferId]", params: { transferId: `peer:${selected.profile_id}` } } as any);
       } else {
-        showToast(`${name} n'est pas un client SENDBID — impossible de discuter dans l'app.`, "error");
+        showToast(t("tpl.notSendbidClient", { name }), "error");
       }
     }, 50);
   };
@@ -138,13 +138,13 @@ export default function Contacts() {
     const target = selected;
     closeMenu();
     confirmAction(
-      "Signaler ce contact ?",
-      `Vous allez signaler ${target.full_name} pour comportement indélicat. Notre équipe de modération examinera votre signalement sous 24h.`,
+      t("tpl.reportContactTitle"),
+      t("tpl.reportMsgFull", { name: target.full_name }),
       async () => {
         try {
           const { data } = await api.post(`/contacts/${target.id}/report`, { reason: "Comportement indélicat" }, { __silent: true } as any).catch((e) => ({ data: { error: apiError(e) } } as any));
           if (data?.error) showAlert("Signalement", "Signalement enregistré localement. Notre équipe sera notifiée.");
-          else showAlert("Signalement envoyé", `Référence ticket : ${(data?.ticket_id || "").slice(0, 8).toUpperCase()}\nNous vous tiendrons informé sous 24h par messagerie interne.`);
+          else showAlert("Signalement envoyé", t("tpl.ticketRefNotice", { ref: (data?.ticket_id || "").slice(0, 8).toUpperCase() }) + "\n" + t("tpl.informedWithin24h"));
         } catch (e: any) {
           showAlert("Erreur", apiError(e));
         }
@@ -159,13 +159,13 @@ export default function Contacts() {
     const target = selected;
     closeMenu();
     confirmAction(
-      "Supprimer ce contact ?",
-      `${target.full_name} sera retiré de votre réseau. Vous pourrez le rajouter plus tard via son ID SENDBID.`,
+      t("tpl.deleteContactTitle"),
+      t("tpl.removeNetworkFull", { name: target.full_name }),
       async () => {
         try {
           await api.delete(`/contacts/${target.id}`, { __silent: true } as any);
           setItems((prev) => prev.filter((x) => x.id !== target.id));
-          showAlert("Contact supprimé", `${target.full_name} a été retiré de vos contacts.`);
+          showAlert("Contact supprimé", t("tpl.removedFromContacts", { name: target.full_name }));
         } catch (e: any) {
           showAlert("Erreur", apiError(e));
         }
@@ -191,7 +191,7 @@ export default function Contacts() {
       setItems((prev) => [data, ...prev.filter((x) => !x.id.startsWith("demo"))]);
       setAddOpen(false);
       setAddName(""); setAddProfileId(""); setAddEmail(""); setAddPhone("");
-      showAlert("Contact ajouté", `${data.full_name} fait partie de votre réseau.`);
+      showAlert("Contact ajouté", t("tpl.inYourNetwork", { name: data.full_name }));
     } catch (e: any) {
       showAlert("Erreur", apiError(e));
     } finally { setBusy(false); }
@@ -203,7 +203,7 @@ export default function Contacts() {
     if (!email) return;
     try {
       await api.post("/contacts/invite", { email: email.trim() }, { __silent: true } as any);
-      showAlert("Invitation envoyée", `Une invitation SENDBID a été envoyée à ${email}.`);
+      showAlert("Invitation envoyée", t("tpl.inviteEmailSent", { email }));
     } catch (e: any) {
       showAlert("Erreur", apiError(e));
     }
@@ -214,7 +214,7 @@ export default function Contacts() {
     if (!phone) return;
     try {
       await api.post("/contacts/invite", { phone: phone.trim() }, { __silent: true } as any);
-      showAlert("Invitation envoyée", `Une invitation SMS a été envoyée au ${phone}.`);
+      showAlert("Invitation envoyée", t("tpl.inviteSmsSent", { phone }));
     } catch (e: any) {
       showAlert("Erreur", apiError(e));
     }

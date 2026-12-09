@@ -35,7 +35,8 @@ async def list_packages(_: dict = Depends(get_current_user)):
             "max": (await settings_service.refresh()).get("card_recharge_max_eur", payments_service.CUSTOM_AMOUNT_MAX),
         },
         "currency": "EUR",
-        "enabled": bool(payments_service.STRIPE_API_KEY),
+        "enabled": payments_service.card_configured(),
+        "provider": payments_service.active_card_provider() or None,
     }
 
 
@@ -45,8 +46,10 @@ async def create_checkout_session(
     request: Request,
     user: dict = Depends(require_verified_user),
 ):
-    if not payments_service.STRIPE_API_KEY:
-        raise HTTPException(status_code=503, detail="Stripe non configuré")
+    from services import payconfig as _payconfig
+    await _payconfig.ensure_fresh()
+    if not payments_service.card_configured():
+        raise HTTPException(status_code=503, detail="Le paiement par carte n'est pas configuré")
     # Cap KYC côté SERVEUR — le frontend limite visuellement mais un appel
     # API direct contournait les plafonds par tier.
     from core.deps import require_kyc_for_amount

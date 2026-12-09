@@ -243,7 +243,7 @@ export default function DeclareCashScreen() {
         <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 12 }}>
           Montant reçu en espèces — crédité sur la caisse commune.
         </TText>
-        <Input testID="cash-amount" label={`Montant déclaré (${ccy(data.currency || "XOF")})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="100 000" />
+        <Input testID="cash-amount" label={t("tpl.declaredAmount", { ccy: ccy(data.currency || "XOF") })} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" icon="cash-outline" placeholder="100 000" />
         {/* Montants rapides (maquette : chips 50k/100k/250k/500k) */}
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
           {[50_000, 100_000, 250_000, 500_000].map((v) => {

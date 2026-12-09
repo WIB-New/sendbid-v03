@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { t, useLocale } from "../../src/i18n";
+import { t, useLocale, localeTag } from "../../src/i18n";
 import { useFocusEffect } from "expo-router"; // même source que les autres écrans — le hook @react-navigation/native plantait l'écran en build release
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView } from "react-native";
 import { showToast } from "../../src/toastBus";
@@ -62,7 +62,7 @@ export default function AgentFloat() {
       setFloats(fl.data?.items || []);
       setMoves(mv.data?.items || []);
     } catch (e: any) {
-      setLoadError(apiError(e) || "Impossible de charger la caisse. Tirez pour réessayer.");
+      setLoadError(apiError(e) || t("tpl.cannotLoadCashbox"));
     } finally { setRefreshing(false); }
   };
   useFocusEffect(useCallback(() => { load(); }, []));
@@ -140,7 +140,7 @@ export default function AgentFloat() {
             Espèces disponibles · partagées par les agents de l&apos;agence
           </TText>
           <TText variant="label" color={paybidColors.primary.light} style={{ marginTop: 4 }}>
-            {floats[0]?.declared_at ? `Dernière déclaration : ${new Date(floats[0].declared_at).toLocaleDateString("fr-FR")}` : "Aucune déclaration enregistrée"}
+            {floats[0]?.declared_at ? t("tpl.lastDeclaration", { date: new Date(floats[0].declared_at).toLocaleDateString(localeTag()) }) : t("tpl.noDeclaration")}
           </TText>
         </View>
 

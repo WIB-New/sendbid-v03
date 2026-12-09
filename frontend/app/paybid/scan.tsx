@@ -89,8 +89,8 @@ export default function PaybidScan() {
         paymentFeedback(); // bip + vibration : remise/encaissement validé
         showToast(
           result.kind === "withdraw"
-            ? `Retrait remis — ${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")} débités du wallet client`
-            : `Dépôt encaissé — +${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")} crédités au client`,
+            ? t("tpl.withdrawalHandedFull", { amount: `${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")}` })
+            : t("tpl.depositCollectedClient", { amount: `${Number(result.amount).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")}` }),
           "success",
         );
       } else {
@@ -217,8 +217,8 @@ export default function PaybidScan() {
             <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
               {!result?.ok ? "Échec de validation"
                 : result.kind === "withdraw" ? "Retrait wallet"
-                : result.kind === "recharge" ? "Dépôt wallet"
-                : "Code validé"}
+                : result.kind === "recharge" ? t("tpl.walletDeposit")
+                : t("tpl.codeValidated")}
             </TText>
             {result?.ok ? (
               result.kind === "withdraw" || result.kind === "recharge" ? (
@@ -236,7 +236,7 @@ export default function PaybidScan() {
                   {result.kind === "withdraw" && result.cash_currency && result.cash_currency !== result.currency ? (
                     <Row label={t("pbOps.debitedClientWallet")} value={`${Number(result.amount || 0).toFixed(amountDecimals(result.currency))} ${ccy(result.currency || "EUR")}`} />
                   ) : null}
-                  <Row label={t("pbOps.operation")} value={result.kind === "withdraw" ? "Retrait espèces (wallet)" : "Dépôt espèces (wallet)"} />
+                  <Row label={t("pbOps.operation")} value={result.kind === "withdraw" ? t("tpl.cashWithdrawalWallet") : t("tpl.cashDepositWallet")} />
                   {result.kind === "withdraw" && result.caisse_sufficient === false ? (
                     <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.lg, backgroundColor: paybidColors.overlays.errorSoft, borderWidth: 1, borderColor: paybidColors.status.error }}>
                       <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -254,8 +254,8 @@ export default function PaybidScan() {
                   <Row label={t("ops.beneficiary")} value={result.beneficiary?.full_name || "—"} />
                   <Row label="Pays" value={countryName(result.destination_country) || "—"} />
                   <Row label={t("paybidApp.amountToHand")} value={`${Number(result.receive_amount || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(result.destination_currency), maximumFractionDigits: amountDecimals(result.destination_currency) })} ${result.destination_currency || ""}`} bold />
-                  <Row label="Mode" value={`${{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(result.delivery_mode || "").toLowerCase()] || "Espèces"}`} />
-                  <Row label="Statut" value={({ AGENT_ASSIGNED: "À démarrer", PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />
+                  <Row label="Mode" value={`${({ cash: t("tpl.modeCash"), bank: t("tpl.modeBank"), momo: t("tpl.modeMomo") })[String(result.delivery_mode || "").toLowerCase()] || t("tpl.modeCash")}`} />
+                  <Row label="Statut" value={({ AGENT_ASSIGNED: t("tpl.toStart"), PROCESSING: "En cours", COMPLETED: "Terminé", EXPIRED: "Expiré", FAILED: "Échoué", CANCELLED_USER: "Annulé", BIDDING: "Recherche d'agent" } as Record<string, string>)[String(result.status || "")] || result.status || "—"} />
                 </View>
               )
             ) : (
@@ -269,7 +269,7 @@ export default function PaybidScan() {
                 <Button
                   title={result.kind === "withdraw" && result.caisse_sufficient === false
                     ? "Caisse insuffisante"
-                    : result.kind === "withdraw" ? "Remettre les espèces" : result.kind === "recharge" ? "Encaisser les espèces" : "Confirmer remise"}
+                    : result.kind === "withdraw" ? t("tpl.handOverCash") : result.kind === "recharge" ? "Encaisser les espèces" : "Confirmer remise"}
                   icon="checkmark" onPress={() => setPinConfirm(true)} loading={busy}
                   disabled={result.kind === "withdraw" && result.caisse_sufficient === false}
                   style={{ flex: 1, backgroundColor: paybidColors.status.success }}
@@ -305,9 +305,9 @@ export default function PaybidScan() {
         onClose={() => setFundsError(null)}
         type="error"
         title="Caisse insuffisante"
-        message={`${fundsError || ""}\n\nRechargez votre caisse auprès du partenaire pour pouvoir remettre les espèces.`}
+        message={`${fundsError || ""}\n\n${t("tpl.rechargeCaisseNote")}`}
         primaryAction={{ label: t("objUi.manageCashbox"), icon: "business-outline", onPress: () => { setFundsError(null); router.push("/paybid/float" as any); } }}
-        secondaryAction={{ label: "Fermer", onPress: () => setFundsError(null) }}
+        secondaryAction={{ label: t("tpl.close"), onPress: () => setFundsError(null) }}
         colors={paybidColors}
       />
 

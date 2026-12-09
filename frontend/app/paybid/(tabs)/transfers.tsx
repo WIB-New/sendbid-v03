@@ -17,26 +17,29 @@ import WebShell from "../../../src/components/WebShell";
 const CATS = () => [
   { key: "all", label: t("objUi.all") },
   { key: "active", label: t("objUi.toPay") },
-  { key: "done", labeconst MODE_LABEL = (): Record<string, string> => (LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" });
-const modeLabel = (m: string) => MODE_LABEL()[String(m || "cash").toLowerCase()] || "Espèces";
+  { key: "done", label: t("objUi.donePlural") },
+];
 
-const STATUS_META: Record<string, { label: string; tint: "pending" | "success" | "error" | "muted" }> = {
-  BIDDING: { label: "Recherche d'agent", tint: "muted" },
-  AGENT_ASSIGNED: { label: "À démarrer", tint: "pending" },
-  NOTIFIED: { label: "Bénéficiaire notifié", tint: "pending" },
-  PENDING_PAYMENT: { label: "En attente de paiement", tint: "muted" },
-  PROCESSING: { label: "En cours", tint: "pending" },
-  READY_FOR_PICKUP: { label: "Prêt pour retrait", tint: "pending" },
-  PARTIALLY_PAID: { label: "Remise partielle", tint: "pending" },
-  AWAITING_ADJUSTMENT: { label: "Ajustement en cours", tint: "muted" },
-  COMPLETED: { label: "Terminé", tint: "success" },
-  ABSORBED: { label: "Remise par la plateforme", tint: "muted" },
-  CANCELLED_USER: { label: "Annulé", tint: "error" },
-  CANCELED: { label: "Annulé", tint: "error" },
-  FAILED: { label: "Échoué", tint: "error" },
-  EXPIRED: { label: "Expiré", tint: "muted" },
-  DRAFT: { label: "Brouillon", tint: "muted" },
-};
+const MODE_LABEL = (): Record<string, string> => ({ cash: t("objUi.cash"), bank: t("objUi.bankTransfer"), momo: t("objUi.mobileWallet") });
+const modeLabel = (m: string) => MODE_LABEL()[String(m || "cash").toLowerCase()] || t("objUi.cash");
+
+const STATUS_META = (): Record<string, { label: string; tint: "pending" | "success" | "error" | "muted" }> => ({
+  BIDDING: { label: t("objUi.searchingAgent"), tint: "muted" },
+  AGENT_ASSIGNED: { label: t("objUi.toStart"), tint: "pending" },
+  NOTIFIED: { label: t("objUi.beneficiaryNotified"), tint: "pending" },
+  PENDING_PAYMENT: { label: t("objUi.awaitingPayment"), tint: "muted" },
+  PROCESSING: { label: t("objUi.inProgress"), tint: "pending" },
+  READY_FOR_PICKUP: { label: t("objUi.readyForPickup"), tint: "pending" },
+  PARTIALLY_PAID: { label: t("objUi.partialHandover"), tint: "pending" },
+  AWAITING_ADJUSTMENT: { label: t("objUi.adjustInProgress"), tint: "muted" },
+  COMPLETED: { label: t("objUi.done"), tint: "success" },
+  ABSORBED: { label: t("objUi.platformHandover"), tint: "muted" },
+  CANCELLED_USER: { label: t("objUi.cancelled"), tint: "error" },
+  CANCELED: { label: t("objUi.cancelled"), tint: "error" },
+  FAILED: { label: t("objUi.failed"), tint: "error" },
+  EXPIRED: { label: t("objUi.expired"), tint: "muted" },
+  DRAFT: { label: t("objUi.draft"), tint: "muted" },
+});
 
 export default function PaybidTransfers() {
   useLocale((st) => st.locale);
@@ -115,7 +118,7 @@ export default function PaybidTransfers() {
           </View>
         }
         renderItem={({ item }) => {
-          const st = STATUS_META[item.status] || { label: item.status, tint: "muted" as const };
+          const st = STATUS_META()[item.status] || { label: item.status, tint: "muted" as const };
           const tint = st.tint === "pending" ? paybidColors.status.pending : st.tint === "success" ? paybidColors.status.success : st.tint === "error" ? paybidColors.status.error : paybidColors.neutrals.textTertiary;
           const initials = String(item.beneficiary?.full_name || "?").trim().charAt(0).toUpperCase();
           return (

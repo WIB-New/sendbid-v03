@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useEffect } from "react";
 import { t, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Animated, Easing, useWindowDimensions } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -35,6 +35,9 @@ export default function PaybidDashboard() {
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
+  // Bandeau KYC responsive : CTA sous le texte sur petit écran (< 380px)
+  const { width: winW } = useWindowDimensions();
+  const narrow = winW < 380;
   const userId = useAuth((s) => s.user?.id);
   const kycDismissKey = `pb_kyc_banner_dismissed_at:${userId || "anonymous"}`;
   const [data, setData] = useState<any>(null);
@@ -86,7 +89,7 @@ export default function PaybidDashboard() {
         setKycBannerHidden(!!ts && Date.now() - Number(ts) < 24 * 3600 * 1000);
       } catch {}
     } catch (e: any) {
-      setLoadError(e?.response ? apiError(e) : "Impossible de charger le tableau. Tirez pour réessayer.");
+      setLoadError(e?.response ? apiError(e) : t("tpl.cannotLoadBoard"));
     }
     setRefreshing(false);
   }, [kycDismissKey]);
@@ -144,7 +147,6 @@ export default function PaybidDashboard() {
           <View style={{ flex: 1, marginLeft: 12 }}>
             <TText variant="caption" color={paybidColors.neutrals.textSecondary}>Bonjour</TText>
             <TText variant="subtitle" weight="extraBold">{(agent.full_name || "Agent").split(" ")[0]}</TText>
-            <TText variant="label" color={paybidColors.primary.base} weight="bold" style={{ marginTop: 2 }}>@{agent.profile_id || "PB000000"}</TText>
           </View>
           <SendBidLogo size={32} brand="paybid" />
           <TouchableOpacity onPress={() => router.push("/notifications" as any)} style={styles.notifBtn}>
@@ -156,7 +158,7 @@ export default function PaybidDashboard() {
         {/* ===== Bandeau statut agent — rappel visible dès l'accueil quand le
             compte n'est pas pleinement validé (enchères exigent KYC 3). ===== */}
         {agentMe && !kycBannerHidden && (agentMe.suspended || agentMe.status !== "approved" || Number(agentMe.kyc_tier || 0) < 3) ? (
-          <View style={[styles.kycBanner, { borderColor: agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending, backgroundColor: agentMe.suspended ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft }]}>
+          <View style={[styles.kycBanner, { borderColor: agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending, backgroundColor: agentMe.suspended ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft }, narrow && { alignItems: "flex-start" }]}>
             <Ionicons name={agentMe.suspended ? "ban" : "shield-checkmark-outline"} size={20} color={agentMe.suspended ? paybidColors.status.error : paybidColors.status.pending} />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TText variant="label" weight="extraBold" color={agentMe.suspended ? paybidColors.status.error : "#92400E"}>
@@ -165,12 +167,19 @@ export default function PaybidDashboard() {
               <TText variant="caption" color={paybidColors.neutrals.textSecondary} style={{ marginTop: 2 }}>
                 {agentMe.suspended
                   ? "Contactez le support pour régulariser votre situation."
-                  : `KYC niveau ${agentMe.kyc_tier ?? 0}/3 — vous pourrez enchérir une fois votre agence validée par la plateforme.`}
+                  : t("tpl.kycProgressFull", { tier: agentMe.kyc_tier ?? 0 })}
               </TText>
+              {narrow ? (
+                <TouchableOpacity onPress={() => router.push(agentMe.suspended ? "/support-chat" as any : "/paybid/kyc" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base, marginLeft: 0, marginTop: 8, alignSelf: "flex-start" }]}>
+                  <TText variant="label" weight="extraBold" color="white">{agentMe.status === "rejected" ? "Contester" : agentMe.suspended ? "Contacter le support" : "Suivre mon dossier"}</TText>
+                </TouchableOpacity>
+              ) : null}
             </View>
-            <TouchableOpacity onPress={() => router.push("/support-chat" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base }]}>
-              <TText variant="label" weight="extraBold" color="white">{agentMe.status === "rejected" ? "Contester" : "Contacter le support"}</TText>
-            </TouchableOpacity>
+            {!narrow ? (
+              <TouchableOpacity onPress={() => router.push(agentMe.suspended ? "/support-chat" as any : "/paybid/kyc" as any)} style={[styles.kycBannerCta, { backgroundColor: paybidColors.primary.base }]}>
+                <TText variant="label" weight="extraBold" color="white">{agentMe.status === "rejected" ? "Contester" : agentMe.suspended ? "Contacter le support" : "Suivre mon dossier"}</TText>
+              </TouchableOpacity>
+            ) : null}
             {/* Compte suspendu : bandeau non fermable — l'agent doit régulariser.
                 Autres cas : fermable 24 h (rappel non agressif). */}
             {!agentMe.suspended ? (
@@ -317,7 +326,7 @@ export default function PaybidDashboard() {
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <TText weight="semiBold">{t.beneficiary?.full_name || "—"}</TText>
                   <TText variant="label" color={paybidColors.neutrals.textSecondary}>
-                    {countryName(t.destination_country)} · {{ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(t.delivery_mode || "").toLowerCase() as string] || "Espèces"}
+                    {countryName(t.destination_country)} · {{ cash: t("tpl.modeCash"), bank: "Virement", momo: "Portefeuille mobile" }[String(t.delivery_mode || "").toLowerCase() as string] || t("tpl.modeCash")}
                   </TText>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
@@ -356,7 +365,7 @@ export default function PaybidDashboard() {
                   <View style={{ flex: 1, marginLeft: 10 }}>
                     <TText weight="semiBold">{g.label || g.full_name || "—"}</TText>
                     <TText variant="label" color={paybidColors.neutrals.textSecondary}>
-                      {g.full_name || ""}{g.profile_id ? ` · @${g.profile_id}` : ""}
+                      {g.full_name || ""}
                     </TText>
                   </View>
                   <View style={[styles.collabDot, { backgroundColor: g.active === false ? paybidColors.neutrals.textTertiary : g.available ? paybidColors.primary.base : paybidColors.neutrals.textTertiary }]} />

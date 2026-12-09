@@ -247,7 +247,7 @@ export default function PayRequestScreen() {
       <PinGate
         visible={pinOpen}
         title={t("misc2.confirmPayment")}
-        subtitle={`${formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency)} à ${req.requester_name}`}
+        subtitle={t("tpl.payRequestTo", { amount: formatMoney(req.debit_amount ?? req.amount, req.debit_currency || req.currency), name: req.requester_name })}
         returnPinToCaller={pay}
         submitError={payErr}
         onSuccess={() => setPinOpen(false)}

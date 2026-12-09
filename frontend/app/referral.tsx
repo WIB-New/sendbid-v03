@@ -45,7 +45,7 @@ export default function Referral() {
   const copy = async () => { await Clipboard.setStringAsync(code); };
   const share = async () => {
     try {
-      await Share.share({ message: `Rejoins-moi sur SENDBID avec mon code ${code} — tu recevras 5€ offerts ! ${shareUrl}` });
+      await Share.share({ message: t("tpl.referralMsg", { code, url: shareUrl }) });
     } catch {}
   };
 

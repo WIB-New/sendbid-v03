@@ -69,7 +69,7 @@ export default function KycTier2() {
       const status = (data.status || "").toLowerCase();
       if (["declined", "expired", "rejected"].includes(status)) {
         setPolling(false);
-        setError(`Vérification refusée (${data.status})`);
+        setError(t("tpl.verificationRefused", { status: data.status }));
         return;
       }
     } catch {
@@ -154,7 +154,7 @@ export default function KycTier2() {
               <Ionicons name="close" size={24} color={colors.neutrals.textPrimary} />
             </TouchableOpacity>
             <TText weight="bold" style={{ flex: 1, textAlign: "center" }}>
-              {session?.provider === "mock" ? "Didit (mode démo)" : "Didit Verification"}
+              {session?.provider === "mock" ? t("tpl.diditDemo") : "Didit Verification"}
             </TText>
             <View style={{ width: 40 }} />
           </View>
@@ -174,7 +174,7 @@ export default function KycTier2() {
             <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl }}>
               <Ionicons name="scan-circle-outline" size={120} color={colors.primary.base} />
               <TText variant="subtitle" weight="bold" align="center" style={{ marginTop: spacing.md }}>
-                {session?.provider === "mock" ? "Mode démo Didit" : "Ouvrez la vérification dans le navigateur"}
+                {session?.provider === "mock" ? t("tpl.diditDemoMode") : "Ouvrez la vérification dans le navigateur"}
               </TText>
               <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginVertical: spacing.md }}>
                 {session?.provider === "mock"

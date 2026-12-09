@@ -182,7 +182,7 @@ export default function VerifyOtp() {
       // serveur (data.phone_channel), pas forcément celui demandé — en cas de
       // repli automatique WhatsApp → SMS, l'utilisateur sait où chercher.
       const lbl = CHANNEL_LABELS[used] || used;
-      showToast(t("auth2.otpSentVia", { channel: lbl }) || `Code envoyé via ${lbl}`, "success");
+      showToast(t("auth2.otpSentVia", { channel: lbl }) || t("tpl.codeSentVia", { ch: lbl }), "success");
       return true;
     } catch (e: any) {
       setErr(apiError(e));
@@ -451,7 +451,7 @@ export default function VerifyOtp() {
 
           <Button
             testID={isEmail ? "verify-submit-email" : "verify-submit-phone"}
-            title={t("auth2.verifyCode") || "Vérifier"}
+            title={t("auth2.verifyCode") || t("tpl.verify")}
             onPress={isEmail ? submitEmail : submitPhone}
             loading={loading}
             icon="checkmark"
@@ -467,7 +467,7 @@ export default function VerifyOtp() {
             style={{ alignSelf: "center", marginTop: spacing.xl }}
           >
             <TText variant="caption" weight="semiBold" color={seconds > 0 ? colors.neutrals.textTertiary : colors.primary.base}>
-              {seconds > 0 ? `Renvoyer le code dans ${mm}:${ss}` : "Renvoyer le code"}
+              {seconds > 0 ? t("tpl.resendIn", { time: `${mm}:${ss}` }) : t("tpl.resendCode")}
             </TText>
           </TouchableOpacity>
         </ScrollView>

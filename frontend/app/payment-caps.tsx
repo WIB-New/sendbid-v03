@@ -14,7 +14,7 @@ type Cap = { method: string; label: string; icon: any; perTx: number; daily: num
 // Libellés/icônes par méthode — les montants EUR viennent du serveur
 // (/caps → platform_settings, configurables dans le panel admin).
 const META = (): Record<string, { label: string; icon: any; note?: string }> => ({
-  card: { label: "Carte bancaire", icon: "card-outline", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
+  card: { label: t("objUi.bankCard"), icon: "card-outline", note: t("objUi.stripeSecureNote") },
   paypal: { label: "PayPal", icon: "logo-paypal" },
   momo: { label: t("objUi.mobileWallet"), icon: "phone-portrait-outline" },
   cash: { label: t("objUi.cashAtAgent"), icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
@@ -22,10 +22,10 @@ const META = (): Record<string, { label: string; icon: any; note?: string }> => 
 
 // Fallback si /caps indisponible — valeurs par défaut identiques au backend.
 const DEFAULT_CAPS: Cap[] = [
-  { method: "card", ...META.card, perTx: 500, daily: 1500, currency: "EUR" },
-  { method: "paypal", ...META.paypal, perTx: 500, daily: 1500, currency: "EUR" },
-  { method: "momo", ...META.momo, perTx: 1000, daily: 3000, currency: "EUR" },
-  { method: "cash", ...META.cash, perTx: 2000, daily: 5000, currency: "EUR" },
+  { method: "card", ...META().card, perTx: 500, daily: 1500, currency: "EUR" },
+  { method: "paypal", ...META().paypal, perTx: 500, daily: 1500, currency: "EUR" },
+  { method: "momo", ...META().momo, perTx: 1000, daily: 3000, currency: "EUR" },
+  { method: "cash", ...META().cash, perTx: 2000, daily: 5000, currency: "EUR" },
 ];
 
 export default function PaymentCaps() {

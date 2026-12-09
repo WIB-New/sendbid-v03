@@ -46,9 +46,9 @@ export default function AdminAgents() {
   const STATUSES = [
     { k: "all", l: "Tous" },
     { k: "pending_verification", l: "En attente" },
-    { k: "approved", l: "Approuvés" },
+    { k: "approved", l: t("tpl.approved") },
     { k: "suspended", l: "Suspendus" },
-    { k: "rejected", l: "Rejetés" },
+    { k: "rejected", l: t("tpl.rejectedPl") },
   ];
 
   return (

@@ -164,7 +164,7 @@ export default function AgencyGuichets() {
               <Field label={t("acct.phoneOptional")} value={form.phone} onChange={(v: string) => setForm({ ...form, phone: v })} placeholder="+221…" keyboardType="phone-pad" />
               <Field label={t("pbOps.passwordMin8")} value={form.password} onChange={(v: string) => setForm({ ...form, password: v })} placeholder="••••••••" secureTextEntry />
               <TouchableOpacity testID="guichet-create-submit" onPress={createGuichet} disabled={submitting} style={[styles.submitBtn, submitting && { opacity: 0.6 }]}>
-                <TText weight="extraBold" color="white">{submitting ? "Création…" : "Créer le compte collaborateur"}</TText>
+                <TText weight="extraBold" color="white">{submitting ? "Création…" : t("tpl.createCollaboratorAccount")}</TText>
               </TouchableOpacity>
               <TText variant="label" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
                 Le collaborateur se connecte avec son propre compte — il ne voit que sa caisse et ses opérations.
@@ -237,7 +237,7 @@ export default function AgencyGuichets() {
                     </TText>
                   </View>
                   <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginLeft: "auto" }}>
-                    {`Encaissé ${formatMoney(g.today_in, g.currency)} · Décaissé ${formatMoney(g.today_out, g.currency)}`}
+                    {t("tpl.guichetDay", { in: formatMoney(g.today_in, g.currency), out: formatMoney(g.today_out, g.currency) })}
                   </TText>
                 </View>
               </View>

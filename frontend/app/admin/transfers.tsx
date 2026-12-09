@@ -130,7 +130,7 @@ export default function AdminTransfers() {
                   <KV l="Livraison" v={modeLabel(selected.delivery_mode)} />
                   <KV l="Bénéficiaire" v={selected.beneficiary?.full_name || "\u2014"} />
                   <KV l="Agent" v={selected.winning_agent_id ? selected.winning_agent_id.slice(0, 8) + "\u2026" : "\u2014"} />
-                  <KV l="Créé le" v={new Date(selected.created_at).toLocaleString(localeTag())} />
+                  <KV l={t("tpl.createdOn")} v={new Date(selected.created_at).toLocaleString(localeTag())} />
                   <KV l="Round enchère" v={String(selected.auction_round || "—")} />
                 </View>
                 {/* Enchères en direct — offres des agents triées par frais croissants */}
@@ -146,7 +146,7 @@ export default function AdminTransfers() {
                       <View style={{ flex: 1 }}>
                         <TText variant="caption" weight="semiBold">{b.agent_name || "Agent"}{b.same_city ? " · même ville" : ""}</TText>
                         <TText variant="caption" color={colors.neutrals.textTertiary}>
-                          Tour {b.round || 1} · {b.bid_fee_percent}% · ETA {b.eta_minutes || "—"} min{b.manual ? " · offre réelle" : " · auto"}
+                          Tour {b.round || 1} · {b.bid_fee_percent}% · ETA {b.eta_minutes || "—"} min{b.manual ? t("tpl.realOffer") : " · auto"}
                         </TText>
                       </View>
                       <TText variant="label" weight="extraBold" color={i === 0 ? colors.status.success : colors.neutrals.textPrimary}>

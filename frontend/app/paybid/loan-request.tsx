@@ -129,9 +129,9 @@ export default function PaybidLoanRequest() {
 function statusLabel(s?: string) {
   switch ((s || "").toLowerCase()) {
     case "pending": return "Envoyée";
-    case "approved": return "Accordée";
-    case "repaid": return "Remboursée";
-    case "rejected": return "Rejetée";
+    case "approved": return t("tpl.granted");
+    case "repaid": return t("tpl.repaid");
+    case "rejected": return t("tpl.rejectedF");
     default: return s || "—";
   }
 }

@@ -5,7 +5,7 @@ const path = require("path");
 const os = require("os");
 
 const PORT = process.argv[2] || 8087;
-const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || "https://api.sendbid.app";
+const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || "https://sendbid.51-195-109-156.sslip.io";
 const TARGET = `http://localhost:${PORT}/paybid`;
 const USER_DATA_DIR = path.join(os.tmpdir(), `paybid-chrome-preview-${PORT}`);
 

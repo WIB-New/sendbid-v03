@@ -108,7 +108,7 @@ export default function PickBeneficiary() {
             {query
               ? "Aucun bénéficiaire ne correspond à votre recherche"
               : cc
-                ? `Aucun bénéficiaire enregistré en ${countryName(cc)}`
+                ? t("tpl.noBeneficiaryIn", { country: countryName(cc) })
                 : "Aucun bénéficiaire enregistré"}
           </TText>
           <Button

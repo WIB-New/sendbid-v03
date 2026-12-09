@@ -33,9 +33,9 @@ export default function Scheduled() {
 
   const cancel = (s: any) => {
     const name = s.draft?.beneficiary?.full_name || "—";
-    confirmAction("Arrêter", `Arrêter le transfert programmé vers ${name} ?`, async () => {
+    confirmAction(t("objUi.stop"), t("objUi.stopScheduledMsg", { name }), async () => {
       try { await api.delete(`/scheduled-transfers/${s.id}`); load(); } catch {}
-    }, "Arrêter");
+    }, t("objUi.stop"));
   };
 
   const togglePause = async (s: any) => {

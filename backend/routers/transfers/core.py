@@ -347,7 +347,8 @@ async def _register_transfer_payout(t: dict):
     is_momo = mode == "momo"
     auto = False
     if is_momo:
-        from services import momo as _momo
+        from services import momo as _momo, payconfig as _payconfig
+        await _payconfig.ensure_fresh()
         auto = _momo.payouts_enabled()
     payout = {
         "id": gen_id(),

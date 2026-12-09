@@ -16,18 +16,18 @@ import { currencyLabel } from "../src/utils/money";
 // Libellés/icônes = présentation ; les MONTANTS viennent de GET /limits
 // (services/settings côté serveur — plus de valeurs codées en dur).
 const TIER_META = () => [
-  { label: t("objUi.unverified"), color: colors.neutrals.textSecondary, icon: "person-outline" as const, note: "Compte non vérifié — limites minimales" },
-  { label: "Niveau Bronze", color: "#CD7F32", icon: "ribbon-outline" as const, note: "Auto-déclaration validée instantanément" },
-  { label: "Niveau Or", color: colors.accent.base, icon: "shield-checkmark-outline" as const, note: "Pièce d'identité scannée + selfie via Didit" },
-  { label: "Niveau Platine", color: colors.primary.base, icon: "medal-outline" as const, note: "KYC renforcé — preuve d'adresse + revenus vérifiés" },
+  { label: t("objUi.unverified"), color: colors.neutrals.textSecondary, icon: "person-outline" as const, note: t("objUi.tierUnverifiedNote") },
+  { label: t("objUi.tierBronze"), color: "#CD7F32", icon: "ribbon-outline" as const, note: t("objUi.tierBronzeNote") },
+  { label: t("objUi.tierGold"), color: colors.accent.base, icon: "shield-checkmark-outline" as const, note: t("objUi.tierGoldNote") },
+  { label: t("objUi.tierPlatinum"), color: colors.primary.base, icon: "medal-outline" as const, note: t("objUi.tierPlatinumNote") },
 ];
 
-const METHOD_META: Record<string, { label: string; icon: string }> = {
-  card:   { label: "Carte bancaire",   icon: "card-outline" },
+const METHOD_META = (): Record<string, { label: string; icon: string }> => ({
+  card:   { label: t("objUi.bankCard"),   icon: "card-outline" },
   paypal: { label: "PayPal",           icon: "logo-paypal" },
-  momo:   { label: "Mobile Money",     icon: "phone-portrait-outline" },
-  cash:   { label: "Espèces (agent)",  icon: "cash-outline" },
-};
+  momo:   { label: t("objUi.mobileMoney"),     icon: "phone-portrait-outline" },
+  cash:   { label: t("objUi.cashAgent"),  icon: "cash-outline" },
+});
 
 export default function Limits() {
   useLocale((st) => st.locale);
@@ -102,7 +102,7 @@ export default function Limits() {
           />
           <LimitCard
             label="Statut"
-            value={limits.kyc_status === "verified" || limits.kyc_status === "approved" ? "Vérifié" : "En attente"}
+            value={limits.kyc_status === "verified" || limits.kyc_status === "approved" ? t("tpl.verified") : "En attente"}
             icon="checkmark-circle-outline"
           />
         </View>
@@ -115,7 +115,7 @@ export default function Limits() {
           </TText>
           <View style={styles.methodBox}>
             {Object.entries(limits.method_caps).map(([key, m]: [string, any]) => {
-              const mm = METHOD_META[key] || { label: key, icon: "wallet-outline" };
+              const mm = METHOD_META()[key] || { label: key, icon: "wallet-outline" };
               return (
                 <View key={key} style={styles.methodRow}>
                   <Ionicons name={mm.icon as any} size={20} color={colors.primary.base} />

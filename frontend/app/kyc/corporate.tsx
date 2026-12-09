@@ -220,7 +220,7 @@ export default function KycCorporate() {
               <Input label={t("kycFlow.repDob")} value={repDob} onChangeText={setRepDob} icon="calendar-outline" />
               <TText variant="caption" weight="semiBold" style={{ marginBottom: 6, marginTop: 8 }}>{t("kycFlow.role")}</TText>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-                {["Président", "Gérant", "Directeur", "Trésorier"].map((r) => (
+                {["Président", "Gérant", "Directeur", t("tpl.treasurer")].map((r) => (
                   <TouchableOpacity key={r} onPress={() => setRepRole(r)} style={[styles.chip, repRole === r && styles.chipActive]}>
                     <TText variant="label" weight="bold" color={repRole === r ? "white" : colors.neutrals.textPrimary}>{r}</TText>
                   </TouchableOpacity>
@@ -245,7 +245,7 @@ function DocRow({ label, doc, busy, onPress }: { label: string; doc: { url: stri
       <View style={{ flex: 1, marginLeft: 12 }}>
         <TText variant="body" weight="semiBold">{label}</TText>
         <TText variant="caption" color={doc ? "#065F46" : colors.neutrals.textSecondary}>
-          {busy ? "Téléversement…" : doc ? `Téléversé : ${doc.name}` : "Appuyer pour téléverser (PDF/JPG/PNG max 5 Mo)"}
+          {busy ? "Téléversement…" : doc ? t("tpl.uploadedDoc", { name: doc.name }) : t("tpl.tapToUpload")}
         </TText>
       </View>
     </TouchableOpacity>

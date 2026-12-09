@@ -112,11 +112,11 @@ export default function WalletOperationDetail() {
     if (!tx) return [];
     const events: Array<{ label: string; sub?: string; date?: string; done: boolean }> = [];
     const ccy = tx.currency || transfer?.send_currency || "EUR";
-    const ccyName = ccy === "EUR" ? "euros" : ccy;
+    const ccyName = ccy === "EUR" ? t("tpl.euros") : ccy;
     const isBank = String(transfer?.delivery_mode || "").toLowerCase() === "bank";
     if (transfer) {
       events.push({ label: t("objUi.youCreatedTransfer"), date: transfer.created_at, done: true });
-      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: transfer.confirmed_at || transfer.created_at, done: true });
+      events.push({ label: t("tpl.fundsDebitedIn", { ccy: ccyName }), date: transfer.confirmed_at || transfer.created_at, done: true });
       if (transfer.status === "EXPIRED" || transfer.refunded) {
         events.push({ label: t("objUi.noAgentExpired"), date: transfer.expired_at || transfer.refunded_at, done: true });
         events.push({ label: t("objUi.amountRefunded"), date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
@@ -131,25 +131,25 @@ export default function WalletOperationDetail() {
           // Maquette TxVirementMaj : étape intermédiaire virement —
           // « Les fonds en euros ont été envoyés » avant l'envoi à la banque.
           events.push({
-            label: `Les fonds en ${ccyName} ont été envoyés`,
+            label: t("tpl.fundsSentIn", { ccy: ccyName }),
             date: transfer.agent_assigned_at || transfer.confirmed_at,
             done: transfer.status === "COMPLETED" || !!transfer.agent_id,
           });
         }
         events.push({
           // Maquette : « Fonds envoyés en euros » (virement : banque)
-          label: isBank ? "Transfert envoyé à la banque du bénéficiaire"
+          label: isBank ? t("tpl.transferSentToBank")
             : String(transfer?.delivery_mode || "").toLowerCase() === "cash"
-              ? `Transfert disponible pour ${transfer?.beneficiary?.full_name || "le bénéficiaire"}`
-              : `Fonds envoyés en ${ccyName}`,
+              ? t("tpl.transferAvailableFor", { name: transfer?.beneficiary?.full_name || t("tpl.theBeneficiary") })
+              : t("tpl.fundsSentIn", { ccy: ccyName }),
           date: transfer.delivered_at || transfer.agent_assigned_at,
           done: transfer.status === "COMPLETED" || !!transfer.agent_id,
         });
         events.push({
           // Maquette : « Votre transfert est terminé » + sous-titre
           // « Au bénéficiaire : {nom} »
-          label: isBank ? "Fonds reçus par la banque du bénéficiaire" : "Votre transfert est terminé",
-          sub: transfer?.beneficiary?.full_name ? `Au bénéficiaire : ${transfer.beneficiary.full_name}` : undefined,
+          label: isBank ? t("tpl.fundsReceivedByBank") : t("tpl.yourTransferDone"),
+          sub: transfer?.beneficiary?.full_name ? t("tpl.toBeneficiary", { name: transfer.beneficiary.full_name }) : undefined,
           date: transfer.completed_at || transfer.delivered_at,
           done: transfer.status === "COMPLETED",
         });
@@ -160,31 +160,31 @@ export default function WalletOperationDetail() {
       const st = String(tx.status || "COMPLETED").toUpperCase();
       const done = !["FAILED", "PENDING"].includes(st);
       const wAgency = tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || "PayBid";
-      events.push({ label: t("objUi.withdrawInitiated"), sub: "Application mobile SendBid", date: tx.created_at, done: true });
-      events.push({ label: t("objUi.fundsReserved"), sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
-      events.push({ label: t("objUi.withdrawCodeGenerated"), sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
-      events.push({ label: t("objUi.cashHandedByAgent"), sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString(localeTag())} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
+      events.push({ label: t("objUi.withdrawInitiated"), sub: t("tpl.mobileAppSub"), date: tx.created_at, done: true });
+      events.push({ label: t("objUi.fundsReserved"), sub: t("tpl.escrowSub"), date: tx.created_at, done: true });
+      events.push({ label: t("objUi.withdrawCodeGenerated"), sub: t("tpl.validatedForAgency", { agency: wAgency }), date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
+      events.push({ label: t("objUi.cashHandedByAgent"), sub: `${t("tpl.guichetSub", { agency: wAgency })} • ${Math.abs(Number(tx.amount || 0)).toLocaleString(localeTag())} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
     } else if (isRecharge) {
       // Maquette « Calendrier de l'opération » — parcours recharge :
       // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
       const st = String(tx.status || "COMPLETED").toUpperCase();
       const done = !["FAILED", "PENDING"].includes(st);
       const ty = String(tx.type || "").toLowerCase();
-      const payStep = ty.includes("card") ? "Paiement par carte validé (3D Secure)"
-        : ty.includes("momo") ? "Paiement Mobile Money validé"
-        : ty.includes("paypal") ? "Paiement PayPal validé"
-        : "Paiement encaissé par l'agent";
+      const payStep = ty.includes("card") ? t("tpl.cardPaymentValidated")
+        : ty.includes("momo") ? t("tpl.momoPaymentValidated")
+        : ty.includes("paypal") ? t("tpl.paypalPaymentValidated")
+        : t("tpl.paymentCollectedByAgent");
       events.push({ label: t("objUi.cashinInitiated"), date: tx.created_at, done: true });
       events.push({ label: payStep, date: tx.paid_at || tx.created_at, done });
-      events.push({ label: `Fonds reçus sur votre compte en ${ccyName}`, date: tx.created_at, done });
-      events.push({ label: `Portefeuille crédité de +${Math.abs(amount).toFixed(2)} ${currencyLabel(ccy)}`, date: tx.created_at, done });
+      events.push({ label: t("tpl.fundsReceivedIn", { ccy: ccyName }), date: tx.created_at, done });
+      events.push({ label: t("tpl.walletCredited", { amount: `+${Math.abs(amount).toFixed(2)} ${currencyLabel(ccy)}` }), date: tx.created_at, done });
     } else {
       events.push({ label: t("objUi.youCreatedSend"), date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
       // "non validée" que pour les statuts explicitement non finaux — un
       // status absent/null ne doit plus laisser l'étape décochée.
       const st = String(tx.status || "COMPLETED").toUpperCase();
-      events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
+      events.push({ label: t("tpl.fundsDebitedIn", { ccy: ccyName }), date: tx.created_at, done: !["FAILED", "PENDING"].includes(st) });
     }
     return events;
   }, [tx, transfer, isRecharge, isWithdraw]);
@@ -250,7 +250,7 @@ export default function WalletOperationDetail() {
   // Pas de page publique de suivi (/suivi n'existe pas) — on partage la
   // référence réelle du transfert, la seule info vérifiable.
   const transferRef = (transfer?.reference || tx?.reference || (transfer?.id || tx?.id || "").replace(/-/g, "").slice(0, 10).toUpperCase());
-  const trackUrl = `Réf. ${transferRef}`;
+  const trackUrl = t("tpl.refShort", { ref: transferRef });
 
   const shareWithBen = async () => {
     if (!tx) return;
@@ -260,12 +260,12 @@ export default function WalletOperationDetail() {
     if (isIncoming) {
       // Réception : preuve de bonne réception — logique « share receipt »
       // des apps existantes (on confirme à l'expéditeur, on ne prétend pas envoyer).
-      txt = `Bonjour,\n\nJ'ai bien reçu votre transfert de ${montant} via SENDBID.\nRéférence du transfert : ${transferRef}\nReçu le : ${dateOp}\n\nMerci !`;
+      txt = t("tpl.confirmReception", { amount: montant, ref: transferRef, date: dateOp });
     } else if (transfer) {
-      txt = `Bonjour ${counterpart},\n\nJe viens de t'envoyer ${montant} via SENDBID.\nRéférence du transfert : ${transferRef}\n\nL'argent sera disponible sous peu.`;
+      txt = t("tpl.sentNotice", { name: counterpart, amount: montant, ref: transferRef });
     } else {
-      const typeOp = isWithdraw ? "Retrait" : isRecharge ? "Recharge" : "Opération";
-      txt = `Reçu SENDBID\n\n${typeOp} de ${montant}\nRéférence : ${transferRef}\nDate : ${dateOp}`;
+      const typeOp = isWithdraw ? t("tpl.typeWithdrawal") : isRecharge ? t("tpl.typeRecharge") : t("tpl.typeOperation");
+      txt = t("tpl.receiptBody", { type: typeOp, amount: montant, ref: transferRef, date: dateOp });
     }
     try {
       if (Platform.OS === "web" && (navigator as any).share) {
@@ -312,8 +312,8 @@ export default function WalletOperationDetail() {
   const pendingPickup = !!(transfer && isIncoming && transfer.delivery_mode === "cash"
     && transfer.status !== "COMPLETED" && transfer.status !== "EXPIRED" && !transfer.refunded);
   const statusBadge = pendingPickup
-    ? { text: "À retirer", bg: colors.overlays.pendingSoft, fg: colors.status.pending }
-    : { text: (transfer?.status === "COMPLETED" || tx?.status === "COMPLETED" || !transfer ? "Complété" : "En cours"),
+    ? { text: t("tpl.toWithdraw"), bg: colors.overlays.pendingSoft, fg: colors.status.pending }
+    : { text: (transfer?.status === "COMPLETED" || tx?.status === "COMPLETED" || !transfer ? t("tpl.completed") : "En cours"),
         bg: colors.overlays.successSoft, fg: colors.status.success };
 
   return (
@@ -337,7 +337,7 @@ export default function WalletOperationDetail() {
             {/* Maquettes : « REÇU » / « ENVOYÉ » / « RETRAIT » /
                 « RECHARGE RÉUSSIE! » au-dessus du montant */}
             <TText variant="label" weight="bold" color="rgba(255,255,255,0.7)" style={{ marginTop: 12, letterSpacing: 1.5 }}>
-              {isWithdraw ? "RETRAIT" : isRecharge ? "RECHARGE RÉUSSIE" : isIncoming ? "REÇU" : "ENVOYÉ"}
+              {isWithdraw ? "RETRAIT" : isRecharge ? t("tpl.rechargeSuccess") : isIncoming ? "REÇU" : t("tpl.sentUpper")}
             </TText>
             <TText variant="display" weight="extraBold" color="white" style={{ marginTop: 4 }}>
               {isIncoming ? "+" : "−"} {Math.abs(amount).toFixed(2)} {txCcy}
@@ -351,7 +351,7 @@ export default function WalletOperationDetail() {
             <View style={styles.heroModeChip}>
               <TText variant="label" weight="semiBold" color="white">
                 {isWithdraw
-                  ? ((tx?.type || "").includes("bank") ? "Retrait virement" : "Retrait d'espèces")
+                  ? ((tx?.type || "").includes("bank") ? "Retrait virement" : t("tpl.cashWithdrawalLabel"))
                   : isRecharge
                   ? ((tx?.type || "").includes("card") ? "Recharge par carte bancaire" : (tx?.type || "").includes("momo") ? "Recharge Mobile Money" : (tx?.type || "").includes("paypal") ? "Recharge PayPal" : txCategory)
                   : transfer
@@ -368,15 +368,15 @@ export default function WalletOperationDetail() {
             il n'y a ni « mises à jour » ni onglets, seulement le détail. */}
         {hasTimeline ? (
         <View style={styles.tabsRow}>
-          {(["updates", "info"] as const).map((t) => (
+          {(["updates", "info"] as const).map((k) => (
             <TouchableOpacity
-              key={t}
-              testID={`tab-${t}`}
-              onPress={() => setTab(t)}
-              style={[styles.tab, tab === t && styles.tabActive]}
+              key={k}
+              testID={`tab-${k}`}
+              onPress={() => setTab(k)}
+              style={[styles.tab, tab === k && styles.tabActive]}
             >
-              <TText variant="caption" weight="extraBold" color={tab === t ? colors.primary.base : themed.neutrals.textSecondary}>
-                {t === "updates" ? "Mise à jour" : "Informations"}
+              <TText variant="caption" weight="extraBold" color={tab === k ? colors.primary.base : themed.neutrals.textSecondary}>
+                {k === "updates" ? t("tpl.update") : t("tpl.informations")}
               </TText>
             </TouchableOpacity>
           ))}
@@ -396,8 +396,8 @@ export default function WalletOperationDetail() {
                 <Ionicons name={isWithdraw && withdrawElapsedMin ? "time-outline" : "checkmark-done"} size={12} color={colors.status.success} />
                 <TText variant="label" weight="bold" color={colors.status.success} style={{ marginLeft: 4 }}>
                   {isWithdraw && withdrawElapsedMin
-                    ? `Temps total : ${withdrawElapsedMin} min`
-                    : `${timeline.filter((e) => e.done).length}/${timeline.length} terminées`}
+                    ? t("tpl.totalTimeMin", { min: withdrawElapsedMin })
+                    : t("tpl.stepsDone", { done: timeline.filter((e) => e.done).length, total: timeline.length })}
                 </TText>
               </View>
             </View>
@@ -496,7 +496,7 @@ export default function WalletOperationDetail() {
             </View>
             {/* Maquette réception : sous le montant reçu, la contrepartie
                 en devise de destination (« + 98 390,50 F CFA ») */}
-            <KV label={isIncoming ? "Vous avez reçu" : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold
+            <KV label={isIncoming ? t("tpl.youReceived") : "Vous avez envoyé"} value={`${isIncoming ? "" : "− "}${Math.abs(amount).toFixed(2)} ${txCcy}`} bold
               sub={isIncoming && transfer?.receive_amount ? `+ ${Number(transfer.receive_amount).toLocaleString(localeTag(), { minimumFractionDigits: 2 })} ${transfer.destination_currency || ""}` : undefined} />
             {transfer ? (
               transfer.status === "EXPIRED" || transfer.refunded ? (
@@ -507,7 +507,7 @@ export default function WalletOperationDetail() {
                   <KV label="Destination" value={countryName(transfer.destination_country) || "—"} />
                   <KV label={t("opDetail.intendedBen")} value={transfer.beneficiary?.full_name || "—"} />
                   <KV label={t("opDetail.refundedOn")} value={fmtDate(transfer.refunded_at || tx.created_at)} />
-                  <KV label="Statut" value="Complété" />
+                  <KV label="Statut" value={t("tpl.completed")} />
                 </>
               ) : (
               <>
@@ -584,7 +584,7 @@ export default function WalletOperationDetail() {
                 <KV label={t("opDetail.counterRef")} value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
                 <KV label={t("opDetail.transactionNo")} value={tx.id.slice(0, 12).toUpperCase()} pill />
                 <KV label={t("opDetail.dateTime")} value={fmtDate(tx.created_at)} />
-                <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Remis au client" : st === "FAILED" ? "Échoué — remboursé" : "En cours"; })()} />
+                <KV label="Statut" value={(() => { const st = String(tx.status || "COMPLETED").toUpperCase(); return st === "COMPLETED" ? "Remis au client" : st === "FAILED" ? t("tpl.failedRefunded") : "En cours"; })()} />
               </>
             ) : isRecharge ? (
               <>
@@ -615,7 +615,7 @@ export default function WalletOperationDetail() {
               </>
             ) : (
               <>
-                <KV label={isIncoming ? "Émetteur" : "Destinataire"} value={counterpart} />
+                <KV label={isIncoming ? t("tpl.senderCap") : "Destinataire"} value={counterpart} />
                 <KV label={isIncoming ? "Montant reçu" : "Montant envoyé"} value={`${Math.abs(amount).toFixed(2)} ${txCcy}`} bold />
                 {isIncoming ? <KV label="Frais" value={`0.00 ${txCcy}`} /> : null}
                 {tx?.note ? <KV label={t("opDetail.operationPurpose")} value={tx.note} /> : null}
@@ -624,7 +624,7 @@ export default function WalletOperationDetail() {
                 ) : null}
                 <KV label={t("opDetail.referenceLbl")} value={tx.reference || tx.id.slice(0, 8).toUpperCase()} pill />
                 <KV label={t("opDetail.operationNo")} value={tx.id.slice(0, 12).toUpperCase()} pill />
-                <KV label={isIncoming ? "Reçu le" : "Date"} value={fmtDate(tx.created_at)} />
+                <KV label={isIncoming ? t("tpl.receivedOn") : "Date"} value={fmtDate(tx.created_at)} />
               </>
             )}
 

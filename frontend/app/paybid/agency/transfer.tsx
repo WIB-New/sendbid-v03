@@ -171,7 +171,7 @@ export default function PaybidCounterTransfer() {
 
           <View style={styles.formCard}>
             <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>MONTANT REMIS EN ESPÈCES ({currencyLabel(floatCcy)})</TText>
-            <Input label={`Montant remis par le client (${currencyLabel(floatCcy)})`} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
+            <Input label={t("tpl.amountHandedByClient", { ccy: currencyLabel(floatCcy) })} value={amount} onChangeText={setAmount} icon="cash-outline" keyboardType="decimal-pad" />
             {/* Montants rapides (maquette : chips 10k/25k/50k/100k) */}
             <View style={{ flexDirection: "row", gap: 8, marginBottom: 10 }}>
               {[10_000, 25_000, 50_000, 100_000].map((v) => {

@@ -20,8 +20,8 @@ import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import WebShell from "../../../src/components/WebShell";
 import { currencyLabel, ccy } from "../../../src/utils/money";
 
-const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
-const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
+const MODE_LABEL: Record<string, string> = { cash: t("tpl.modeCash"), bank: "Virement", momo: "Portefeuille mobile" };
+const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || t("tpl.modeCash");
 const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${currencyLabel(ccy)}`;
 
 export default function PaybidAuctions() {
@@ -86,7 +86,7 @@ export default function PaybidAuctions() {
           { label: "Statut", value: "Vous êtes assigné à cette remise" },
           { label: t("objUi.feeRate"), value: `${Number(data?.fee_percent || 0).toFixed(2)} %` },
         ],
-        note: "Retrouvez ce transfert dans l'onglet Transferts pour coordonner la remise.",
+        note: t("objUi.findInTransfersTab"),
       });
       load();
     } catch (e: any) {
@@ -153,7 +153,7 @@ export default function PaybidAuctions() {
     : ["controller", "partner"].includes(agentMe.agent_type) ? "Votre profil permet la supervision, sans enchérir."
     : ["pending_verification", "rejected", "suspended"].includes(agentMe.status) ? "Votre compte doit être validé et actif pour enchérir. Contactez le support agent."
     : agentMe.suspended ? "Compte suspendu — contactez le support."
-    : Number(agentMe.kyc_tier || 0) < 3 ? `Vérification agent (KYC niveau 3) requise — votre niveau : ${agentMe.kyc_tier || 0}. Contactez votre agence.`
+    : Number(agentMe.kyc_tier || 0) < 3 ? t("tpl.kycRequiredAuctionFull", { tier: agentMe.kyc_tier || 0 })
     : agentMe.has_overdue_transfer ? "Vous avez une remise en retard — régularisez avant d'enchérir."
     : null;
 
@@ -282,7 +282,7 @@ export default function PaybidAuctions() {
             { label: t("objUi.yourNetGain"), value: `${Number(c.agent_net).toFixed(2)} ${currencyLabel(cur)}` },
           ] : []),
         ],
-        note: "L'attribution finale a lieu à la fin du round selon les autres offres.",
+        note: t("objUi.finalAllocationNote"),
       });
       setBidOpen(null); load();
     } catch (e: any) { setErr(apiError(e)); }
@@ -403,7 +403,7 @@ export default function PaybidAuctions() {
               </View>
               <View style={[styles.bidCta, { backgroundColor: eligible && !(secsLeft(item) === 0 && !item.searching) ? paybidColors.accent.base : paybidColors.neutrals.textTertiary }]}>
                 <Ionicons name={secsLeft(item) === 0 && !item.searching ? "time-outline" : "flash"} size={13} color={paybidColors.primary.base} />
-                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>{secsLeft(item) === 0 && !item.searching ? "Expirée" : "Enchérir"}</TText>
+                <TText variant="label" weight="extraBold" color="white" style={{ marginLeft: 4 }}>{secsLeft(item) === 0 && !item.searching ? t("tpl.expiredF") : t("tpl.bid")}</TText>
               </View>
             </View>
           </TouchableOpacity>
@@ -424,7 +424,7 @@ export default function PaybidAuctions() {
               {bidOpen && !bidOpen.searching && secsLeft(bidOpen) != null ? (
                 <View style={{ backgroundColor: secsLeft(bidOpen)! <= 10 ? paybidColors.overlays.errorSoft : paybidColors.overlays.pendingSoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 4 }}>
                   <TText variant="label" weight="extraBold" color={secsLeft(bidOpen)! <= 10 ? paybidColors.status.error : paybidColors.status.pending}>
-                    {secsLeft(bidOpen)! > 0 ? `${secsLeft(bidOpen)}s` : "Expirée"}
+                    {secsLeft(bidOpen)! > 0 ? `${secsLeft(bidOpen)}s` : t("tpl.expiredF")}
                   </TText>
                 </View>
               ) : null}

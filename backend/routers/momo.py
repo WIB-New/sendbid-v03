@@ -14,7 +14,7 @@ from core.db import db, now_utc, iso
 from core.deps import get_current_user, require_transaction_auth, require_verified_user
 from core.security import gen_id
 from routers.notifications import create_notification
-from services import momo as momo_svc
+from services import momo as momo_svc, payconfig
 from services.safe import best_effort
 
 import logging
@@ -34,12 +34,14 @@ class RechargeIn(BaseModel):
 @router.get("/status")
 async def momo_status_endpoint():
     """État du canal — l'app affiche "en cours d'activation" si non configuré."""
+    await payconfig.ensure_fresh()
     return momo_svc.momo_status()
 
 
 @router.post("/recharge")
 async def momo_recharge(payload: RechargeIn, user: dict = Depends(require_verified_user)):
     """Initie une recharge mobile money — le provider débite le numéro."""
+    await payconfig.ensure_fresh()
     if not momo_svc.collect_enabled():
         raise HTTPException(
             status_code=503,
@@ -134,8 +136,8 @@ async def momo_callback(request: Request):
     # Garde optionnelle : si MOMO_WEBHOOK_SECRET est configuré (recommandé —
     # sinon un callback forgé {tx_id, status:FAILED} déclenche un remboursement
     # indu sur son propre payout), le provider doit le renvoyer en header.
-    import os as _os
-    expected = _os.environ.get("MOMO_WEBHOOK_SECRET") or _os.environ.get("MOMO_AGGREGATOR_SECRET")
+    await payconfig.ensure_fresh()
+    expected = payconfig.momo().get("webhook_secret") or payconfig.momo().get("secret")
     if expected:
         got = (request.headers.get("x-webhook-secret") or request.headers.get("x-token")
                or request.headers.get("authorization", "").removeprefix("Bearer "))

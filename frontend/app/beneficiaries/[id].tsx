@@ -65,7 +65,7 @@ export default function BeneficiaryDetail() {
       setB(r.data);
       setEdit(false);
     } catch (e: any) {
-      showToast(e?.response?.data?.detail || "Échec de la mise à jour", "error");
+      showToast(e?.response?.data?.detail || t("tpl.updateFailed"), "error");
     } finally { setBusy(false); }
   };
 
@@ -78,7 +78,7 @@ export default function BeneficiaryDetail() {
         showToast(e?.response?.data?.detail || "Échec de la suppression", "error");
       }
     };
-    confirmAction("Supprimer", `Supprimer ${b.full_name} de vos bénéficiaires ? Cette action est définitive.`, exec, "Supprimer");
+    confirmAction(t("tpl.deleteWord"), t("tpl.deleteBenefMsg", { name: b.full_name }), exec, t("tpl.deleteWord"));
   };
 
   if (!b) return <Screen title={t("benFlow.title")} back><TText>Chargement…</TText></Screen>;

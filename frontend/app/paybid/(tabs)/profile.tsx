@@ -104,7 +104,7 @@ export default function PaybidProfile() {
       const r = await api.get("/agent/me");
       setMe(r.data);
     } catch (e: any) {
-      setLoadError(e?.response ? apiError(e) : "Impossible de charger le profil. Réessayez.");
+      setLoadError(e?.response ? apiError(e) : t("tpl.cannotLoadProfile"));
     }
   }, []);
   useFocusEffect(
@@ -316,7 +316,10 @@ export default function PaybidProfile() {
                     agentId={agent?.id || user?.id}
                     autoDetect
                   />
-                  <View style={[styles.kycChipDark, { backgroundColor: paybidColors.primary.base }]}>
+                  <TouchableOpacity
+                    onPress={() => router.push("/paybid/kyc" as any)}
+                    style={[styles.kycChipDark, { backgroundColor: paybidColors.primary.base }]}
+                  >
                     <Ionicons
                       name="shield-checkmark"
                       size={11}
@@ -329,7 +332,7 @@ export default function PaybidProfile() {
                     >
                       KYC {kyc.l}
                     </TText>
-                  </View>
+                  </TouchableOpacity>
                 </View>
               </View>
               <TouchableOpacity
@@ -451,7 +454,7 @@ export default function PaybidProfile() {
               icon="options"
               label={t("paybidApp.deliveryModes")}
               value={(agent?.delivery_modes || [])
-                .map((m: string) => ({ cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" }[String(m).toLowerCase()] || m))
+                .map((m: string) => ({ cash: t("tpl.modeCash"), bank: "Virement", momo: "Portefeuille mobile" }[String(m).toLowerCase()] || m))
                 .join(" · ") || "—"}
               tint={paybidColors.status.pending}
             />

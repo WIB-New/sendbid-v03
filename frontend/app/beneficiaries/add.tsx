@@ -118,7 +118,7 @@ export default function AddBeneficiary() {
           setMomoPhone(national); // même numéro pré-rempli pour le mode MoMo
         }
         if (u.city) setCity(u.city);
-        showToast(`${u.full_name || "Utilisateur"} identifié via son SBTag`, "success");
+        showToast(t("tpl.identifiedViaSbtag", { name: u.full_name || "—" }), "success");
         // auto=1 (scan depuis le flow de transfert) : si tous les champs requis
         // sont remplis, on enregistre le bénéficiaire sans attendre — sinon le
         // formulaire reste pré-rempli pour compléter manuellement (ex. ville).
@@ -196,7 +196,7 @@ export default function AddBeneficiary() {
     if (ctry) setCountry(ctry);
     if (emailMatch.city) setCity(emailMatch.city);
     setEmailMatch(null);
-    showToast(`${emailMatch.full_name || "Utilisateur"} confirmé — informations remplies automatiquement`, "success");
+    showToast(t("tpl.userConfirmedAutofill", { name: emailMatch.full_name || "Utilisateur" }), "success");
   };
 
   const cityOptions: string[] = useMemo(() => {
@@ -278,12 +278,12 @@ export default function AddBeneficiary() {
         // transfert sélectionne le bon bénéficiaire, pas un doublon.
         if (r?.data?.id) await AsyncStorage.setItem("last_ben_id", String(r.data.id));
         if (r?.data?.already_exists) {
-          toast(`« ${firstName} ${lastName} » est déjà dans vos bénéficiaires — sélectionné à la place du doublon.`, "info");
+          toast(t("tpl.alreadyBeneficiary", { name: `${firstName} ${lastName}` }), "info");
           if (params.return_to || (params as any).auto === "1") goBack(router); else router.replace("/beneficiaries" as any);
           return;
         }
       }
-      toast(editId ? `Bénéficiaire « ${firstName} ${lastName} » mis à jour.` : `Bénéficiaire « ${firstName} ${lastName} » créé.`, "success");
+      toast(editId ? t("tpl.beneficiaryUpdated", { name: `${firstName} ${lastName}` }) : t("tpl.beneficiaryCreated", { name: `${firstName} ${lastName}` }), "success");
       // Depuis la liste ou l'accueil → retour direct à la liste (jamais le
       // formulaire vide). Depuis le flow transfert/scan → back vers l'écran appelant.
       if (params.return_to || (params as any).auto === "1" || editId) goBack(router); else router.replace("/beneficiaries" as any);

@@ -143,7 +143,7 @@ export default function PaymentMethods() {
       await load();
       if (data?.id) {
         setRecentlyAddedId(data.id);
-        showAlert("Portefeuille ajouté", `Votre portefeuille ${pickedProvider.name} a été enregistré avec succès.`);
+        showAlert(t("tpl.walletAdded"), t("tpl.walletRegistered", { name: pickedProvider.name }));
         setTimeout(() => setRecentlyAddedId(null), 6000);
       }
     } catch (e: any) {
@@ -219,7 +219,7 @@ export default function PaymentMethods() {
   };
 
   const remove = async (m: any) => {
-    const ok = await confirmAsync("Supprimer ce moyen de paiement ?", `${m.label || m.provider || m.type} sera retiré de votre compte.`);
+    const ok = await confirmAsync("Supprimer ce moyen de paiement ?", t("tpl.willBeRemoved", { name: m.label || m.provider || m.type }));
     if (!ok) return;
     try {
       await api.delete(`/payment-methods/${m.id}`);
@@ -233,7 +233,7 @@ export default function PaymentMethods() {
 
   const renderDetails = (m: any) => {
     const rows = [
-      { k: "Libellé", v: m.label },
+      { k: t("tpl.label"), v: m.label },
       { k: "Titulaire", v: m.holder || m.full_name },
       { k: "Banque", v: m.bank_name },
       { k: "IBAN", v: m.iban },
@@ -242,8 +242,8 @@ export default function PaymentMethods() {
       { k: "Email", v: m.email },
       { k: "Carte", v: m.last4 ? `•••• ${m.last4}` : null },
       { k: "Expiration", v: m.exp_month ? `${m.exp_month}/${m.exp_year || "—"}` : null },
-      { k: "Opérateur", v: MOBILE_PROVIDERS.find((p) => p.id === m.provider)?.name },
-      { k: "Ajouté le", v: m.created_at ? new Date(m.created_at).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }) : null },
+      { k: t("tpl.operator"), v: MOBILE_PROVIDERS.find((p) => p.id === m.provider)?.name },
+      { k: t("tpl.addedOn"), v: m.created_at ? new Date(m.created_at).toLocaleDateString(localeTag(), { day: "numeric", month: "short", year: "numeric" }) : null },
     ].filter((r) => r.v);
     return (
       <View style={[styles.detailsBox, { backgroundColor: themed.neutrals.background, borderColor: themed.neutrals.border }]}>
@@ -687,7 +687,7 @@ export default function PaymentMethods() {
       <PinGate
         visible={bankPinModal}
         title={t("payMethods.addBank")}
-        subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${bankName.trim() || "ce compte"}`}
+        subtitle={t("tpl.confirmAdd", { item: bankName.trim() || t("tpl.thisAccount") })}
         onSuccess={() => {}}
         returnPinToCaller={confirmBankWithPin}
         submitError={bankPinErr}
@@ -699,7 +699,7 @@ export default function PaymentMethods() {
       <PinGate
         visible={momoPinModal}
         title={t("payMethods.addWallet")}
-        subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pickedProvider?.name || "ce portefeuille"}`}
+        subtitle={t("tpl.confirmAdd", { item: pickedProvider?.name || t("tpl.thisWallet") })}
         onSuccess={() => {}}
         returnPinToCaller={confirmMomoWithPin}
         submitError={momoPinErr}
@@ -711,7 +711,7 @@ export default function PaymentMethods() {
       <PinGate
         visible={pplPinModal}
         title="Ajouter PayPal"
-        subtitle={`Confirmez avec votre empreinte ou votre PIN pour ajouter ${pplEmail.trim() || "ce compte"}`}
+        subtitle={t("tpl.confirmAdd", { item: pplEmail.trim() || t("tpl.thisAccount") })}
         onSuccess={() => {}}
         returnPinToCaller={confirmPaypalWithPin}
         submitError={pplPinErr}

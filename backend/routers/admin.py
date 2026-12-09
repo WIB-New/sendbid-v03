@@ -685,3 +685,126 @@ async def decide_kyc_corporate(user_id: str, payload: RequestDecisionIn, user: d
         {"user_id": user_id, "id": dossier["id"]}, "kyc", "Dossier entreprise refusé",
         f"Votre dossier a été refusé : {payload.reason}. Corrigez puis resoumettez.")
     return {"ok": True, "status": "REJECTED"}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Moyens de paiement — switch carte/momo piloté depuis le dashboard super
+# admin, sans redéploiement. Config persistée dans platform_settings.payments
+# (services/payconfig.py) ; fallback automatique sur les variables
+# d'environnement quand aucune config DB n'existe.
+# ─────────────────────────────────────────────────────────────────────────────
+from services import payconfig
+
+
+class PaymentsChannelIn(BaseModel):
+    """Champs éditables — les secrets laissés vides conservent leur valeur."""
+    provider: Optional[str] = None
+    api_key: Optional[str] = None
+    secret: Optional[str] = None
+    webhook_secret: Optional[str] = None
+    provider_url: Optional[str] = None
+    callback_url: Optional[str] = None
+    charge_currency: Optional[str] = None
+    country: Optional[str] = None
+    network: Optional[str] = None
+    collect_enabled: Optional[bool] = None
+    payouts_enabled: Optional[bool] = None
+
+
+class PaymentsConfigIn(BaseModel):
+    card: Optional[PaymentsChannelIn] = None
+    momo: Optional[PaymentsChannelIn] = None
+
+
+@router.get("/payments/config")
+async def get_payments_config(user: dict = Depends(get_current_user)):
+    """Config effective des providers carte + momo — secrets masqués, flags
+    *_set pour savoir quels credentials sont déjà renseignés."""
+    await _require_admin(user)
+    await payconfig.ensure_fresh()
+    return payconfig.masked()
+
+
+@router.put("/payments/config")
+async def update_payments_config(payload: PaymentsConfigIn, user: dict = Depends(get_current_user)):
+    """Bascule un provider (ex. stripe→saspay, cinetpay→campay) ou met à jour
+    ses credentials — effectif immédiatement, aucun redéploiement."""
+    await _require_admin_rw(user)
+    changed = []
+    for kind in ("card", "momo"):
+        sub = getattr(payload, kind)
+        if not sub:
+            continue
+        values = {k: v for k, v in sub.model_dump().items() if v is not None}
+        if not values:
+            continue
+        try:
+            await payconfig.save(kind, values)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        changed.append(f"{kind}→{values.get('provider') or 'inchangé'}")
+    if not changed:
+        raise HTTPException(status_code=400, detail="Aucun changement fourni")
+    await _audit(user, "payments.config", "platform_settings", "payments", "; ".join(changed))
+    await payconfig.ensure_fresh()
+    return {"ok": True, **{k: payconfig.masked()[k]["provider"] for k in ("card", "momo")}}
+
+
+@router.post("/payments/test")
+async def test_payment_provider(payload: dict, user: dict = Depends(get_current_user)):
+    """Ping réel vers l'API du provider configuré — vérifie les credentials
+    AVANT de basculer en prod (card|momo)."""
+    await _require_admin_rw(user)
+    kind = (payload or {}).get("method", "momo")
+    if kind not in ("card", "momo"):
+        raise HTTPException(status_code=400, detail="method ∈ {card, momo}")
+    await payconfig.ensure_fresh()
+    cfg = payconfig.card() if kind == "card" else payconfig.momo()
+    prov = cfg.get("provider")
+    if not prov:
+        return {"ok": False, "provider": None, "detail": "Aucun provider configuré"}
+    if not cfg.get("configured"):
+        return {"ok": False, "provider": prov, "detail": "Credentials manquants (api_key requis)"}
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            if prov == "stripe":
+                r = await client.get("https://api.stripe.com/v1/balance",
+                                     headers={"Authorization": f"Bearer {cfg.get('api_key')}"})
+                ok = r.status_code == 200
+                return {"ok": ok, "provider": prov,
+                        "detail": "Clé Stripe valide" if ok else f"Stripe a répondu {r.status_code} — clé invalide ou expirée"}
+            if prov == "saspay":
+                base = (cfg.get("provider_url") or "https://api.saspay.me").rstrip("/")
+                r = await client.get(f"{base}/payments/",
+                                     headers={"Authorization": f"Bearer {cfg.get('api_key') or cfg.get('secret')}"})
+                ok = r.status_code in (200, 201)
+                return {"ok": ok, "provider": prov,
+                        "detail": "SasPay joignable, clé acceptée" if ok else f"SasPay a répondu {r.status_code} — vérifiez la clé"}
+            if prov == "cinetpay":
+                r = await client.post("https://api-checkout.cinetpay.com/v2/payment/check",
+                                      json={"apikey": cfg.get("api_key"), "site_id": cfg.get("secret"),
+                                            "transaction_id": "PING-TEST"})
+                code = None
+                try:
+                    code = r.json().get("code")
+                except Exception:
+                    pass
+                ok = r.status_code == 200
+                return {"ok": ok, "provider": prov,
+                        "detail": f"CinetPay répond (code {code})" if ok else f"HTTP {r.status_code}"}
+            if prov == "campay":
+                base = (cfg.get("provider_url") or "https://demo.campay.net").rstrip("/")
+                r = await client.get(f"{base}/api/transactions/",
+                                     headers={"Authorization": f"Token {cfg.get('api_key')}"})
+                ok = r.status_code == 200
+                return {"ok": ok, "provider": prov,
+                        "detail": "Campay joignable, token accepté" if ok else f"Campay a répondu {r.status_code}"}
+            if prov in ("mtn", "wave", "custom"):
+                return {"ok": True, "provider": prov,
+                        "detail": f"Provider '{prov}' configuré — vérifié à la première transaction réelle"}
+            return {"ok": False, "provider": prov, "detail": "Pas de test pour ce provider"}
+    except httpx.HTTPError as exc:
+        return {"ok": False, "provider": prov, "detail": f"Provider injoignable : {exc}"}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "provider": prov, "detail": str(exc)[:200]}

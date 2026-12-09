@@ -532,7 +532,7 @@ function AgentBidCard({ bid, transfer, isBest }: any) {
         <DetailCell
           label={t("auctionFlow.proximity")}
           value={distanceKm != null ? `${Number(distanceKm).toFixed(1)} km` : "—"}
-          sublabel={etaMin > 0 ? `Itinéraire ${Math.round(etaMin / 2)} min` : undefined}
+          sublabel={etaMin > 0 ? t("tpl.itinerary", { min: Math.round(etaMin / 2) }) : undefined}
           icon="location"
         />
       </View>

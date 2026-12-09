@@ -113,7 +113,7 @@ export default function PaybidAccount() {
         const needed = Math.max(0, morningFloat - balance);
         const flag = `pb_replenish_${todayKey()}`;
         setLowCashAlert(
-          `Caisse sous le seuil de 20 % (${formatMoney(balance, main.currency)} sur un float de ${formatMoney(morningFloat, main.currency)}). Une demande de réapprovisionnement est transmise automatiquement au partenaire de zone.`
+          t("tpl.cashboxLow", { balance: formatMoney(balance, main.currency), float: formatMoney(morningFloat, main.currency) })
         );
         // Envoi automatique 1×/jour — zéro action manuelle (item 5)
         try {
@@ -125,7 +125,7 @@ export default function PaybidAccount() {
               kind: "cash",
               target: "zone_partner",
               auto: true,
-              note: "Réapprovisionnement automatique — seuil 20 % atteint",
+              note: t("objUi.autoReplenish"),
             }, { __silent: true } as any);
             await AsyncStorage.setItem(flag, "1");
           }
@@ -419,9 +419,9 @@ function statusLabel(s?: string) {
   switch ((s || "").toLowerCase()) {
     case "pending": return "Envoyée";
     case "in_progress": return "En cours";
-    case "delivered": return "Livrée";
-    case "verified": return "Vérifiée";
-    case "rejected": return "Rejetée";
+    case "delivered": return t("tpl.delivered");
+    case "verified": return t("tpl.verifiedF");
+    case "rejected": return t("tpl.rejectedF");
     default: return s || "—";
   }
 }

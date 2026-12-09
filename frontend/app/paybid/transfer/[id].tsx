@@ -99,8 +99,7 @@ function fmtDate(iso?: string) {
   }
 }
 
-const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
-const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
+const modeLabel = (m: string) => ({ cash: ti("tpl.modeCash"), bank: ti("tpl.modeBank"), momo: ti("tpl.modeMomo") } as Record<string, string>)[String(m || "").toLowerCase()] || ti("tpl.modeCash");
 const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${currencyLabel(ccy)}`;
 
 const statusMeta = (): Record<
@@ -202,7 +201,7 @@ export default function PaybidTransferDetail() {
       showToast(
         // earned = montant en devise wallet (earned_eur est la référence EUR,
         // l'afficher avec le code devise du wallet mélangeait les unités)
-        `Transfert terminé — +${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(2)} ${ccy(data?.currency || "EUR")} gagnés`,
+        t("tpl.transferDoneEarnedFull", { amount: `${Number(data?.earned ?? data?.earned_eur ?? 0).toFixed(2)} ${ccy(data?.currency || "EUR")}` }),
         "success"
       );
       goBack(router);
@@ -464,7 +463,7 @@ export default function PaybidTransferDetail() {
             ) : null}
             <Button
               testID="paybid-detail-complete"
-              title={verified ? "J'ai remis l'argent" : "Vérifier le code"}
+              title={verified ? "J'ai remis l'argent" : t("tpl.verifyCode")}
               icon={verified ? "checkmark" : "search"}
               onPress={verified ? complete : verifyCode}
               loading={busy}
@@ -659,7 +658,7 @@ export default function PaybidTransferDetail() {
         visible={confirmStart}
         title={t("ops.startDeliveryQ")}
         message="Le client sera notifié que vous partez remettre les espèces au bénéficiaire."
-        confirmLabel="Démarrer"
+        confirmLabel={t("tpl.start")}
         icon="bicycle-outline"
         busy={busy}
         onConfirm={() => { setConfirmStart(false); start(); }}

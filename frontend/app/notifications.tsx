@@ -100,7 +100,7 @@ export default function Notifications() {
     if (busy) return;
     setBusy(true);
     try { await api.post("/notifications/read-all"); load(); }
-    catch (e: any) { setLoadErr(e?.response?.data?.detail || "Erreur réseau — réessayez."); }
+    catch (e: any) { setLoadErr(e?.response?.data?.detail || t("tpl.networkErrorRetry")); }
     finally { setBusy(false); }
   };
 

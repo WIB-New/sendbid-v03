@@ -124,15 +124,17 @@ async def stripe_webhook(request: Request):
     Sans signature valide, n'importe qui pourrait poster un session_id + paid
     et créditer un wallet arbitraire. Le secret est dans STRIPE_WEBHOOK_SECRET.
     """
-    from services import payments as payments_service
+    from services import payments as payments_service, payconfig
     import stripe
 
-    if not payments_service.STRIPE_API_KEY or not os.environ.get("STRIPE_WEBHOOK_SECRET"):
+    cfg = payconfig.card()
+    wh_secret = cfg.get("webhook_secret") or os.environ.get("STRIPE_WEBHOOK_SECRET")
+    if cfg.get("provider") != "stripe" or not wh_secret:
         raise HTTPException(status_code=503, detail="Stripe webhook non configuré")
     body = await request.body()
     signature = request.headers.get("Stripe-Signature", "")
     try:
-        event = stripe.Webhook.construct_event(body, signature, os.environ["STRIPE_WEBHOOK_SECRET"])
+        event = stripe.Webhook.construct_event(body, signature, wh_secret)
     except stripe.SignatureVerificationError:
         raise HTTPException(status_code=400, detail="Signature webhook invalide")
     except Exception as exc:  # noqa: BLE001
@@ -417,6 +419,12 @@ async def on_startup():
         await _settings.refresh()
     except Exception:
         logger.exception("[settings] refresh au démarrage impossible")
+    # Charge la config des providers de paiement (choix admin card/momo)
+    try:
+        from services import payconfig as _payconfig
+        await _payconfig.refresh()
+    except Exception:
+        logger.exception("[payconfig] refresh au démarrage impossible")
     asyncio.create_task(_verification_reminder_loop())
     asyncio.create_task(_auction_watchdog_loop())
     asyncio.create_task(_marketing_push_loop())

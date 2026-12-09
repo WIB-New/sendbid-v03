@@ -150,7 +150,7 @@ export default function TransferSuccess() {
               </LinearGradient>
             )}
             <TText variant="subtitle" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.sm }}>
-              {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? "Offre à ajuster" : "Agent trouvé"}
+              {searching ? "Recherche d'un agent…" : failed ? "Transfert non assigné" : needsAdjust ? t("tpl.offerToAdjust") : "Agent trouvé"}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: 6, lineHeight: 17, paddingHorizontal: spacing.xl }}>
               {searching

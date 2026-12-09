@@ -135,7 +135,7 @@ export default function Login() {
           await AsyncStorage.setItem("bio_prompt_seen", "1");
           setTimeout(() => {
             confirmAction(
-              "Déverrouillage rapide",
+              t("tpl.quickUnlock"),
               "Activer Face ID / Empreinte digitale pour vous connecter d'un simple regard/toucher à chaque prochaine ouverture ?",
               () => router.push("/security" as any),
               "Activer",

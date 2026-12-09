@@ -156,7 +156,7 @@ export default function Home() {
 
   const goSend = () => {
     if (sendAmt <= 0) return showToast(t("home.enterAmount"), "error");
-    if (sendAmt < minSend) return showToast(`Le montant minimum d'envoi est de ${minSend} ${currencyLabel(walletCcy)}.`, "error");
+    if (sendAmt < minSend) return showToast(t("tpl.minSendMsg", { min: minSend, ccy: currencyLabel(walletCcy) }), "error");
     if (insufficient) return showToast(t("home.insufficientBalance"), "error");
     if (country && (!fxRate || fxRate <= 0)) return showToast(t("home.rateUnavailable"), "error");
     // Pré-remplit le brouillon : l'écran /transfer/new reprend pays, montant
@@ -258,7 +258,7 @@ export default function Home() {
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TText weight="extraBold" color={colors.status.success}>
-                {receivedTransfers.length === 1 ? "Vous avez un transfert en attente" : `Vous avez ${receivedTransfers.length} transferts en attente`}
+                {receivedTransfers.length === 1 ? "Vous avez un transfert en attente" : t("tpl.pendingTransfersCount", { n: receivedTransfers.length })}
               </TText>
               <TText variant="caption" color={colors.neutrals.textSecondary}>
                 Voir mon code de retrait
@@ -360,11 +360,11 @@ export default function Home() {
             <TText variant="caption" weight="semiBold" color={colors.primary.base} style={{ marginLeft: 6 }}>
               {country
                 ? fxLoading
-                  ? "Chargement du taux…"
+                  ? t("tpl.rateLoading")
                   : fxRate
-                    ? `${fmtRateStrongToWeak(fxRate, walletCcy, country.currency)}${country.fx_fixed ? " • parité fixe" : ""}`
-                    : "Taux indisponible"
-                : "Choisissez un bénéficiaire"}
+                    ? `${fmtRateStrongToWeak(fxRate, walletCcy, country.currency)}${country.fx_fixed ? t("tpl.fixedParity") : ""}`
+                    : t("tpl.rateUnavailable")
+                : t("tpl.chooseBeneficiary")}
             </TText>
           </View>
 

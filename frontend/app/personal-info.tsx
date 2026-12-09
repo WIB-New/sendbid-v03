@@ -104,7 +104,7 @@ export default function PersonalInfo() {
       setShowProfileOtp(true);
       setMsgType("info");
       setMsg(data?.dev_otp
-        ? `Aucun canal d'envoi configuré — code de test : ${data.dev_otp}`
+        ? t("tpl.noChannelOtp", { otp: data.dev_otp })
         : "Un code de vérification vous a été envoyé par email et SMS. Saisissez-le pour confirmer la modification.");
     } catch (e: any) {
       setMsgType("info");
@@ -131,7 +131,7 @@ export default function PersonalInfo() {
       setMsgType("success");
       const notice = data?.wallet_notice;
       setMsg(notice
-        ? `Informations enregistrées. Votre solde reste en ${notice.wallet_currency} : changer de pays ne convertit pas votre argent. Vous pouvez choisir votre devise d'affichage dans les paramètres.`
+        ? t("tpl.infoSavedCcy", { ccy: notice.wallet_currency })
         : "Vos informations ont été enregistrées.");
     } catch (e: any) {
       setMsgType("info");
@@ -152,8 +152,8 @@ export default function PersonalInfo() {
       setStep(2);
       setMsgType("warning");
       setMsg(data?.dev_otp
-        ? `Email non envoyé (aucun service email configuré) — code de test : ${data.dev_otp}`
-        : `Un lien et un code de confirmation ont été envoyés à ${trimmed}. Saisissez le code reçu pour valider la modification.`);
+        ? t("tpl.emailNotSentOtp", { otp: data.dev_otp })
+        : t("tpl.confirmCodeSentEmail", { email: trimmed }));
     } catch (e: any) {
       showToast(apiError(e), "error");
     }
@@ -168,7 +168,7 @@ export default function PersonalInfo() {
       await refreshMe();
       setShowEmailFlow(false);
       setMsgType("success");
-      setMsg("Adresse email mise à jour avec succès.");
+      setMsg(t("tpl.emailUpdatedOk"));
     } catch (e: any) {
       showToast(apiError(e), "error");
     }
@@ -187,7 +187,7 @@ export default function PersonalInfo() {
       setStep(2);
       setMsgType("warning");
       const ch = { whatsapp: "WhatsApp", telegram: "Telegram", signal: "Signal", sms: "SMS" }[data?.phone_channel as string] || "SMS";
-      setMsg(`Un code OTP a été envoyé via ${ch} au ${trimmed}. Saisissez-le pour valider la modification.`);
+      setMsg(t("tpl.otpSentVia", { ch, to: trimmed }));
     } catch (e: any) {
       showToast(apiError(e), "error");
     }
@@ -298,7 +298,7 @@ export default function PersonalInfo() {
       <CenteredModal visible={showEmailFlow} onClose={() => setShowEmailFlow(false)}>
         <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier l'adresse email" : "Vérification email"}</TText>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
-          {step === 1 ? "Saisissez votre nouvelle adresse email." : "Saisissez le code OTP reçu par email."}
+          {step === 1 ? "Saisissez votre nouvelle adresse email." : t("tpl.enterOtpEmail")}
         </TText>
         {step === 1 ? (
           <>
@@ -330,7 +330,7 @@ export default function PersonalInfo() {
       <CenteredModal visible={showPhoneFlow} onClose={() => setShowPhoneFlow(false)}>
         <TText variant="subtitle" weight="extraBold">{step === 1 ? "Modifier le téléphone" : "Vérification SMS"}</TText>
         <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4, marginBottom: 14 }}>
-          {step === 1 ? "Saisissez votre nouveau numéro de téléphone." : "Saisissez le code OTP reçu par SMS."}
+          {step === 1 ? "Saisissez votre nouveau numéro de téléphone." : t("tpl.enterOtpSms")}
         </TText>
         {step === 1 ? (
           <>

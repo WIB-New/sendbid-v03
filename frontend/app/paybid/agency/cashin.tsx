@@ -44,7 +44,7 @@ export default function PaybidAgencyCashin() {
   const [done, setDone] = useState<string | null>(null);
   const [validatedBy, setValidatedBy] = useState<string | null>(null);
   const [clientProfileId, setClientProfileId] = useState<string | null>(null);
-  const [source, setSource] = useState("Espèces");
+  const [source, setSource] = useState(t("tpl.modeCash"));
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const stopPoll = () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
@@ -80,7 +80,7 @@ export default function PaybidAgencyCashin() {
     if (!Number.isFinite(n) || n <= 0) { showToast("Montant invalide", "error"); return; }
     setBusy(true); setErr(null);
     try {
-      const r = await api.post("/agent/cashin/init", { amount: n, payment_source: source.trim() || "Espèces" }, { __silent: true } as any);
+      const r = await api.post("/agent/cashin/init", { amount: n, payment_source: source.trim() || t("tpl.modeCash") }, { __silent: true } as any);
       setIntent({ id: r.data.intent_id, qr_token: r.data.qr_token, amount: r.data.amount, currency: r.data.currency });
     } catch (e: any) {
       const msg = apiError(e); setErr(msg); showToast(msg, "error");
@@ -146,7 +146,7 @@ export default function PaybidAgencyCashin() {
             visible
             type="success"
             title={t("pbOps.cashinConfirmed")}
-            message={`Validé par ${done} — espèces ajoutées à votre caisse.`}
+            message={t("tpl.validatedBy", { name: done })}
             details={[
               { label: "Montant", value: formatMoney(intent?.amount || 0, intent?.currency || "XOF") },
               { label: "Client", value: done },
@@ -180,7 +180,7 @@ export default function PaybidAgencyCashin() {
               { l: "Montant à créditer", v: formatMoney(intent.amount, intent.currency || "XOF") },
               { l: "Client", v: validatedBy },
               { l: "Compte client", v: clientProfileId || "—" },
-              { l: "Moyen de paiement", v: source || "Espèces" },
+              { l: "Moyen de paiement", v: source || t("tpl.modeCash") },
             ].map((r) => (
               <View key={r.l} style={styles.recapRow}>
                 <TText variant="caption" color={paybidColors.neutrals.textSecondary}>{r.l}</TText>

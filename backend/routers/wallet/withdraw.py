@@ -83,7 +83,8 @@ async def wallet_withdraw(payload: BankWithdrawIn, user: dict = Depends(require_
     if payload.method == "momo":
         # Retrait vers portefeuille mobile — payout RÉEL via l'agrégateur
         # configuré (services/momo.py). Sans provider → 503 honnête.
-        from services import momo as _momo
+        from services import momo as _momo, payconfig as _payconfig
+        await _payconfig.ensure_fresh()
         if not _momo.payouts_enabled():
             raise HTTPException(
                 status_code=503,

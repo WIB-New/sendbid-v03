@@ -60,7 +60,7 @@ export default function OfficialReceipt() {
   const share = async () => {
     try {
       await Share.share({
-        message: `Reçu SENDBID\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")} → ${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${ccy(tx.destination_currency)}\nBénéficiaire : ${tx.beneficiary?.full_name}\nStatut : ${statusLabel}`,
+        message: `${t("tpl.receiptShare")}\nRef ${(tx.reference || tx.id).slice(-10).toUpperCase()}\n${Number(tx.send_amount).toFixed(2)} ${ccy(tx.send_currency || tx.source_currency || "EUR")} → ${fmtAmount(Number(tx.receive_amount), tx.destination_currency)} ${ccy(tx.destination_currency)}\n${t("tpl.beneficiaryColon", { name: tx.beneficiary?.full_name })}\n${t("tpl.statusColon", { status: statusLabel })}`,
       });
     } catch {}
   };

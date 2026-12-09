@@ -48,6 +48,7 @@ export default function AdminDashboard() {
     { key: "disputes", icon: "alert-circle", color: "#EC4899", label: "Litiges", route: "/disputes", desc: t("objUi.customerClaims") },
     { key: "notifs", icon: "notifications", color: "#0EA5E9", label: "Notifications", route: "/notifications", desc: "Centre d'alertes" },
     ...(isSuper ? [
+      { key: "payments", icon: "wallet", color: "#F59E0B", label: "Moyens de paiement", route: "/admin/payments", desc: "Providers carte & MoMo" },
       { key: "settings", icon: "construct", color: "#EF4444", label: t("objUi.system"), route: "/admin/reconciliation", desc: "Config & corridors" },
       { key: "audit", icon: "document-text", color: "#0EA5E9", label: "Audit trail", route: "/admin/users", desc: t("objUi.actionLog") },
     ] : []),

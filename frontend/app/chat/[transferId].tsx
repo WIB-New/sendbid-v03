@@ -137,7 +137,7 @@ export default function ChatScreen() {
     Linking.openURL(`tel:${phone}`).catch(() => {});
   };
 
-  const myMeta = ROLE_META()[myRole] || ROLE_META.sender;
+  const myMeta = ROLE_META()[myRole] || ROLE_META().sender;
   const agentPhone = participants.agent?.phone;
   const isAgentSide = myRole === "agent" || myRole === "admin";
 
@@ -247,7 +247,7 @@ export default function ChatScreen() {
             </View>
           ) : (
             messages.map((m) => {
-              const meta = ROLE_META()[m.role] || ROLE_META.system;
+              const meta = ROLE_META()[m.role] || ROLE_META().system;
               const isMine = m.role === myRole;
               return (
                 <View
@@ -401,7 +401,7 @@ function ParticipantPill({
   name?: string;
   active?: boolean;
 }) {
-  const meta = ROLE_META()[role] || ROLE_META.system;
+  const meta = ROLE_META()[role] || ROLE_META().system;
   return (
     <View
       style={[

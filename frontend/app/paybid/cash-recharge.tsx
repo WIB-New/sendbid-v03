@@ -75,8 +75,8 @@ export default function PaybidCashRecharge() {
       const reqCcy = created?.currency || "XOF";
       showToast(
         isWallet
-          ? `Demande de recharge wallet de ${formatMoney(n, reqCcy)} transmise à votre partenaire de zone.`
-          : `Demande de ${formatMoney(n, reqCcy)} en espèces transmise — livraison sous une heure.`,
+          ? t("tpl.walletRechargeSentFull", { amount: formatMoney(n, reqCcy) })
+          : t("tpl.cashRechargeSent", { amount: formatMoney(n, reqCcy) }),
         "success"
       );
       setAmount(""); setNote(""); load();
@@ -150,9 +150,9 @@ function statusLabel(s?: string) {
   switch ((s || "").toLowerCase()) {
     case "pending": return "Envoyée";
     case "in_progress": return "En cours";
-    case "delivered": return "Livrée";
-    case "verified": return "Vérifiée";
-    case "rejected": return "Rejetée";
+    case "delivered": return t("tpl.delivered");
+    case "verified": return t("tpl.verifiedF");
+    case "rejected": return t("tpl.rejectedF");
     default: return s || "—";
   }
 }

@@ -43,7 +43,7 @@ export default function KycHome() {
   }, [walletCcy]));
 
   const limitLabel = (eur: number | null) =>
-    eur == null ? "Illimité" : walletCcy === "EUR"
+    eur == null ? t("tpl.unlimited") : walletCcy === "EUR"
       ? `${eur.toLocaleString(localeTag())} €/mois`
       : `${Math.round(eur * rate).toLocaleString(localeTag())} ${currencyLabel(walletCcy)}/mois (≈${eur.toLocaleString(localeTag())} €)`;
 
@@ -81,7 +81,7 @@ export default function KycHome() {
               <Ionicons name={cur.icon} size={52} color="#92400E" />
             </View>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: spacing.md }}>
-              {cur.name} {kycStatus === "verified" ? "Validé" : kycStatus === "pending" ? "— en cours" : ""}
+              {cur.name} {kycStatus === "verified" ? t("tpl.validated") : kycStatus === "pending" ? "— en cours" : ""}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.9)" align="center">
               Plafond {limitLabel(cur.monthlyEur)}

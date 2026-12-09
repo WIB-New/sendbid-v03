@@ -5,6 +5,7 @@
  * `type` ∈ { "cards", "momo", "paypal" }.
  */
 import React, { useCallback, useState } from "react";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { confirmAction } from "../../src/confirm";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -40,6 +41,7 @@ const MOBILE_PROVIDERS = [
 ];
 
 export default function PaymentMethodsList() {
+  useLocale((st) => st.locale);
   const themed = useThemedColors();
   const router = useRouter();
   const { type } = useLocalSearchParams<{ type: string }>();
@@ -60,7 +62,7 @@ export default function PaymentMethodsList() {
   const remove = (m: any) => {
     confirmAction(
       "Supprimer ce moyen de paiement ?",
-      `${m.label || m.provider || m.type} — cette action est irréversible.`,
+      t("tpl.irreversibleAction", { name: m.label || m.provider || m.type }),
       async () => { try { await api.delete(`/payment-methods/${m.id}`); load(); } catch {} },
       "Supprimer",
     );

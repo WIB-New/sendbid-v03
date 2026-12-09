@@ -109,14 +109,14 @@ function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): Pro
   };
 
   return [
-    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: t("tpl.reference", { ref }), state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
       ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
       : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "agent", label: t("objUi.transferToAgent"), description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté ${v === "beneficiary" ? "de vous remettre l'argent" : "le transfert"}` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
+    { key: "agent", label: t("objUi.transferToAgent"), description: cur >= 2 ? `${agentId}\n${t("tpl.agentAcceptedTo", { agent: agentLoc, what: v === "beneficiary" ? t("tpl.handYouMoney") : t("tpl.theTransfer") })}` : t("tpl.awaitingAgentSelection"), state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
     v === "beneficiary"
-      ? { key: "done", label: t("objUi.youWithdrew"), description: cur >= 4 ? "Retrait confirmé auprès de l'agent" : "En attente de votre retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) }
-      : { key: "done", label: t("objUi.fundsWithdrawnBenef"), description: cur >= 4 ? `Argent récupéré par ${benName}` : "En attente du retrait par le bénéficiaire", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) },
+      ? { key: "done", label: t("objUi.youWithdrew"), description: cur >= 4 ? t("tpl.withdrawalConfirmedAgent") : t("tpl.awaitingYourWithdrawal"), state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) }
+      : { key: "done", label: t("objUi.fundsWithdrawnBenef"), description: cur >= 4 ? t("tpl.moneyCollectedBy", { name: benName }) : t("tpl.awaitingBenefWithdrawal"), state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) },
   ];
 }
 
@@ -135,11 +135,11 @@ function buildBank(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
     return pickTs(tx, keys);
   };
   return [
-    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: t("tpl.reference", { ref }), state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
       ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
       : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre compte" : "Envoyé à la banque du bénéficiaire", description: t("objUi.extraDelayNote"), state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
+    { key: "sent", label: v === "beneficiary" ? t("tpl.sentToYourAccount") : t("tpl.sentToBenefBank"), description: t("objUi.extraDelayNote"), state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
   ];
 }
 
@@ -158,7 +158,7 @@ function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
     return pickTs(tx, keys);
   };
   return [
-    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: t("tpl.reference", { ref }), state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
       ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
       : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
@@ -168,10 +168,10 @@ function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
 
 function statusHero(s: string) {
   switch (s) {
-    case "COMPLETED": return { color: "#04d46f", dark: "#028a49", label: "TERMINÉ", icon: "checkmark-circle" as const };
+    case "COMPLETED": return { color: "#04d46f", dark: "#028a49", label: t("tpl.statusDone"), icon: "checkmark-circle" as const };
     case "FAILED": return { color: "#EF4444", dark: "#991B1B", label: "ÉCHEC", icon: "close-circle" as const };
-    case "EXPIRED": return { color: "#F59E0B", dark: "#92400E", label: "EXPIRÉ", icon: "hourglass" as const };
-    case "CANCELLED_USER": return { color: "#6B7280", dark: "#374151", label: "ANNULÉ", icon: "ban" as const };
+    case "EXPIRED": return { color: "#F59E0B", dark: "#92400E", label: t("tpl.statusExpired"), icon: "hourglass" as const };
+    case "CANCELLED_USER": return { color: "#6B7280", dark: "#374151", label: t("tpl.statusCancelled"), icon: "ban" as const };
     case "BIDDING": return { color: "#3B82F6", dark: "#1E40AF", label: "ENCHÈRE", icon: "trending-up" as const };
     case "AGENT_ASSIGNED":
     case "PROCESSING":

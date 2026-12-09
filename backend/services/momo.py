@@ -4,23 +4,19 @@ Deux opérations :
 - momo_collect()  → cash-IN : débite le numéro momo du client (recharge wallet)
 - momo_payout()   → cash-OUT : envoie de l'argent vers le numéro (retrait wallet)
 
-Providers supportés (MOMO_PROVIDER) :
+Providers supportés :
 - "cinetpay" : API CinetPay (UEMOA/CEMAC) — transferts + checkout
 - "mtn"      : MTN MoMo OpenAPI — collection (requesttopay) + disbursement
 - "wave"     : Wave Checkout Sessions (cash-in) + payout partner
+- "campay"   : CamPay (Cameroun) — collect + withdraw
+- "saspay"   : SasPay — softpay collect + payouts/initialize
 - "custom"   : agrégateur REST générique configuré par env
+
+La config vient de services.payconfig (DB platform_settings, éditable dans le
+panel admin) — les variables d'env MOMO_* restent le fallback historique.
 
 Aucune opération simulée : sans provider configuré les endpoints renvoient
 une erreur honnête, jamais un faux succès.
-
-Env requis selon provider :
-    MOMO_PROVIDER=cinetpay|mtn|wave|custom
-    MOMO_AGGREGATOR_KEY=...            # apikey principale
-    MOMO_AGGREGATOR_SECRET=...         # secret / password / site_id selon provider
-    MOMO_PROVIDER_URL=...              # base URL (optionnel, défauts par provider)
-    MOMO_CALLBACK_URL=...              # webhook public → /api/momo/callback
-    MOMO_PAYOUTS_ENABLED=true          # autorise les payouts (retraits)
-    MOMO_COLLECT_ENABLED=true          # autorise les collections (recharges)
 """
 from __future__ import annotations
 
@@ -32,6 +28,8 @@ from typing import Any, Dict, Optional
 
 import httpx
 
+from services import payconfig
+
 logger = logging.getLogger("sendbid.momo")
 
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
@@ -41,25 +39,32 @@ def _env(name: str, default: str = "") -> str:
     return (os.getenv(name) or default).strip()
 
 
+def _cfg() -> Dict[str, Any]:
+    """Config momo effective — DB (admin) prioritaire, env en fallback."""
+    return payconfig.momo()
+
+
 def provider_name() -> str:
-    return _env("MOMO_PROVIDER", "").lower()
+    return (_cfg().get("provider") or "").lower()
 
 
 def payouts_enabled() -> bool:
-    return provider_configured() and _env("MOMO_PAYOUTS_ENABLED").lower() in ("1", "true", "yes")
+    c = _cfg()
+    return bool(c.get("configured")) and bool(c.get("payouts_enabled"))
 
 
 def collect_enabled() -> bool:
-    return provider_configured() and _env("MOMO_COLLECT_ENABLED").lower() in ("1", "true", "yes")
+    c = _cfg()
+    return bool(c.get("configured")) and bool(c.get("collect_enabled"))
 
 
 def provider_configured() -> bool:
     """True si un provider + clé existent — pas de canal momo sans ça."""
-    return bool(provider_name() and _env("MOMO_AGGREGATOR_KEY"))
+    return bool(_cfg().get("configured"))
 
 
 def _callback_url() -> str:
-    return _env("MOMO_CALLBACK_URL")
+    return _cfg().get("callback_url") or ""
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +73,7 @@ def _callback_url() -> str:
 # ---------------------------------------------------------------------------
 
 async def _cinetpay_payout(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
-    url = _env("MOMO_PROVIDER_URL", "https://client.cinetpay.com/v1/transfer")
+    url = _cfg().get("provider_url") or "https://client.cinetpay.com/v1/transfer"
     body = {
         "prefix": "237" if currency == "XAF" else "225",  # dial code — à affiner par pays client
         "phone_number": phone,
@@ -77,8 +82,8 @@ async def _cinetpay_payout(phone: str, amount: float, currency: str, tx_id: str)
         "client_transaction_id": tx_id,
     }
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
-        r = await c.post(url, json={"apikey": _env("MOMO_AGGREGATOR_KEY"), "data": body},
-                         auth=(_env("MOMO_AGGREGATOR_KEY"), _env("MOMO_AGGREGATOR_SECRET")))
+        r = await c.post(url, json={"apikey": _cfg().get("api_key") or "", "data": body},
+                         auth=(_cfg().get("api_key") or "", _cfg().get("secret") or ""))
     if r.status_code != 200:
         return {"ok": False, "error": f"HTTP {r.status_code}"}
     data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
@@ -89,10 +94,10 @@ async def _cinetpay_payout(phone: str, amount: float, currency: str, tx_id: str)
 
 async def _cinetpay_collect(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
     """Checkout CinetPay — retourne une URL de paiement à ouvrir côté client."""
-    url = _env("MOMO_PROVIDER_URL", "https://api-checkout.cinetpay.com/v2/payment")
+    url = _cfg().get("provider_url") or "https://api-checkout.cinetpay.com/v2/payment"
     body = {
-        "apikey": _env("MOMO_AGGREGATOR_KEY"),
-        "site_id": _env("MOMO_AGGREGATOR_SECRET"),  # site_id dans le secret
+        "apikey": _cfg().get("api_key") or "",
+        "site_id": _cfg().get("secret") or "",  # site_id dans le secret
         "transaction_id": tx_id,
         "amount": int(amount),
         "currency": "XOF" if currency == "XOF" else currency,
@@ -118,14 +123,14 @@ async def _cinetpay_collect(phone: str, amount: float, currency: str, tx_id: str
 
 async def _mtn_token(scope: str) -> Optional[str]:
     """Token Basic → Bearer. scope = collection | disbursement."""
-    base = _env("MOMO_PROVIDER_URL", "https://api.mtn.com")
-    creds = f"{_env('MOMO_API_USER')}:{_env('MOMO_API_KEY_SECONDARY')}"
+    base = _cfg().get("provider_url") or "https://api.mtn.com"
+    creds = f"{_cfg().get("api_user") or ""}:{_cfg().get("api_key_secondary") or ""}"
     basic = base64.b64encode(creds.encode()).decode()
     url = f"{base}/{scope}/token/"
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
         r = await c.post(url, headers={
             "Authorization": f"Basic {basic}",
-            "Ocp-Apim-Subscription-Key": _env("MOMO_AGGREGATOR_KEY"),
+            "Ocp-Apim-Subscription-Key": _cfg().get("api_key") or "",
         })
     return r.json().get("access_token") if r.status_code == 200 else None
 
@@ -134,11 +139,11 @@ async def _mtn_request(scope: str, endpoint: str, body: Dict[str, Any], ref: str
     token = await _mtn_token(scope)
     if not token:
         return {"ok": False, "error": "Token MTN indisponible"}
-    base = _env("MOMO_PROVIDER_URL", "https://api.mtn.com")
+    base = _cfg().get("provider_url") or "https://api.mtn.com"
     env_hdr = {"Authorization": f"Bearer {token}",
-               "Ocp-Apim-Subscription-Key": _env("MOMO_AGGREGATOR_KEY"),
+               "Ocp-Apim-Subscription-Key": _cfg().get("api_key") or "",
                "X-Reference-Id": ref,
-               "X-Target-Environment": _env("MOMO_TARGET_ENV", "production")}
+               "X-Target-Environment": _cfg().get("target_env") or "production"}
     if scope == "collection":
         env_hdr["X-Callback-Url"] = _callback_url()
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
@@ -166,12 +171,12 @@ async def _mtn_payout(phone: str, amount: float, currency: str, tx_id: str) -> D
 # ---------------------------------------------------------------------------
 
 async def _wave_collect(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
-    url = _env("MOMO_PROVIDER_URL", "https://api.wave.com/v1/checkout/sessions")
+    url = _cfg().get("provider_url") or "https://api.wave.com/v1/checkout/sessions"
     body = {"amount": str(int(amount)), "currency": currency,
             "client_reference": tx_id,
             "success_url": _callback_url(), "error_url": _callback_url()}
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
-        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_env('MOMO_AGGREGATOR_KEY')}"})
+        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_cfg().get("api_key") or ""}"})
     data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
     if r.status_code in (200, 201) and data.get("wave_launch_url"):
         return {"ok": True, "provider": "wave", "ref": data.get("id") or tx_id,
@@ -181,15 +186,119 @@ async def _wave_collect(phone: str, amount: float, currency: str, tx_id: str) ->
 
 async def _wave_payout(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
     # Les payouts Wave exigent un contrat B2B — endpoint selon le contrat.
-    url = _env("MOMO_PROVIDER_URL", "")
+    url = _cfg().get("provider_url") or ""
     if not url:
         return {"ok": False, "error": "Payout Wave : configurez MOMO_PROVIDER_URL (contrat partenaire)"}
     body = {"phone_number": phone, "amount": int(amount), "currency": currency,
             "client_reference": tx_id, "notify_url": _callback_url()}
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
-        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_env('MOMO_AGGREGATOR_KEY')}"})
+        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_cfg().get("api_key") or ""}"})
     ok = r.status_code in (200, 201, 202)
     return {"ok": ok, "provider": "wave", "ref": tx_id, "error": None if ok else f"HTTP {r.status_code}"}
+
+
+# ---------------------------------------------------------------------------
+# CamPay (Cameroun) — token JWT puis /api/collect/ + /api/withdraw/
+# api_key = username, secret = password  (cf. doc campay.net)
+# ---------------------------------------------------------------------------
+
+async def _campay_token() -> Optional[str]:
+    base = (_cfg().get("provider_url") or "https://demo.campay.net").rstrip("/")
+    async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+        r = await c.post(f"{base}/api/token/", json={
+            "username": _cfg().get("api_key") or "",
+            "password": _cfg().get("secret") or "",
+        })
+    return r.json().get("token") if r.status_code == 200 else None
+
+
+async def _campay_call(phone: str, amount: float, currency: str, tx_id: str, kind: str) -> Dict[str, Any]:
+    token = await _campay_token()
+    if not token:
+        return {"ok": False, "error": "Token CamPay indisponible (credentials?)"}
+    base = (_cfg().get("provider_url") or "https://demo.campay.net").rstrip("/")
+    endpoint = "/api/collect/" if kind == "collect" else "/api/withdraw/"
+    body = {
+        "amount": str(int(amount)),
+        "currency": currency,
+        "from" if kind == "collect" else "to": phone.lstrip("+"),
+        "description": f"SendBid {kind} {tx_id}",
+        "external_reference": tx_id,
+    }
+    async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+        r = await c.post(f"{base}{endpoint}", json=body,
+                         headers={"Authorization": f"Token {token}"})
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+    ok = r.status_code in (200, 201, 202)
+    return {"ok": ok, "provider": "campay",
+            "ref": data.get("reference") or tx_id,
+            "error": None if ok else str(data.get("message") or f"HTTP {r.status_code}")}
+
+
+# ---------------------------------------------------------------------------
+# SasPay — POST /payments/softpay/ (collect) + POST /payouts/initialize/ (payout)
+# api_key = sk_test_.../sk_live_... ; country + network requis (cfg)
+# ---------------------------------------------------------------------------
+
+SASPAY_BASE = "https://api.saspay.me/api/v1"
+
+
+async def _saspay_collect(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
+    cfg = _cfg()
+    body = {
+        "amount": f"{amount:.2f}",
+        "currency": cfg.get("charge_currency") or currency,
+        "country": (cfg.get("country") or "").upper(),
+        "network": cfg.get("network") or "",
+        "description": f"Recharge wallet {tx_id}",
+        "customer": {"phone": phone},
+        "metadata": {"tx_id": tx_id, "kind": "wallet_recharge"},
+    }
+    async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+        r = await c.post(f"{SASPAY_BASE}/payments/softpay/", json=body,
+                         headers={"Authorization": f"Bearer {cfg.get('api_key')}",
+                                  "Idempotency-Key": tx_id})
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+    if r.status_code in (200, 201) and data.get("success", True) is not False:
+        inner = data.get("data") or data
+        return {"ok": True, "provider": "saspay",
+                "ref": inner.get("id") or tx_id,
+                "checkout_url": inner.get("checkout_url") or None}
+    err = (data.get("error") or {}).get("message") if isinstance(data.get("error"), dict) else data.get("message")
+    return {"ok": False, "error": str(err or f"HTTP {r.status_code}")}
+
+
+async def _saspay_payout(phone: str, amount: float, currency: str, tx_id: str) -> Dict[str, Any]:
+    cfg = _cfg()
+    body = {
+        "amount": f"{amount:.2f}",
+        "currency": cfg.get("charge_currency") or currency,
+        "country": (cfg.get("country") or "").upper(),
+        "method": cfg.get("network") or "",
+        "customer": {"phone": phone},
+        "recipient": {"msisdn": phone},
+        "description": f"Retrait wallet {tx_id}",
+        "metadata": {"tx_id": tx_id, "kind": "wallet_payout"},
+    }
+    async with httpx.AsyncClient(timeout=TIMEOUT) as c:
+        r = await c.post(f"{SASPAY_BASE}/payouts/initialize/", json=body,
+                         headers={"Authorization": f"Bearer {cfg.get('api_key')}",
+                                  "Idempotency-Key": tx_id})
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+    if r.status_code in (200, 201, 202) and data.get("success", True) is not False:
+        inner = data.get("data") or data
+        return {"ok": True, "provider": "saspay", "ref": inner.get("id") or tx_id}
+    err = (data.get("error") or {}).get("message") if isinstance(data.get("error"), dict) else data.get("message")
+    return {"ok": False, "error": str(err or f"HTTP {r.status_code}")}
 
 
 # ---------------------------------------------------------------------------
@@ -197,13 +306,13 @@ async def _wave_payout(phone: str, amount: float, currency: str, tx_id: str) -> 
 # ---------------------------------------------------------------------------
 
 async def _custom_call(phone: str, amount: float, currency: str, tx_id: str, kind: str) -> Dict[str, Any]:
-    url = _env("MOMO_PROVIDER_URL")
+    url = _cfg().get("provider_url")
     if not url:
         return {"ok": False, "error": "MOMO_PROVIDER_URL requis pour provider=custom"}
     body = {"phone": phone, "amount": amount, "currency": currency,
             "transaction_id": tx_id, "type": kind, "notify_url": _callback_url()}
     async with httpx.AsyncClient(timeout=TIMEOUT) as c:
-        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_env('MOMO_AGGREGATOR_KEY')}"})
+        r = await c.post(url, json=body, headers={"Authorization": f"Bearer {_cfg().get("api_key") or ""}"})
     try:
         data = r.json()
     except Exception:
@@ -232,6 +341,10 @@ async def momo_collect(phone: str, amount: float, currency: str, tx_id: Optional
             return await _mtn_collect(phone, amount, currency, tx_id)
         if p == "wave":
             return await _wave_collect(phone, amount, currency, tx_id)
+        if p == "campay":
+            return await _campay_call(phone, amount, currency, tx_id, "collect")
+        if p == "saspay":
+            return await _saspay_collect(phone, amount, currency, tx_id)
         if p == "custom":
             return await _custom_call(phone, amount, currency, tx_id, "collect")
         return {"ok": False, "error": f"Provider momo inconnu : {p or 'non configuré'}"}
@@ -251,6 +364,10 @@ async def momo_payout(phone: str, amount: float, currency: str, tx_id: Optional[
             return await _mtn_payout(phone, amount, currency, tx_id)
         if p == "wave":
             return await _wave_payout(phone, amount, currency, tx_id)
+        if p == "campay":
+            return await _campay_call(phone, amount, currency, tx_id, "payout")
+        if p == "saspay":
+            return await _saspay_payout(phone, amount, currency, tx_id)
         if p == "custom":
             return await _custom_call(phone, amount, currency, tx_id, "payout")
         return {"ok": False, "error": f"Provider momo inconnu : {p or 'non configuré'}"}

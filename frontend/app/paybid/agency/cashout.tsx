@@ -96,7 +96,7 @@ export default function PaybidAgencyCashout() {
       <PinGate
         visible={pinModal}
         title={t("misc2.confirmPayment")}
-        subtitle={`Remise d'espèces au client — code ${code.trim().toUpperCase()}`}
+        subtitle={t("tpl.cashHandoverCode", { code: code.trim().toUpperCase() })}
         onSuccess={() => {}}
         returnPinToCaller={submit}
         submitError={err}

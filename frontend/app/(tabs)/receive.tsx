@@ -109,7 +109,7 @@ export default function Receive() {
             </View>
             <View style={{ flex: 1, marginLeft: 10 }}>
               <TText weight="extraBold" color={colors.status.success}>
-                {receivedTransfers.length === 1 ? "Un transfert vous attend" : `${receivedTransfers.length} transferts vous attendent`}
+                {receivedTransfers.length === 1 ? t("tpl.oneTransferWaiting") : t("tpl.transfersWaiting", { count: receivedTransfers.length })}
               </TText>
               <TText variant="caption" color={colors.neutrals.textSecondary}>{t("finalBits.withdrawCodeCta")}</TText>
             </View>
@@ -145,7 +145,7 @@ export default function Receive() {
                 <Ionicons name="person-outline" size={18} color={colors.primary.base} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <TText variant="body" weight="semiBold">{r.requester_name || "Expéditeur"}</TText>
+                <TText variant="body" weight="semiBold">{r.requester_name || t("tpl.senderLabel")}</TText>
                 <TText variant="label" color={colors.neutrals.textTertiary}>{r.note || "Demande de paiement"}</TText>
               </View>
               <View style={{ alignItems: "flex-end" }}>

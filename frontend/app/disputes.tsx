@@ -30,7 +30,7 @@ export default function Disputes() {
   const load = useCallback(async () => {
     setLoadErr(null);
     try { const r = await api.get("/disputes", { __silent: true } as any); setList(r.data || []); }
-    catch (e: any) { setLoadErr(e?.response?.data?.detail || "Impossible de charger vos litiges. Réessayez."); }
+    catch (e: any) { setLoadErr(e?.response?.data?.detail || t("tpl.cannotLoadDisputes")); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -54,7 +54,7 @@ export default function Disputes() {
           <View style={styles.heroBody}>
             <View style={styles.warnBadge}><Ionicons name="warning" size={28} color="white" /></View>
             <TText variant="title" weight="extraBold" color="white" align="center" style={{ marginTop: 10 }}>
-              {list.length === 0 ? "Aucun litige ouvert" : `${list.length} réclamation${list.length > 1 ? "s" : ""}`}
+              {list.length === 0 ? "Aucun litige ouvert" : t(list.length > 1 ? "tpl.claimsCount" : "tpl.claimCount", { count: list.length })}
             </TText>
             <TText variant="caption" color="rgba(255,255,255,0.8)" align="center">
               Nous garantissons la sécurité de vos transferts
@@ -89,7 +89,7 @@ export default function Disputes() {
         ) : null}
 
         {list.map((d) => {
-          const st = STATUS_COLOR()[d.status] || STATUS_COLOR.open;
+          const st = STATUS_COLOR()[d.status] || STATUS_COLOR().open;
           const isOpen = open === d.id;
           return (
             <TouchableOpacity key={d.id} onPress={() => setOpen(isOpen ? null : d.id)} style={styles.dCard}>

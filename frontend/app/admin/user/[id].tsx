@@ -121,10 +121,10 @@ export default function AdminUserDetail() {
                 <KV l="Ville / Pays" v={`${u.city || "—"}${u.country ? " (" + countryName(u.country) + ")" : ""}`} colors={colors} />
                 <KV l="KYC" v={`${u.kyc_status || "—"} (Tier ${u.kyc_tier ?? 0})`} colors={colors} />
                 <KV l="PIN configuré" v={u.has_pin ? "Oui" : "Non"} colors={colors} />
-                <KV l="Email vérifié" v={u.email_verified ? "Oui" : "Non"} colors={colors} />
+                <KV l={t("tpl.emailVerified")} v={u.email_verified ? "Oui" : "Non"} colors={colors} />
                 <KV l="Téléphone vérifié" v={u.phone_verified ? "Oui" : "Non"} colors={colors} />
                 <KV l="Suspendu" v={u.suspended ? "Oui" : "Non"} colors={colors} />
-                <KV l="Créé le" v={u.created_at ? new Date(u.created_at).toLocaleString(localeTag()) : "—"} colors={colors} />
+                <KV l={t("tpl.createdOn")} v={u.created_at ? new Date(u.created_at).toLocaleString(localeTag()) : "—"} colors={colors} />
               </View>
             </View>
 
@@ -177,7 +177,7 @@ export default function AdminUserDetail() {
                   loading={actBusy}
                   onPress={() => adminAction(
                     () => api.post("/admin-ops/kyc/update", { user_id: id, tier: Math.min((u.kyc_tier ?? 0) + 1, 3), status: "verified", reason: "Validation manuelle admin" }, { __silent: true } as any),
-                    "KYC validé"
+                    t("tpl.kycValidated")
                   )}
                   style={{ flex: 1, backgroundColor: colors.status.success }}
                 />
@@ -187,7 +187,7 @@ export default function AdminUserDetail() {
                   loading={actBusy}
                   onPress={() => adminAction(
                     () => api.post("/admin-ops/kyc/update", { user_id: id, tier: u.kyc_tier ?? 0, status: "rejected", reason: "Rejet manuel admin" }, { __silent: true } as any),
-                    "KYC rejeté"
+                    t("tpl.kycRejected")
                   )}
                   variant="outline"
                   style={{ flex: 1 }}
@@ -241,12 +241,12 @@ export default function AdminUserDetail() {
 
             {/* ===== Suspension ===== */}
             <Button
-              title={u.suspended ? "Réactiver le compte" : "Suspendre le compte"}
+              title={u.suspended ? t("tpl.reactivateAccount") : "Suspendre le compte"}
               icon={u.suspended ? "play-circle-outline" : "pause-circle-outline"}
               loading={actBusy}
               onPress={() => adminAction(
                 () => api.post("/admin-ops/user/update", { user_id: id, suspended: !u.suspended, reason: "Action admin console" }, { __silent: true } as any),
-                u.suspended ? "Compte réactivé" : "Compte suspendu"
+                u.suspended ? t("tpl.accountReactivated") : "Compte suspendu"
               )}
               variant={u.suspended ? "outline" : undefined}
               style={u.suspended ? undefined : { backgroundColor: colors.status.error }}

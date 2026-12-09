@@ -127,7 +127,7 @@ export default function AgentScan() {
               />
             </View>
             <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
-              {result?.ok ? "Code validé" : "Échec de validation"}
+              {result?.ok ? t("tpl.codeValidated") : "Échec de validation"}
             </TText>
             {result?.ok ? (
               <View style={{ width: "100%", marginTop: spacing.md }}>

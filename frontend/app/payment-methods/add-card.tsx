@@ -68,7 +68,7 @@ export default function AddCard() {
       const now = new Date();
       if (mm < 1 || mm > 12) { setErrExp("Mois invalide (01–12)"); ok = false; }
       else if (2000 + aa < now.getFullYear() || (2000 + aa === now.getFullYear() && mm < now.getMonth() + 1)) {
-        setErrExp("Carte expirée"); ok = false;
+        setErrExp(t("tpl.cardExpired")); ok = false;
       }
     }
     if (!/^\d{3,4}$/.test(cvc)) { setErrCvc("CVC invalide (3–4 chiffres)"); ok = false; }
