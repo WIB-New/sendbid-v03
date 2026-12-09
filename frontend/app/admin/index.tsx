@@ -49,6 +49,7 @@ export default function AdminDashboard() {
     { key: "notifs", icon: "notifications", color: "#0EA5E9", label: "Notifications", route: "/notifications", desc: "Centre d'alertes" },
     ...(isSuper ? [
       { key: "payments", icon: "wallet", color: "#F59E0B", label: "Moyens de paiement", route: "/admin/payments", desc: "Providers carte & MoMo" },
+      { key: "apis", icon: "pulse", color: "#0EA5E9", label: "APIs externes", route: "/admin/apis", desc: "Statut des services intégrés" },
       { key: "settings", icon: "construct", color: "#EF4444", label: t("objUi.system"), route: "/admin/reconciliation", desc: "Config & corridors" },
       { key: "audit", icon: "document-text", color: "#0EA5E9", label: "Audit trail", route: "/admin/users", desc: t("objUi.actionLog") },
     ] : []),

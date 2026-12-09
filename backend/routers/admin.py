@@ -808,3 +808,215 @@ async def test_payment_provider(payload: dict, user: dict = Depends(get_current_
         return {"ok": False, "provider": prov, "detail": f"Provider injoignable : {exc}"}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "provider": prov, "detail": str(exc)[:200]}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# État des APIs externes — sonde réelle de chaque service intégré pour le
+# tableau de bord super admin (paiements, OTP, KYC, email, maps, FX, push).
+# Chaque sonde a un timeout court et tourne en parallèle ; aucune n'est
+# bloquante pour les autres.
+# ─────────────────────────────────────────────────────────────────────────────
+import os as _os
+
+
+def _status(key, name, category, ok, detail, configured=True):
+    state = "unconfigured" if not configured else ("ok" if ok else "error")
+    return {"key": key, "name": name, "category": category, "status": state, "detail": detail}
+
+
+async def _probe_stripe():
+    import httpx
+    cfg = payconfig.card()
+    if cfg.get("provider") != "stripe" or not cfg.get("api_key"):
+        return _status("stripe", "Stripe", "Paiements", False,
+                       "Non sélectionné comme provider carte" if cfg.get("provider") else "Clé non configurée",
+                       configured=bool(cfg.get("api_key")))
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get("https://api.stripe.com/v1/balance",
+                            headers={"Authorization": "Bearer " + cfg["api_key"]})
+            ok = r.status_code == 200
+            return _status("stripe", "Stripe", "Paiements", ok,
+                           "Clé valide — paiements carte actifs" if ok else "HTTP %s — clé rejetée" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("stripe", "Stripe", "Paiements", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_paypal():
+    import httpx
+    cid, secret = _os.environ.get("PAYPAL_CLIENT_ID"), _os.environ.get("PAYPAL_SECRET")
+    if not cid or not secret:
+        return _status("paypal", "PayPal", "Paiements", False, "Identifiants absents", configured=False)
+    base = "https://api-m.paypal.com" if _os.environ.get("PAYPAL_MODE") == "live" else "https://api-m.sandbox.paypal.com"
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.post(base + "/v1/oauth2/token",
+                             data={"grant_type": "client_credentials"}, auth=(cid, secret))
+            ok = r.status_code == 200
+            return _status("paypal", "PayPal", "Paiements", ok,
+                           "Connecté (%s)" % _os.environ.get("PAYPAL_MODE", "sandbox") if ok else "HTTP %s — identifiants refusés" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("paypal", "PayPal", "Paiements", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_momo():
+    import httpx
+    cfg = payconfig.momo()
+    prov = cfg.get("provider")
+    if not prov:
+        return _status("momo", "Mobile Money", "Paiements", False,
+                       "Aucun provider configuré — choisir dans Moyens de paiement", configured=False)
+    name = "MoMo · " + prov
+    if not cfg.get("configured"):
+        return _status("momo", name, "Paiements", False, "Credentials manquants", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            if prov == "cinetpay":
+                r = await c.post("https://api-checkout.cinetpay.com/v2/payment/check",
+                                 json={"apikey": cfg.get("api_key"), "site_id": cfg.get("secret"),
+                                       "transaction_id": "PING"})
+                ok = r.status_code == 200
+                return _status("momo", name, "Paiements", ok,
+                               "API joignable" if ok else "HTTP %s" % r.status_code)
+            if prov == "campay":
+                base = (cfg.get("provider_url") or "https://demo.campay.net").rstrip("/")
+                r = await c.get(base + "/api/transactions/",
+                                headers={"Authorization": "Token " + (cfg.get("api_key") or "")})
+                ok = r.status_code == 200
+                return _status("momo", name, "Paiements", ok,
+                               "Token accepté" if ok else "HTTP %s" % r.status_code)
+            if prov == "saspay":
+                base = (cfg.get("provider_url") or "https://api.saspay.me").rstrip("/")
+                r = await c.get(base + "/payments/",
+                                headers={"Authorization": "Bearer " + (cfg.get("api_key") or cfg.get("secret") or "")})
+                ok = r.status_code in (200, 201)
+                return _status("momo", name, "Paiements", ok,
+                               "Clé acceptée" if ok else "HTTP %s" % r.status_code)
+            return _status("momo", name, "Paiements", True,
+                           "Configuré — vérifié à la première transaction")
+    except Exception as exc:  # noqa: BLE001
+        return _status("momo", name, "Paiements", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_twilio():
+    import httpx
+    sid, tok = _os.environ.get("TWILIO_ACCOUNT_SID"), _os.environ.get("TWILIO_AUTH_TOKEN")
+    if not sid or not tok:
+        return _status("twilio", "Twilio (SMS)", "Communication", False, "Identifiants absents", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get("https://api.twilio.com/2010-04-01/Accounts/%s.json" % sid, auth=(sid, tok))
+            ok = r.status_code == 200
+            return _status("twilio", "Twilio (SMS)", "Communication", ok,
+                           "Compte actif" if ok else "HTTP %s — token refusé" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("twilio", "Twilio (SMS)", "Communication", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_phoneverify():
+    url, key = _os.environ.get("PHONEVERIFY_URL"), _os.environ.get("PHONEVERIFY_API_KEY")
+    if not url or not key:
+        return _status("phoneverify", "PhoneVerify (OTP)", "Communication", False, "Non configuré", configured=False)
+    try:
+        from services import phoneverify as _pv
+        channels = await _pv.pv_channels()
+        healthy = [c.get("name") for c in channels if c.get("enabled") and c.get("healthy")]
+        if healthy:
+            return _status("phoneverify", "PhoneVerify (OTP)", "Communication", True,
+                           "Canaux sains : " + ", ".join(healthy))
+        return _status("phoneverify", "PhoneVerify (OTP)", "Communication", False,
+                       "Aucun canal sain" if channels else "Réponse vide")
+    except Exception as exc:  # noqa: BLE001
+        return _status("phoneverify", "PhoneVerify (OTP)", "Communication", False,
+                       "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_mailhub():
+    import httpx
+    url, key = _os.environ.get("MAILHUB_URL"), _os.environ.get("MAILHUB_API_KEY")
+    if not url or not key:
+        return _status("mailhub", "MailHub (email)", "Communication", False, "Non configuré", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get(url.rstrip("/") + "/health", headers={"Authorization": "Bearer " + key})
+            ok = r.status_code in (200, 204, 404)  # 404 = service joint, pas de /health
+            return _status("mailhub", "MailHub (email)", "Communication", ok,
+                           "Service joignable" if ok else "HTTP %s" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("mailhub", "MailHub (email)", "Communication", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_didit():
+    import httpx
+    key = _os.environ.get("DIDIT_API_KEY")
+    if not key:
+        return _status("didit", "Didit (KYC)", "Vérification", False, "Clé absente", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get("https://verification.didit.me/v2/session/",
+                            headers={"X-Api-Key": key})
+            ok = r.status_code in (200, 201, 405)
+            return _status("didit", "Didit (KYC)", "Vérification", ok,
+                           "API joignable" if ok else "HTTP %s" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("didit", "Didit (KYC)", "Vérification", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_gmaps():
+    import httpx
+    key = _os.environ.get("GOOGLE_MAPS_API_KEY")
+    if not key:
+        return _status("gmaps", "Google Maps", "Localisation", False, "Clé absente", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get("https://maps.googleapis.com/maps/api/geocode/json",
+                            params={"address": "Paris", "key": key})
+            st = (r.json() or {}).get("status") if r.status_code == 200 else None
+            ok = st == "OK"
+            return _status("gmaps", "Google Maps", "Localisation", ok,
+                           "Clé valide" if ok else "API status : %s" % (st or r.status_code))
+    except Exception as exc:  # noqa: BLE001
+        return _status("gmaps", "Google Maps", "Localisation", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_forex():
+    import httpx
+    url = _os.environ.get("FXP_API_URL") or _os.environ.get("FOREX_API_BASE")
+    key = _os.environ.get("FXP_API_KEY") or _os.environ.get("FOREX_API_KEY")
+    if not url:
+        return _status("forex", "Forex (taux)", "Taux de change", False, "URL absente", configured=False)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.get(url.rstrip("/") + "/health",
+                            headers={"X-Api-Key": key} if key else {})
+            ok = r.status_code in (200, 204, 401, 404)
+            return _status("forex", "Forex (taux)", "Taux de change", ok,
+                           "Service joignable" if ok else "HTTP %s" % r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        return _status("forex", "Forex (taux)", "Taux de change", False, "Injoignable : %s" % type(exc).__name__)
+
+
+async def _probe_push():
+    path = _os.environ.get("FIREBASE_CREDENTIALS_PATH")
+    if not path:
+        return _status("push", "Firebase (push)", "Notifications", False, "Credentials absents", configured=False)
+    exists = _os.path.exists(path)
+    return _status("push", "Firebase (push)", "Notifications", exists,
+                   "Fichier credentials présent" if exists else "Fichier introuvable : " + path)
+
+
+@router.get("/apis/status")
+async def apis_status(user: dict = Depends(get_current_user)):
+    """État live de toutes les APIs externes intégrées — sondes en parallèle,
+    ~8s max. Statuts : ok | error | unconfigured."""
+    await _require_admin(user)
+    await payconfig.ensure_fresh()
+    import asyncio as _asyncio
+    results = await _asyncio.gather(
+        _probe_stripe(), _probe_paypal(), _probe_momo(),
+        _probe_twilio(), _probe_phoneverify(), _probe_mailhub(),
+        _probe_didit(), _probe_gmaps(), _probe_forex(), _probe_push(),
+    )
+    ok = sum(1 for r in results if r["status"] == "ok")
+    return {"checked_at": iso(now_utc()), "ok": ok,
+            "total": len(results), "services": list(results)}
