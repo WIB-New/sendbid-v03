@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { countryName } from "../../src/utils/countryNames";
 import { requestBeneficiary } from "../../src/pickBenBus";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { t } from "../../src/i18n";
+import { t, useLocale } from "../../src/i18n";
 import { View, StyleSheet, TouchableOpacity, Modal, FlatList, TextInput, InteractionManager } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { useCallback } from "react";

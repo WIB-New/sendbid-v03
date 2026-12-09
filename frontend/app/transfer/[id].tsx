@@ -222,7 +222,7 @@ export default function TransferDetail() {
       });
       showToast(t("txTrack.cancelledRefunded"), "success");
     } catch (e: any) {
-      showToast(e?.response?.data?.detail || "Annulation impossible — réessayez.", "error");
+      showToast(e?.response?.data?.detail || t("objUi.cancelImpossible"), "error");
     } finally { setRelaunching(false); }
   };
   const submitRelaunch = async () => {
@@ -244,8 +244,8 @@ export default function TransferDetail() {
   const cancelTx = () => {
     // confirmAction : fonctionne sur web + natif (Alert.alert muet sur web).
     confirmAction(
-      "Annuler le transfert ?",
-      "Le montant et les frais seront intégralement remboursés sur votre wallet.",
+      t("objUi.cancelConfirmTitle"),
+      t("objUi.cancelConfirmMsg"),
       async () => {
         setCancelling(true);
         try {
@@ -278,10 +278,10 @@ export default function TransferDetail() {
         const detail = e?.response?.data?.detail;
         setLoadErr(
           status === 404
-            ? "Transfert introuvable."
+            ? t("objUi.transferNotFound")
             : status === 401
-            ? "Vous n'êtes pas autorisé à voir ce transfert."
-            : detail || "Impossible de charger le transfert. Réessayez.",
+            ? t("objUi.notAuthorized")
+            : detail || t("objUi.cannotLoad"),
         );
       });
   };
@@ -317,7 +317,7 @@ export default function TransferDetail() {
             <View style={{ alignItems: "center", marginTop: spacing.xxl }}>
               <Ionicons name="warning-outline" size={56} color={colors.status.pending} />
               <TText variant="title" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
-                Impossible d&apos;afficher le détail
+                {t("objUi.cannotDisplay")}
               </TText>
               <TText
                 variant="caption"
@@ -356,7 +356,7 @@ export default function TransferDetail() {
   };
   const shareTransfer = async () => {
     try {
-      await Share.share({ message: `SENDBID Transfert ${tx.reference || tx.id}\n${tx.receive_amount} ${tx.destination_currency} à ${tx.beneficiary?.full_name}\nStatut : ${hero.label}` });
+      await Share.share({ message: t("objUi.shareMsg", { ref: tx.reference || tx.id, amount: tx.receive_amount, ccy: tx.destination_currency, name: tx.beneficiary?.full_name, status: hero.label }) });
     } catch {}
   };
   // Perspective du viewer : bénéficiaire ou expéditeur — les libellés de la
@@ -432,7 +432,7 @@ export default function TransferDetail() {
               <ActorRow
                 label="AGENT"
                 name={tx.agent_snapshot?.full_name || tx.agent_snapshot?.profile_id || (tx.status === "BIDDING" ? "En attente…" : "—")}
-                sub={tx.agent_snapshot?.city || (tx.status === "BIDDING" ? "Sélection en cours" : "—")}
+                sub={tx.agent_snapshot?.city || (tx.status === "BIDDING" ? t("objUi.selectingInProgress") : "—")}
                 color={colors.status.pending}
                 rating={tx.agent_snapshot?.rating}
                 agentLevel={tx.agent_snapshot?.agent_level}
@@ -495,10 +495,10 @@ export default function TransferDetail() {
         {tx.status === "EXPIRED" ? (
           <View style={{ backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.status.pending }}>
             <TText variant="body" weight="extraBold" color={colors.status.pending}>
-              Fonds remboursés sur votre wallet
+              {t("objUi.fundsRefundedTitle")}
             </TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
-              Aucun agent n'a accepté ce transfert. Le montant total (envoi + frais) a été recrédité automatiquement{tx.expired_at ? ` — expiration le ${fmt(tx.expired_at)}` : ""}.
+              {t("objUi.noAgentAccepted")}{tx.expired_at ? ` — ${fmt(tx.expired_at)}` : ""}.
             </TText>
             <TouchableOpacity
               testID="detail-relaunch"
@@ -514,7 +514,7 @@ export default function TransferDetail() {
           <View style={{ backgroundColor: colors.overlays.successSoft, borderRadius: radii.xl, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.status.success }}>
             <TText variant="body" weight="extraBold" color={colors.status.success}>{t("txTrack.platformHandled")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
-              SENDBID traite votre transfert directement — délai de remise étendu.
+              {t("objUi.absorbedNote")}
             </TText>
           </View>
         ) : null}
@@ -559,7 +559,7 @@ export default function TransferDetail() {
               <QRCode value={tx.qr_token} size={150} backgroundColor="white" color="#0A0E2E" />
             </View>
             <TText variant="caption" color={colors.neutrals.textTertiary} align="center" style={{ marginTop: 6 }}>
-              À faire scanner par l'agent PAYBID (ou partagez le code au bénéficiaire)
+              {t("objUi.scanByAgent")}
             </TText>
           </View>
         ) : null}
@@ -592,9 +592,9 @@ export default function TransferDetail() {
         ) : null}
         {tx.status === "BIDDING" && tx.searching ? (
           <View style={{ marginTop: 12, backgroundColor: colors.overlays.infoSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.info }}>
-            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>Recherche d&apos;un agent en cours</TText>
+            <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("objUi.searchingAgentTitle")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
-              Nous revenons vers vous dès qu&apos;un agent est assigné. Vous pouvez annuler pour être remboursé.
+              {t("objUi.searchingAgentMsg")}
             </TText>
           </View>
         ) : null}
@@ -602,7 +602,7 @@ export default function TransferDetail() {
           <View style={{ marginTop: 12, backgroundColor: colors.overlays.pendingSoft, borderRadius: radii.lg, padding: 14, borderWidth: 1, borderColor: colors.status.pending }}>
             <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("clean.noAgentAvail")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
-              Vos fonds restent réservés. Augmentez vos frais pour relancer la recherche, ou annulez pour être remboursé.
+              {t("objUi.fundsReservedMsg")}
             </TText>
             <Button
               testID="detail-relaunch"
@@ -619,8 +619,8 @@ export default function TransferDetail() {
             <TText variant="body" weight="extraBold" color={colors.neutrals.textPrimary}>{t("txTrack.settlementInProgress")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 4 }}>
               {mode === "momo"
-                ? "Le dépôt mobile money vers le bénéficiaire est en cours de traitement. Vous serez notifié dès qu'il est crédité."
-                : "Le virement vers le compte du bénéficiaire est traité par nos équipes (1–3 jours ouvrés). Vous serez notifié à la réception."}
+                ? t("objUi.momoProcessingMsg")
+                : t("objUi.bankProcessingMsg")}
             </TText>
           </View>
         ) : null}
@@ -644,7 +644,7 @@ export default function TransferDetail() {
           <View style={{ width: "100%", maxWidth: 380, backgroundColor: colors.neutrals.surface, borderRadius: radii.xxl, padding: spacing.xl }}>
             <TText variant="title" weight="extraBold">{t("txTrack.relaunchYourOffer")}</TText>
             <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 8, lineHeight: 18 }}>
-              Aucun agent n'a répondu. Augmentez vos frais pour attirer plus d'agents — vos fonds restent réservés, aucun débit supplémentaire.
+              {t("objUi.noAgentAnswered")}
             </TText>
             <TText variant="label" weight="bold" style={{ marginTop: spacing.lg }}>{t("txTrack.proposedFees")}</TText>
             <TextInput
