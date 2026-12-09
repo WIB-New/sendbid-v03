@@ -10,7 +10,7 @@ import React, { useCallback, useState } from "react";
 import { t, useLocale } from "../../../src/i18n";
 import {
   View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity,
-  TextInput, KeyboardAvoidingView, Platform,
+  TextInput, KeyboardAvoidingView, Platform, Switch,
 } from "react-native";
 import { showToast } from "../../../src/toastBus";
 import { useThemedPaybidColors } from "../../../src/themeContext";
@@ -56,7 +56,27 @@ export default function AgencyGuichets() {
 
   const [agentType, setAgentType] = useState((user as any)?.agent_type || "");
   const [agencyName, setAgencyName] = useState<string>("");
+  const [toggling, setToggling] = useState<Set<string>>(new Set());
   const canCreate = ["super_agent", "agency"].includes(agentType);
+  // PATCH /agent/guichets/{id} : backend réservé strictement au super_agent
+  const canToggle = agentType === "super_agent";
+
+  const toggleService = async (g: Guichet) => {
+    if (toggling.has(g.id)) return;
+    const next = !g.available;
+    setToggling((s) => new Set(s).add(g.id));
+    // Optimiste — rollback si le serveur refuse
+    setGuichets((gs) => gs.map((x) => x.id === g.id ? { ...x, available: next } : x));
+    try {
+      await api.patch(`/agent/guichets/${g.id}`, { available: next });
+      showToast(next ? `${g.full_name || g.label} remis en service` : `${g.full_name || g.label} mis hors service`, "success");
+    } catch (e: any) {
+      setGuichets((gs) => gs.map((x) => x.id === g.id ? { ...x, available: !next } : x));
+      showToast(apiError(e), "error");
+    } finally {
+      setToggling((s) => { const n = new Set(s); n.delete(g.id); return n; });
+    }
+  };
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -236,6 +256,19 @@ export default function AgencyGuichets() {
                       {g.active === false ? "En pause" : g.available ? "En service" : "Hors ligne"}
                     </TText>
                   </View>
+                  {canToggle ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 10 }}>
+                      <TText variant="label" color={paybidColors.neutrals.textSecondary} style={{ marginRight: 4 }}>Service</TText>
+                      <Switch
+                        testID={`guichet-toggle-${g.id}`}
+                        value={!!g.available}
+                        disabled={toggling.has(g.id)}
+                        onValueChange={() => toggleService(g)}
+                        trackColor={{ false: paybidColors.neutrals.border, true: paybidColors.status.success }}
+                        thumbColor="white"
+                      />
+                    </View>
+                  ) : null}
                   <TText variant="label" color={paybidColors.neutrals.textTertiary} style={{ marginLeft: "auto" }}>
                     {t("tpl.guichetDay", { in: formatMoney(g.today_in, g.currency), out: formatMoney(g.today_out, g.currency) })}
                   </TText>

@@ -177,7 +177,10 @@ export default function RootLayout() {
         "profile-",
         "personal-info",
         "kyc",
-        "notifications",
+        // "notification" (singulier) — couvre /notifications ET
+        // /notification-detail ; avec "notifications" seul, le détail
+        // rebouclait vers /paybid/(tabs) sans jamais s'afficher.
+        "notification",
         "chat",
         "wallet",
         "transfer",
@@ -214,6 +217,10 @@ export default function RootLayout() {
         "scheduled-transfers",
         "settings",
         "qrscan",
+        // Liés depuis /qrscan et les menus partagés — sans eux, le flux
+        // « vérifier un transfert » rebouclait vers /paybid/(tabs).
+        "verify-transfer",
+        "language-select",
         // Page publique de retrait (QR bénéficiaire sans compte)
         "pickup",
         "_sitemap",

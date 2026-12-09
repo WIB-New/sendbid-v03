@@ -9,7 +9,9 @@
  *     ou contacter le support (suspendu/refusé)
  */
 import React, { useCallback, useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -33,7 +35,9 @@ export default function PaybidKyc() {
   const user = useAuth((s) => s.user);
   const [agent, setAgent] = useState<any | null>(null);
   const [userKyc, setUserKyc] = useState<any | null>(null);
+  const [agentKyc, setAgentKyc] = useState<any | null>(null);
   const [reqState, setReqState] = useState<"idle" | "sending" | "sent">("idle");
+  const [uploading, setUploading] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -43,6 +47,9 @@ export default function PaybidKyc() {
     api.get("/kyc", { __silent: true } as any)
       .then((r) => setUserKyc(r.data || null))
       .catch(() => {});
+    api.get("/agent/kyc", { __silent: true } as any)
+      .then((r) => setAgentKyc(r.data || null))
+      .catch(() => {});
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -51,8 +58,44 @@ export default function PaybidKyc() {
   const suspended = !!agent?.suspended || agent?.status === "suspended";
   const rejected = agent?.status === "rejected";
   const userTier = Number(userKyc?.tier ?? (user as any)?.kyc_tier ?? 0);
-  const idDocsDone = userTier >= 2;
+  const requiredDocs: any[] = agentKyc?.required || [];
+  const docsComplete = requiredDocs.length > 0 && requiredDocs.every((d) => d.uploaded);
+  const idDocsDone = userTier >= 2 || docsComplete;
   const progress = Math.min(agentTier, 3) / 3;
+
+  const pickDoc = async (kind: string) => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: ["application/pdf", "image/jpeg", "image/png"],
+        copyToCacheDirectory: true, multiple: false,
+      });
+      if (res.canceled || !res.assets?.length) return;
+      const a = res.assets[0];
+      if ((a.size ?? 0) > 5 * 1024 * 1024) {
+        showToast("Fichier trop lourd — 5 Mo maximum", "error"); return;
+      }
+      setUploading(kind);
+      let b64: string;
+      if (Platform.OS === "web" && (a as any).file) {
+        b64 = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result).split(",")[1] || "");
+          r.onerror = reject;
+          r.readAsDataURL((a as any).file);
+        });
+      } else {
+        b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: "base64" });
+      }
+      const mime = a.mimeType || (a.name?.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+      await api.post("/agent/kyc/document", {
+        kind, filename: a.name || "document", content_type: mime, data_base64: b64,
+      }, { __silent: true } as any);
+      showToast("Pièce déposée", "success");
+      load();
+    } catch (e: any) {
+      showToast(apiError(e) || "Téléversement impossible — réessayez.", "error");
+    } finally { setUploading(null); }
+  };
 
   const statusLabel = suspended ? "Compte suspendu"
     : rejected ? "Vérification refusée"
@@ -124,6 +167,40 @@ export default function PaybidKyc() {
               </View>
             ))}
           </View>
+
+          {/* ===== Pièces à fournir (maquette « Dossier KYC ») ===== */}
+          {requiredDocs.length > 0 && !approved ? (
+            <>
+              <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ letterSpacing: 1, marginTop: spacing.lg, marginBottom: 8 }}>
+                PIÈCES À FOURNIR
+              </TText>
+              <View style={styles.checkCard}>
+                {requiredDocs.map((d, i) => (
+                  <View key={d.kind} style={[styles.checkRow, i < requiredDocs.length - 1 && { borderBottomWidth: 1, borderBottomColor: paybidColors.neutrals.border }]}>
+                    <View style={[styles.checkIcon, { backgroundColor: d.uploaded ? "rgba(16,185,129,0.14)" : paybidColors.overlays.accentSoft }]}>
+                      <Ionicons name="document-outline" size={18} color={d.uploaded ? paybidColors.status.success : paybidColors.accent.base} />
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <TText variant="body" weight="semiBold">{d.label}</TText>
+                      <TText variant="label" color={d.uploaded ? paybidColors.status.success : paybidColors.neutrals.textTertiary} numberOfLines={1}>
+                        {d.uploaded ? (d.filename || "Déposée") : "PDF, JPG ou PNG — 5 Mo max"}
+                      </TText>
+                    </View>
+                    <TouchableOpacity
+                      testID={`kyc-doc-${d.kind}`}
+                      disabled={uploading !== null}
+                      onPress={() => pickDoc(d.kind)}
+                      style={[styles.docBtn, d.uploaded ? styles.docBtnDone : null]}
+                    >
+                      <TText variant="label" weight="extraBold" color={d.uploaded ? paybidColors.status.success : "white"}>
+                        {uploading === d.kind ? "Envoi…" : d.uploaded ? "Remplacer" : "Ajouter"}
+                      </TText>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
 
           {err ? (
             <View style={styles.errBox}>
@@ -199,6 +276,8 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   checkCard: { backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: c.neutrals.border },
   checkRow: { flexDirection: "row", alignItems: "center", padding: spacing.md },
   checkIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  docBtn: { backgroundColor: c.primary.base, borderRadius: radii.full, paddingHorizontal: 14, paddingVertical: 7 },
+  docBtnDone: { backgroundColor: "rgba(16,185,129,0.12)" },
   errBox: { flexDirection: "row", alignItems: "center", backgroundColor: c.overlays.errorSoft, borderRadius: radii.lg, padding: 10, marginTop: spacing.md },
   doneCard: { flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(16,185,129,0.12)", padding: spacing.lg, borderRadius: radii.xl },
   infoCard: { flexDirection: "row", alignItems: "flex-start", backgroundColor: c.overlays.primarySoft, borderRadius: radii.lg, padding: 12, marginTop: spacing.lg },

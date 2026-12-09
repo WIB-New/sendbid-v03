@@ -88,10 +88,11 @@ export default function Notifications() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useAutoRefresh(load, 20000);
 
-  const openDetail = async (item: any) => {
-    // Détail sur une page dédiée (plus de bottom-sheet) — marque lu en silence.
+  const openDetail = (item: any) => {
+    // Détail sur une page dédiée — navigation immédiate, le marquage « lu »
+    // part en tâche de fond (un réseau lent ne doit pas geler le tap).
     if (!item.read) {
-      try { await api.post(`/notifications/${item.id}/read`, {}, { __silent: true } as any); } catch {}
+      api.post(`/notifications/${item.id}/read`, {}, { __silent: true } as any).catch(() => {});
     }
     router.push({ pathname: "/notification-detail", params: { n: JSON.stringify(item) } } as any);
   };

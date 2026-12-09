@@ -10,6 +10,7 @@ from . import earnings     # noqa: E402, F401
 from . import agency       # noqa: E402, F401
 from . import guichets     # noqa: E402, F401
 from . import wallet_qr    # noqa: E402, F401
+from . import kyc          # noqa: E402, F401
 
 from .models import AgentSignupIn, BidIn, CompleteIn  # noqa: E402, F401
 

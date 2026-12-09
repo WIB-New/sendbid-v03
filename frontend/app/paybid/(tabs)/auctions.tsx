@@ -44,6 +44,9 @@ export default function PaybidAuctions() {
   // Confirmation commission — données structurées (titre + lignes label/valeur)
   const [commission, setCommission] = useState<{ title: string; rows: { label: string; value: string }[]; note?: string } | null>(null);
   const [busyAct, setBusyAct] = useState<string | null>(null);
+  // Résultats d'enchère dédiés (maquettes « Offre remportée » / « Offre surenchérie »)
+  const [result, setResult] = useState<{ type: "won" | "outbid"; data?: any } | null>(null);
+  const myBids = useRef<Record<string, number>>({});
   const router = useRouter();
   const [validationReq, setValidationReq] = useState<"idle" | "sending" | "sent">("idle");
   const wsRef = useRef<WebSocket | null>(null);
@@ -202,6 +205,21 @@ export default function PaybidAuctions() {
             if (msg.event === "round_started" && msg.transfer_id && msg.duration_sec) {
               setDeadlines((d) => ({ ...d, [msg.transfer_id]: Date.now() + msg.duration_sec * 1000 }));
             }
+            // « Offre remportée » — le canal WS est par agent : l'event
+            // agent_assigned n'arrive qu'au gagnant → résultat dédié.
+            if (msg.event === "agent_assigned" && msg.transfer_id) {
+              paymentFeedback();
+              setResult({ type: "won", data: msg });
+            }
+            // « Offre surenchérie » — un concurrent sous-coupe mon dernier
+            // taux soumis sur cette offre (suivi local dans myBids).
+            if (msg.event === "new_bid" && msg.transfer_id) {
+              const mine = myBids.current[msg.transfer_id];
+              const fee = Number(msg.fee_percent ?? msg.best_bid_fee ?? msg.bid_fee_percent);
+              if (mine != null && Number.isFinite(fee) && fee < mine) {
+                setResult({ type: "outbid", data: { newFee: fee, myFee: mine } });
+              }
+            }
             if (msg.event === "auction_invite" || msg.event === "new_bid" || msg.event === "agent_assigned" || msg.event === "round_started" || msg.event === "auction_closed" || msg.event === "auction_expired") {
               load();
             }
@@ -270,6 +288,7 @@ export default function PaybidAuctions() {
     try {
       const { data } = await api.post(`/agent/auctions/${bidOpen.id}/bid`, { transfer_id: bidOpen.id, bid_fee_percent: proposed, eta_minutes: etaSafe }, { __silent: true } as any);
       paymentFeedback(); // bip + vibration : enchère confirmée
+      myBids.current[bidOpen.id] = proposed; // suivi pour le résultat « surenchérie »
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       setCommission({
@@ -624,6 +643,36 @@ export default function PaybidAuctions() {
               <TText variant="label" color={paybidColors.neutrals.textTertiary} align="center" style={{ marginTop: 10 }}>{commission.note}</TText>
             ) : null}
             <Button title="J'ai compris" onPress={() => setCommission(null)} style={{ marginTop: spacing.md, backgroundColor: paybidColors.primary.base }} />
+          </View>
+      </CenteredModal>
+
+      {/* Résultats d'enchère dédiés (maquettes) : « Offre remportée » quand le
+          moteur m'assigne, « Offre surenchérie » quand un concurrent
+          sous-coupe mon taux — tous deux poussés par le WS, pas par une
+          action utilisateur. */}
+      <CenteredModal visible={!!result} onClose={() => setResult(null)} colors={paybidColors}>
+          <View style={{ alignItems: "center" }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: result?.type === "won" ? paybidColors.overlays.successSoft : paybidColors.overlays.pendingSoft }}>
+              <Ionicons name={result?.type === "won" ? "trophy" : "trending-down"} size={36} color={result?.type === "won" ? paybidColors.status.success : paybidColors.status.pending} />
+            </View>
+            <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: 10 }}>
+              {result?.type === "won" ? "Offre remportée !" : "Offre surenchérie"}
+            </TText>
+            <TText variant="caption" color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
+              {result?.type === "won"
+                ? "Le client vous a choisi — la remise vous est assignée. Retrouvez la mission dans l'onglet Transferts."
+                : `Un concurrent propose ${Number(result?.data?.newFee || 0).toFixed(2)} % — votre taux : ${Number(result?.data?.myFee || 0).toFixed(2)} %. Vous pouvez surenchérir si le round est encore ouvert.`}
+            </TText>
+            {result?.type === "won" ? (
+              <Button title="Voir la mission" icon="arrow-forward" onPress={() => { setResult(null); router.push("/paybid/(tabs)/transfers" as any); }} style={{ marginTop: spacing.md, alignSelf: "stretch", backgroundColor: paybidColors.primary.base }} />
+            ) : (
+              <>
+                <Button title="Voir les offres" onPress={() => { setResult(null); load(); }} style={{ marginTop: spacing.md, alignSelf: "stretch", backgroundColor: paybidColors.primary.base }} />
+                <TouchableOpacity onPress={() => setResult(null)} style={{ marginTop: 8, padding: 6 }}>
+                  <TText variant="caption" color={paybidColors.neutrals.textTertiary}>Fermer</TText>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
       </CenteredModal>
 

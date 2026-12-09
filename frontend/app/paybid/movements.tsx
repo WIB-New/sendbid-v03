@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useState } from "react";
 import { t, useLocale } from "../../src/i18n";
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { goBack } from "../../src/utils/goBack";
@@ -61,6 +61,8 @@ export default function PaybidMovements() {
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<Movement | null>(null);
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
+  const [query, setQuery] = useState("");
+  const [period, setPeriod] = useState<"all" | "today" | "7d" | "30d">("all");
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -74,10 +76,25 @@ export default function PaybidMovements() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // Période : début de journée / 7 jours / 30 jours glissants (maquette : chips)
+  const periodStart = period === "all" ? null
+    : period === "today" ? new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+    : Date.now() - (period === "7d" ? 7 : 30) * 86400000;
+  const q = query.trim().toLowerCase();
   const filtered = items.filter((m) => {
-    if (filter === "all") return true;
-    const sign = Number(m.amount_signed ?? m.amount ?? 0);
-    return filter === "in" ? sign >= 0 : sign < 0;
+    if (periodStart != null) {
+      const ts = m.created_at ? new Date(m.created_at).getTime() : NaN;
+      if (!Number.isFinite(ts) || ts < periodStart) return false;
+    }
+    if (filter !== "all") {
+      const sign = Number(m.amount_signed ?? m.amount ?? 0);
+      if (filter === "in" ? sign < 0 : sign >= 0) return false;
+    }
+    if (q) {
+      const blob = `${movementLabel(m)} ${m.note || ""} ${m.reference || ""} ${(m as any).agent_name || ""}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
   });
 
   return (
@@ -93,6 +110,32 @@ export default function PaybidMovements() {
         </View>
       </View>
 
+      {/* Recherche (maquette : loupe + champ) */}
+      <View style={styles.searchRow}>
+        <Ionicons name="search" size={16} color={paybidColors.neutrals.textTertiary} />
+        <TextInput
+          testID="movements-search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Rechercher (type, référence, note, guichet…)"
+          placeholderTextColor={paybidColors.neutrals.textTertiary}
+          style={{ flex: 1, marginLeft: 8, paddingVertical: 0, color: paybidColors.neutrals.textPrimary, fontWeight: "600", fontSize: 13 }}
+        />
+        {query ? (
+          <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+            <Ionicons name="close-circle" size={16} color={paybidColors.neutrals.textTertiary} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Période (maquette : chips Tout / Aujourd'hui / 7 j / 30 j) */}
+      <View style={styles.filterRow}>
+        {([["all", "Tout"], ["today", "Aujourd'hui"], ["7d", "7 jours"], ["30d", "30 jours"]] as const).map(([k, l]) => (
+          <TouchableOpacity key={k} onPress={() => setPeriod(k)} style={[styles.chip, period === k && { backgroundColor: paybidColors.primary.base, borderColor: paybidColors.primary.base }]}>
+            <TText variant="caption" weight="extraBold" color={period === k ? "white" : paybidColors.neutrals.textPrimary}>{l}</TText>
+          </TouchableOpacity>
+        ))}
+      </View>
       <View style={styles.filterRow}>
         {(["all", "in", "out"] as const).map((k) => (
           <TouchableOpacity key={k} onPress={() => setFilter(k)} style={[styles.chip, filter === k && { backgroundColor: paybidColors.accent.base, borderColor: paybidColors.accent.base }]}>
@@ -103,19 +146,19 @@ export default function PaybidMovements() {
         ))}
       </View>
 
-      {/* Totaux période (maquette : deux cartes) */}
-      {items.length > 0 ? (
+      {/* Totaux période (maquette : deux cartes) — sur l'ensemble filtré */}
+      {filtered.length > 0 ? (
         <View style={styles.totalsRow}>
           <View style={styles.totalCard}>
             <TText variant="label" color={paybidColors.neutrals.textSecondary}>{t("pbOps.totalEntries")}</TText>
             <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
-              +{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) >= 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
+              +{filtered.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) >= 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
             </TText>
           </View>
           <View style={styles.totalCard}>
             <TText variant="label" color={paybidColors.neutrals.textSecondary}>Total sorties</TText>
             <TText serif weight="extraBold" style={{ fontSize: 18, marginTop: 4 }}>
-              −{items.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) < 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
+              −{filtered.filter((m) => Number(m.amount_signed ?? m.amount ?? 0) < 0).reduce((s, m) => s + Math.abs(Number(m.amount_signed ?? m.amount ?? 0)), 0).toLocaleString(localeTag())}
             </TText>
           </View>
         </View>
@@ -197,6 +240,7 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", padding: spacing.lg, paddingBottom: 0 },
   backBtn: { padding: 6 },
   filterRow: { flexDirection: "row", paddingHorizontal: spacing.lg, marginTop: 10, gap: 8 },
+  searchRow: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.lg, marginTop: 12, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, paddingHorizontal: 12, paddingVertical: 10 },
   totalsRow: { flexDirection: "row", gap: 10, paddingHorizontal: spacing.lg, marginTop: 12 },
   totalCard: { flex: 1, backgroundColor: c.neutrals.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: c.neutrals.border, padding: 14 },
   chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: radii.full, borderWidth: 1, borderColor: c.neutrals.border, backgroundColor: c.neutrals.surface },
