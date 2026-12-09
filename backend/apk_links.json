@@ -1,10 +1,10 @@
 {
   "sendbid": {
-    "status": "building",
+    "status": "failed",
     "url": "https://expo.dev/artifacts/eas/W8hXlbRohDTZcfkM_pP2te79V-vzbIiWFw35riMNlCU.apk"
   },
   "paybid": {
-    "status": "building",
+    "status": "failed",
     "url": "https://expo.dev/artifacts/eas/1rRiBAiXiRB8bIrMUftASHf3hUgcMstNzSUu6olJEnY.apk"
   }
 }
