@@ -178,7 +178,26 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#022a6b" }}>
-      {kbVisible ? null : (
+      {kbVisible ? (
+      /* Clavier ouvert : le hero complet est remplacé par un bandeau compact
+         — sans cela le haut de l'écran restait un vide blanc pendant la saisie. */
+      <View style={{ backgroundColor: "#022a6b" }}>
+        <SafeAreaView edges={["top"]}>
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
+            <TouchableOpacity onPress={() => goBack(router, "/welcome")} hitSlop={8}>
+              <Ionicons name="chevron-back" size={22} color="white" />
+            </TouchableOpacity>
+            <Image
+              source={require("../../assets/images/sendbid-logo.png")}
+              style={{ width: 28, height: 28, borderRadius: 8, marginLeft: 8 }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+            />
+            <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>{t("auth.loginTitle")}</TText>
+          </View>
+        </SafeAreaView>
+      </View>
+      ) : (
       <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.headerTop}>

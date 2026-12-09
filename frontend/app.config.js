@@ -95,6 +95,14 @@ module.exports = ({ config }) => ({
       "android.permission.WAKE_LOCK",
     ],
     edgeToEdgeEnabled: true,
+    // Barre de navigation système homogène sur tous les écrans (fond blanc
+    // + icônes sombres, alignée sur la tab bar) — sans réglage explicite,
+    // edge-to-edge laisse Android varier le style/taille selon l'écran.
+    androidNavigationBar: {
+      barStyle: "dark-content",
+      backgroundColor: "#FFFFFF",
+      enforceContrast: false,
+    },
     config: {
       googleMaps: {
         apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || "",

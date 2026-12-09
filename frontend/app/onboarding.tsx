@@ -249,19 +249,19 @@ export default function Onboarding() {
                 accessibilityLabel={t("ob.previous")}
               >
                 <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
-                <TText variant="body" weight="medium" style={styles.prevBtnText}>
+                <TText variant="body" weight="medium" numberOfLines={1} style={styles.prevBtnText}>
                   {t("ob.previous")}
                 </TText>
               </TouchableOpacity>
             )}
-            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? Math.max(248 * SCALE, 200) : undefined, ...(step > 0 ? { flex: 1 } : {}), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
+            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? Math.max(248 * SCALE, 200) : undefined, ...(step > 0 ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } : {}), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
               <TouchableOpacity
                 testID={`onboarding-next-${step}`}
                 onPress={next}
                 style={{ flex: 1, height: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 * SCALE, paddingHorizontal: 20 * SCALE }}
               >
                 {!last && step === 0 && <Ionicons name="arrow-forward" size={22 * SCALE} color="#FFFFFF" />}
-                <TText variant="body" weight="semiBold" style={styles.nextBtnText}>
+                <TText variant="body" weight="semiBold" numberOfLines={1} adjustsFontSizeToFit style={styles.nextBtnText}>
                   {last ? t("ob.openApp") : t("common.next")}
                 </TText>
                 {!last && step > 0 && <Ionicons name="arrow-forward" size={22 * SCALE} color="#FFFFFF" />}
@@ -328,14 +328,18 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ctaRowCentered: { justifyContent: "center" },
   prevBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     height: 56,
+    minWidth: 0,
     borderRadius: 28,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.12)",
     borderWidth: 2, borderColor: "rgba(255,255,255,0.35)",
     flexDirection: "row",
     gap: 10,
+    paddingHorizontal: 8,
   },
   nextBtn: {
     flex: 1,
