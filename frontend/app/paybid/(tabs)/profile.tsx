@@ -181,22 +181,22 @@ export default function PaybidProfile() {
     tint: string;
   }[] = [
     {
-      title: "Mes activités",
-      subtitle: "Missions, transferts et historique des opérations",
+      title: t("objUi.myActivities"),
+      subtitle: t("objUi.missionsHistory"),
       route: "/paybid/(tabs)/transfers",
       icon: "list",
       tint: paybidColors.primary.base,
     },
     {
-      title: "Gestion de l'agence",
-      subtitle: "Caisse commune, collaborateurs, encours et pilotage",
+      title: t("objUi.agencyMgmt"),
+      subtitle: t("objUi.agencyMgmtDesc"),
       route: "/paybid/(tabs)/account",
       icon: "briefcase",
       tint: paybidColors.primary.base,
     },
     {
       title: "Wallet",
-      subtitle: "Solde, recharges et historique du portefeuille",
+      subtitle: t("objUi.balanceTopups"),
       route: "/paybid/(tabs)/wallet",
       icon: "wallet",
       tint: paybidColors.status.success,
@@ -209,15 +209,15 @@ export default function PaybidProfile() {
       tint: paybidColors.primary.base,
     },
     {
-      title: "Paramètres",
-      subtitle: "Langue, thème, notifications, sécurité",
+      title: t("objUi.settings"),
+      subtitle: t("objUi.langThemeNotif"),
       route: "/profile-settings",
       icon: "settings",
       tint: paybidColors.accent.base,
     },
     {
-      title: "Niveau & récompenses",
-      subtitle: "Programme de fidélité agent (Bronze → Platine)",
+      title: t("objUi.levelRewards"),
+      subtitle: t("objUi.agentLoyaltyProg"),
       route: "/profile-loyalty",
       icon: "trophy",
       tint: paybidColors.status.pending,

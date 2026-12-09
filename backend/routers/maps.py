@@ -43,7 +43,7 @@ class DirectionsIn(BaseModel):
 
 
 @router.get("/config")
-async def maps_config():
+async def maps_config(user: dict = Depends(get_current_user)):
     """Frontend can call this to know whether real Google Maps is enabled."""
     return {
         "enabled": bool(maps_service.GOOGLE_MAPS_API_KEY),

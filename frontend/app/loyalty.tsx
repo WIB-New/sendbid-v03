@@ -21,8 +21,8 @@ const LEVEL_STYLE: any = {
 const NEXT_LEVEL: any = { Bronze: "Silver", Silver: "Gold", Gold: "Platinum", Platinum: "Platinum" };
 const NEXT_POINTS: any = { Bronze: 500, Silver: 2000, Gold: 5000, Platinum: 5000 };
 
-const PERKS = [
-  { icon: "pricetag-outline", label: "Frais réduits", value: "-30%", color: colors.accent.base },
+const PERKS = () => [
+  { icon: "pricetag-outline", label: t("objUi.reducedFees"), value: "-30%", color: colors.accent.base },
   { icon: "headset-outline", label: "Support prioritaire", value: "24/7", color: colors.primary.base },
   { icon: "cash-outline", label: "Cashback transferts", value: "2%", color: colors.status.pending },
   { icon: "flash", label: "Bonus offres", value: "×2", color: colors.status.info },
@@ -81,7 +81,7 @@ export default function Loyalty() {
           VOS AVANTAGES
         </TText>
         <View style={styles.grid}>
-          {PERKS.map((p) => (
+          {PERKS().map((p) => (
             <View key={p.label} style={styles.perkCard}>
               <View style={[styles.perkIcon, { backgroundColor: p.color + "1A" }]}>
                 <Ionicons name={p.icon as any} size={22} color={p.color} />

@@ -13,12 +13,12 @@ type Cap = { method: string; label: string; icon: any; perTx: number; daily: num
 
 // Libellés/icônes par méthode — les montants EUR viennent du serveur
 // (/caps → platform_settings, configurables dans le panel admin).
-const META: Record<string, { label: string; icon: any; note?: string }> = {
+const META = (): Record<string, { label: string; icon: any; note?: string }> => ({
   card: { label: "Carte bancaire", icon: "card-outline", note: "Paiement sécurisé Stripe — vérification 3DS obligatoire" },
   paypal: { label: "PayPal", icon: "logo-paypal" },
-  momo: { label: "Portefeuille mobile", icon: "phone-portrait-outline" },
-  cash: { label: "Espèces auprès d'un agent", icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
-};
+  momo: { label: t("objUi.mobileWallet"), icon: "phone-portrait-outline" },
+  cash: { label: t("objUi.cashAtAgent"), icon: "qr-code-outline", note: "Soumis à la disponibilité de l'agent" },
+});
 
 // Fallback si /caps indisponible — valeurs par défaut identiques au backend.
 const DEFAULT_CAPS: Cap[] = [
@@ -39,9 +39,9 @@ export default function PaymentCaps() {
   useEffect(() => {
     // Plafonds depuis platform_settings — configurables dans /web/admin/settings
     api.get("/caps").then((r) => {
-      const items = (r.data?.caps || []).filter((c: any) => META[c.method]);
+      const items = (r.data?.caps || []).filter((c: any) => META()[c.method]);
       if (items.length) {
-        setCaps(items.map((c: any) => ({ method: c.method, ...META[c.method], perTx: c.per_tx_eur, daily: c.daily_eur, currency: "EUR" })));
+        setCaps(items.map((c: any) => ({ method: c.method, ...META()[c.method], perTx: c.per_tx_eur, daily: c.daily_eur, currency: "EUR" })));
       }
     }).catch(() => {});
     if (walletCcy === "EUR") return;

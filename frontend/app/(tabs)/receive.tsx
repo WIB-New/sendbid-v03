@@ -15,21 +15,21 @@ import { formatMoney } from "../../src/utils/money";
 // Recevoir — hub des entrées d'argent côté client (dossier D3-16).
 // Le client n'initie plus de dépôt espèces : il scanne le QR généré par l'agent PayBid
 // (flux réciproque D1-10→13) ou émet une demande de paiement.
-const ACTIONS = [
+const ACTIONS = () => [
   {
     key: "request",
     icon: "qr-code" as const,
     color: "#0EA5E9",
     title: "Demander un paiement",
-    desc: "Générez un QR Code ou envoyez une demande à un contact — il paie en un tap.",
+    desc: t("objUi.qrOrRequest"),
     route: "/wallet/request",
   },
   {
     key: "cashin",
     icon: "scan" as const,
     color: "#10B981",
-    title: "Dépôt espèces chez un agent",
-    desc: "Scannez le QR affiché par l'agent PayBid, vérifiez le montant et validez par PIN.",
+    title: t("objUi.cashDepositAgent"),
+    desc: t("objUi.scanAgentQr"),
     route: "/wallet/cashin-agent",
   },
   {
@@ -37,7 +37,7 @@ const ACTIONS = [
     icon: "download" as const,
     color: "#F59E0B",
     title: "Retirer un transfert",
-    desc: "Montrez votre code de retrait à un agent pour toucher un transfert reçu.",
+    desc: t("objUi.showWithdrawCode"),
     route: "/transfer/received",
   },
 ];
@@ -89,7 +89,7 @@ export default function Receive() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
         showsVerticalScrollIndicator={false}
       >
-        {ACTIONS.map((a) => (
+        {ACTIONS().map((a) => (
           <TouchableOpacity key={a.key} testID={`receive-${a.key}`} activeOpacity={0.85} onPress={() => router.push(a.route as any)} style={styles.action}>
             <View style={[styles.actionIcon, { backgroundColor: a.color + "1A" }]}>
               <Ionicons name={a.icon} size={24} color={a.color} />

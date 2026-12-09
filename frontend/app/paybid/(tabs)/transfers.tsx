@@ -14,14 +14,11 @@ import { spacing, radii } from "../../../src/theme";
 import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 
-const CATS = [
-  { key: "all", label: "Tous" },
-  { key: "active", label: "À payer" },
-  { key: "done", label: "Terminés" },
-];
-
-const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" };
-const modeLabel = (m: string) => MODE_LABEL[String(m || "cash").toLowerCase()] || "Espèces";
+const CATS = () => [
+  { key: "all", label: t("objUi.all") },
+  { key: "active", label: t("objUi.toPay") },
+  { key: "done", labeconst MODE_LABEL = (): Record<string, string> => (LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement", momo: "Portefeuille mobile" });
+const modeLabel = (m: string) => MODE_LABEL()[String(m || "cash").toLowerCase()] || "Espèces";
 
 const STATUS_META: Record<string, { label: string; tint: "pending" | "success" | "error" | "muted" }> = {
   BIDDING: { label: "Recherche d'agent", tint: "muted" },
@@ -98,7 +95,7 @@ export default function PaybidTransfers() {
       </TouchableOpacity>
 
       <View style={styles.tabsRow}>
-        {CATS.map((c) => (
+        {CATS().map((c) => (
           <TouchableOpacity key={c.key} onPress={() => setCat(c.key)} style={[styles.tab, cat === c.key && styles.tabActive]}>
             <TText weight="bold" color={cat === c.key ? "white" : paybidColors.neutrals.textPrimary}>{c.label}</TText>
           </TouchableOpacity>

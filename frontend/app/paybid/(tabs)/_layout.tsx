@@ -34,7 +34,7 @@ export default function PaybidTabsLayout() {
       <Tabs.Screen name="index" options={{ title: t("tabs.paybidHome"), tabBarIcon: ({ color }) => <Icon name="home-outline" color={color} /> }} />
       <Tabs.Screen name="transfers" options={{ title: t("tabs.paybidTransfers"), tabBarIcon: ({ color }) => <Icon name="swap-horizontal" color={color} /> }} />
       {/* Maquette : Enchères en tab dédié (était intégré dans Transferts) */}
-      <Tabs.Screen name="auctions" options={{ title: "Enchères", tabBarIcon: ({ color }) => <Icon name="flash-outline" color={color} /> }} />
+      <Tabs.Screen name="auctions" options={{ title: t("objUi.auctions"), tabBarIcon: ({ color }) => <Icon name="flash-outline" color={color} /> }} />
       {/* Portefeuille / Gestion / Gains : accessibles via Profil et tuiles accueil */}
       <Tabs.Screen name="wallet" options={{ href: null }} />
       <Tabs.Screen name="account" options={{ href: null }} />

@@ -12,12 +12,12 @@ import { api } from "../src/api";
 import { colors, spacing, radii, themedStyles } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Litiges v4.0 — "34 Litiges" : 3 counters (Ouverts / En cours / Résolus) + accordion liste
-const STATUS_COLOR: any = {
+const STATUS_COLOR = (): any => ({
   open: { c: "#EF4444", bg: "#FEE2E2", label: "Ouvert" },
-  in_review: { c: "#F59E0B", bg: "#FEF3C7", label: "En cours" },
-  resolved: { c: "#10B981", bg: "#D1FAE5", label: "Résolu" },
+  in_review: { c: "#F59E0B", bg: "#FEF3C7", label: t("objUi.inProgress") },
+  resolved: { c: "#10B981", bg: "#D1FAE5", label: t("objUi.resolved") },
   closed: { c: "#6B7280", bg: "#F3F4F6", label: "Clos" },
-};
+});
 
 export default function Disputes() {
   useLocale((st) => st.locale);
@@ -89,7 +89,7 @@ export default function Disputes() {
         ) : null}
 
         {list.map((d) => {
-          const st = STATUS_COLOR[d.status] || STATUS_COLOR.open;
+          const st = STATUS_COLOR()[d.status] || STATUS_COLOR.open;
           const isOpen = open === d.id;
           return (
             <TouchableOpacity key={d.id} onPress={() => setOpen(isOpen ? null : d.id)} style={styles.dCard}>

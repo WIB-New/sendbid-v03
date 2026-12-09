@@ -109,14 +109,14 @@ function buildCashStandard(tx: any, v: "sender" | "beneficiary" = "sender"): Pro
   };
 
   return [
-    { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
-      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
-      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "agent", label: "Transfert confié à un agent", description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté ${v === "beneficiary" ? "de vous remettre l'argent" : "le transfert"}` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
+      ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "agent", label: t("objUi.transferToAgent"), description: cur >= 2 ? `${agentId}\n${agentLoc} a accepté ${v === "beneficiary" ? "de vous remettre l'argent" : "le transfert"}` : "En attente de la sélection d'un agent", state: s(2, cur, status), timestamp: ts(2, ["agent_assigned_at", "assigned_at", "processing_at", "completed_at"]) },
     v === "beneficiary"
-      ? { key: "done", label: "Vous avez retiré l'argent", description: cur >= 4 ? "Retrait confirmé auprès de l'agent" : "En attente de votre retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) }
-      : { key: "done", label: "Fonds retirés par le bénéficiaire", description: cur >= 4 ? `Argent récupéré par ${benName}` : "En attente du retrait par le bénéficiaire", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) },
+      ? { key: "done", label: t("objUi.youWithdrew"), description: cur >= 4 ? "Retrait confirmé auprès de l'agent" : "En attente de votre retrait auprès de l'agent", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) }
+      : { key: "done", label: t("objUi.fundsWithdrawnBenef"), description: cur >= 4 ? `Argent récupéré par ${benName}` : "En attente du retrait par le bénéficiaire", state: s(3, cur, status), timestamp: ts(3, ["completed_at", "processing_at"]) },
   ];
 }
 
@@ -135,11 +135,11 @@ function buildBank(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
     return pickTs(tx, keys);
   };
   return [
-    { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
-      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
-      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre compte" : "Envoyé à la banque du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
+      ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre compte" : "Envoyé à la banque du bénéficiaire", description: t("objUi.extraDelayNote"), state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
   ];
 }
 
@@ -158,11 +158,11 @@ function buildMomo(tx: any, v: "sender" | "beneficiary" = "sender"): ProgressSte
     return pickTs(tx, keys);
   };
   return [
-    { key: "init", label: "Transfert créé", description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
+    { key: "init", label: t("objUi.transferCreated"), description: `Référence ${ref}`, state: s(0, cur, status), timestamp: fmt(tx.created_at) },
     v === "beneficiary"
-      ? { key: "pay", label: "Fonds envoyés", description: "L'expéditeur a payé le transfert", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
-      : { key: "pay", label: "Fonds reçus", description: "Le montant a été débité de votre compte", state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
-    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre téléphone" : "Envoyé sur le téléphone du bénéficiaire", description: "Un délai supplémentaire peut être nécessaire pour créditer le compte du bénéficiaire.", state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
+      ? { key: "pay", label: t("objUi.fundsSent"), description: t("objUi.senderPaid"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) }
+      : { key: "pay", label: t("objUi.fundsReceived"), description: t("objUi.amountDebited"), state: s(1, cur, status), timestamp: ts(1, ["paid_at", "processing_at", "agent_assigned_at", "assigned_at", "completed_at"]) },
+    { key: "sent", label: v === "beneficiary" ? "Envoyé sur votre téléphone" : "Envoyé sur le téléphone du bénéficiaire", description: t("objUi.extraDelayNote"), state: s(2, cur, status), timestamp: ts(2, ["completed_at", "processing_at", "agent_assigned_at", "assigned_at"]) },
   ];
 }
 

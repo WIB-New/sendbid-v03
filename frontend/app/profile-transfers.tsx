@@ -7,11 +7,11 @@ export default function ProfileTransfers() {
   useLocale((st) => st.locale);
   const colors = useThemedColors();
   const items: HubItem[] = [
-    { icon: "swap-horizontal-outline", label: "Historique des transferts", description: "Transferts envoyés, reçus et en cours", route: "/(tabs)/transfers", tint: colors.primary.base },
-    { icon: "people-outline", label: "Bénéficiaires", description: "Consulter et gérer vos bénéficiaires", route: "/beneficiaries", tint: colors.primary.base },
-    { icon: "speedometer-outline", label: "Limites de transfert", description: "Consulter les limites applicables à votre compte", route: "/limits", tint: colors.primary.base },
-    { icon: "shield-checkmark-outline", label: "Plafonds de paiement", description: "Consulter vos plafonds et leur consommation", route: "/payment-caps", tint: colors.primary.base },
-    { icon: "calendar-outline", label: "Transferts programmés", description: "Consulter vos programmations existantes", route: "/scheduled-transfers", tint: colors.primary.base },
+    { icon: "swap-horizontal-outline", label: t("objUi.transferHistory"), description: t("objUi.transfersSentReceived"), route: "/(tabs)/transfers", tint: colors.primary.base },
+    { icon: "people-outline", label: t("objUi.beneficiaries"), description: t("objUi.manageBeneficiaries"), route: "/beneficiaries", tint: colors.primary.base },
+    { icon: "speedometer-outline", label: t("objUi.transferLimits"), description: t("objUi.viewLimits"), route: "/limits", tint: colors.primary.base },
+    { icon: "shield-checkmark-outline", label: t("objUi.paymentCaps"), description: t("objUi.viewCaps"), route: "/payment-caps", tint: colors.primary.base },
+    { icon: "calendar-outline", label: t("objUi.scheduledTransfers"), description: "Consulter vos programmations existantes", route: "/scheduled-transfers", tint: colors.primary.base },
   ];
   return <HubScreen title={t("ops.manageTransfers")} items={items} />;
 }

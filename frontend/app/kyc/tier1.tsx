@@ -16,10 +16,10 @@ import { useAuth } from "../../src/store";
 import { colors, spacing, radii } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 
-const ID_TYPES = [
+const ID_TYPES = () => [
   { key: "passport", label: "Passeport", icon: "book-outline" as const },
-  { key: "id_card", label: "Carte d'identité", icon: "card-outline" as const },
-  { key: "driving_license", label: "Permis de conduire", icon: "car-outline" as const },
+  { key: "id_card", label: t("objUi.idCard"), icon: "card-outline" as const },
+  { key: "driving_license", label: t("objUi.drivingLicense"), icon: "car-outline" as const },
 ];
 
 export default function KycTier1() {
@@ -89,7 +89,7 @@ export default function KycTier1() {
 
       <TText variant="label" weight="extraBold" color={colors.neutrals.textSecondary} style={{ marginBottom: 8 }}>{t("clean.docType")}</TText>
       <View style={styles.idTypes}>
-        {ID_TYPES.map((t) => {
+        {ID_TYPES().map((t) => {
           const active = f.id_type === t.key;
           return (
             <TouchableOpacity

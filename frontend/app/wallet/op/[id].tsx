@@ -115,17 +115,17 @@ export default function WalletOperationDetail() {
     const ccyName = ccy === "EUR" ? "euros" : ccy;
     const isBank = String(transfer?.delivery_mode || "").toLowerCase() === "bank";
     if (transfer) {
-      events.push({ label: "Vous avez créé le transfert", date: transfer.created_at, done: true });
+      events.push({ label: t("objUi.youCreatedTransfer"), date: transfer.created_at, done: true });
       events.push({ label: `Fonds débités de votre compte en ${ccyName}`, date: transfer.confirmed_at || transfer.created_at, done: true });
       if (transfer.status === "EXPIRED" || transfer.refunded) {
-        events.push({ label: "Aucun agent disponible — enchère expirée", date: transfer.expired_at || transfer.refunded_at, done: true });
-        events.push({ label: "Montant remboursé sur votre wallet", date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
+        events.push({ label: t("objUi.noAgentExpired"), date: transfer.expired_at || transfer.refunded_at, done: true });
+        events.push({ label: t("objUi.amountRefunded"), date: transfer.refunded_at || tx.created_at, done: !!transfer.refunded || tx.type === "refund" });
       } else {
         const isCash = String(transfer?.delivery_mode || "").toLowerCase() === "cash";
         if (isCash) {
-          events.push({ label: "Code de retrait généré et envoyé", date: transfer.code_generated_at || transfer.agent_assigned_at, done: !!transfer.agent_id });
+          events.push({ label: t("objUi.withdrawCodeSent"), date: transfer.code_generated_at || transfer.agent_assigned_at, done: !!transfer.agent_id });
         } else if (!isBank) {
-          events.push({ label: "Agent sélectionné pour la remise", date: transfer.agent_assigned_at, done: !!transfer.agent_id });
+          events.push({ label: t("objUi.agentSelectedDelivery"), date: transfer.agent_assigned_at, done: !!transfer.agent_id });
         }
         if (isBank) {
           // Maquette TxVirementMaj : étape intermédiaire virement —
@@ -160,10 +160,10 @@ export default function WalletOperationDetail() {
       const st = String(tx.status || "COMPLETED").toUpperCase();
       const done = !["FAILED", "PENDING"].includes(st);
       const wAgency = tx.agent_snapshot?.agency_name || tx.agent_snapshot?.agency || tx.agency_name || "PayBid";
-      events.push({ label: "Demande de retrait initiée", sub: "Application mobile SendBid", date: tx.created_at, done: true });
-      events.push({ label: "Fonds réservés sur votre compte", sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
-      events.push({ label: "Code de retrait généré", sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
-      events.push({ label: "Espèces remises par l'agent", sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString(localeTag())} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
+      events.push({ label: t("objUi.withdrawInitiated"), sub: "Application mobile SendBid", date: tx.created_at, done: true });
+      events.push({ label: t("objUi.fundsReserved"), sub: "Solde débité sous séquestre", date: tx.created_at, done: true });
+      events.push({ label: t("objUi.withdrawCodeGenerated"), sub: `Validé pour l'agence ${wAgency}`, date: tx.code_generated_at || tx.created_at, done: !!(tx.withdrawal_code || done) });
+      events.push({ label: t("objUi.cashHandedByAgent"), sub: `Guichet ${wAgency} • ${Math.abs(Number(tx.amount || 0)).toLocaleString(localeTag())} ${currencyLabel(ccy)}`, date: tx.completed_at || tx.paid_at, done });
     } else if (isRecharge) {
       // Maquette « Calendrier de l'opération » — parcours recharge :
       // demande → paiement validé (3D Secure / opérateur) → fonds reçus → validée.
@@ -174,12 +174,12 @@ export default function WalletOperationDetail() {
         : ty.includes("momo") ? "Paiement Mobile Money validé"
         : ty.includes("paypal") ? "Paiement PayPal validé"
         : "Paiement encaissé par l'agent";
-      events.push({ label: "Demande de recharge initiée", date: tx.created_at, done: true });
+      events.push({ label: t("objUi.cashinInitiated"), date: tx.created_at, done: true });
       events.push({ label: payStep, date: tx.paid_at || tx.created_at, done });
       events.push({ label: `Fonds reçus sur votre compte en ${ccyName}`, date: tx.created_at, done });
       events.push({ label: `Portefeuille crédité de +${Math.abs(amount).toFixed(2)} ${currencyLabel(ccy)}`, date: tx.created_at, done });
     } else {
-      events.push({ label: "Vous avez créé l'envoi", date: tx.created_at, done: true });
+      events.push({ label: t("objUi.youCreatedSend"), date: tx.created_at, done: true });
       // La tx wallet existe ⇒ l'argent est déjà crédité/débité. On ne marque
       // "non validée" que pour les statuts explicitement non finaux — un
       // status absent/null ne doit plus laisser l'étape décochée.

@@ -38,10 +38,10 @@ export default function PartnerPanel() {
   const zone = (user as any)?.zone || "Zone Afrique de l'Ouest";
 
   const CARDS = [
-    { key: "agents",    icon: "people-circle",    color: "#3B82F6", label: "Agents de la zone",      desc: "Réseau de distribution", route: "/admin/agents" },
-    { key: "transfers", icon: "swap-horizontal",  color: "#10B981", label: "Transferts de la zone",  desc: "Supervision opérationnelle", route: "/admin/transfers" },
-    { key: "users",     icon: "people",           color: "#8B5CF6", label: "Clients de la zone",     desc: "Identités & KYC", route: "/admin/users" },
-    { key: "reco",      icon: "cash-outline",     color: "#F59E0B", label: "Commissions & règlements", desc: "Répartition zone", route: "/admin/reconciliation" },
+    { key: "agents",    icon: "people-circle",    color: "#3B82F6", label: t("objUi.zoneAgents"),      desc: "Réseau de distribution", route: "/admin/agents" },
+    { key: "transfers", icon: "swap-horizontal",  color: "#10B981", label: t("objUi.zoneTransfers"),  desc: t("objUi.opsSupervision"), route: "/admin/transfers" },
+    { key: "users",     icon: "people",           color: "#8B5CF6", label: t("objUi.zoneClients"),     desc: t("objUi.identitiesKyc"), route: "/admin/users" },
+    { key: "reco",      icon: "cash-outline",     color: "#F59E0B", label: t("objUi.commissionsSettlement"), desc: t("objUi.zoneSplit"), route: "/admin/reconciliation" },
   ];
 
   return (

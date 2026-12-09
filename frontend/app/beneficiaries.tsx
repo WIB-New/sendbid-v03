@@ -187,7 +187,7 @@ export default function Beneficiaries() {
 function BenRow({ b, last, colors, onSend, onFav, onDelete }: any) {
   const router = useRouter();
   const modeMap: any = {
-    cash: { icon: "cash", color: "#10B981", label: "Espèces" },
+    cash: { icon: "cash", color: "#10B981", label: t("objUi.cash") },
     bank: { icon: "business", color: "#3B82F6", label: "Banque" },
     momo: { icon: "phone-portrait", color: "#F59E0B", label: "MoMo" },
     wallet: { icon: "wallet", color: "#8B5CF6", label: "Wallet" },

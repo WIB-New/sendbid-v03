@@ -41,15 +41,15 @@ export default function AdminDashboard() {
   const role = isSuper ? "Super-Administrateur" : "Administrateur";
 
   const CARDS = [
-    { key: "agents", icon: "people-circle", color: "#3B82F6", label: "Agents & réseau", route: "/admin/agents", desc: "Modération, activation, float" },
+    { key: "agents", icon: "people-circle", color: "#3B82F6", label: t("objUi.agentsNetwork"), route: "/admin/agents", desc: t("objUi.moderationFloat") },
     { key: "transfers", icon: "swap-horizontal", color: "#10B981", label: "Transferts", route: "/admin/transfers", desc: "Supervision 360°" },
-    { key: "users", icon: "people", color: "#8B5CF6", label: "Utilisateurs", route: "/admin/users", desc: "Clients, rôles, KYC" },
-    { key: "reco", icon: "calculator", color: "#F59E0B", label: "Rapprochement", route: "/admin/reconciliation", desc: "Float & règlements" },
-    { key: "disputes", icon: "alert-circle", color: "#EC4899", label: "Litiges", route: "/disputes", desc: "Réclamations clients" },
+    { key: "users", icon: "people", color: "#8B5CF6", label: "Utilisateurs", route: "/admin/users", desc: t("objUi.clientsRolesKyc") },
+    { key: "reco", icon: "calculator", color: "#F59E0B", label: "Rapprochement", route: "/admin/reconciliation", desc: t("objUi.floatSettlement") },
+    { key: "disputes", icon: "alert-circle", color: "#EC4899", label: "Litiges", route: "/disputes", desc: t("objUi.customerClaims") },
     { key: "notifs", icon: "notifications", color: "#0EA5E9", label: "Notifications", route: "/notifications", desc: "Centre d'alertes" },
     ...(isSuper ? [
-      { key: "settings", icon: "construct", color: "#EF4444", label: "Système", route: "/admin/reconciliation", desc: "Config & corridors" },
-      { key: "audit", icon: "document-text", color: "#0EA5E9", label: "Audit trail", route: "/admin/users", desc: "Journal des actions" },
+      { key: "settings", icon: "construct", color: "#EF4444", label: t("objUi.system"), route: "/admin/reconciliation", desc: "Config & corridors" },
+      { key: "audit", icon: "document-text", color: "#0EA5E9", label: "Audit trail", route: "/admin/users", desc: t("objUi.actionLog") },
     ] : []),
   ];
 

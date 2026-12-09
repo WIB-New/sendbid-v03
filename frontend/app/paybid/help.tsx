@@ -20,9 +20,9 @@ import { spacing, radii } from "../../src/theme";
 import { useThemedPaybidColors } from "../../src/themeContext";
 import WebShell from "../../src/components/WebShell";
 
-const SECTIONS = [
+const SECTIONS = () => [
   {
-    title: "Votre rôle dans le réseau",
+    title: t("objUi.yourNetworkRole"),
     items: [
       { q: "Agence ou agent commerce — quelle différence ?", a: "L'agence est une structure physique avec des guichets et des guichetiers, supervisée par un super agent ou un partenaire de zone. L'agent commerce est indépendant : il opère depuis son propre fonds, sans guichet, et peut rattacher des agents mobiles. Les deux créditent des comptes SENDBID par QR." },
       { q: "Agent mobile — comment ça marche ?", a: "L'agent mobile se déplace vers le client. Il est obligatoirement rattaché à un parent (agence, agent commerce ou partenaire) qui supervise ses opérations et sa caisse." },
@@ -30,7 +30,7 @@ const SECTIONS = [
     ],
   },
   {
-    title: "Opérations au guichet",
+    title: t("objUi.counterOps"),
     items: [
       { q: "Recharger un compte client (encaisser)", a: "Encaisser → saisissez le montant d'espèces reçu → présentez le QR au client → il le scanne dans SENDBID et valide par son PIN → vous finalisez. Le numéro du client n'est jamais saisi. Le QR est valable 5 minutes." },
       { q: "Payer un retrait (décaisser)", a: "Payer un transfert → saisissez le code de retrait donné par le client (ou scannez son QR) → confirmez par votre PIN → remettez les espèces. Ne payez jamais sans code valide." },
@@ -38,7 +38,7 @@ const SECTIONS = [
     ],
   },
   {
-    title: "Enchères et missions",
+    title: t("objUi.auctionsMissions"),
     items: [
       { q: "Comment fonctionnent les offres ?", a: "Quand un client SENDBID confirme un transfert, les agents de la zone reçoivent l'offre en temps réel. Vous posez votre meilleur taux dans la fenêtre de 60 secondes — la meilleure enchère gagne et vous êtes assigné à la remise." },
       { q: "Pourquoi je ne peux pas enchérir ?", a: "Trois conditions : compte approuvé, KYC niveau 3 (validation de votre agence par la plateforme), aucune remise en retard. Vérifiez le bandeau d'état sur l'accueil." },
@@ -46,18 +46,14 @@ const SECTIONS = [
     ],
   },
   {
-    title: "Compte et sécurité",
+    title: t("objUi.accountSecurity"),
     items: [
       { q: "Validation KYC de votre compte", a: "Votre compte agent est validé par la plateforme (KYC niveau 3). En attente : vérifiez que vos pièces d'identité et d'activité sont complètes dans Profil, puis contactez le support si le délai dépasse 48 h." },
       { q: "Sécurité du compte", a: "Ne partagez jamais votre PIN ni vos identifiants. La plateforme ne vous les demandera jamais par téléphone ou SMS. En cas de suspicion, changez votre mot de passe et contactez le support immédiatement." },
-    ],
-  },
-];
-
-const QUICK_SUBJECTS = [
-  { label: "Litige de float", icon: "cash-outline" },
-  { label: "Création d'agence", icon: "business-outline" },
-  { label: "Incident de crédit", icon: "warning-outline" },
+  const QUICK_SUBJECTS = () => CK_SUBJECTS = [
+  { label: t("objUi.floatDispute"), icon: "cash-outline" },
+  { label: t("objUi.agencyCreation"), icon: "business-outline" },
+  { label: t("objUi.creditIncident"), icon: "warning-outline" },
   { label: "Autre demande", icon: "chatbubble-ellipses-outline" },
 ];
 
@@ -94,7 +90,7 @@ export default function PaybidHelp() {
             Ouvrir un ticket agent
           </TText>
           <View style={styles.subjectsRow}>
-            {QUICK_SUBJECTS.map((s) => (
+            {QUICK_SUBJECTS().map((s) => (
               <TouchableOpacity key={s.label} style={styles.subjectBtn} onPress={() => openChat(s.label)}>
                 <Ionicons name={s.icon as any} size={18} color={paybidColors.primary.base} />
                 <TText variant="caption" weight="bold" style={{ marginTop: 4 }} align="center">{s.label}</TText>
@@ -102,7 +98,7 @@ export default function PaybidHelp() {
             ))}
           </View>
 
-          {SECTIONS.map((sec) => (
+          {SECTIONS().map((sec) => (
             <View key={sec.title} style={{ marginTop: spacing.lg }}>
               <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 8 }}>
                 {sec.title.toUpperCase()}

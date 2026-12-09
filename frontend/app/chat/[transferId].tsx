@@ -44,13 +44,13 @@ type Participants = {
   beneficiary?: { name?: string };
 };
 
-const ROLE_META: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }> = {
-  sender: { label: "Expéditeur", icon: "person", color: "#022a6b", bg: "#022a6b" },
+const ROLE_META = (): Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string; bg: string }> => ({
+  sender: { label: t("objUi.sender"), icon: "person", color: "#022a6b", bg: "#022a6b" },
   agent: { label: "Agent", icon: "shield-checkmark", color: "#F59E0B", bg: "#F59E0B" },
-  beneficiary: { label: "Bénéficiaire", icon: "flag", color: "#10B981", bg: "#10B981" },
+  beneficiary: { label: t("objUi.beneficiary"), icon: "flag", color: "#10B981", bg: "#10B981" },
   admin: { label: "Admin", icon: "settings", color: "#7C3AED", bg: "#7C3AED" },
-  system: { label: "Système", icon: "chatbubble-ellipses", color: "#6B7280", bg: "#6B7280" },
-};
+  system: { label: t("objUi.system"), icon: "chatbubble-ellipses", color: "#6B7280", bg: "#6B7280" },
+});
 
 // (Nuance #B91C1C partagée avec les éléments de vérification — voir VerificationReminder.tsx)
 
@@ -137,7 +137,7 @@ export default function ChatScreen() {
     Linking.openURL(`tel:${phone}`).catch(() => {});
   };
 
-  const myMeta = ROLE_META[myRole] || ROLE_META.sender;
+  const myMeta = ROLE_META()[myRole] || ROLE_META.sender;
   const agentPhone = participants.agent?.phone;
   const isAgentSide = myRole === "agent" || myRole === "admin";
 
@@ -247,7 +247,7 @@ export default function ChatScreen() {
             </View>
           ) : (
             messages.map((m) => {
-              const meta = ROLE_META[m.role] || ROLE_META.system;
+              const meta = ROLE_META()[m.role] || ROLE_META.system;
               const isMine = m.role === myRole;
               return (
                 <View
@@ -401,7 +401,7 @@ function ParticipantPill({
   name?: string;
   active?: boolean;
 }) {
-  const meta = ROLE_META[role] || ROLE_META.system;
+  const meta = ROLE_META()[role] || ROLE_META.system;
   return (
     <View
       style={[

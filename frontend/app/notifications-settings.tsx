@@ -12,9 +12,9 @@ import { useThemedColors } from "../src/themeContext";
 // "Marketing & promotions" SUPPRIMÉ selon spécification
 type Pref = { key: string; label: string; description: string; icon: any };
 
-const PREFS: Pref[] = [
-  { key: "push",  label: "Notifications push",  description: "Alertes en temps réel sur votre appareil", icon: "notifications-outline" },
-  { key: "email", label: "Notifications email", description: "Reçus par transfert, alertes sécurité",     icon: "mail-outline" },
+const PREFS = (): Pref[] => [
+  { key: "push",  label: "Notifications push",  description: t("objUi.realtimeAlerts"), icon: "notifications-outline" },
+  { key: "email", label: "Notifications email", description: t("objUi.receiptsAlerts"),     icon: "mail-outline" },
   { key: "sms",   label: "Notifications SMS",   description: "Codes OTP, confirmations critiques",       icon: "chatbox-ellipses-outline" },
 ];
 
@@ -58,8 +58,8 @@ export default function NotificationsSettings() {
   return (
     <Screen title={t("ops.notifSettings")} back hero>
       <View style={styles.card}>
-        {PREFS.map((p, i) => (
-          <View key={p.key} style={[styles.row, i < PREFS.length - 1 && styles.rowBorder]}>
+        {PREFS().map((p, i) => (
+          <View key={p.key} style={[styles.row, i < PREFS().length - 1 && styles.rowBorder]}>
             <View style={[styles.icon, { backgroundColor: TINTS[p.key] + "1A" }]}>
               <Ionicons name={p.icon} size={20} color={TINTS[p.key]} />
             </View>

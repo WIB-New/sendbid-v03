@@ -15,8 +15,8 @@ import { currencyLabel } from "../src/utils/money";
 
 // Libellés/icônes = présentation ; les MONTANTS viennent de GET /limits
 // (services/settings côté serveur — plus de valeurs codées en dur).
-const TIER_META = [
-  { label: "Non vérifié", color: colors.neutrals.textSecondary, icon: "person-outline" as const, note: "Compte non vérifié — limites minimales" },
+const TIER_META = () => [
+  { label: t("objUi.unverified"), color: colors.neutrals.textSecondary, icon: "person-outline" as const, note: "Compte non vérifié — limites minimales" },
   { label: "Niveau Bronze", color: "#CD7F32", icon: "ribbon-outline" as const, note: "Auto-déclaration validée instantanément" },
   { label: "Niveau Or", color: colors.accent.base, icon: "shield-checkmark-outline" as const, note: "Pièce d'identité scannée + selfie via Didit" },
   { label: "Niveau Platine", color: colors.primary.base, icon: "medal-outline" as const, note: "KYC renforcé — preuve d'adresse + revenus vérifiés" },
@@ -39,7 +39,7 @@ export default function Limits() {
   const ccy = wallet?.currency || "EUR";
 
   const effectiveTier = limits?.current_tier ?? Math.min(Math.max(user?.kyc_tier ?? 0, 0), 3);
-  const meta = TIER_META[Math.min(effectiveTier, TIER_META.length - 1)];
+  const meta = TIER_META()[Math.min(effectiveTier, TIER_META().length - 1)];
 
   useEffect(() => {
     api.get("/limits", { __silent: true } as any).then((r) => setLimits(r.data)).catch(() => {});

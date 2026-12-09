@@ -40,10 +40,10 @@ export default function AgentPanel() {
   const networkSize = (user as any)?.agents_count || 10;
 
   const CARDS = [
-    { key: "agents",    icon: "people-circle",   color: "#54280f", label: "Mon réseau d'agents", desc: `${networkSize}+ sous-agents`, route: "/admin/agents" },
-    { key: "transfers", icon: "swap-horizontal", color: "#54280f", label: "Transferts réseau",   desc: "Vue consolidée", route: "/admin/transfers" },
-    { key: "float",     icon: "cash-outline",    color: "#FFA500", label: "Float & trésorerie",  desc: "Déclarations consolidées", route: "/admin/reconciliation" },
-    { key: "users",     icon: "people",          color: "#8B5CF6", label: "Clients servis",     desc: "Identités & KYC", route: "/admin/users" },
+    { key: "agents",    icon: "people-circle",   color: "#54280f", label: t("objUi.myAgentNetwork"), desc: `${networkSize}+ sous-agents`, route: "/admin/agents" },
+    { key: "transfers", icon: "swap-horizontal", color: "#54280f", label: t("objUi.networkTransfers"),   desc: t("objUi.consolidatedView"), route: "/admin/transfers" },
+    { key: "float",     icon: "cash-outline",    color: "#FFA500", label: t("objUi.floatTreasury"),  desc: t("objUi.consolidatedDecl"), route: "/admin/reconciliation" },
+    { key: "users",     icon: "people",          color: "#8B5CF6", label: "Clients servis",     desc: t("objUi.identitiesKyc"), route: "/admin/users" },
   ];
 
   return (

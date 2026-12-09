@@ -91,7 +91,7 @@ type Step = {
 };
 
 // Onboarding v5 — Images expressives haute résolution + palette Navy/Emerald
-const STEPS: Step[] = [
+const STEPS = (): Step[] => [
   {
     key: "s1",
     titleKey: "ob.s1Title",
@@ -101,7 +101,7 @@ const STEPS: Step[] = [
     badges: [
       // Positions exactes mesurées dans la maquette HTML (fractions du cercle 351px)
       { label: "Meilleurs taux", icon: "trending-up", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "45%" as any, left: "69%" as any } },
-      { label: "Instantané", icon: "flash", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "88%" as any, left: "-18%" as any } },
+      { label: t("objUi.instant"), icon: "flash", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "88%" as any, left: "-18%" as any } },
     ],
   },
   {
@@ -113,7 +113,7 @@ const STEPS: Step[] = [
     badges: [
       { label: "Cash", icon: "cash", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 12, left: -10 } },
       { label: "Mobile Money", icon: "phone-portrait", color: "#f2a31e", borderColor: "#f2a31e", pos: { top: "42%" as any, right: -16 } },
-      { label: "Virement", icon: "business", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 12, left: "38%" as any } },
+      { label: t("objUi.bankTransfer"), icon: "business", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 12, left: "38%" as any } },
     ],
   },
   {
@@ -127,7 +127,7 @@ const STEPS: Step[] = [
       { label: "KYC", icon: "ribbon", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: 10, right: -8 } },
       { label: "AML", icon: "checkmark-done-circle", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "52%" as any, left: -16 } },
       { label: "RGPD", icon: "lock-closed", color: "#0b9f70", borderColor: "#0b9f70", pos: { top: "52%" as any, right: -16 } },
-      { label: "Biométrie", icon: "finger-print", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 14, left: "40%" as any } },
+      { label: t("objUi.biometry"), icon: "finger-print", color: "#0b9f70", borderColor: "#0b9f70", pos: { bottom: 14, left: "40%" as any } },
     ],
   },
   {
@@ -148,7 +148,7 @@ const STEPS: Step[] = [
 // (donc dès le tout premier démarrage de l'app). Quand le user arrive sur l'écran,
 // les images sont déjà dans le cache disque + mémoire d'expo-image. Plus aucun délai.
 try {
-  STEPS.forEach((s) => {
+  STEPS().forEach((s) => {
     Image.prefetch(s.heroImage, "memory-disk").catch(() => {});
   });
 } catch {}
@@ -159,8 +159,8 @@ export default function Onboarding() {
   const styles = makeStyles(colors);
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const cur = STEPS[step];
-  const last = step === STEPS.length - 1;
+  const cur = STEPS()[step];
+  const last = step === STEPS().length - 1;
 
   // Préchargement éclair (v6 - Lot 1.1) :
   // - prefetch dès le mount + à l'import du module via Image.prefetch (en-dessous du return du composant)
@@ -168,7 +168,7 @@ export default function Onboarding() {
   // - transition=0 pour ne pas avoir le fondu de 150 ms qui donnait l'impression de "délai"
   // - placeholder coloré pour ne JAMAIS afficher d'écran blanc dans le rond
   useEffect(() => {
-    STEPS.forEach((s) => {
+    STEPS().forEach((s) => {
       Image.prefetch(s.heroImage, "memory-disk").catch(() => {});
       try { (RNImage as any).prefetch?.(s.heroImage); } catch {}
     });
@@ -181,7 +181,7 @@ export default function Onboarding() {
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
           <View style={styles.dots}>
-            {STEPS.map((_, i) => (
+            {STEPS().map((_, i) => (
               <View
                 key={i}
                 style={[styles.dot, i === step && styles.dotActive]}

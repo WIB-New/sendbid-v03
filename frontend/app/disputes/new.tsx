@@ -13,12 +13,12 @@ import { api, apiError } from "../../src/api";
 import { colors, spacing, radii, themedStyles } from "../../src/theme";
 import { useThemedColors } from "../../src/themeContext";
 import { ccy } from "../../src/utils/money";
-const REASONS = [
-  { key: "not_received", label: "Fonds non reçus" },
+const REASONS = () => [
+  { key: "not_received", label: t("objUi.fundsNotReceived") },
   { key: "wrong_amount", label: "Montant incorrect" },
   { key: "agent_no_show", label: "Agent absent" },
-  { key: "delay", label: "Délai dépassé" },
-  { key: "fraud", label: "Suspicion de fraude" },
+  { key: "delay", label: t("objUi.delayExceeded") },
+  { key: "fraud", label: t("objUi.fraudSuspicion") },
   { key: "other", label: "Autre" },
 ];
 
@@ -84,7 +84,7 @@ export default function NewDispute() {
 
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.md, marginBottom: 6 }}>Motif</TText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {REASONS.map((r) => (
+        {REASONS().map((r) => (
           <TouchableOpacity key={r.key} testID={`disp-reason-${r.key}`} onPress={() => setReason(r.key)} style={[styles.chip, reason === r.key && styles.chipActive]}>
             <TText variant="label" weight="bold" color={reason === r.key ? "white" : colors.neutrals.textPrimary}>{r.label}</TText>
           </TouchableOpacity>

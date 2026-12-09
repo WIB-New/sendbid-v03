@@ -36,7 +36,7 @@ export default function Contact() {
 
   const CHANNELS = [
     { key: "chat", label: "Chat en direct", sub: "En ligne", color: "#10B981", icon: "chatbubbles" as const, action: "chat" },
-    { key: "phone", label: "Téléphone", sub: "24/7", color: "#3B82F6", icon: "call" as const, action: `tel:${support.phone}` },
+    { key: "phone", label: t("objUi.phone"), sub: "24/7", color: "#3B82F6", icon: "call" as const, action: `tel:${support.phone}` },
     { key: "email", label: "Email", sub: "< 24h", color: "#8B5CF6", icon: "mail" as const, action: `mailto:${support.email}` },
     { key: "wa", label: "WhatsApp", sub: "< 1h", color: "#25D366", icon: "logo-whatsapp" as const, action: `https://wa.me/${support.whatsapp}` },
   ];

@@ -252,7 +252,7 @@ export default function AgentFloat() {
         <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={{ marginBottom: 6 }}>{t("pbOps.handoverRecipient")}</TText>
         {([
           { key: "supervisor" as const, icon: "person-outline" as const, title: "Superviseur agence", sub: "Collecte par le partenaire de zone" },
-          { key: "bank" as const, icon: "business-outline" as const, title: "Dépôt bancaire", sub: "Compte SENDBID — joindre le bordereau" },
+          { key: "bank" as const, icon: "business-outline" as const, title: t("objUi.bankDeposit"), sub: "Compte SENDBID — joindre le bordereau" },
         ]).map((opt) => {
           const on = dest === opt.key;
           return (

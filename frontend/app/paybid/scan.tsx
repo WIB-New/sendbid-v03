@@ -174,8 +174,8 @@ export default function PaybidScan() {
           {[
             { icon: "cash-outline" as const, label: "Encaissement" },
             { icon: "swap-horizontal-outline" as const, label: "Paiement transfert" },
-            { icon: "arrow-up-circle-outline" as const, label: "Retrait" },
-            { icon: "arrow-down-circle-outline" as const, label: "Dépôt" },
+            { icon: "arrow-up-circle-outline" as const, label: t("objUi.withdrawal") },
+            { icon: "arrow-down-circle-outline" as const, label: t("objUi.deposit") },
           ].map((chip) => (
             <View key={chip.label} style={styles.chip}>
               <Ionicons name={chip.icon} size={13} color={paybidColors.primary.base} />
@@ -306,7 +306,7 @@ export default function PaybidScan() {
         type="error"
         title="Caisse insuffisante"
         message={`${fundsError || ""}\n\nRechargez votre caisse auprès du partenaire pour pouvoir remettre les espèces.`}
-        primaryAction={{ label: "Gérer ma caisse", icon: "business-outline", onPress: () => { setFundsError(null); router.push("/paybid/float" as any); } }}
+        primaryAction={{ label: t("objUi.manageCashbox"), icon: "business-outline", onPress: () => { setFundsError(null); router.push("/paybid/float" as any); } }}
         secondaryAction={{ label: "Fermer", onPress: () => setFundsError(null) }}
         colors={paybidColors}
       />

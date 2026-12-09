@@ -32,10 +32,10 @@ const MOMO_OPERATORS = [
   { key: "tigo_pesa", label: "Tigo Pesa" },
   { key: "m_pesa", label: "M-Pesa" },
 ];
-const DELIVERY_MODES = [
-  { key: "cash", label: "Espèces", icon: "cash-outline" as const },
+const DELIVERY_MODES = () => [
+  { key: "cash", label: t("objUi.cash"), icon: "cash-outline" as const },
   { key: "bank", label: "Virement bancaire", icon: "business-outline" as const },
-  { key: "momo", label: "Portefeuille mobile", icon: "phone-portrait-outline" as const },
+  { key: "momo", label: t("objUi.mobileWallet"), icon: "phone-portrait-outline" as const },
 ];
 
 type Corridor = {
@@ -387,7 +387,7 @@ export default function AddBeneficiary() {
       {/* Mode de remise par défaut */}
       <TText variant="caption" weight="semiBold" color={colors.neutrals.textSecondary} style={{ marginTop: spacing.sm, marginBottom: 6 }}>{t("benFlow.defaultDelivery")}</TText>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        {DELIVERY_MODES.map((m) => {
+        {DELIVERY_MODES().map((m) => {
           const supported = !country || country.delivery_modes.includes(m.key);
           const active = defaultMode === m.key && supported;
           return (

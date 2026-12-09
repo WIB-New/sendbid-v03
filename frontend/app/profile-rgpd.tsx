@@ -26,8 +26,8 @@ export default function ProfileRgpd() {
   const items: HubItem[] = [
     {
       icon: "download-outline",
-      label: "Export des données",
-      description: "Recevez une archive de toutes vos données par email",
+      label: t("objUi.dataExport"),
+      description: t("objUi.archiveEmail"),
       tint: APP_PRIMARY_NAVY,
       onPress: async () => {
         try {
@@ -43,7 +43,7 @@ export default function ProfileRgpd() {
     {
       icon: "trash-outline",
       label: "Supprimer mon compte",
-      description: "Action irréversible — toutes vos données seront supprimées",
+      description: t("objUi.rgpdDeleteAll"),
       tint: "#EF4444",
       danger: true,
       onPress: async () => {

@@ -14,11 +14,11 @@ import { api } from "../src/api";
 import { colors, spacing, radii } from "../src/theme";
 import { useThemedColors } from "../src/themeContext";
 // Parrainage v4.0 — "39 Referral" : code géant + copier/partager + progress palier + steps
-const STEPS = [
-  { n: 1, title: "Partagez votre code", desc: "Envoyez-le à vos proches", icon: "share-social-outline" },
-  { n: 2, title: "Ils s'inscrivent", desc: "Avec votre code de parrainage", icon: "person-add-outline" },
-  { n: 3, title: "Premier transfert", desc: "Ils effectuent un transfert validé", icon: "paper-plane-outline" },
-  { n: 4, title: "Vous gagnez", desc: "5 € crédités sur votre Portefeuille", icon: "cash-outline" },
+const STEPS = () => [
+  { n: 1, title: t("objUi.shareYourCode"), desc: t("objUi.sendToLoved"), icon: "share-social-outline" },
+  { n: 2, title: "Ils s'inscrivent", desc: t("objUi.withReferralCode"), icon: "person-add-outline" },
+  { n: 3, title: "Premier transfert", desc: t("objUi.theyTransfer"), icon: "paper-plane-outline" },
+  { n: 4, title: "Vous gagnez", desc: t("objUi.credit5"), icon: "cash-outline" },
 ];
 
 export default function Referral() {
@@ -122,7 +122,7 @@ export default function Referral() {
             <Ionicons name="information-circle" size={16} color={colors.status.pending} />
             <TText variant="caption" weight="extraBold" style={{ marginLeft: 6, color: colors.status.pending }}>{t("acct.howItWorksQ")}</TText>
           </View>
-          {STEPS.map((s) => (
+          {STEPS().map((s) => (
             <View key={s.n} style={styles.stepRow}>
               <View style={styles.stepNum}>
                 <TText weight="extraBold" color="white" variant="caption">{s.n}</TText>

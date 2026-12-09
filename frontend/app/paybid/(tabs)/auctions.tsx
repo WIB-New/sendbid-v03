@@ -81,10 +81,10 @@ export default function PaybidAuctions() {
       paymentFeedback(); // bip + vibration : l'agent vient d'être assigné
       setBidOpen(null);
       setCommission({
-        title: "Offre acceptée",
+        title: t("objUi.offerAccepted"),
         rows: [
           { label: "Statut", value: "Vous êtes assigné à cette remise" },
-          { label: "Taux de frais", value: `${Number(data?.fee_percent || 0).toFixed(2)} %` },
+          { label: t("objUi.feeRate"), value: `${Number(data?.fee_percent || 0).toFixed(2)} %` },
         ],
         note: "Retrouvez ce transfert dans l'onglet Transferts pour coordonner la remise.",
       });
@@ -273,13 +273,13 @@ export default function PaybidAuctions() {
       const c = data?.commission;
       const cur = c?.currency || bidOpen?.send_currency || "EUR";
       setCommission({
-        title: "Offre envoyée",
+        title: t("objUi.offerSent"),
         rows: [
           { label: "Votre taux", value: `${proposed.toFixed(2)} %` },
-          { label: "Délai annoncé", value: `${etaSafe} min` },
+          { label: t("objUi.announcedDelay"), value: `${etaSafe} min` },
           ...(c ? [
             { label: "Commission entreprise", value: `${Number(c.company_share).toFixed(2)} ${currencyLabel(cur)}` },
-            { label: "Votre gain net si sélectionné", value: `${Number(c.agent_net).toFixed(2)} ${currencyLabel(cur)}` },
+            { label: t("objUi.yourNetGain"), value: `${Number(c.agent_net).toFixed(2)} ${currencyLabel(cur)}` },
           ] : []),
         ],
         note: "L'attribution finale a lieu à la fin du round selon les autres offres.",

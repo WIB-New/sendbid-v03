@@ -9,7 +9,7 @@
  *   - CTAs Démarrer la livraison / Confirmer remise (code 10 chiffres)
  */
 import React, { useEffect, useMemo, useState } from "react";
-import { t, useLocale } from "../../../src/i18n";
+import { t as ti, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
 import {
   View,
@@ -103,26 +103,26 @@ const MODE_LABEL: Record<string, string> = { cash: "Espèces", bank: "Virement",
 const modeLabel = (m: string) => MODE_LABEL[String(m || "").toLowerCase()] || "Espèces";
 const fmtRecv = (v: any, ccy: string) => `${Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: amountDecimals(ccy), maximumFractionDigits: amountDecimals(ccy) })} ${currencyLabel(ccy)}`;
 
-const STATUS_META: Record<
+const statusMeta = (): Record<
   string,
   { label: string; icon: any; color: string }
-> = {
-  BIDDING: { label: "Enchères en cours", icon: "flash", color: paybidColors.status.pending },
-  NOTIFIED: { label: "Bénéficiaire notifié", icon: "notifications", color: paybidColors.status.info },
-  PENDING_PAYMENT: { label: "En attente de paiement", icon: "time", color: paybidColors.status.pending },
-  AGENT_ASSIGNED: { label: "À démarrer", icon: "hourglass", color: paybidColors.status.pending },
-  PROCESSING: { label: "En cours", icon: "sync", color: paybidColors.status.info },
-  READY_FOR_PICKUP: { label: "Prêt pour retrait", icon: "cube", color: paybidColors.primary.base },
-  PARTIALLY_PAID: { label: "Remise partielle", icon: "pie-chart", color: paybidColors.status.pending },
-  AWAITING_ADJUSTMENT: { label: "Ajustement en cours", icon: "time", color: paybidColors.status.pending },
-  COMPLETED: { label: "Terminé", icon: "checkmark-done-circle", color: paybidColors.status.success },
-  ABSORBED: { label: "Remise par la plateforme", icon: "shield-checkmark", color: paybidColors.status.info },
-  CANCELLED_USER: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
-  CANCELED: { label: "Annulé", icon: "close-circle", color: paybidColors.status.error },
-  EXPIRED: { label: "Expiré", icon: "time-outline", color: paybidColors.neutrals.textTertiary },
-  FAILED: { label: "Échoué", icon: "alert-circle", color: paybidColors.status.error },
-  DRAFT: { label: "Brouillon", icon: "document-outline", color: paybidColors.neutrals.textTertiary },
-};
+> => ({
+  BIDDING: { label: ti("objUi.auctionsOngoing"), icon: "flash", color: paybidColors.status.pending },
+  NOTIFIED: { label: ti("objUi.beneficiaryNotified"), icon: "notifications", color: paybidColors.status.info },
+  PENDING_PAYMENT: { label: ti("objUi.awaitingPayment"), icon: "time", color: paybidColors.status.pending },
+  AGENT_ASSIGNED: { label: ti("objUi.toStart"), icon: "hourglass", color: paybidColors.status.pending },
+  PROCESSING: { label: ti("objUi.inProgress"), icon: "sync", color: paybidColors.status.info },
+  READY_FOR_PICKUP: { label: ti("objUi.readyForPickup"), icon: "cube", color: paybidColors.primary.base },
+  PARTIALLY_PAID: { label: ti("objUi.partialHandover"), icon: "pie-chart", color: paybidColors.status.pending },
+  AWAITING_ADJUSTMENT: { label: ti("objUi.adjustInProgress"), icon: "time", color: paybidColors.status.pending },
+  COMPLETED: { label: ti("objUi.done"), icon: "checkmark-done-circle", color: paybidColors.status.success },
+  ABSORBED: { label: ti("objUi.platformHandover"), icon: "shield-checkmark", color: paybidColors.status.info },
+  CANCELLED_USER: { label: ti("objUi.cancelled"), icon: "close-circle", color: paybidColors.status.error },
+  CANCELED: { label: ti("objUi.cancelled"), icon: "close-circle", color: paybidColors.status.error },
+  EXPIRED: { label: ti("objUi.expired"), icon: "time-outline", color: paybidColors.neutrals.textTertiary },
+  FAILED: { label: ti("objUi.failed"), icon: "alert-circle", color: paybidColors.status.error },
+  DRAFT: { label: ti("objUi.draft"), icon: "document-outline", color: paybidColors.neutrals.textTertiary },
+});
 
 export default function PaybidTransferDetail() {
   useLocale((st) => st.locale);
@@ -218,8 +218,8 @@ export default function PaybidTransferDetail() {
   const timeline = useMemo(() => {
     if (!t) return [];
     const items: { label: string; date?: string; done: boolean; tone?: "ok" | "warn" | "info" }[] = [
-      { label: "Transfert créé", date: t.created_at, done: true },
-      { label: "Agent assigné (vous)", date: t.agent_assigned_at, done: !!t.agent_id },
+      { label: ti("objUi.transferCreated"), date: t.created_at, done: true },
+      { label: ti("objUi.agentAssignedYou"), date: t.agent_assigned_at, done: !!t.agent_id },
     ];
     // Statuts terminaux : la mission est close — on affiche l'événement final
     // réel au lieu d'étapes « En attente » fantômes qui ne se fermeront jamais.
@@ -229,7 +229,7 @@ export default function PaybidTransferDetail() {
     const terminal = TERMINAL_TONES[t.status];
     if (terminal) {
       items.push({
-        label: t.status === "ABSORBED" ? "Mission clôturée — remise par la plateforme" : STATUS_META[t.status].label,
+        label: t.status === "ABSORBED" ? "Mission clôturée — remise par la plateforme" : statusMeta()[t.status].label,
         date: t.absorbed_at || t.cancelled_at || t.updated_at,
         done: true,
         tone: terminal,
@@ -237,15 +237,15 @@ export default function PaybidTransferDetail() {
       return items;
     }
     items.push({
-      label: "Livraison démarrée",
+      label: ti("objUi.deliveryStarted"),
       date: t.started_at,
       done: ["PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "COMPLETED"].includes(t.status),
     });
     if (t.status === "PARTIALLY_PAID") {
-      items.push({ label: "Remise partielle", date: t.completed_at || t.updated_at, done: true });
-      items.push({ label: "Reliquat à remettre", done: false });
+      items.push({ label: ti("objUi.partialHandover"), date: t.completed_at || t.updated_at, done: true });
+      items.push({ label: ti("objUi.remainderToHand"), done: false });
     } else {
-      items.push({ label: "Remise effectuée", date: t.completed_at, done: t.status === "COMPLETED" });
+      items.push({ label: ti("objUi.handoverDone"), date: t.completed_at, done: t.status === "COMPLETED" });
     }
     return items;
   }, [t]);
@@ -265,7 +265,7 @@ export default function PaybidTransferDetail() {
   const isSupervisor = ["controller", "partner"].includes(agentType);
   const canStart = !isSupervisor && ["AGENT_ASSIGNED"].includes(t.status);
   const canComplete = !isSupervisor && ["PROCESSING", "READY_FOR_PICKUP"].includes(t.status);
-  const status = STATUS_META[t.status] || { label: t.status, icon: "ellipse", color: colors.neutrals.textSecondary };
+  const status = statusMeta()[t.status] || { label: t.status, icon: "ellipse", color: colors.neutrals.textSecondary };
   const bgGradient = canStart
     ? paybidColors.gradients.hero
     : t.status === "COMPLETED"
@@ -613,7 +613,7 @@ export default function PaybidTransferDetail() {
               bold
             />
             <Row
-              label={t("clean.yourCommission")}
+              label={ti("clean.yourCommission")}
               value={t.selected_bid?.bid_fee_percent != null
                 ? `+${(Number(t.send_amount || 0) * Number(t.selected_bid.bid_fee_percent) / 100).toFixed(2)} ${ccy(t.send_currency || "EUR")}`
                 : "—"}

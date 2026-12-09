@@ -22,10 +22,10 @@ import { ccy } from "../../../src/utils/money";
 // SERVICES — une destination unique par bouton, et uniquement des destinations
 // absentes du reste de la page : "Offres", "Transferts" et "Profil" étaient
 // déjà accessibles via le CTA live, "Voir plus", l'avatar et la tab bar.
-const SERVICES = [
+const SERVICES = () => [
   { key: "sbtag",   label: "Mon PBTag",      icon: "qr-code-outline"     as const, route: "/sbtag" },
   { key: "scan",    label: "Scanner QR",     icon: "scan-outline"        as const, route: "/paybid/scan" },
-  { key: "cash",    label: "Déclarer espèces", icon: "cash-outline"      as const, route: "/paybid/cash" },
+  { key: "cash",    label: t("objUi.declareCash"), icon: "cash-outline"      as const, route: "/paybid/cash" },
   { key: "caisse",  label: "Ma caisse",      icon: "business-outline"    as const, route: "/paybid/float" },
   { key: "gains",   label: "Mes gains",      icon: "trophy-outline"      as const, route: "/paybid/(tabs)/earnings" },
 ];
@@ -400,7 +400,7 @@ export default function PaybidDashboard() {
         <View style={styles.section}>
           <TText variant="caption" weight="bold" style={styles.sectionTitle}>Services</TText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-            {SERVICES.filter((s) => !["controller", "partner"].includes(agent.agent_type) || !["scan", "cash", "caisse"].includes(s.key)).map((s) => (
+            {SERVICES().filter((s) => !["controller", "partner"].includes(agent.agent_type) || !["scan", "cash", "caisse"].includes(s.key)).map((s) => (
               <TouchableOpacity
                 key={s.key}
                 testID={`paybid-service-${s.key}`}

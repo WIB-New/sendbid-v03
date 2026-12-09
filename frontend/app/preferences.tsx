@@ -21,10 +21,10 @@ const LANGUAGES = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
   { code: "pt", label: "Português", flag: "🇵🇹" },
 ];
-const THEMES = [
-  { key: "light", label: "Clair", icon: "sunny-outline" as const },
-  { key: "dark", label: "Sombre", icon: "moon-outline" as const },
-  { key: "system", label: "Système", icon: "phone-portrait-outline" as const },
+const THEMES = () => [
+  { key: "light", label: t("objUi.themeLight"), icon: "sunny-outline" as const },
+  { key: "dark", label: t("objUi.themeDark"), icon: "moon-outline" as const },
+  { key: "system", label: t("objUi.themeSystem"), icon: "phone-portrait-outline" as const },
 ];
 // Liste complète des devises supportées — source unique dans money.ts
 const CURRENCIES = SUPPORTED_CURRENCIES;
@@ -58,14 +58,14 @@ export default function PreferencesScreen() {
     // Application IMMÉDIATE via le context (AsyncStorage + sync backend)
     await themeCtx.setMode(k as ThemeMode);
     try { refreshMe(); } catch {}
-    const label = THEMES.find((x) => x.key === k)?.label || k;
+    const label = THEMES().find((x) => x.key === k)?.label || k;
     showToast(t("settings.toast.theme", { label }), "success");
   };
   const saveCurrency = async (c: string) => { setSecondary(c); try { await api.put("/auth/me", { secondary_currency: c }); refreshMe(); showToast(t("settings.toast.currency", { code: c }), "success"); } catch {} };
   const saveLang = async (l: string) => { setLocale(l as any); setOpenLang(false); try { await api.put("/auth/me", { language: l }); refreshMe(); const label = LANGUAGES.find((x) => x.code === l)?.label || l.toUpperCase(); showToast(t("settings.toast.language", { label }), "success"); } catch {} };
 
   const currentLang = LANGUAGES.find((l) => l.code === locale) || LANGUAGES[0];
-  const currentTheme = THEMES.find((t) => t.key === theme) || THEMES[2];
+  const currentTheme = THEMES().find((t) => t.key === theme) || THEMES()[2];
 
   return (
     <Screen title={t("ops.preferences")} back hero>
@@ -76,7 +76,7 @@ export default function PreferencesScreen() {
             <Ionicons name="language-outline" size={20} color={colors.accent.base} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Langue</TText>
+            <TText variant="body" weight="semiBold">{t("objUi.language")}</TText>
             <TText variant="label" color={colors.neutrals.textSecondary}>{currentLang.flag} {currentLang.label}</TText>
           </View>
           <Ionicons name="chevron-down" size={18} color={colors.neutrals.textSecondary} />
@@ -100,8 +100,8 @@ export default function PreferencesScreen() {
             <Ionicons name="star" size={20} color={colors.accent.base} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Devise principale</TText>
-            <TText variant="label" color={colors.neutrals.textSecondary}>Devise native, non modifiable</TText>
+            <TText variant="body" weight="semiBold">{t("objUi.mainCurrency")}</TText>
+            <TText variant="label" color={colors.neutrals.textSecondary}>{t("objUi.nativeCurrencyNote")}</TText>
           </View>
           <View style={styles.activePill}>
             <TText variant="label" weight="extraBold" color="white">{primary || "—"}</TText>
@@ -111,7 +111,7 @@ export default function PreferencesScreen() {
             <Ionicons name="add-circle-outline" size={20} color={colors.status.pending} />
           </View>
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <TText variant="body" weight="semiBold">Devise secondaire</TText>
+            <TText variant="body" weight="semiBold">{t("objUi.secondaryCurrency")}</TText>
             <TText variant="label" color={colors.neutrals.textSecondary}>{t("ops.secondPlan")}</TText>
           </View>
           <View style={styles.activePill}>
@@ -125,7 +125,7 @@ export default function PreferencesScreen() {
       <Modal visible={openCur} transparent animationType="slide" onRequestClose={() => setOpenCur(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenCur(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Devise secondaire</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("objUi.secondaryCurrency")}</TText>
             <ScrollView style={{ maxHeight: 400 }}>
               {CURRENCIES.filter((c) => c !== primary).map((c) => (
                 <TouchableOpacity key={c} testID={`pref-cur-${c}`} onPress={() => { saveCurrency(c); setOpenCur(false); }} style={styles.optRow}>
@@ -143,7 +143,7 @@ export default function PreferencesScreen() {
       <Modal visible={openLang} transparent animationType="slide" onRequestClose={() => setOpenLang(false)}>
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setOpenLang(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
-            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>Langue</TText>
+            <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("objUi.language")}</TText>
             <ScrollView>
               {LANGUAGES.map((l) => (
                 <TouchableOpacity key={l.code} testID={`pref-lang-${l.code}`} onPress={() => saveLang(l.code)} style={styles.optRow}>
@@ -163,7 +163,7 @@ export default function PreferencesScreen() {
           <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
             <TText variant="subtitle" weight="extraBold" style={{ marginBottom: 12 }}>{t("ops.theme")}</TText>
             <ScrollView>
-              {THEMES.map((t) => (
+              {THEMES().map((t) => (
                 <TouchableOpacity key={t.key} testID={`pref-theme-${t.key}`} onPress={() => saveTheme(t.key)} style={styles.optRow}>
                   <View style={[styles.icon, { backgroundColor: colors.neutrals.textSecondary + "1A" }]}>
                     <Ionicons name={t.icon} size={20} color={colors.neutrals.textSecondary} />

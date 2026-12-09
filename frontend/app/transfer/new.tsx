@@ -23,10 +23,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { currencyLabel, ccy } from "../../src/utils/money";
 
 // Modes de livraison — même structure que la page Accueil
-const DELIVERY_MODES = [
-  { key: "cash", label: "Espèces", icon: "cash-outline" as const },
+const DELIVERY_MODES = () => [
+  { key: "cash", label: t("objUi.cash"), icon: "cash-outline" as const },
   { key: "bank", label: "Virement bancaire", icon: "business-outline" as const },
-  { key: "momo", label: "Portefeuille mobile", icon: "phone-portrait-outline" as const },
+  { key: "momo", label: t("objUi.mobileWallet"), icon: "phone-portrait-outline" as const },
 ];
 const PURPOSES = ["Aide familiale", "Épargne", "Éducation", "Investissement", "Autres"];
 const SOURCES = ["Salaire", "Autres revenus", "Économies", "Investissements", "Emprunts et découverts bancaires", "Autre"];
@@ -65,6 +65,7 @@ type Corridor = {
 };
 
 export default function TransferStep1() {
+  useLocale((st) => st.locale);
   const insets = useSafeAreaInsets();
   const colors = useThemedColors();
   const styles = makeStyles(colors);
@@ -427,7 +428,7 @@ export default function TransferStep1() {
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
         {/* Les modes indisponibles pour le pays (ex. pas d'opérateur
             mobile money) sont MASQUÉS, pas seulement désactivés. */}
-        {DELIVERY_MODES.filter((m) => !country || country.delivery_modes.includes(m.key)).map((m) => {
+        {DELIVERY_MODES().filter((m) => !country || country.delivery_modes.includes(m.key)).map((m) => {
           const active = mode === m.key;
           return (
             <TouchableOpacity

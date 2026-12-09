@@ -83,11 +83,11 @@ export default function Profile() {
   // Mes sections — RGPD retiré (l'action "Supprimer mon compte" est déplacée dans "Mon compte")
   const SECTIONS: { title: string; subtitle: string; route: string; icon: any; tint: string; badge?: string }[] = [
     { title: "Informations personnelles", subtitle: t("profileSections.accountSubtitle"), route: "/profile-account", icon: "person-outline", tint: colors.primary.base },
-    { title: "Gérer les transferts", subtitle: "Historique, bénéficiaires et plafonds", route: "/profile-transfers", icon: "swap-horizontal-outline", tint: colors.primary.base },
-    { title: "Moyens de paiement", subtitle: "Cartes et moyens de paiement enregistrés", route: "/payment-methods", icon: "card-outline", tint: colors.primary.base },
+    { title: t("objUi.manageTransfers"), subtitle: t("objUi.historyBenefCaps"), route: "/profile-transfers", icon: "swap-horizontal-outline", tint: colors.primary.base },
+    { title: t("objUi.paymentMethods"), subtitle: t("objUi.cardsStoredDesc"), route: "/payment-methods", icon: "card-outline", tint: colors.primary.base },
     { title: t("profile.settings"), subtitle: t("profileSections.settingsSubtitle"), route: "/profile-settings", icon: "settings-outline", tint: colors.primary.base },
     { title: t("profile.support"), subtitle: t("profileSections.supportSubtitle"), route: "/profile-help", icon: "headset-outline", tint: colors.primary.base },
-    { title: "Informations légales & CGU", subtitle: "Conditions et documents légaux", route: "/legal", icon: "shield-checkmark-outline", tint: colors.primary.base },
+    { title: t("objUi.legalInfoCgu"), subtitle: t("objUi.legalDocsFull"), route: "/legal", icon: "shield-checkmark-outline", tint: colors.primary.base },
   ];
 
   return (

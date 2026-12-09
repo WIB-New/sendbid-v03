@@ -31,11 +31,11 @@ import { SendBidLogo } from "../../src/components/Logo";
 type AgentType = "own" | "super_agent" | "partner" | "mobile";
 type SuperAgent = { id: string; label: string; city?: string; country?: string };
 
-const AGENT_TYPES: { value: AgentType; label: string; desc: string; icon: string }[] = [
-  { value: "own", label: "Agent indépendant", desc: "Vous opérez seul (personne physique)", icon: "person-outline" },
-  { value: "super_agent", label: "Super-Agent (société)", desc: "Vous dirigez une société qui supervise plusieurs agents", icon: "business-outline" },
-  { value: "partner", label: "Partenaire de zone", desc: "Votre société supervise le réseau de votre zone", icon: "git-network-outline" },
-  { value: "mobile", label: "Agent mobile rattaché", desc: "Vous opérez sur le terrain sous un Super-Agent validé", icon: "walk-outline" },
+const AGENT_TYPES = (): { value: AgentType; label: string; desc: string; icon: string }[] => [
+  { value: "own", label: t("objUi.independentAgent"), desc: t("objUi.youOperateAlone"), icon: "person-outline" },
+  { value: "super_agent", label: t("objUi.superAgent"), desc: t("objUi.youManageAgents"), icon: "business-outline" },
+  { value: "partner", label: t("objUi.zonePartner"), desc: t("objUi.yourCompanySupervises"), icon: "git-network-outline" },
+  { value: "mobile", label: t("objUi.mobileAgent"), desc: t("objUi.youOperateField"), icon: "walk-outline" },
 ];
 
 export default function PaybidSignup() {
@@ -175,7 +175,7 @@ export default function PaybidSignup() {
             TYPE DE COMPTE
           </TText>
           <View style={{ gap: 10, marginBottom: spacing.lg }}>
-            {AGENT_TYPES.map((opt) => {
+            {AGENT_TYPES().map((opt) => {
               const active = agentType === opt.value;
               return (
                 <TouchableOpacity
