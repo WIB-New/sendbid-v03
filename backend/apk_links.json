@@ -1,10 +1,13 @@
 {
   "sendbid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.0.apk"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.1.apk",
+    "version": "1.0.1",
+    "notes": "Correctifs boss: boutons onboarding egaux, fleche retour PIN, login clavier compact"
   },
   "paybid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk",
+    "version": "1.0.0"
   }
 }
