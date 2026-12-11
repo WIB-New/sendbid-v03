@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { showToast } from "../../src/toastBus";
 import { View, StyleSheet, TouchableOpacity, Platform, ScrollView } from "react-native";
 import { confirmAction } from "../../src/confirm";
@@ -44,6 +44,15 @@ export default function Login() {
   // PIN gate post-login (obligatoire à chaque connexion par mot de passe)
   const [pinGateOpen, setPinGateOpen] = useState(false);
   const [postLoginUser, setPostLoginUser] = useState<any>(null);
+  const scrollRef = useRef<ScrollView>(null);
+
+  // Clavier ouvert → la page « monte » : le formulaire vient se coller juste
+  // au-dessus du clavier au lieu de laisser un vide blanc sous les champs.
+  useEffect(() => {
+    if (!kbVisible) return;
+    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 180);
+    return () => clearTimeout(id);
+  }, [kbVisible]);
 
   useEffect(() => {
     (async () => {
@@ -227,6 +236,7 @@ export default function Login() {
 
       <View style={{ flex: 1 }}>
         <ScrollView
+          ref={scrollRef}
           style={styles.card}
           contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]}
           showsVerticalScrollIndicator={false}

@@ -102,7 +102,10 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace appId
+    // Le namespace reste com.sendbid.app : les classes Kotlin (MainActivity,
+    // MainApplication) et BuildConfig y vivent quel que soit le variant.
+    // Seul applicationId change (com.paybid.app) pour co-installation.
+    namespace "com.sendbid.app"
     // Ressources propres à la variante (splash, icônes, couleurs) :
     // src/sendbid/res ou src/paybid/res selon APP_VARIANT
     sourceSets {
