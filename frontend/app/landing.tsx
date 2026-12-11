@@ -163,7 +163,7 @@ const styles = themedStyles(() => StyleSheet.create(({
   navBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.1)" },
   navBtnPrimary: { backgroundColor: colors.primary.base },
   audienceSwitch: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: spacing.md, padding: 4, borderRadius: radii.full, backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
-  audienceTab: { flexGrow: 1, flexShrink: 1, flexBasis: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 9, borderRadius: radii.full },
+  audienceTab: { width: "50%", flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 9, borderRadius: radii.full },
   audienceTabActive: { backgroundColor: "white" },
   hero: { paddingHorizontal: spacing.lg, alignItems: "center", paddingTop: spacing.xxxl },
   heroChip: { flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.full, backgroundColor: "rgba(245,158,11,0.15)", marginBottom: spacing.md },
