@@ -1,9 +1,9 @@
 {
   "sendbid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.3.apk",
-    "version": "1.0.3",
-    "notes": "Largeurs boutons en pixels fixes (correctif device reel) + fleche PIN + login clavier"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.5.apk",
+    "version": "1.0.5",
+    "notes": "Login : formulaire colle au-dessus du clavier + scroll auto (plus de vide blanc). Build variant corrige (namespace fixe com.sendbid.app)"
   },
   "paybid": {
     "status": "ready",
