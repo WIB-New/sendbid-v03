@@ -1,10 +1,10 @@
 {
   "sendbid": {
-    "status": "failed",
-    "url": "https://expo.dev/artifacts/eas/W8hXlbRohDTZcfkM_pP2te79V-vzbIiWFw35riMNlCU.apk"
+    "status": "ready",
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.0.apk"
   },
   "paybid": {
-    "status": "failed",
-    "url": "https://expo.dev/artifacts/eas/1rRiBAiXiRB8bIrMUftASHf3hUgcMstNzSUu6olJEnY.apk"
+    "status": "ready",
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk"
   }
 }

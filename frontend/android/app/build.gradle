@@ -102,7 +102,7 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.sendbid.app'
+    namespace appId
     // Ressources propres à la variante (splash, icônes, couleurs) :
     // src/sendbid/res ou src/paybid/res selon APP_VARIANT
     sourceSets {

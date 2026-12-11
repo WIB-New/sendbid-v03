@@ -107,8 +107,22 @@ export default function CreatePin() {
       <LinearGradient colors={["#022a6b", "#052080", "#022a6b"]} style={styles.header}>
         <SafeAreaView edges={["top"]}>
           <View style={styles.headerTop}>
-            {/* Création PIN obligatoire — pas de sortie (spec v7) */}
-            <View style={{ width: 36 }} />
+            {/* Création PIN obligatoire — pas de sortie du flux (spec v7).
+                Mais à l'étape confirmation, une flèche retour permet de revenir
+                à l'étape 1 pour modifier le PIN saisi (demande boss). */}
+            {step === "confirm" ? (
+              <TouchableOpacity
+                testID="pin-back-to-create"
+                onPress={restart}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityLabel={t("common.back")}
+                style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" }}
+              >
+                <Ionicons name="chevron-back" size={22} color="white" />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 36 }} />
+            )}
             <View style={{ flex: 1 }} />
           </View>
           <View style={styles.headerBody}>
