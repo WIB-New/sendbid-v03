@@ -100,5 +100,5 @@ const styles = StyleSheet.create({
   actions: { padding: spacing.lg, paddingBottom: spacing.xxxl + spacing.lg },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   loginFrosted: { flex: 1, height: 56, borderRadius: radii.xl, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.38)" },
-  signupBtn: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: 10, backgroundColor: "#10B981" },
+  signupBtn: { flexGrow: 1, flexShrink: 1, flexBasis: 0, backgroundColor: "#10B981" },
 });

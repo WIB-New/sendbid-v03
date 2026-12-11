@@ -39,6 +39,11 @@ type Props = {
  */
 export function Button({ title, onPress, variant = "primary", icon, loading, disabled, style, textStyle, textColor, testID, fullWidth = false }: Props) {
   const { tokens } = useThemeTokens();
+  // Un Button dans un flex-row (style.flex / flexGrow) doit pouvoir rétrécir :
+  // la pilule impose minWidth 180 + padding xl — on les neutralise, sinon le
+  // bouton déborde de l'écran sur les petits Android (~360dp).
+  const flatStyle = StyleSheet.flatten(style) || {};
+  const isFlexed = !fullWidth && (flatStyle.flex !== undefined || flatStyle.flexGrow !== undefined);
   const bg =
     variant === "primary"
       ? tokens.primary.base
@@ -70,6 +75,7 @@ export function Button({ title, onPress, variant = "primary", icon, loading, dis
       style={[
         styles.btn,
         fullWidth ? { width: "100%" } : styles.pill,
+        isFlexed ? { minWidth: 0, paddingHorizontal: spacing.sm } : null,
         { backgroundColor: bg, borderColor, borderWidth: variant === "outline" ? 1.5 : 0, opacity: disabled ? 0.5 : 1 },
         variant === "biometric" ? shadows.lg : variant === "primary" || variant === "secondary" || variant === "danger" ? shadows.md : null,
         style,
