@@ -14,10 +14,10 @@ import { useVerifPopup } from "../../src/uiState";
 import { isFullyVerified } from "../../src/utils/verification";
 import ConfirmModal from "../../src/components/ConfirmModal";
 import CenteredModal from "../../src/components/CenteredModal";
-import { checkForUpdate } from "../../src/appUpdate";
+import { checkForUpdate, APP_VERSIONS } from "../../src/appUpdate";
 import { Linking, ActivityIndicator } from "react-native";
 
-const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
+const APP_VERSION = APP_VERSIONS.sendbid;
 
 /**
  * Profil v6.0 — Pure Fintech Design (Revolut/Wise/N26 inspired)
@@ -59,7 +59,7 @@ export default function Profile() {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
-      const upd = await checkForUpdate();
+      const upd = await checkForUpdate("sendbid");
       if (upd) {
         setUpdateInfo({ latest: upd.latest, url: upd.url, notes: upd.notes });
       } else {

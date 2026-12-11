@@ -16,14 +16,14 @@ import { spacing, radii } from "../theme";
 
 const DISMISS_KEY = "updatechecker.dismissed";
 
-export default function UpdateChecker({ accent = "#10B981" }: { accent?: string }) {
+export default function UpdateChecker({ accent = "#10B981", variant = "sendbid" }: { accent?: string; variant?: "sendbid" | "paybid" }) {
   const [info, setInfo] = useState<UpdateInfo | null>(null);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const res = await checkForUpdate();
+        const res = await checkForUpdate(variant);
         if (!alive || !res) return;
         // Ne pas re-spammer à chaque ouverture si l'utilisateur a déjà fermé
         // la carte pour CETTE version — il la reverra à la version suivante.

@@ -3,12 +3,12 @@
     "status": "ready",
     "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.5.apk",
     "version": "1.0.5",
-    "notes": "Login : formulaire colle au-dessus du clavier + scroll auto (plus de vide blanc). Build variant corrige (namespace fixe com.sendbid.app)"
+    "notes": "Clavier login corrige, verification maj au demarrage + bouton profil, notification nouvelle version"
   },
   "paybid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.4.apk",
-    "version": "1.0.4",
-    "notes": "Vrai build PAYBID (com.paybid.app, icone+nom PAYBID — la v1.0.3 etait un build SENDBID par erreur). Ecrans Responsable agence, matching proximite <10km, branding PAYBID, garde anti-boucle"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.1.apk",
+    "version": "1.0.1",
+    "notes": "Compteur offres accueil corrige (meme source que la page offres), clavier login corrige, systeme maj identique"
   }
 }

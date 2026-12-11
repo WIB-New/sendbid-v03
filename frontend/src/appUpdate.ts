@@ -17,17 +17,23 @@ export type UpdateInfo = {
   notes: string;
 };
 
-/** Variante de l'app — déterminée au build via le package Android / scheme. */
-export function appVariant(): "sendbid" | "paybid" {
-  const pkg = Constants.expoConfig?.android?.package || "";
-  if (pkg.includes("paybid")) return "paybid";
-  const scheme = Constants.expoConfig?.scheme || "";
-  if (String(scheme).includes("paybid")) return "paybid";
-  return "sendbid";
-}
+/**
+ * Versions installées par variante — EN DUR volontairement : les mécanismes
+ * d'injection env/expoConfig se sont révélés non fiables dans notre chaîne de
+ * build gradle. Ici, zéro magie : la valeur est certaine. À incrémenter à
+ * chaque publication d'APK (en synchro avec version.json à la racine du repo
+ * et versionName dans android/app/build.gradle).
+ */
+export const APP_VERSIONS: Record<"sendbid" | "paybid", string> = {
+  sendbid: "1.0.5",
+  paybid: "1.0.1",
+};
 
-export function currentVersion(): string {
-  return Constants.expoConfig?.version || "1.0.0";
+/** La variante n'est JAMAIS devinée : chaque écran sait dans quelle app il
+ *  est (un écran paybid n'existe que dans l'app paybid) et la passe
+ *  explicitement — zéro détection fragile. */
+export function currentVersion(variant: "sendbid" | "paybid"): string {
+  return APP_VERSIONS[variant];
 }
 
 /** Comparaison semver simple — true si `latest` est plus récent que `current`. */
@@ -72,9 +78,8 @@ async function fetchFromBackend(variant: string): Promise<VersionEntry | null> {
 }
 
 /** Vérifie si une mise à jour est disponible pour la variante courante. */
-export async function checkForUpdate(): Promise<UpdateInfo | null> {
-  const variant = appVariant();
-  const current = currentVersion();
+export async function checkForUpdate(variant: "sendbid" | "paybid"): Promise<UpdateInfo | null> {
+  const current = currentVersion(variant);
   // GitHub d'abord (source canonique, pas de dépendance au serveur), backend en repli
   const cfg = (await fetchFromGithub(variant)) || (await fetchFromBackend(variant));
   const latest = cfg?.latest_version || "";

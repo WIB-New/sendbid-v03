@@ -43,7 +43,7 @@ import CenteredModal from "../../../src/components/CenteredModal";
 import ConfirmModal from "../../../src/components/ConfirmModal";
 import { showToast } from "../../../src/toastBus";
 
-const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
+const APP_VERSION = APP_VERSIONS.paybid;
 
 function isNewerVersion(latest: string, current: string): boolean {
   const l = (latest || "").split(".").map((n) => parseInt(n, 10) || 0);
@@ -59,7 +59,7 @@ import { spacing, radii } from "../../../src/theme";
 import WebShell from "../../../src/components/WebShell";
 import { ccy } from "../../../src/utils/money";
 import { t } from "../../../src/i18n";
-import { checkForUpdate } from "../../../src/appUpdate";
+import { checkForUpdate, APP_VERSIONS } from "../../../src/appUpdate";
 
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: "logo-facebook", url: "https://facebook.com/paybid" },
@@ -86,7 +86,7 @@ export default function PaybidProfile() {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
-      const upd = await checkForUpdate();
+      const upd = await checkForUpdate("paybid");
       if (upd) {
         setUpdateInfo({ latest: upd.latest, url: upd.url, notes: upd.notes });
       } else {

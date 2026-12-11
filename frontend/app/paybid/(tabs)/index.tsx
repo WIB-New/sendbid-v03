@@ -156,7 +156,7 @@ export default function PaybidDashboard() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
-      <UpdateChecker accent="#F59E0B" />
+      <UpdateChecker accent="#F59E0B" variant="paybid" />
       <WebShell background={paybidColors.neutrals.background}>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
