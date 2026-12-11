@@ -86,6 +86,17 @@ export default function PaybidWalletTab() {
   const [convErr, setConvErr] = useState<string | null>(null);
   const [convPinModal, setConvPinModal] = useState(false);
   const [convBusy, setConvBusy] = useState(false);
+  // R16 — « Virer → Caisse » : alimenter le float depuis le wallet (opérateurs)
+  const [agentType, setAgentType] = useState<string | null>(null);
+  const [caisseModal, setCaisseModal] = useState(false);
+  const [caisseAmount, setCaisseAmount] = useState("");
+  const [caissePinModal, setCaissePinModal] = useState(false);
+  const [caisseErr, setCaisseErr] = useState<string | null>(null);
+  useEffect(() => {
+    api.get("/agent/me", { __silent: true } as any)
+      .then(({ data }) => setAgentType(data?.agent?.agent_type || null))
+      .catch(() => {});
+  }, []);
   const [showFromPicker, setShowFromPicker] = useState(false);
   const [showToPicker, setShowToPicker] = useState(false);
   const srcWallet = wallets.find((w: any) => w.currency === convFrom) || selWallet;
@@ -165,6 +176,23 @@ export default function PaybidWalletTab() {
     } catch (e: any) {
       const msg = apiError(e);
       setConvErr(msg); showToast(msg, "error");
+    }
+  };
+
+  const doCaisse = async (pin?: string, transactionToken?: string) => {
+    const amt = parseFloat(caisseAmount || "0");
+    setCaisseErr(null);
+    try {
+      const { data } = await api.post("/agent/agency/convert-to-caisse", {
+        amount: amt, from_currency: selWallet?.currency || "EUR",
+        pin: pin || undefined, transaction_token: transactionToken,
+      });
+      await refreshMe();
+      setCaissePinModal(false); setCaisseModal(false); setCaisseAmount("");
+      showToast(`+${formatMoney(data.credited, data.to_currency)} en caisse ✓`, "success");
+    } catch (e: any) {
+      const msg = apiError(e);
+      setCaisseErr(msg); showToast(msg, "error");
     }
   };
 
@@ -314,6 +342,17 @@ export default function PaybidWalletTab() {
               <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>{q.label}</TText>
             </TouchableOpacity>
           ))}
+          {/* R16 — « Virer → Caisse » : alimente la caisse locale depuis le wallet.
+              Masqué pour contrôleur/partenaire (superviseurs sans opérations). */}
+          {agentType && !["controller", "partner"].includes(agentType) ? (
+            <TouchableOpacity testID="wallet-to-caisse" style={styles.quickBtn}
+              onPress={() => { setCaisseAmount(""); setCaisseErr(null); setCaisseModal(true); }}>
+              <View style={[styles.quickIcon, { backgroundColor: "#2F6B4F" }]}>
+                <Ionicons name="wallet-outline" size={20} color="white" />
+              </View>
+              <TText variant="label" weight="semiBold" align="center" style={{ marginTop: 6 }}>Vers Caisse</TText>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Mes opérations — titre + filtre « Toutes ▾ » (maquette) */}
@@ -583,6 +622,49 @@ export default function PaybidWalletTab() {
         returnPinToCaller={doConvert}
         submitError={convErr}
         onCancel={() => setConvPinModal(false)}
+        allowBiometric
+      />
+
+      {/* Modal R16 — « Virer → Caisse » : débit wallet → crédit caisse
+          au taux réel côté backend. PIN requis comme toute sortie de fonds. */}
+      <Modal visible={caisseModal} transparent animationType="slide" onRequestClose={() => setCaisseModal(false)}>
+        <TouchableOpacity activeOpacity={1} style={styles.sheetOverlay} onPress={() => setCaisseModal(false)}>
+          <TouchableOpacity activeOpacity={1} style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]}>
+            <TText variant="subtitle" weight="extraBold">Virer vers la caisse</TText>
+            <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, marginBottom: 14 }}>
+              Alimenter votre caisse depuis ce portefeuille — conversion au taux réel
+            </TText>
+            <View style={styles.convAmountRow}>
+              <TextInput
+                testID="caisse-amount"
+                value={caisseAmount}
+                onChangeText={(v: string) => setCaisseAmount(v.replace(",", "."))}
+                keyboardType="decimal-pad"
+                placeholder="0,00"
+                placeholderTextColor={colors.neutrals.textSecondary}
+                style={styles.convAmountInput}
+              />
+              <TText variant="subtitle" weight="extraBold" color={colors.neutrals.textSecondary}>
+                {CURRENCY_SYMBOLS[selWallet?.currency || ""] || selWallet?.currency}
+              </TText>
+            </View>
+            <Button
+              title={`Créditer la caisse depuis ${selWallet?.currency || ""}`}
+              onPress={() => setCaissePinModal(true)}
+              disabled={!(parseFloat(caisseAmount || "0") > 0)}
+            />
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      <PinGate
+        visible={caissePinModal}
+        title="Virer vers la caisse"
+        subtitle={`${caisseAmount || "0"} ${selWallet?.currency || ""}`}
+        onSuccess={() => {}}
+        returnPinToCaller={doCaisse}
+        submitError={caisseErr}
+        onCancel={() => setCaissePinModal(false)}
         allowBiometric
       />
     </View>

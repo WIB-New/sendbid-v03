@@ -477,3 +477,143 @@ async def list_agencies(user=Depends(get_current_user)):
             "guichets": guichets, "central_wallets": central, "created_at": a.get("created_at"),
         })
     return {"items": out, "count": len(out)}
+
+
+# ────────────────────────────────────────────────────────────────────
+# 7) Transferts de l'agence + assignation guichet (maquette R05)
+# ────────────────────────────────────────────────────────────────────
+_PAYABLE_STATUSES = ["AGENT_ASSIGNED", "READY_FOR_PICKUP", "PROCESSING", "PARTIALLY_PAID"]
+_DONE_STATUSES = ["COMPLETED"]
+
+
+@router.get("/agency/transfers")
+async def agency_transfers(tab: str = "payable", limit: int = 50, user=Depends(get_current_user)):
+    """Transferts pris en charge par l'agence et ses collaborateurs.
+    tab=payable → en attente de remise cash ; tab=done → terminés."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") not in ("super_agent", "agency", "controller", "partner"):
+        raise HTTPException(status_code=403, detail="Réservé au responsable ou contrôleur de l'agence")
+    sub_ids = await _descendant_ids(agent)
+    statuses = _DONE_STATUSES if tab == "done" else _PAYABLE_STATUSES
+    items = [clean_doc(t) async for t in db.transfers.find(
+        {"agent_id": {"$in": sub_ids}, "status": {"$in": statuses}}, {"_id": 0}
+    ).sort("created_at", -1).limit(min(max(int(limit), 1), 200))]
+    # Nom de l'agent assigné (guichet / responsable) pour l'affichage
+    names = {
+        a["id"]: (a.get("guichet_label") or a.get("full_name") or "—")
+        async for a in db.agents.find({"id": {"$in": sub_ids}}, {"_id": 0, "id": 1, "full_name": 1, "guichet_label": 1})
+    }
+    for t in items:
+        t["assigned_agent_name"] = names.get(t.get("agent_id"))
+    return {"items": items, "count": len(items)}
+
+
+class AssignTransferIn(BaseModel):
+    guichet_id: str
+
+
+@router.post("/agency/transfers/{transfer_id}/assign")
+async def assign_transfer_to_guichet(transfer_id: str, payload: AssignTransferIn, user=Depends(get_current_user)):
+    """Le responsable délègue la remise d'un transfert à un de ses guichets
+    (maquette R05 « Assigner guichet »). Le transfert doit être pris en
+    charge par l'agence et en attente de remise."""
+    agent = await _get_agent(user)
+    if agent.get("agent_type") not in ("super_agent", "agency"):
+        raise HTTPException(status_code=403, detail="Réservé au responsable de l'agence")
+    t = await db.transfers.find_one({"id": transfer_id}, {"_id": 0})
+    if not t:
+        raise HTTPException(status_code=404, detail="Transfert introuvable")
+    if t.get("status") not in _PAYABLE_STATUSES:
+        raise HTTPException(status_code=409, detail=f"Ce transfert n'est pas assignable ({t.get('status')}).")
+    sub_ids = await _descendant_ids(agent)
+    if t.get("agent_id") not in sub_ids:
+        raise HTTPException(status_code=403, detail="Ce transfert n'appartient pas à votre agence.")
+    guichet = await db.agents.find_one(
+        {"id": payload.guichet_id, "agent_type": {"$in": ["guichet", "commerce", "mobile"]}},
+        {"_id": 0},
+    )
+    if not guichet or guichet["id"] not in sub_ids:
+        raise HTTPException(status_code=404, detail="Guichet introuvable dans votre agence")
+    if guichet.get("status") in _BLOCKED_AGENT_STATUSES or guichet.get("suspended"):
+        raise HTTPException(status_code=400, detail="Ce collaborateur n'est pas actif.")
+    await db.transfers.update_one(
+        {"id": transfer_id},
+        {"$set": {"agent_id": guichet["id"], "agent_assigned_at": iso(now_utc()),
+                  "assigned_by_agent_id": agent["id"], "assigned_by_name": agent.get("full_name")}},
+    )
+    try:
+        ben = (t.get("beneficiary") or {}).get("full_name") or "un bénéficiaire"
+        await create_notification(
+            guichet.get("user_id"), "Transfert assigné",
+            f"{agent.get('full_name') or 'Votre responsable'} vous a assigné la remise de {ben} — {t.get('receive_amount')} {t.get('destination_currency')}.",
+            "transfer",
+        )
+    except Exception:
+        pass
+    from core.manager import manager
+    await manager.broadcast(transfer_id, {"event": "agent_reassigned", "agent_id": guichet["id"]})
+    return {"ok": True, "transfer_id": transfer_id, "guichet_id": guichet["id"]}
+
+
+# ────────────────────────────────────────────────────────────────────
+# 8) Conversion Wallet → Caisse commune (maquette R16 « Créditer la caisse »)
+# ────────────────────────────────────────────────────────────────────
+class ConvertToFloatIn(BaseModel):
+    amount: float = Field(..., gt=0, allow_inf_nan=False)
+    from_currency: str = Field(..., min_length=3, max_length=4)
+    pin: Optional[str] = None
+    transaction_token: Optional[str] = None
+
+
+@router.post("/agency/convert-to-caisse")
+async def convert_wallet_to_caisse(payload: ConvertToFloatIn, user=Depends(get_current_user)):
+    """Alimente la caisse (float) en devise locale depuis le wallet agent.
+    Conversion au taux réel (services/fx.py — même source que les transferts).
+    PIN/biométrie obligatoire comme toute sortie de fonds."""
+    agent = await _get_agent(user, operational=True)
+    from core.deps import require_transaction_auth
+    await require_transaction_auth(user["id"], payload.pin, payload.transaction_token)
+    from_cur = payload.from_currency.upper()
+    to_cur = (agent.get("float_currency") or "XOF").upper()
+    from services.wallets import wallet_for
+    wallet = await wallet_for(user["id"], from_cur)
+    if not wallet:
+        raise HTTPException(status_code=404, detail=f"Wallet {from_cur} introuvable")
+    debited = await db.wallets.find_one_and_update(
+        {"id": wallet["id"], "balance": {"$gte": payload.amount}},
+        {"$inc": {"balance": -payload.amount}},
+        return_document=True,
+    )
+    if not debited:
+        raise HTTPException(status_code=400, detail=f"Solde {from_cur} insuffisant.")
+    from services.fx import cross_rate
+    rate = await cross_rate(from_cur, to_cur)
+    credited = round(payload.amount * rate, 2)
+    # Crédit float (crée la caisse devise si absente) — si le crédit échoue
+    # on recrédite le wallet pour ne jamais débiter sans trace.
+    try:
+        from routers.agent_float import _get_or_create_float, record_float_movement
+        await _get_or_create_float(agent["id"], to_cur)
+        upd = await db.agent_floats.find_one_and_update(
+            {"agent_id": agent["id"], "currency": to_cur},
+            {"$inc": {"balance": credited}, "$set": {"updated_at": iso(now_utc())}},
+            return_document=True,
+        )
+        await record_float_movement(
+            agent_id=agent["id"], movement_type="wallet_convert",
+            amount_signed=credited, currency=to_cur,
+            reason=f"Conversion wallet {from_cur} → caisse {to_cur}",
+            balance_after=(upd or {}).get("balance"),
+        )
+    except Exception:
+        await db.wallets.update_one({"id": wallet["id"]}, {"$inc": {"balance": payload.amount}})
+        raise HTTPException(status_code=500, detail="Conversion impossible — réessayez.")
+    await db.wallet_tx.insert_one({
+        "id": gen_id(), "user_id": user["id"], "type": "convert_to_caisse",
+        "amount": -payload.amount, "currency": from_cur,
+        "label": f"Conversion → caisse {to_cur} (+{credited} {to_cur})",
+        "meta": {"rate": rate, "credited": credited, "to_currency": to_cur},
+        "status": "COMPLETED", "created_at": iso(now_utc()),
+    })
+    return {"ok": True, "debited": payload.amount, "from_currency": from_cur,
+            "credited": credited, "to_currency": to_cur, "rate": rate}

@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { t, useLocale } from "../../../src/i18n";
 import { countryName } from "../../../src/utils/countryNames";
-import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from "react-native";
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput, Modal, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAutoRefresh } from "../../../src/hooks/useAutoRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
+import { showToast } from "../../../src/toastBus";
 import { api, apiError } from "../../../src/api";
 import { useThemedPaybidColors } from "../../../src/themeContext";
 import { paybidColors } from "../../../src/paybidTheme";
@@ -41,11 +42,22 @@ const STATUS_META = (): Record<string, { label: string; tint: "pending" | "succe
   DRAFT: { label: t("objUi.draft"), tint: "muted" },
 });
 
+// Vue « Transferts de l'agence » (maquette R05) — réservée aux superviseurs
+// opérationnels (responsable agence / super agence / manager) : suivi des
+// remises prises en charge par l'agence + délégation à un guichet.
+const AGENCY_TYPES = ["super_agent", "agency", "agent_admin", "agency_manager"];
+
 export default function PaybidTransfers() {
   useLocale((st) => st.locale);
   const paybidColors = useThemedPaybidColors();
   const styles = makeStyles(paybidColors);
   const router = useRouter();
+  const [agentType, setAgentType] = useState<string | null>(null);
+  useEffect(() => {
+    api.get("/agent/me", { __silent: true } as any)
+      .then(({ data }) => setAgentType(data?.agent?.agent_type || data?.agent_type || null))
+      .catch(() => setAgentType(null));
+  }, []);
   const [list, setList] = useState<any[]>([]);
   const [cat, setCat] = useState("active");
   const [refreshing, setRefreshing] = useState(false);
@@ -70,6 +82,11 @@ export default function PaybidTransfers() {
     if (cat === "active") return ["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID"].includes(t.status);
     return !["BIDDING", "NOTIFIED", "PENDING_PAYMENT", "AGENT_ASSIGNED", "PROCESSING", "READY_FOR_PICKUP", "PARTIALLY_PAID", "AWAITING_ADJUSTMENT"].includes(t.status);
   });
+
+  // Superviseurs → vue « Transferts de l'agence » (maquette R05)
+  if (agentType && AGENCY_TYPES.includes(agentType)) {
+    return <AgencyTransfersView styles={styles} colors={paybidColors} />;
+  }
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
@@ -175,5 +192,193 @@ const makeStyles = (c: typeof paybidColors) => StyleSheet.create({
   statusChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.full, borderWidth: 1 },
   cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.neutrals.border },
   auctionsBanner: { flexDirection: "row", alignItems: "center", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 14, backgroundColor: c.neutrals.surface, borderRadius: radii.xl, borderWidth: 1.5, borderColor: c.status.pending + "55" },
+  searchRow: { flexDirection: "row", alignItems: "center", backgroundColor: c.neutrals.surface, borderRadius: radii.full, borderWidth: 1.5, borderColor: c.neutrals.border, paddingHorizontal: 14, paddingVertical: 10 },
   empty: { alignItems: "center", padding: 40 },
 });
+
+// ────────────────────────────────────────────────────────────────────
+// Vue « Transferts de l'agence » — maquette R05
+// ────────────────────────────────────────────────────────────────────
+function AgencyTransfersView({ styles, colors }: { styles: any; colors: typeof paybidColors }) {
+  useLocale((st) => st.locale);
+  const router = useRouter();
+  const [tab, setTab] = useState<"payable" | "done">("payable");
+  const [list, setList] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [assignFor, setAssignFor] = useState<any | null>(null);
+  const [guichets, setGuichets] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const { data } = await api.get("/agent/agency/transfers", { params: { tab }, __silent: true } as any);
+      setList(data?.items || []);
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [tab]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useAutoRefresh(load, 20000);
+
+  const openAssign = async (item: any) => {
+    setAssignFor(item);
+    try {
+      const { data } = await api.get("/agent/guichets", { __silent: true } as any);
+      setGuichets((data?.items || []).filter((g: any) => g.active !== false));
+    } catch { setGuichets([]); }
+  };
+
+  const doAssign = async (guichet: any) => {
+    if (!assignFor) return;
+    setBusy(true);
+    try {
+      await api.post(`/agent/agency/transfers/${assignFor.id}/assign`, { guichet_id: guichet.id });
+      showToast(`Assigné à ${guichet.label || guichet.full_name}`, "success");
+      setAssignFor(null);
+      load();
+    } catch (e: any) {
+      showToast(apiError(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const filtered = list.filter((it) => {
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    const code = String(it.code || it.withdrawal_code || it.pickup_code || "");
+    const sender = String(it.sender_name || it.sender?.full_name || "");
+    const ben = String(it.beneficiary?.full_name || "");
+    return code.toLowerCase().includes(q) || sender.toLowerCase().includes(q) || ben.toLowerCase().includes(q);
+  });
+
+  const senderName = (it: any) => it.sender_name || it.sender?.full_name || it.counterparty || "Client";
+  const transferCode = (it: any) => it.code || it.withdrawal_code || it.pickup_code || null;
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.neutrals.background }}>
+      <WebShell background={colors.neutrals.background}>
+        <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
+          <TText variant="title" weight="extraBold">Transferts de l'agence</TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2 }}>
+            Suivi et assignation des remises à vos guichets
+          </TText>
+        </View>
+
+        <View style={[styles.searchRow, { marginHorizontal: spacing.lg, marginTop: spacing.md }]}>
+          <Ionicons name="search" size={16} color={colors.neutrals.textTertiary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Rechercher un code (10 car.) ou un client…"
+            placeholderTextColor={colors.neutrals.textTertiary}
+            style={{ flex: 1, marginLeft: 8, fontSize: 13, color: colors.neutrals.textPrimary }}
+          />
+        </View>
+
+        <View style={styles.tabsRow}>
+          {([["payable", `À payer (${filtered.length})`], ["done", "Terminés"]] as const).map(([k, l]) => (
+            <TouchableOpacity key={k} onPress={() => setTab(k)} style={[styles.tab, tab === k && styles.tabActive]}>
+              <TText weight="bold" color={tab === k ? "white" : colors.neutrals.textPrimary}>{l}</TText>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <FlatList
+          data={filtered}
+          keyExtractor={(i) => i.id}
+          contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Ionicons name="paper-plane-outline" size={36} color={colors.neutrals.textTertiary} />
+              <TText color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
+                {tab === "payable" ? "Aucun transfert en attente de remise." : "Aucun transfert terminé pour le moment."}
+              </TText>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const initials = String(item.beneficiary?.full_name || "?").trim().charAt(0).toUpperCase();
+            return (
+              <View style={styles.card}>
+                <TouchableOpacity onPress={() => router.push({ pathname: "/paybid/transfer/[id]" as any, params: { id: item.id } })} activeOpacity={0.8}>
+                  <View style={styles.cardTop}>
+                    <View style={[styles.avatar, { backgroundColor: colors.overlays.primarySoft }]}>
+                      <TText weight="extraBold" color={colors.primary.base}>{initials}</TText>
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <TText weight="extraBold" numberOfLines={1}>{senderName(item)} → {item.beneficiary?.full_name || "—"}</TText>
+                      <TText variant="caption" color={colors.neutrals.textSecondary} numberOfLines={1}>
+                        {transferCode(item) ? `Code ${transferCode(item)} · ` : ""}{countryName(item.destination_country)} → {item.destination_city || "—"}
+                      </TText>
+                    </View>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <TText weight="extraBold" color={colors.accent.base} style={{ fontSize: 15 }}>
+                        {Number(item.receive_amount || 0).toLocaleString("fr-FR")} {item.destination_currency}
+                      </TText>
+                      <TText variant="label" weight="bold" color={tab === "payable" ? colors.primary.base : colors.status.success}>
+                        {tab === "payable" ? "À payer ›" : "Terminé"}
+                      </TText>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.neutrals.border }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                    <Ionicons name="storefront-outline" size={14} color={colors.neutrals.textSecondary} />
+                    <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginLeft: 5 }} numberOfLines={1}>
+                      {item.assigned_agent_name || "Non assigné"}
+                    </TText>
+                  </View>
+                  {tab === "payable" ? (
+                    <TouchableOpacity onPress={() => openAssign(item)} style={{ backgroundColor: colors.overlays.primarySoft, borderRadius: radii.full, paddingHorizontal: 10, paddingVertical: 6, flexDirection: "row", alignItems: "center" }}>
+                      <Ionicons name="person-add-outline" size={12} color={colors.accent.base} />
+                      <TText variant="label" weight="bold" color={colors.accent.base} style={{ marginLeft: 4 }}>Assigner guichet</TText>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+            );
+          }}
+        />
+
+        {/* Modale assignation guichet */}
+        <Modal visible={!!assignFor} transparent animationType="slide" onRequestClose={() => setAssignFor(null)}>
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
+            <View style={{ backgroundColor: colors.neutrals.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.lg, maxHeight: "70%" }}>
+              <TText variant="subtitle" weight="extraBold">Assigner à un guichet</TText>
+              <TText variant="caption" color={colors.neutrals.textSecondary} style={{ marginTop: 2, marginBottom: spacing.md }}>
+                {assignFor ? `${Number(assignFor.receive_amount || 0).toLocaleString("fr-FR")} ${assignFor.destination_currency} · ${assignFor.beneficiary?.full_name || ""}` : ""}
+              </TText>
+              <ScrollView>
+                {guichets.map((g) => (
+                  <TouchableOpacity key={g.id} disabled={busy} onPress={() => doAssign(g)} style={[styles.row, { marginBottom: 8 }]}>
+                    <View style={[styles.avatar, { backgroundColor: colors.overlays.primarySoft }]}>
+                      <TText weight="extraBold" color={colors.primary.base}>{String(g.label || g.full_name || "?").charAt(0).toUpperCase()}</TText>
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <TText weight="extraBold">{g.label || g.full_name}</TText>
+                      <TText variant="caption" color={colors.neutrals.textSecondary}>
+                        {g.available ? "En ligne" : "Hors ligne"} · Solde {Number(g.balance || 0).toLocaleString("fr-FR")} {g.currency}
+                      </TText>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={colors.neutrals.textTertiary} />
+                  </TouchableOpacity>
+                ))}
+                {guichets.length === 0 ? (
+                  <TText color={colors.neutrals.textSecondary} align="center" style={{ padding: 20 }}>Aucun guichet actif dans votre agence.</TText>
+                ) : null}
+              </ScrollView>
+              <TouchableOpacity onPress={() => setAssignFor(null)} style={{ alignSelf: "center", paddingVertical: 10 }}>
+                <TText weight="bold" color={colors.neutrals.textSecondary}>Annuler</TText>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      </WebShell>
+    </SafeAreaView>
+  );
+}

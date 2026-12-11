@@ -46,6 +46,8 @@ export default function PaybidDashboard() {
   const [agentMe, setAgentMe] = useState<any | null>(null);
   // Collaborateurs de l'agence — null = pas d'accès (guichetier simple) → section masquée
   const [collabs, setCollabs] = useState<any[] | null>(null);
+  // Transferts à payer de l'agence (responsable) — maquette R04
+  const [agencyToPay, setAgencyToPay] = useState<any[] | null>(null);
   const [available, setAvailable] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,6 +85,14 @@ export default function PaybidDashboard() {
       if (me?.wallet) setWalletBal({ balance: me.wallet.balance || 0, currency: me.wallet.currency || "EUR" });
       setAgentMe(me?.agent || null);
       setCollabs(g?.items ? g.items : null);
+      // « Transferts à payer » — uniquement pour les superviseurs de l'agence
+      if (["super_agent", "agency", "agent_admin", "agency_manager"].includes(me?.agent?.agent_type)) {
+        api.get("/agent/agency/transfers", { params: { tab: "payable", limit: 3 }, __silent: true } as any)
+          .then(({ data: tp }) => setAgencyToPay(tp?.items || []))
+          .catch(() => setAgencyToPay(null));
+      } else {
+        setAgencyToPay(null);
+      }
       // Réaffichage différé du bandeau KYC : masqué 24 h après fermeture.
       try {
         const ts = await AsyncStorage.getItem(kycDismissKey);
@@ -399,6 +409,38 @@ export default function PaybidDashboard() {
             ))}
           </View>
         </View>
+        ) : null}
+
+        {/* ===== Transferts à payer (maquette R04 — responsable agence) ===== */}
+        {agencyToPay !== null && agencyToPay.length > 0 ? (
+          <View style={styles.section}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <TText variant="caption" weight="bold" style={styles.sectionTitle}>Transferts à payer ({agencyToPay.length})</TText>
+              <TouchableOpacity onPress={() => router.push("/paybid/(tabs)/transfers" as any)}>
+                <TText variant="label" weight="bold" color={paybidColors.primary.base}>Voir tout</TText>
+              </TouchableOpacity>
+            </View>
+            {agencyToPay.map((item: any) => (
+              <TouchableOpacity key={item.id} activeOpacity={0.8} onPress={() => router.push({ pathname: "/paybid/transfer/[id]" as any, params: { id: item.id } })}
+                style={{ flexDirection: "row", alignItems: "center", backgroundColor: paybidColors.neutrals.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: paybidColors.neutrals.border, padding: 12, marginTop: 8 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: paybidColors.overlays.primarySoft, alignItems: "center", justifyContent: "center" }}>
+                  <TText weight="extraBold" color={paybidColors.primary.base}>{String(item.beneficiary?.full_name || "?").trim().charAt(0).toUpperCase()}</TText>
+                </View>
+                <View style={{ flex: 1, marginLeft: 10 }}>
+                  <TText weight="extraBold" numberOfLines={1}>{item.sender_name || item.sender?.full_name || "Client"} → {item.beneficiary?.full_name || "—"}</TText>
+                  <TText variant="caption" color={paybidColors.neutrals.textSecondary} numberOfLines={1}>
+                    {item.assigned_agent_name ? `${item.assigned_agent_name} · ` : ""}{countryName(item.destination_country)}
+                  </TText>
+                </View>
+                <View style={{ alignItems: "flex-end" }}>
+                  <TText weight="extraBold" color={paybidColors.accent.base}>
+                    {Number(item.receive_amount || 0).toLocaleString("fr-FR")} {item.destination_currency}
+                  </TText>
+                  <TText variant="label" weight="bold" color={paybidColors.primary.base}>Payer ›</TText>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
         ) : null}
 
         {/* Quick actions SUPPRIMÉES — chaque bouton dupliquait un raccourci
