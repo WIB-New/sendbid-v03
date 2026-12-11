@@ -73,6 +73,8 @@ export default function ForgotPassword() {
         </View>
       ) : (
         // Maquette : "Retour" + "Envoyer le lien" côte à côte
+        // minWidth: 0 — la pilule a minWidth: 180 qui empêche flex: 1 de
+        // rétrécir et fait déborder le row hors écran sur les petits Android.
         <View style={{ flexDirection: "row", gap: 12 }}>
           <Button
             testID="forgot-back"
@@ -80,7 +82,7 @@ export default function ForgotPassword() {
             icon="chevron-back"
             variant="outline"
             fullWidth={false}
-            style={{ flex: 1 }}
+            style={{ flex: 1, minWidth: 0, paddingHorizontal: 10 }}
             onPress={() => goBack(router, "/(auth)/login")}
           />
           <Button
@@ -90,7 +92,7 @@ export default function ForgotPassword() {
             loading={loading}
             disabled={!email}
             fullWidth={false}
-            style={{ flex: 1 }}
+            style={{ flex: 1, minWidth: 0, paddingHorizontal: 10 }}
           />
         </View>
       )}

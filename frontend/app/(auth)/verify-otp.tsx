@@ -365,7 +365,7 @@ export default function VerifyOtp() {
                   title={t("common.cancel") || "Annuler"}
                   onPress={() => setEditingContact(false)}
                   fullWidth={false}
-                  style={{ backgroundColor: "#94A3B8", minWidth: "30%" }}
+                  style={{ backgroundColor: "#94A3B8", minWidth: "30%", flexShrink: 1, paddingHorizontal: 12 }}
                 />
                 <Button
                   testID="verify-edit-contact-submit"
@@ -375,7 +375,7 @@ export default function VerifyOtp() {
                   icon="checkmark"
                   fullWidth={false}
                   disabled={isEmail ? !newContactValue.trim() : !phoneField.valid}
-                  style={{ backgroundColor: "#10B981", minWidth: "30%" }}
+                  style={{ backgroundColor: "#10B981", minWidth: "30%", flexShrink: 1, paddingHorizontal: 12 }}
                 />
               </View>
             </View>
