@@ -1,8 +1,8 @@
 {
   "sendbid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.2.apk",
-    "version": "1.0.2",
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.3.apk",
+    "version": "1.0.3",
     "notes": "Largeurs boutons en pixels fixes (correctif device reel) + fleche PIN + login clavier"
   },
   "paybid": {

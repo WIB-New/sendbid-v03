@@ -7,7 +7,7 @@ Bonjour [Nom],
 Les deux applications sont prêtes pour la phase de test. Voici les liens de téléchargement direct (Android) :
 
 📱 **SENDBID — application client**
-👉 https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.2.apk
+👉 https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.3.apk
 
 🛠️ **PAYBID — application agent**
 👉 https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk
@@ -45,6 +45,6 @@ Bien cordialement,
 ## Version courte (WhatsApp/SMS)
 
 > Bonjour [Nom], les 2 apps sont prêtes pour test 🚀
-> SENDBID (client) : https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.2.apk
+> SENDBID (client) : https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.3.apk
 > PAYBID (agent) : https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk
 > Ouvrir sur Android → installer (autoriser sources inconnues). Transferts, recharge, retrait, P2P — tout est fonctionnel, en 7 langues. Dashboards web déjà en ligne. Dispo pour une démo quand vous voulez 👍
