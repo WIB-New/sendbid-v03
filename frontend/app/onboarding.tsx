@@ -254,7 +254,7 @@ export default function Onboarding() {
                 </TText>
               </TouchableOpacity>
             )}
-            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? Math.max(248 * SCALE, 200) : undefined, ...(step > 0 ? { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } : {}), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
+            <View style={{ backgroundColor: "#0b9f70", borderRadius: 28, height: 56, width: step === 0 ? Math.max(248 * SCALE, 200) : HALF_BTN_W, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 * SCALE, shadowColor: "#02296a", shadowOpacity: 0.18, shadowRadius: 16 * SCALE, shadowOffset: { width: 0, height: 6 * SCALE }, elevation: 4 }}>
               <TouchableOpacity
                 testID={`onboarding-next-${step}`}
                 onPress={next}
@@ -282,6 +282,10 @@ const SCALE = Math.min(SCREEN_WIDTH, 480) / 576;
 const HERO_SIZE = Math.min(SCREEN_WIDTH * (351 / 576), 320);
 // Image : 220/351 du cercle.
 const HERO_IMG = HERO_SIZE * (220 / 351);
+// Largeur EXACTE des boutons onboarding en pixels — le flex RN garde une base
+// au contenu malgre flexBasis: 0 sur certains devices (boutons inegaux).
+// Row = ecran - padding cta (2 x spacing.lg=12) - gap (10).
+const HALF_BTN_W = (SCREEN_WIDTH - 24 - 10) / 2;
 
 const makeStyles = (c: typeof colors) => StyleSheet.create({
   bg: { flex: 1 },
@@ -328,11 +332,8 @@ const makeStyles = (c: typeof colors) => StyleSheet.create({
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   ctaRowCentered: { justifyContent: "center" },
   prevBtn: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
+    width: HALF_BTN_W,
     height: 56,
-    minWidth: 0,
     borderRadius: 28,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.12)",

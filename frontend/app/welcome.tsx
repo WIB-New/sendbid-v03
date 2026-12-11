@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -100,5 +100,5 @@ const styles = StyleSheet.create({
   actions: { padding: spacing.lg, paddingBottom: spacing.xxxl + spacing.lg },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   loginFrosted: { flex: 1, height: 56, borderRadius: radii.xl, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.38)" },
-  signupBtn: { flexGrow: 1, flexShrink: 1, flexBasis: 0, backgroundColor: "#10B981" },
+  signupBtn: { width: (Dimensions.get("window").width - 24 - 12) / 2, backgroundColor: "#10B981" },
 });

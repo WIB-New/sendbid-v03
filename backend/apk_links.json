@@ -1,9 +1,9 @@
 {
   "sendbid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.1.apk",
-    "version": "1.0.1",
-    "notes": "Correctifs boss: boutons onboarding egaux, fleche retour PIN, login clavier compact"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.2.apk",
+    "version": "1.0.2",
+    "notes": "Largeurs boutons en pixels fixes (correctif device reel) + fleche PIN + login clavier"
   },
   "paybid": {
     "status": "ready",
