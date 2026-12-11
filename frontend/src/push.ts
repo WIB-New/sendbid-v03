@@ -13,7 +13,7 @@
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "./api";
@@ -110,6 +110,11 @@ let _lastHandledNotifId: string | null = null;
 
 function _routeFromNotification(data: Record<string, any>) {
   const isPaybid = (Constants.expoConfig?.extra as any)?.appVariant === "paybid";
+  // Notification « mise à jour disponible » → ouverture directe du lien APK
+  if (data?.type === "app_update" && data?.url) {
+    Linking.openURL(String(data.url)).catch(() => {});
+    return;
+  }
   const tid = data?.transfer_id || data?.transaction_id;
   if (tid) router.push(`/transfer/${tid}` as any);
   else if (String(data?.type || "").includes("auction") && isPaybid)

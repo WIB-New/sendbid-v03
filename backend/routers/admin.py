@@ -1033,3 +1033,67 @@ async def apis_status(user: dict = Depends(get_current_user)):
     ok = sum(1 for r in results if r["status"] == "ok")
     return {"checked_at": iso(now_utc()), "ok": ok,
             "total": len(results), "services": list(results)}
+
+
+# ================= App version management + update push broadcast =================
+
+class AppVersionIn(BaseModel):
+    variant: str                      # "sendbid" | "paybid"
+    latest_version: str
+    update_url: str
+    notes: Optional[str] = ""
+    min_supported_version: Optional[str] = "1.0.0"
+    notify: bool = False              # True → push + notif in-app aux utilisateurs de la variante
+
+
+@router.get("/app-version-config")
+async def get_app_version_config(user: dict = Depends(get_current_user)):
+    """Lecture admin de la config version des deux variantes."""
+    await _require_admin(user)
+    rows = await db.app_config.find({"id": {"$in": ["app_version_sendbid", "app_version_paybid"]}}, {"_id": 0}).to_list(10)
+    return {"items": rows}
+
+
+@router.post("/app-version")
+async def set_app_version(payload: AppVersionIn, user: dict = Depends(get_current_user)):
+    """Publie une nouvelle version (lue par GET /app-version côté apps) et,
+    si notify=True, envoie une notification in-app + push à tous les
+    utilisateurs concernés — agents pour paybid, clients pour sendbid."""
+    await _require_admin_rw(user)
+    if payload.variant not in ("sendbid", "paybid"):
+        raise HTTPException(400, "variant doit être 'sendbid' ou 'paybid'")
+    doc = {
+        "id": f"app_version_{payload.variant}",
+        "latest_version": payload.latest_version,
+        "update_url": payload.update_url,
+        "notes": payload.notes or "",
+        "min_supported_version": payload.min_supported_version or "1.0.0",
+        "updated_at": iso(now_utc()),
+        "updated_by": user.get("id"),
+    }
+    await db.app_config.update_one({"id": doc["id"]}, {"$set": doc}, upsert=True)
+
+    notified = 0
+    if payload.notify:
+        # Ciblage par variante : paybid → titulaires d'un compte agent ;
+        # sendbid → utilisateurs SANS compte agent (les agents utilisent
+        # l'app dédiée). Best-effort, jamais bloquant.
+        agent_user_ids = {
+            a.get("user_id")
+            async for a in db.agents.find({}, {"_id": 0, "user_id": 1})
+            if a.get("user_id")
+        }
+        if payload.variant == "paybid":
+            target_ids = sorted(agent_user_ids)
+        else:
+            cursor = db.users.find({}, {"_id": 0, "id": 1})
+            target_ids = [u["id"] async for u in cursor if u.get("id") and u.get("id") not in agent_user_ids]
+        title = "Mise à jour disponible"
+        body = f"La version {payload.latest_version} de {'PAYBID' if payload.variant == 'paybid' else 'SENDBID'} est disponible. Ouvrez l'application pour la télécharger."
+        for uid in target_ids:
+            try:
+                await create_notification(uid, title, body, "app_update", {"type": "app_update", "url": payload.update_url})
+                notified += 1
+            except Exception:
+                pass
+    return {"ok": True, "variant": payload.variant, "latest_version": payload.latest_version, "notified": notified}
