@@ -617,9 +617,9 @@ export default function PaybidProfile() {
               color="rgba(255,255,255,0.78)"
               style={{ marginTop: spacing.sm, fontSize: 11, lineHeight: 15 }}
             >
-              PAYBID est l&apos;app compagnon des agents partenaires SENDBID. Elle
-              vous met en relation avec les expéditeurs et bénéficiaires en
-              temps réel pour les remises cash, virements et portefeuille mobile.
+              PAYBID est l&apos;app des agents partenaires. Elle vous met en
+              relation avec les expéditeurs et bénéficiaires en temps réel
+              pour les remises cash, virements et portefeuille mobile.
             </TText>
             <View style={styles.socialRow}>
               {SOCIALS.map((s) => (

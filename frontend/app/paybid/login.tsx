@@ -139,9 +139,6 @@ export default function PaybidLogin() {
             </View>
             <TText variant="display" weight="extraBold" color="white" align="center" style={{ letterSpacing: 1 }}>PAYBID</TText>
             <TText variant="subtitle" color="rgba(255,255,255,0.92)" align="center">Accept. Deliver. Earn.</TText>
-            <TText variant="caption" color="rgba(255,255,255,0.85)" align="center" style={{ marginTop: spacing.md }}>
-              L&apos;app agent du réseau SENDBID
-            </TText>
           </View>
         </SafeAreaView>
       </LinearGradient>
@@ -154,8 +151,7 @@ export default function PaybidLogin() {
           contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPadding + 24, justifyContent: kbVisible ? "flex-end" : "flex-start" }}
         >
         <SafeAreaView edges={["bottom"]} style={styles.form}>
-          <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: 4 }}>Connexion agent</TText>
-          <TText variant="caption" color={paybidColors.accent.base} weight="semiBold" style={{ marginBottom: spacing.lg }}>{t("pbOps.supervisorCreds")}</TText>
+          <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: spacing.lg }}>Connexion agent</TText>
           <Input
             testID="paybid-email"
             label="Email agent"
