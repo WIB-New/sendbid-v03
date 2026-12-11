@@ -13,6 +13,9 @@ import { api } from "../../src/api";
 import { useVerifPopup } from "../../src/uiState";
 import { isFullyVerified } from "../../src/utils/verification";
 import ConfirmModal from "../../src/components/ConfirmModal";
+import CenteredModal from "../../src/components/CenteredModal";
+import { checkForUpdate } from "../../src/appUpdate";
+import { Linking, ActivityIndicator } from "react-native";
 
 const APP_VERSION = Constants.expoConfig?.version || "1.0.0";
 
@@ -47,6 +50,25 @@ export default function Profile() {
   const [busy, setBusy] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [pendingTransfers, setPendingTransfers] = useState(0);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{ latest: string; url: string; notes: string } | null>(null);
+
+  // « Mettre à jour l'application » — compare la version installée à
+  // version.json (repo GitHub) et propose le téléchargement direct de l'APK.
+  const checkUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const upd = await checkForUpdate();
+      if (upd) {
+        setUpdateInfo({ latest: upd.latest, url: upd.url, notes: upd.notes });
+      } else {
+        setUpdateInfo({ latest: "", url: "", notes: "" }); // modal « à jour »
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
   const showVerifPopup = useVerifPopup((s) => s.show);
 
   useFocusEffect(React.useCallback(() => {
@@ -170,6 +192,27 @@ export default function Profile() {
             ))}
           </View>
 
+          {/* Mettre à jour l'application — vérification version.json */}
+          <TouchableOpacity
+            testID="profile-check-update"
+            onPress={checkUpdate}
+            activeOpacity={0.7}
+            style={[styles.menuRow, { marginTop: spacing.sm }]}
+          >
+            <View style={styles.menuIcon}>
+              <Ionicons name="cloud-download-outline" size={19} color={colors.neutrals.textSecondary} />
+            </View>
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <TText variant="body" weight="semiBold">Mettre à jour l'application</TText>
+              <TText variant="label" color={colors.neutrals.textTertiary}>Version {APP_VERSION} installée</TText>
+            </View>
+            {checkingUpdate ? (
+              <ActivityIndicator size="small" color={colors.primary.base} />
+            ) : (
+              <Ionicons name="chevron-forward" size={18} color={colors.neutrals.textTertiary} />
+            )}
+          </TouchableOpacity>
+
           {/* Se déconnecter — pilule rose (maquette) */}
           <TouchableOpacity testID="profile-logout" style={styles.logoutPill} onPress={() => setConfirmLogout(true)} disabled={busy} activeOpacity={0.8}>
             <Ionicons name="power-outline" size={16} color="#E11D48" />
@@ -181,7 +224,38 @@ export default function Profile() {
           </TText>
           <View style={{ height: spacing.xxxl }} />
         </ScrollView>
-        <ConfirmModal
+        <CenteredModal visible={!!updateInfo} onClose={() => setUpdateInfo(null)}>
+        <View style={{ alignItems: "center", paddingTop: spacing.sm }}>
+          <View style={{ width: 64, height: 64, borderRadius: radii.full, backgroundColor: updateInfo?.latest ? "rgba(16,185,129,0.14)" : "rgba(2,42,107,0.10)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name={updateInfo?.latest ? "cloud-download" : "checkmark-circle"} size={30} color={updateInfo?.latest ? "#10B981" : colors.primary.base} />
+          </View>
+          <TText variant="subtitle" weight="extraBold" align="center" style={{ marginTop: spacing.md }}>
+            {updateInfo?.latest ? "Nouvelle version disponible" : "Application à jour"}
+          </TText>
+          <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 6 }}>
+            {updateInfo?.latest
+              ? `SendBid ${updateInfo.latest} est disponible. Vous utilisez la version ${APP_VERSION}.`
+              : `Vous utilisez la dernière version de SendBid (v${APP_VERSION}).`}
+          </TText>
+          {updateInfo?.notes ? (
+            <TText variant="caption" color={colors.neutrals.textSecondary} align="center" style={{ marginTop: 8, fontStyle: "italic" }}>{updateInfo.notes}</TText>
+          ) : null}
+          {updateInfo?.latest ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => { if (updateInfo?.url) Linking.openURL(updateInfo.url).catch(() => {}); }}
+              style={{ marginTop: spacing.lg, backgroundColor: "#10B981", borderRadius: radii.full, paddingVertical: 14, paddingHorizontal: 28, alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "center" }}
+            >
+              <Ionicons name="download" size={18} color="white" />
+              <TText weight="extraBold" color="white" style={{ marginLeft: 8 }}>Télécharger la mise à jour</TText>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity onPress={() => setUpdateInfo(null)} style={{ marginTop: spacing.md, padding: 8 }}>
+            <TText variant="caption" weight="semiBold" color={colors.neutrals.textTertiary}>Fermer</TText>
+          </TouchableOpacity>
+        </View>
+      </CenteredModal>
+      <ConfirmModal
           visible={confirmLogout}
           title={t("home.logoutConfirm")}
           message="Vous devrez vous reconnecter pour accéder à votre compte."

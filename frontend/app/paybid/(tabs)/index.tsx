@@ -18,6 +18,7 @@ import { spacing, radii, shadows } from "../../../src/theme";
 import { amountDecimals } from "../../../src/txLabels";
 import WebShell from "../../../src/components/WebShell";
 import { ccy } from "../../../src/utils/money";
+import UpdateChecker from "../../../src/components/UpdateChecker";
 
 // SERVICES — une destination unique par bouton, et uniquement des destinations
 // absentes du reste de la page : "Offres", "Transferts" et "Profil" étaient
@@ -155,6 +156,7 @@ export default function PaybidDashboard() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
+      <UpdateChecker accent="#F59E0B" />
       <WebShell background={paybidColors.neutrals.background}>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}

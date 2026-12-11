@@ -3,12 +3,13 @@
 // sur un literal — or il vaut `applicationId appId` (variable), donc le
 // packageName ressortait vide et ReactNativeApplicationEntryPoint.java
 // était généré avec `if (.BuildConfig...)` → compilation cassée.
-const variant = process.env.APP_VARIANT === "paybid" ? "paybid" : "sendbid";
-
+// Le namespace est CONSTANT (com.sendbid.app) pour les deux variantes — seul
+// applicationId change. BuildConfig et l'entrypoint vivent donc toujours dans
+// com.sendbid.app, même pour un build PAYBID.
 module.exports = {
   project: {
     android: {
-      packageName: variant === "paybid" ? "com.paybid.app" : "com.sendbid.app",
+      packageName: "com.sendbid.app",
     },
     ios: {},
   },

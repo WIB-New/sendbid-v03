@@ -59,6 +59,7 @@ import { spacing, radii } from "../../../src/theme";
 import WebShell from "../../../src/components/WebShell";
 import { ccy } from "../../../src/utils/money";
 import { t } from "../../../src/i18n";
+import { checkForUpdate } from "../../../src/appUpdate";
 
 const SOCIALS: { icon: keyof typeof Ionicons.glyphMap; url: string }[] = [
   { icon: "logo-facebook", url: "https://facebook.com/paybid" },
@@ -85,9 +86,9 @@ export default function PaybidProfile() {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
-      const { data } = await api.get("/app-version", { __silent: true, params: { variant: "paybid" } } as any);
-      if (isNewerVersion(data?.latest_version, APP_VERSION)) {
-        setUpdateInfo({ latest: data.latest_version, url: data.update_url, notes: data.notes || "" });
+      const upd = await checkForUpdate();
+      if (upd) {
+        setUpdateInfo({ latest: upd.latest, url: upd.url, notes: upd.notes });
       } else {
         showToast(t("paybidApp.upToDate", { version: APP_VERSION }), "success");
       }

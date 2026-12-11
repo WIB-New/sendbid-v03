@@ -21,6 +21,7 @@ import { colors, spacing, radii } from "../../src/theme";
 import { useThemeTokens } from "../../src/themeContext";
 import { currencyLabel, formatMoney, ccy } from "../../src/utils/money";
 import { requestBeneficiary } from "../../src/pickBenBus";
+import UpdateChecker from "../../src/components/UpdateChecker";
 
 type Corridor = {
   country_code: string;
@@ -199,6 +200,7 @@ export default function Home() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: tokens.neutrals.background }}>
+      <UpdateChecker accent="#10B981" />
       <ScrollView
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={colors.primary.base} />}
