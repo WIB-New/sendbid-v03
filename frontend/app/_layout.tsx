@@ -165,8 +165,13 @@ export default function RootLayout() {
         return;
       }
       if (!isAgent) {
-        // User logged in but not an agent → force re-auth into paybid
-        router.replace("/paybid/login" as any);
+        // User logged in but not an agent → force re-auth into paybid.
+        // Garde-fou : si l'on est DÉJÀ sur /paybid/login, re-remplacer crée une
+        // nouvelle route key → nouveau nav state → segments changent → cet effet
+        // se re-déclenche → boucle infinie "Maximum update depth exceeded" (web).
+        if (segments[1] !== "login") {
+          router.replace("/paybid/login" as any);
+        }
         return;
       }
       // v11 — Whitelist des routes PARTAGÉES autorisées en mode Paybid.
