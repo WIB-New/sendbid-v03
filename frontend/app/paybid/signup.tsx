@@ -168,7 +168,7 @@ export default function PaybidSignup() {
       )}
 
       <View style={{ flex: 1 }}>
-        <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]} keyboardShouldPersistTaps="handled">
+        <ScrollView style={[styles.card, { backgroundColor: paybidColors.neutrals.background }]} contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: "flex-start" }]} keyboardShouldPersistTaps="handled">
 
           {/* Sélecteur type d'agent — premier choix structurant */}
           <TText variant="label" weight="extraBold" color={paybidColors.neutrals.textSecondary} style={styles.sectionTitle}>

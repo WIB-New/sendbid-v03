@@ -22,7 +22,9 @@ module.exports = ({ config }) => ({
   name: isPaybid ? "PAYBID" : "SENDBID",
   slug: "sendbid",
   // owner: will be set automatically by EAS
-  version: "1.0.0",
+  // Version interne par variante — comparée à version.json (repo GitHub) pour
+  // la détection de mise à jour. À incrémenter à chaque nouvelle APK publiée.
+  version: isPaybid ? "1.0.1" : "1.0.5",
   orientation: "portrait",
   icon: `./assets/images/${variant}-icon.png`,
   scheme: isPaybid ? "paybid" : "sendbid",

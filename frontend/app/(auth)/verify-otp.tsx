@@ -292,7 +292,7 @@ export default function VerifyOtp() {
       <View style={{ flex: 1 }}>
         <ScrollView
           style={styles.card}
-          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]}
+          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: "flex-start" }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >

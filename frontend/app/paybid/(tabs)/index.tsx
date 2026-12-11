@@ -67,6 +67,11 @@ export default function PaybidDashboard() {
     ).start();
   }, []);
 
+  // Compteur d'offres REELLES — meme source /agent/auctions que la page
+  // offres (filtrage metier pays/zone/declinees), sinon l'accueil affichait
+  // « 3 offres ouvertes » alors que la page offres etait vide (preview
+  // dashboard non filtree).
+  const [liveAuctions, setLiveAuctions] = useState<any[] | null>(null);
   const load = useCallback(async () => {
     setRefreshing(true);
     setLoadError(null);
@@ -78,6 +83,10 @@ export default function PaybidDashboard() {
         // Réservé responsable/contrôleur — 403 silencieux pour les autres profils
         api.get("/agent/guichets", { __silent: true } as any).catch(() => ({ data: null })),
       ]);
+      // Offres reellement encherissables — filtrage metier strict du backend
+      api.get("/agent/auctions", { __silent: true } as any)
+        .then(({ data: la }) => setLiveAuctions(Array.isArray(la) ? la : (la?.items || [])))
+        .catch(() => setLiveAuctions(null));
       setData(d);
       setAvailable(d.agent?.available !== false);
       const first = (f.items || [])[0];
@@ -139,7 +148,10 @@ export default function PaybidDashboard() {
   );
   const { agent = {}, stats = {}, active_transfers = [], auctions_preview = [] } = data;
   const unread = (data?.unread_notifs as number) || 0;
-  const hasLiveBids = auctions_preview.length > 0;
+  // Source de verite : /agent/auctions — la preview dashboard ignore les
+  // regles metier (pays/zone/declinees) et affichait un faux compteur.
+  const bidsCount = liveAuctions !== null ? liveAuctions.length : auctions_preview.length;
+  const hasLiveBids = bidsCount > 0;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: paybidColors.neutrals.background }}>
@@ -300,7 +312,7 @@ export default function PaybidDashboard() {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <TText weight="extraBold" color={paybidColors.accent.dark}>
-                {hasLiveBids ? `${auctions_preview.length} offre${auctions_preview.length > 1 ? "s" : ""} ouverte${auctions_preview.length > 1 ? "s" : ""}` : "Offres en temps réel"}
+                {hasLiveBids ? `${bidsCount} offre${bidsCount > 1 ? "s" : ""} ouverte${bidsCount > 1 ? "s" : ""}` : "Offres en temps réel"}
               </TText>
               <TText variant="caption" color={paybidColors.accent.light}>
                 {hasLiveBids ? "Enchérissez avant la fin du chrono" : "Aucune offre ouverte — soyez prêt"}

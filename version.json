@@ -1,0 +1,14 @@
+{
+  "sendbid": {
+    "latest_version": "1.0.5",
+    "min_supported_version": "1.0.0",
+    "update_url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/sendbid-v1.0.5.apk",
+    "notes": "Correctifs : clavier sur la page connexion, boutons onboarding et accueil, retour PIN."
+  },
+  "paybid": {
+    "latest_version": "1.0.1",
+    "min_supported_version": "1.0.0",
+    "update_url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.1.apk",
+    "notes": "Correctifs : clavier sur la page connexion, compteur d'offres sur l'accueil."
+  }
+}

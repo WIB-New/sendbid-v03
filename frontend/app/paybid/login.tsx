@@ -148,7 +148,7 @@ export default function PaybidLogin() {
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPadding + 24, justifyContent: kbVisible ? "flex-end" : "flex-start" }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPadding + 24, justifyContent: "flex-start" }}
         >
         <SafeAreaView edges={["bottom"]} style={styles.form}>
           <TText variant="subtitle" weight="extraBold" color={paybidColors.primary.base} style={{ marginBottom: spacing.lg }}>Connexion agent</TText>

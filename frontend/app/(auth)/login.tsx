@@ -46,8 +46,8 @@ export default function Login() {
   const [postLoginUser, setPostLoginUser] = useState<any>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  // Clavier ouvert → la page « monte » : le formulaire vient se coller juste
-  // au-dessus du clavier au lieu de laisser un vide blanc sous les champs.
+  // Clavier ouvert → scroll en fin de page : le formulaire reste ancré
+  // au-dessus du clavier et le champ actif visible.
   useEffect(() => {
     if (!kbVisible) return;
     const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 180);
@@ -238,7 +238,7 @@ export default function Login() {
         <ScrollView
           ref={scrollRef}
           style={styles.card}
-          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "flex-end" : "flex-start" }]}
+          contentContainerStyle={[styles.cardInner, { flexGrow: 1, paddingBottom: kbPadding + spacing.xxxl, justifyContent: kbVisible ? "space-evenly" : "flex-start" }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
