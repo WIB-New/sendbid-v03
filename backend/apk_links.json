@@ -7,7 +7,8 @@
   },
   "paybid": {
     "status": "ready",
-    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.0.apk",
-    "version": "1.0.0"
+    "url": "https://github.com/WIB-New/sendbid-v03/releases/download/apk-v1.0.0/paybid-v1.0.3.apk",
+    "version": "1.0.3",
+    "notes": "Ecrans Responsable agence (transferts a payer, assignation guichet, Vers Caisse), matching proximite <10km, branding PAYBID purifie, barre navigation uniforme, garde anti-boucle login"
   }
 }
