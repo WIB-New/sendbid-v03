@@ -40,12 +40,51 @@ def _require_eligible_agent(agent: dict) -> None:
         raise HTTPException(status_code=403, detail="Vous avez une remise en retard — régularisez avant d'enchérir.")
 
 
+def _norm_city(name: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", (name or "").strip().lower()) if unicodedata.category(c) != "Mn")
+
+
+def _city_coords(city: str) -> tuple[float, float] | None:
+    """Coordonnées d'une ville — table CITY_COORDS + match insensible accents/casse."""
+    from routers.maps import CITY_COORDS
+    norm = _norm_city(city)
+    if not norm:
+        return None
+    for name, coords in CITY_COORDS.items():
+        if _norm_city(name) == norm:
+            return coords
+    return None
+
+
+def _haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    from math import asin, cos, radians, sin, sqrt
+    lat1, lng1, lat2, lng2 = radians(a[0]), radians(a[1]), radians(b[0]), radians(b[1])
+    dlat, dlng = lat2 - lat1, lng2 - lng1
+    h = sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlng / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(h))
+
+
+COVERAGE_RADIUS_KM = 10.0  # règle boss : commune → ville → villes voisines < 10 km
+
+
+def _agent_position(agent: dict) -> tuple[float, float] | None:
+    lat, lng = agent.get("lat"), agent.get("lng")
+    try:
+        if lat is not None and lng is not None:
+            return (float(lat), float(lng))
+    except (TypeError, ValueError):
+        pass
+    return _city_coords(agent.get("city") or "")
+
+
 @router.get("/auctions")
 async def list_auctions(user: dict = Depends(get_current_user), only_same_city: bool = False):
     agent = await _require_agent(user)
     q: dict = {"status": "BIDDING"}
     auctions = await db.transfers.find(q, {"_id": 0}).sort("created_at", -1).to_list(50)
-    city = (agent.get("city") or "").lower()
+    city = _norm_city(agent.get("city") or "")
+    agent_pos = _agent_position(agent)
     agent_country = (agent.get("country_code") or agent.get("country") or "").upper()
     # Sélection pays (demande boss) : l'agent ne voit que les offres qu'il peut
     # réellement remporter. Offre vers un AUTRE pays = visible seulement si
@@ -65,6 +104,18 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
         )
         if local_exists:
             countries_with_local_agents.add(tc)
+    # Zone de couverture (règle boss) : l'agent reçoit les remises cash aux
+    # destinataires À PROXIMITÉ — même ville, ou ville voisine à moins de
+    # COVERAGE_RADIUS_KM. Une offre hors zone n'est visible que si AUCUN agent
+    # local n'existe dans la ville de destination (fallback couverture, même
+    # philosophie que la règle pays ci-dessus) — sinon elle mourrait en BIDDING.
+    local_agent_cities = {
+        _norm_city(c)
+        for c in await db.agents.distinct(
+            "city", {"suspended": {"$ne": True}, "status": "approved", "kyc_tier": {"$gte": 3}}
+        )
+        if c
+    }
     out = []
     for a in auctions:
         # Offres déclinées par cet agent : masquées de sa liste
@@ -73,8 +124,22 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
         target_country = (a.get("destination_country") or "").upper()
         if target_country and agent_country and target_country != agent_country and target_country in countries_with_local_agents:
             continue
-        a_city = (a.get("destination_city") or a.get("beneficiary", {}).get("city") or "").lower()
+        a_city = _norm_city(a.get("destination_city") or a.get("beneficiary", {}).get("city") or "")
         a["same_city"] = a_city == city
+        # Distance agent → ville de destination (coords agent réelles ou ville)
+        dist = None
+        dest_pos = _city_coords(a_city)
+        if agent_pos and dest_pos:
+            dist = round(_haversine_km(agent_pos, dest_pos), 1)
+        a["distance_km"] = dist
+        in_coverage = a["same_city"] or (dist is not None and dist <= COVERAGE_RADIUS_KM)
+        if not in_coverage:
+            # Hors zone : visible seulement si la ville de destination n'a
+            # aucun agent local (couverture élargie) — cas pays étranger déjà
+            # filtré plus haut, reste le cas même-pays / ville non couverte.
+            if a_city and a_city in local_agent_cities:
+                continue
+            a["coverage_fallback"] = True
         # Meilleure offre en cours (affichée à l'agent pour qu'il sache quoi battre)
         best = await db.bids.find_one(
             {"transfer_id": a["id"], "phase": "main"},
@@ -89,8 +154,6 @@ async def list_auctions(user: dict = Depends(get_current_user), only_same_city: 
             except (TypeError, ValueError):
                 a["round_expires_in_sec"] = 0
         out.append(public_transfer_for_agent(a))
-    if only_same_city:
-        out = [a for a in out if a["same_city"]]
     return out
 
 
@@ -187,7 +250,11 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
             detail=f"Vous devez baisser votre offre par rapport à votre dernière enchère ({float(last_own['bid_fee_percent']):.2f}%)",
         )
     target_city = (transfer.get("destination_city") or transfer.get("beneficiary", {}).get("city") or "").lower()
-    same_city = (agent.get("city") or "").lower() == target_city
+    same_city = _norm_city(agent.get("city") or "") == _norm_city(target_city)
+    # Distance réelle quand les coordonnées le permettent (ville connue ou
+    # position GPS de l'agent) — sinon on garde l'heuristique ville/autre.
+    _apos, _dpos = _agent_position(agent), _city_coords(target_city)
+    real_km = round(_haversine_km(_apos, _dpos), 1) if _apos and _dpos else None
     bid = {
         "id": gen_id(), "transfer_id": transfer_id,
         "round": transfer.get("auction_round", 1),
@@ -199,7 +266,7 @@ async def place_bid(transfer_id: str, payload: BidIn, user: dict = Depends(get_c
         "agent_rating": agent.get("rating", 4.5),
         "agent_city": agent.get("city"),
         "same_city": same_city,
-        "agent_distance_km": 1.0 if same_city else 25.0,
+        "agent_distance_km": real_km if real_km is not None else (1.0 if same_city else 25.0),
         "bid_fee_percent": round(payload.bid_fee_percent, 2),
         "eta_minutes": payload.eta_minutes,
         "manual": True,

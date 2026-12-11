@@ -4,7 +4,7 @@ import { countryName } from "../../../src/utils/countryNames";
 import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, Alert, TextInput } from "react-native";
 import CenteredModal from "../../../src/components/CenteredModal";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { TText } from "../../../src/components/TText";
 import { paymentFeedback } from "../../../src/scanFeedback";
@@ -31,8 +31,9 @@ export default function PaybidAuctions() {
   const token = useAuth((s) => s.token);
   const [list, setList] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const params = useLocalSearchParams<{ filter?: string }>();
-  const [filter, setFilter] = useState<"all" | "city">(params.filter === "all" ? "all" : "city");
+  // Règle métier (boss) : plus de sélecteur ville/toutes — le backend ne
+  // renvoie que les offres à proximité (même ville ou < 10 km) + celles des
+  // zones sans aucun agent local (couverture élargie).
   const [bidOpen, setBidOpen] = useState<any | null>(null);
   const [feePct, setFeePct] = useState("1.50");
   const [eta, setEta] = useState("30");
@@ -102,12 +103,9 @@ export default function PaybidAuctions() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const { data } = await api.get("/agent/auctions", { params: { only_same_city: filter === "city" }, __silent: true } as any);
+      const { data } = await api.get("/agent/auctions", { __silent: true } as any);
       const items = data || [];
       fetchedAt.current = Date.now();
-      // « Ma ville » vide → on RESTE sur l'onglet avec un état vide clair.
-      // L'ancien fallback rebasculait silencieusement sur « Toutes » → le
-      // filtre paraissait ne pas fonctionner (captures utilisateur).
       // Tri : offres où l'agent est invité CE round en premier (c'est lui que
       // le moteur attend), puis les autres — la liste serveur étant par date.
       setList([...items].sort((a: any, b: any) => Number(b.invited_for_current_round ? 1 : 0) - Number(a.invited_for_current_round ? 1 : 0)));
@@ -116,12 +114,7 @@ export default function PaybidAuctions() {
     } finally {
       setRefreshing(false);
     }
-  }, [filter]);
-  // L'écran est un onglet qui reste monté : le CTA « Offres en temps réel »
-  // passe ?filter=city — on resynchronise le filtre à chaque navigation.
-  useEffect(() => {
-    if (params.filter === "city" || params.filter === "all") setFilter(params.filter);
-  }, [params.filter]);
+  }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // Fallback polling : si le WS temps réel est indisponible, les nouvelles
   // offres continuent d'arriver (sinon l'agent ne voit rien sans refresh manuel).
@@ -150,7 +143,6 @@ export default function PaybidAuctions() {
     if (bidOpen) refreshAgentMe();
   }, [bidOpen, refreshAgentMe]);
 
-  const agentCountry = String(agentMe?.country_code || agentMe?.country || "").toUpperCase();
   const eligible = !!agentMe && !["controller", "partner"].includes(agentMe.agent_type) && !["pending_verification", "rejected", "suspended"].includes(agentMe.status) && !agentMe.suspended && Number(agentMe.kyc_tier || 0) >= 3 && !agentMe.has_overdue_transfer;
   const ineligibleReason = !agentMe ? "Vérification de votre éligibilité en cours. Réessayez si votre profil ne se charge pas."
     : ["controller", "partner"].includes(agentMe.agent_type) ? "Votre profil permet la supervision, sans enchérir."
@@ -328,13 +320,6 @@ export default function PaybidAuctions() {
           <TText variant="label" color={paybidColors.accent.light} style={{ marginLeft: 6 }}>{t("paybidApp.descendingAuction")}</TText>
         </View>
       </View>
-      <View style={styles.tabsRow}>
-        {[{k:"city",l:"Ma ville"},{k:"all",l:"Toutes"}].map((t) => (
-          <TouchableOpacity key={t.k} style={[styles.tab, filter === t.k && styles.tabActive]} onPress={() => setFilter(t.k as any)}>
-            <TText weight="bold" color={filter === t.k ? "white" : paybidColors.neutrals.textPrimary}>{t.l}</TText>
-          </TouchableOpacity>
-        ))}
-      </View>
       <FlatList
         data={list}
         keyExtractor={(i) => i.id}
@@ -342,11 +327,9 @@ export default function PaybidAuctions() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={paybidColors.primary.base} />}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name={filter === "city" ? "location-outline" : "flash-off-outline"} size={36} color={paybidColors.neutrals.textTertiary} />
+            <Ionicons name="location-outline" size={36} color={paybidColors.neutrals.textTertiary} />
             <TText color={paybidColors.neutrals.textSecondary} align="center" style={{ marginTop: 8 }}>
-              {filter === "city"
-                ? "Aucune offre dans votre ville pour le moment.\nConsultez « Toutes » pour les offres des autres villes de votre pays."
-                : "Aucune offre ouverte pour le moment.\nLes enchères apparaissent dès qu'un client initie un transfert — restez en ligne."}
+              {"Aucune offre à proximité de vous pour le moment.\nLes enchères apparaissent dès qu'un client initie un transfert — restez en ligne."}
             </TText>
           </View>
         }
@@ -375,8 +358,10 @@ export default function PaybidAuctions() {
                     <View style={styles.cityBadge}><Ionicons name="flash" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>{t("paybidApp.guest")}</TText></View>
                   ) : item.same_city ? (
                     <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.base }]}><Ionicons name="location" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>Ma ville</TText></View>
-                  ) : agentCountry && String(item.destination_country || "").toUpperCase() !== agentCountry ? (
+                  ) : item.coverage_fallback ? (
                     <View style={[styles.cityBadge, { backgroundColor: paybidColors.accent.light }]}><Ionicons name="earth" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>Couverture</TText></View>
+                  ) : item.distance_km != null ? (
+                    <View style={[styles.cityBadge, { backgroundColor: paybidColors.primary.base }]}><Ionicons name="navigate" size={11} color="white" /><TText variant="label" weight="bold" color="white" style={{ marginLeft: 3 }}>À {item.distance_km} km</TText></View>
                   ) : secsLeft(item) != null && secsLeft(item)! <= 20 && secsLeft(item)! > 0 ? (
                     <View style={styles.soonBadge}><TText variant="label" weight="bold" color={paybidColors.accent.base}>Fin proche</TText></View>
                   ) : null}

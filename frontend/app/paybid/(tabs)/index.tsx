@@ -280,7 +280,7 @@ export default function PaybidDashboard() {
 
         {/* ===== Bannière offres (maquette Figma) — carte ambre douce :
             icône flash sur carré marron + compteur + chevron ===== */}
-        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions?filter=city" as any)} style={{ marginTop: spacing.lg }}>
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/paybid/(tabs)/auctions" as any)} style={{ marginTop: spacing.lg }}>
           <View style={styles.liveCta}>
             <View style={styles.liveIconWrap}>
               <Ionicons name="flash" size={22} color={paybidColors.primary.base} />
